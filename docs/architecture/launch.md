@@ -33,6 +33,8 @@ The system's side is in `platform/src/<system>/`: `processes` (a tree of process
 4. The row in `session.json`, **then** the process, then the row again with the process.
 5. `game:started`, the window brought to the front, `game:presented`, the cover.
 
+A MAME command file or a shortcut is read by the emulator long after it was checked: `ports::hold` opens it before the preparation, and it stays open until the game is over. Windows lets nobody change it meanwhile; Linux cannot forbid it.
+
 A failure at any step, a panic too, gives the saves back, frees the place and sends `game:failed`.
 
 ## States

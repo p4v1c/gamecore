@@ -26,6 +26,7 @@ use crate::{
     App,
     foundation::{Error, Event, GameKey, errors::Result},
     packs::{HandOver, Install, LaunchPlan, Pack, PlanKind, Ready},
+    ports,
 };
 
 /// Of the whole wait, for a pack that names a signal and no time.
@@ -101,7 +102,7 @@ pub async fn announce(app: &App, plan: &LaunchPlan) -> Option<Cover> {
         if let Err(error) = of_worker.machine.game_windows.park_pointer() {
             log::debug!("the pointer stays where it is: {error}");
         }
-        Cover::new(&of_worker, &plan, None)
+        Cover::new(&of_worker, &plan)
     });
     let cover = made.await.inspect_err(|error| log::warn!("no cover: {}", error.words())).ok()?;
     // The shell gives a cover up after this time: not before the interface under it could hide.
@@ -126,13 +127,16 @@ impl Cover {
         leave(app, &self.game, Reason::Failed);
     }
 
-    fn new(app: &App, plan: &LaunchPlan, of_port: Option<Ready>) -> Result<Self> {
+    fn new(app: &App, plan: &LaunchPlan) -> Result<Self> {
         let launch = plan.pack.as_ref().and_then(|pack| pack.launch.as_ref());
         let is_port = plan.kind == PlanKind::Port;
         // A port runs without the emulator, whatever its console says.
         let of_pack = launch.filter(|_| !is_port);
         let fullscreen = of_pack.and_then(|launch| launch.fullscreen.as_ref());
-        let declared = of_port.or_else(|| of_pack?.ready.clone());
+        let declared = match &plan.port {
+            Some(port) => ports::ready(app, port),
+            None => of_pack.and_then(|launch| launch.ready.clone()),
+        };
         let has_ready = declared.is_some();
         let ready = declared.unwrap_or_default();
 

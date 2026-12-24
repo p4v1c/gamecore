@@ -4,6 +4,7 @@
 //! its saves were placed gives them back before it says so.
 
 use std::{
+    fs::File,
     path::{Path, PathBuf},
     sync::Arc,
     time::Duration,
@@ -14,7 +15,7 @@ use axum::http::StatusCode;
 use super::{
     SessionKind, cover, ending, preparation, session_file,
     sessions::{Claim, Sessions},
-    spawn, switching, until_written, window,
+    spawn, switching, window,
 };
 use crate::{
     App, bezels, discord,
@@ -62,7 +63,7 @@ pub async fn start(app: &App, plan: LaunchPlan) -> Result<RunId> {
     if let Some(run) = resume_or_refuse(app, &game, plan.kind == PlanKind::App).await? {
         return Ok(run);
     }
-    run(app, claim, game, async { Ok(plan) }).await
+    run(app, claim, game, async { Ok((plan, None)) }).await
 }
 
 async fn find(app: &App, system: Option<&SystemId>) -> Result<Option<Tile>> {
@@ -133,16 +134,27 @@ async fn resume_or_refuse(app: &App, game: &GameKey, is_app: bool) -> Result<Opt
     }
 }
 
-async fn plan_of(app: App, tile: Tile, game: GameKey, rom: Option<PathBuf>) -> Result<LaunchPlan> {
+/// The plan, and the file it was judged by when the emulator reads that file by itself: nobody may change it
+/// before the game is over.
+async fn plan_of(
+    app: App,
+    tile: Tile,
+    game: GameKey,
+    rom: Option<PathBuf>,
+) -> Result<(LaunchPlan, Option<File>)> {
     let of_worker = app.clone();
     let made = app.workers.run("packs", LIMIT, move || {
-        if let Some(rom) = &rom
-            && let Some(plan) = until_written(ports::plan(&of_worker, &tile, rom))?.flatten()
-        {
-            return Ok(plan);
-        }
+        let port = rom.as_deref().map(|rom| ports::plan(&of_worker, &tile, rom)).transpose()?.flatten();
+        let (plan, held) = match (port, rom.as_deref()) {
+            (Some(port), _) => (port, None),
+            (None, None) => (packs::launch_plan(&of_worker, &tile, None)?, None),
+            (None, Some(rom)) => {
+                let plan = packs::launch_plan(&of_worker, &tile, Some(rom))?;
+                (plan, ports::hold(&of_worker, &tile, rom)?)
+            }
+        };
         // The game a page knows by its own key keeps it.
-        packs::launch_plan(&of_worker, &tile, rom.as_deref()).map(|plan| LaunchPlan { game, ..plan })
+        Ok::<_, Error>((LaunchPlan { game, ..plan }, held))
     });
     made.await
 }
@@ -153,12 +165,15 @@ async fn run(
     app: &App,
     claim: Claim,
     game: GameKey,
-    plan: impl Future<Output = Result<LaunchPlan>> + Send + 'static,
+    plan: impl Future<Output = Result<(LaunchPlan, Option<File>)>> + Send + 'static,
 ) -> Result<RunId> {
     let run = claim.run;
     let claim = Arc::new(claim);
     let (of_task, claim_of_task) = (app.clone(), claim.clone());
-    let work = tokio::spawn(async move { prepare_and_start(&of_task, &claim_of_task, plan.await?).await });
+    let work = tokio::spawn(async move {
+        let (plan, held) = plan.await?;
+        prepare_and_start(&of_task, &claim_of_task, plan, held).await
+    });
     let Err(error) = work.await.unwrap_or_else(|fault| Err(fault.into())) else { return Ok(run) };
     if app.launch.sessions.get(run).is_some() {
         // It runs: its saves are in use, and it ends like any other.
@@ -177,7 +192,7 @@ async fn run(
     Err(error)
 }
 
-async fn prepare_and_start(app: &App, claim: &Claim, plan: LaunchPlan) -> Result<()> {
+async fn prepare_and_start(app: &App, claim: &Claim, plan: LaunchPlan, held: Option<File>) -> Result<()> {
     preparation::check(app, &plan).await?;
     // Asked from the home network, the TV may be dark: it would swallow the button that leaves the game.
     let _ = tokio::time::timeout(LIMIT, power::wake(app)).await;
@@ -198,6 +213,13 @@ async fn prepare_and_start(app: &App, claim: &Claim, plan: LaunchPlan) -> Result
             return Err(error);
         }
     };
+    if let Some(held) = held {
+        let session = session.clone();
+        tokio::spawn(async move {
+            session.over.cancelled().await;
+            drop(held);
+        });
+    }
     app.events.send(&Event::GameStarted { game: session.plan.game.clone(), session: session.run });
     power::on_session(app, true);
     let shown = window::present(app, &session);

@@ -66,7 +66,7 @@ impl Ports for FakePorts {
     }
 
     fn hold(&self, script: &Path) -> Result<File> {
-        self.controls.check("ports")?;
+        self.controls.act("ports", "hold")?;
         Ok(File::open(script)?)
     }
 

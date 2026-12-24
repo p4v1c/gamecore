@@ -12,7 +12,6 @@ pub use self::kept_settings::KeptSettings;
 use super::{
     SessionState, Why, session_file,
     sessions::{Ended, Session},
-    until_written,
 };
 use crate::{
     App,
@@ -221,7 +220,7 @@ pub async fn finish(app: &App, session: &Arc<Session>, kept: Option<KeptSettings
 pub async fn release_saves(app: &App, run: RunId) {
     match tokio::time::timeout(SAVES, profiles::release_saves(app, run)).await {
         Ok(released) => {
-            if let Err(error) = until_written(released) {
+            if let Err(error) = released {
                 log::error!("the saves were not given back: {}", error.words());
             }
         }
@@ -234,7 +233,7 @@ async fn record(app: &App, session: &Arc<Session>, played: Duration) {
     let recorded = app.workers.run("playtime", LIMIT, move || {
         profiles::add_playtime(&of_worker, &game, played, jiff::ZonedDateTime::now())
     });
-    if let Err(error) = until_written(recorded.await) {
+    if let Err(error) = recorded.await {
         log::error!("{}: its play time is lost: {}", session.plan.game.game_key, error.words());
     }
 }

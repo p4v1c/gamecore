@@ -8,7 +8,7 @@ use std::time::Duration;
 use axum::http::StatusCode;
 use platform::DesktopBlocker;
 
-use super::{ending, sessions::Claim, until_written};
+use super::{ending, sessions::Claim};
 use crate::{
     App, bios, controllers,
     foundation::{Error, Event, errors::Result, worker::Deadline},
@@ -110,8 +110,8 @@ async fn in_time<T: Send + 'static>(
     let deadline = Deadline::after(limit);
     let (of_worker, of_plan, until) = (app.clone(), plan.clone(), deadline.clone());
     let done = app.workers.run("launch files", limit, move || work(&of_worker, &of_plan, &until)).await;
-    match until_written(done) {
-        Ok(done) => done,
+    match done {
+        Ok(done) => Some(done),
         Err(error) => {
             log::warn!("{}: {what} left as is: {}", plan.game.game_key, error.words());
             let closed = app.workers.run("launch files", HOOK, move || {
@@ -184,8 +184,8 @@ async fn place_saves(app: &App, claim: &Claim, plan: &LaunchPlan) -> Result<Plac
             Err(Error::unavailable(format!("not placed after {SAVES:?}")))
         }
     };
-    match until_written(placed) {
-        Ok(placement) => Ok(placement.unwrap_or(Placement { run, env: Vec::new() })),
+    match placed {
+        Ok(placement) => Ok(placement),
         Err(error) => {
             log::error!("{}: its saves were not placed: {}", plan.game.game_key, error.words());
             Err(Error::refused(

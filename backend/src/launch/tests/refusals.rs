@@ -167,6 +167,23 @@ async fn a_launch_says_what_it_does_in_order() {
     assert_eq!(file(&server), None);
 }
 
+// spec 05 R65
+#[tokio::test]
+async fn a_command_file_of_mame_is_held_before_it_starts_and_may_only_name_a_game() {
+    let server = console();
+    let file = rom(&server, "nes/pong.cmd");
+    std::fs::write(&file, "pong -cart pong.bin").unwrap();
+    assert_eq!(launch(&server, game(&server, "nes/pong.cmd")).await.0, 200);
+    let calls = server.pc().calls();
+    let at = |what: &str| calls.iter().position(|call| call.contains(what)).unwrap();
+    assert!(at("ports: hold") < at("processes: spawn"), "{calls:?}");
+    end(&server.app, RunId(1), Why::Closed).await.unwrap();
+
+    std::fs::write(&file, "pong -autoboot_script evil.lua").unwrap();
+    let (status, body) = launch(&server, game(&server, "nes/pong.cmd")).await;
+    assert_eq!((status, &body["detail"]), (403, &json!("pong.cmd asks MAME for more than a game")));
+}
+
 // spec 05 R57
 #[tokio::test]
 async fn a_game_that_ended_without_a_window_gets_no_screen() {

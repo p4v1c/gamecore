@@ -22,7 +22,7 @@ mod window;
 
 use crate::{
     App,
-    foundation::{Error, RunId, errors::Result, paths::Paths},
+    foundation::{RunId, errors::Result, paths::Paths},
     packs::LaunchPlan,
     server::Task,
 };
@@ -137,13 +137,4 @@ pub async fn adopt(app: &App) -> Result<()> {
 /// To its end, even when who asked has gone: half a suspend would leave a game frozen that nobody knows of.
 async fn detached<T: Send + 'static>(work: impl Future<Output = Result<T>> + Send + 'static) -> Result<T> {
     tokio::spawn(work).await?
-}
-
-/// `None` for what its package has not written yet, which is then nothing to do.
-// ponytail: goes with the last `Error::not_ready` of packs, ports and profiles.
-fn until_written<T>(answer: Result<T>) -> Result<Option<T>> {
-    match answer {
-        Err(error) if error.words() == Error::not_ready().words() => Ok(None),
-        answer => answer.map(Some),
-    }
 }

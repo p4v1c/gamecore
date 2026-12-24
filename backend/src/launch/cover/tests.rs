@@ -7,7 +7,12 @@ use platform::{Cancel, GameWindows, Picture, Present};
 use serde_json::{Value, json};
 
 use super::*;
-use crate::{foundation::SystemId, launch::start, packs::TileFullscreen, server::testing::TestServer};
+use crate::{
+    foundation::SystemId,
+    launch::start,
+    packs::{PortScript, TileFullscreen},
+    server::testing::TestServer,
+};
 
 const BLACK: u8 = 0;
 /// Not one flat colour, so it is painted.
@@ -234,19 +239,32 @@ async fn the_box_of_a_store_is_never_taken_for_the_game() {
 #[test]
 fn a_port_may_say_when_its_game_draws() {
     let server = TestServer::start();
-    let plan = game(PlanKind::Port, json!({}));
-    let cover = |ready: Value| {
-        let ready = serde_json::from_value(ready).unwrap();
-        Cover::new(&server.app, &plan, Some(ready)).unwrap()
+    let folder = server.app.paths.roots().data.join("[PC]");
+    std::fs::create_dir_all(&folder).unwrap();
+    let script = folder.join("Comet.sh");
+    let cover = |header: &str| {
+        std::fs::write(&script, format!("#!/bin/sh allowed\n{header}\n")).unwrap();
+        let port = PortScript { path: script.clone(), sha256: None, saves: Vec::new() };
+        let plan = LaunchPlan { port: Some(port), ..game(PlanKind::Port, titled("of the pack")) };
+        Cover::new(&server.app, &plan).unwrap()
     };
-    let line = cover(json!({"log": "/games/[PC]/comet.log", "match": "ready", "timeoutSec": 60}));
-    assert!(matches!(line.signal, Signal::Line(_)));
-    assert_eq!((line.ceiling, line.hand_over_limit), (Duration::from_secs(60), PORT_HAND_OVER));
+    let mut line = cover("# gamecore-ready-log: comet.log\n# gamecore-ready-match: Level [0-9]+");
+    let Signal::Line(cursor) = &mut line.signal else { panic!("its log is not read") };
+    assert!(!cursor.has_line());
+    std::fs::write(folder.join("comet.log"), "Level 1\n").unwrap();
+    assert!(cursor.has_line());
+    assert_eq!((line.ceiling, line.hand_over_limit), (CEILING, PORT_HAND_OVER));
     assert!(line.hand_over == HandOver::Painted && line.is_black_first);
 
-    let black = cover(json!({"wmClass": ["comet"], "handOver": "black", "handOverSec": 7}));
+    let window = "# gamecore-ready-window: comet\n# gamecore-ready-handover:";
+    let black = cover(&format!("{window} black\n# gamecore-ready-handover-sec: 7"));
     assert!(matches!(&black.signal, Signal::Window(classes) if classes == &["comet"]));
-    assert_eq!((black.ceiling, black.hand_over_limit), (PORT, Duration::from_secs(7)));
+    assert_eq!((black.ceiling, black.hand_over_limit), (CEILING, Duration::from_secs(7)));
     assert!(black.hand_over == HandOver::Black && !black.is_black_first);
-    assert!(!cover(json!({"wmClass": ["comet"], "handOver": "painted"})).is_black_first);
+    assert!(!cover(&format!("{window} painted")).is_black_first);
+
+    // Without a word of its own: never those of its console.
+    let silent = cover("");
+    assert!(matches!(silent.signal, Signal::Nothing) && silent.is_black_first);
+    assert_eq!(silent.ceiling, PORT);
 }

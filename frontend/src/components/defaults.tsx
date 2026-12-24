@@ -15,14 +15,13 @@ import HomeScreen from './HomeScreen'
 import LibraryScreen from './LibraryScreen'
 import TopBar from './TopBar'
 import Screensaver from './Screensaver'
-import CrtStandby from './CrtStandby'
 import PowerModal from './modals/PowerModal'
-import GamepadModal from './modals/GamepadModal'
-import DefaultGamepadView from './modals/gamepad/DefaultGamepadView'
 import { VirtualKeyboard } from './ui/VirtualKeyboard'
 import Toasts, { DefaultToastsView } from './ui/Toasts'
 import SettingsModal from './modals/SettingsModal'
-import SettingsScreen from './modals/SettingsScreen'
+import { CrtStandby, GamepadModal, GamepadView, SettingsScreen } from './later'
+import { onDemand } from '../lib/onDemand'
+import type { createSettings as makeSettings } from '../settings/screen'
 import DefaultShell from './DefaultShell'
 import { Overlay, OverlayLabel, BackHeader } from './ui'
 import { WifiPage } from './modals/settings/WifiPage'
@@ -108,7 +107,7 @@ export const DefaultGamepadModal = ({ onClose }: CloseProps) => <GamepadModal on
  * SDK 9. The controller screen's markup, for a theme to dress rather than
  * rewrite: pass it the `gamepadView` props plus `skin` (a class on the scrim).
  */
-export const GamepadView = DefaultGamepadView
+export { GamepadView }
 
 export type TopBarProps = { onSettings: () => void; onPower: () => void }
 export const DefaultTopBar = ({ onSettings, onPower }: TopBarProps) => (
@@ -134,7 +133,9 @@ export const DefaultKeyboard = VirtualKeyboard
  * They carry no colour. `settings.css` gives the built-in UI its palette;
  * a theme's own stylesheet gives it theirs.
  */
-export { createSettings } from '../settings/screen'
+export const createSettings = (...theme: Parameters<typeof makeSettings>) =>
+  onDemand<{ onClose: () => void; initialCategory?: string }>(() =>
+    import('../settings/screen').then(m => m.createSettings(...theme)))
 export { createPowerView } from '../settings/power'
 export { createWhoIsPlaying } from '../settings/whoIsPlaying'
 

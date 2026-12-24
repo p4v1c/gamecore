@@ -20,6 +20,7 @@ import DefaultShell from './components/DefaultShell'
 import SessionBar from './components/SessionBar'
 import WhoIsPlaying from './components/WhoIsPlaying'
 import PortalPrompt from './components/PortalPrompt'
+import { loadTheRest } from './lib/onDemand'
 import { usePlayerNames } from './lib/players'
 import { useTheme } from './hooks/useTheme'
 import { ThemeProvider, Shell } from './components/ThemeSurface'
@@ -112,6 +113,13 @@ export default function App() {
     }, SPLASH_WATCHDOG_MS)
     return () => clearTimeout(t)
   }, [splashDone])
+
+  // The interface is up: the screens it did not need yet can come.
+  useEffect(() => {
+    if (!ready || !splashDone) return
+    const idle = window.requestIdleCallback?.(() => { void loadTheRest() }, { timeout: 5000 })
+    return () => { if (idle) window.cancelIdleCallback?.(idle) }
+  }, [ready, splashDone])
 
   // And the other half, which does not move the boot along: it explains it.
   useEffect(() => {

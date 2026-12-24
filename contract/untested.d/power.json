@@ -5,7 +5,6 @@
   },
   "rules": {
     "08 R29": "how a frozen game ends is launch::end_all, tested by its package",
-    "08 R45": "until discord: power waits for the games and for discord::hide side by side, inside one budget",
     "08 R86": "what Windows keeps after the call cannot be read back; platform/src/windows/screen/monitor.rs gives the two flags and never ES_CONTINUOUS"
   }
 }

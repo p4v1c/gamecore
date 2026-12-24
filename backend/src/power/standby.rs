@@ -42,7 +42,7 @@ pub(super) async fn tick(app: &App) {
     };
     let screen = if lock(&app.power.rest).is_busy() {
         Screen::Resting
-    } else if launch::session(app).front.is_some() || discord::state(app).get("open") == Some(&true.into()) {
+    } else if launch::session(app).front.is_some() || discord::is_open(app) {
         Screen::Playing
     } else {
         Screen::Interface

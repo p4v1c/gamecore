@@ -1,14 +1,18 @@
-//! Native ports: scripts in a ROM folder that are games of their own, and MAME command files. Spec 02 §1.7,
-//! §1.8; 05 §1.8, §1.9.
+//! Native ports: scripts in a ROM folder that are games of their own, and MAME command files. Both can start
+//! any program and may come from the network, so nothing runs that the owner did not allow. Spec 02 §1.7,
+//! §1.8, §1.12; 05 §1.8, §1.9.
 
-use std::{path::Path, process::ExitCode};
+mod command;
+mod header;
+mod mame;
+mod permission;
+mod plan;
 
-use crate::{
-    App,
-    foundation::{Error, errors::Result, paths::Paths},
-    packs::{LaunchPlan, Tile},
-    server::Task,
-};
+use crate::{foundation::paths::Paths, server::Task};
+
+pub use command::port_command;
+pub use header::save_folder_name;
+pub use plan::{hold, plan, ready};
 
 #[derive(Default)]
 pub struct State {}
@@ -24,13 +28,5 @@ pub fn background() -> Vec<Task> {
     Vec::new()
 }
 
-/// The launch of a script. `Ok(None)`: this file is not a port, the emulator runs it. A refusal says how to
-/// allow it. Blocks.
-pub fn plan(_app: &App, _tile: &Tile, _rom: &Path) -> Result<Option<LaunchPlan>> {
-    Err(Error::not_ready())
-}
-
-/// `gamecore port <...>`, called `gamecore-port` by people.
-pub fn port_command(_args: &[String]) -> ExitCode {
-    crate::cli::not_ready()
-}
+#[cfg(test)]
+mod tests;

@@ -96,3 +96,38 @@ pub fn every_game(app: &App, tiles: &[Tile]) -> Vec<FoundGame> {
     };
     tiles.iter().flat_map(of_tile).collect()
 }
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use serde_json::json;
+
+    use super::*;
+    use crate::server::testing::TestServer;
+
+    #[tokio::test]
+    async fn a_row_says_how_many_games_it_has_and_an_application_does_not() {
+        let server = TestServer::start();
+        let folder = server.app.paths.roots().data.join("emu/nes");
+        fs::create_dir_all(&folder).unwrap();
+        fs::write(folder.join("a.nes"), "").unwrap();
+        let tiles: Arc<[Tile]> = serde_json::from_value::<Vec<Tile>>(json!([
+            {"id": "nes", "type": "emulator", "romsPath": "emu/nes/", "extensions": ["*.nes"], "mine": 1},
+            {"id": "snes", "type": "emulator", "romsPath": "emu/unplugged/"},
+            {"id": "youtube", "type": "application"},
+        ]))
+        .unwrap()
+        .into();
+        let counts = counts(&server.app, &tiles).await;
+        let rows: Vec<serde_json::Value> = tiles
+            .iter()
+            .map(|tile| json!(row(&server.app.paths, tile.clone(), counts.get(&tile.id).copied())))
+            .collect();
+        assert_eq!((&rows[0]["gameCount"], &rows[1]["gameCount"]), (&json!(1), &json!(0)));
+        assert_eq!((&rows[0]["kind"], &rows[2]["kind"]), (&json!("emulator"), &json!("app")));
+        assert!(rows[2].get("gameCount").is_none() && rows[0]["mine"] == 1 && rows[0]["art"] == json!({}));
+        let every = json!(every_game(&server.app, &tiles));
+        assert_eq!((&every[0]["filename"], &every[0]["system_id"]), (&json!("a.nes"), &json!("nes")));
+    }
+}

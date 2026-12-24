@@ -227,10 +227,11 @@ impl Drop for DeviceList {
 /// The disk that holds this letter, as Windows' device tree knows it.
 fn device_instance(letter: &str) -> Option<u32> {
     let wanted = device_number(&format!(r"\\.\{letter}"))?;
+    let class = GUID_DEVINTERFACE_DISK;
     // SAFETY: the class outlives the call, which reads nothing else of ours.
     let list = unsafe {
         SetupDiGetClassDevsW(
-            Some(&raw const GUID_DEVINTERFACE_DISK),
+            Some(&raw const class),
             PCWSTR::null(),
             None,
             DIGCF_PRESENT | DIGCF_DEVICEINTERFACE,
@@ -243,16 +244,8 @@ fn device_instance(letter: &str) -> Option<u32> {
             ..Default::default()
         };
         // SAFETY: the list is open, and `interface` says its own size and lives through the call.
-        unsafe {
-            SetupDiEnumDeviceInterfaces(
-                list.0,
-                None,
-                &raw const GUID_DEVINTERFACE_DISK,
-                index,
-                &raw mut interface,
-            )
-        }
-        .ok()?;
+        unsafe { SetupDiEnumDeviceInterfaces(list.0, None, &raw const class, index, &raw mut interface) }
+            .ok()?;
         if let Some((path, instance)) = interface_detail(&list, &interface)
             && device_number(&path) == Some(wanted)
         {

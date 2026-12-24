@@ -90,3 +90,93 @@ fn pack_logo(paths: &Paths, id: &str) -> Option<PathBuf> {
     let places = tiers.iter().flat_map(|tier| LOGOS.map(|logo| tier.join(id.as_str()).join(logo)));
     places.into_iter().find(|path| path.is_file())
 }
+
+#[cfg(test)]
+mod tests {
+    use axum::http::Method;
+    use serde_json::json;
+
+    use super::*;
+    use crate::server::testing::TestServer;
+
+    fn put(path: PathBuf, text: &str) {
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, text).unwrap();
+    }
+
+    fn read(path: Option<PathBuf>) -> Option<String> {
+        path.map(|path| fs::read_to_string(path).unwrap())
+    }
+
+    // spec 02 R26
+    #[test]
+    fn the_picture_of_the_owner_wins_and_a_replaced_pack_keeps_the_others() {
+        let server = TestServer::start();
+        let paths = &server.app.paths;
+        put(paths.shipped_packs().join("nes/art/console.png"), "shipped");
+        put(paths.shipped_packs().join("nes/art/wide.png"), "png");
+        put(paths.shipped_packs().join("nes/art/wide.webp"), "webp");
+        put(paths.local_packs().join("nes/pack.json"), "{}");
+        for odd in ["notes.txt", "..png", "Two Words.png", "-x.png"] {
+            put(paths.shipped_packs().join("nes/art").join(odd), "odd");
+        }
+        let shown = |name: &str| read(pictures(paths, "NES").remove(name));
+        assert_eq!(pictures(paths, "nes").into_keys().collect::<Vec<_>>(), ["console", "wide"]);
+        assert_eq!((shown("console").as_deref(), shown("wide").as_deref()), (Some("shipped"), Some("webp")));
+        put(paths.art().join("nes/console.jpg"), "own");
+        assert_eq!(shown("console").as_deref(), Some("own"));
+        assert!(addresses(paths, "nes")["console"].starts_with("/api/systems/nes/art/console?v="));
+        assert!(pictures(paths, "../nes").is_empty());
+    }
+
+    // spec 02 R23
+    #[test]
+    fn an_old_tile_keeps_its_logo_although_another_pack_has_the_name() {
+        let server = TestServer::start();
+        let paths = &server.app.paths;
+        put(paths.shipped_packs().join("mgba/logo.png"), "of mgba");
+        put(paths.shipped_packs().join("gba/logo.svg"), "of gba");
+        let tiles: Vec<Tile> =
+            vec![serde_json::from_value(json!({"id": "mgba", "iconPath": "assets/logos/gba.png"})).unwrap()];
+        assert_eq!(read(logo(paths, &tiles, "gba.png")).as_deref(), Some("of mgba"));
+        assert_eq!(read(logo(paths, &[], "gba.png")).as_deref(), Some("of gba"));
+        put(paths.logos().join("gba.png"), "own");
+        assert_eq!(read(logo(paths, &tiles, "gba.png")).as_deref(), Some("own"));
+    }
+
+    // spec 02 R15, R16, R24
+    #[test]
+    fn a_logo_name_cannot_leave_its_folder() {
+        let server = TestServer::start();
+        let paths = &server.app.paths;
+        put(paths.config_file("secret.png"), "secret");
+        let absolute = paths.config_file("secret.png").display().to_string();
+        for name in [
+            "../../config/secret.png",
+            r"..\..\config\secret.png",
+            &absolute,
+            r"\\host\share.png",
+            "C:x.png",
+            "a.png:stream",
+            ".hidden.png",
+            "CON",
+            "con.png",
+            "",
+        ] {
+            assert_eq!(logo(paths, &[], name), None, "{name}");
+        }
+    }
+
+    // spec 02 R25
+    #[tokio::test]
+    async fn a_logo_is_asked_about_again_each_time() {
+        let server = TestServer::start();
+        put(server.app.paths.logos().join("nes.png"), "logo");
+        let first = server.get("/assets/logos/nes.png").await;
+        assert_eq!((first.status.as_u16(), first.header("cache-control")), (200, "no-cache"));
+        let known = [("if-none-match", first.header("etag"))];
+        let second = server.ask(Method::GET, "/assets/logos/nes.png", &known, Vec::new()).await;
+        assert_eq!((second.status.as_u16(), second.body.len()), (304, 0));
+        assert_eq!(server.get("/assets/logos/absent.png").await.status.as_u16(), 404);
+    }
+}

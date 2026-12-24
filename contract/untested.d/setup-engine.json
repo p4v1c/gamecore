@@ -5,7 +5,6 @@
     "POST /update/apply": "it would replace the program that records; backend/src/update/tests.rs starts a program that plays the updater"
   },
   "rules": {
-    "11 R37": "it switches a service of Windows and a rule of its firewall, which the invented PC does not have; tried by hand only where SSH was on already",
     "11 R86": "no packages of a language are beside the program any more; the version before is kept whole, which the tests of the cut points show"
   }
 }

@@ -41,15 +41,23 @@ impl Packs {
             return Ok(());
         }
         // Before they come: a cut in the middle must not make them somebody else's.
-        let brought = self.brought()?.union(&new).cloned().collect();
-        self.note(&brought)?;
-        if self.pacman("-S", &["--needed"], &new).is_err() {
-            // The mirrors keep the last version only, and this PC knows the list of the day it was installed. Never
-            // that list alone: a package of today beside libraries of last year does not start.
-            println!("The packages of this PC are old: all of them are brought up to date");
-            self.pacman("-Syu", &["--needed"], &new)?;
+        let brought = self.brought()?;
+        self.note(&brought.union(&new).cloned().collect())?;
+        if self.pacman("-S", &["--needed"], &new).is_ok() {
+            return Ok(());
         }
-        Ok(())
+        // The mirrors keep the last version only, and this PC knows the list of the day it was installed. Never
+        // that list alone: a package of today beside libraries of last year does not start.
+        println!("The packages of this PC are old: all of them are brought up to date");
+        let came = self.pacman("-Syu", &["--needed"], &new);
+        if came.is_err()
+            && let Ok(installed) = self.installed()
+        {
+            // What did not come is not ours: the owner may bring it one day.
+            let ours = new.intersection(&installed).cloned();
+            self.note(&brought.iter().cloned().chain(ours).collect())?;
+        }
+        came
     }
 
     /// Only what we brought, and no other pack that is installed needs.
@@ -87,6 +95,10 @@ impl Packs {
     }
 
     fn pacman(&self, order: &str, options: &[&str], names: &Names) -> Result<(), String> {
+        #[cfg(test)]
+        if self.installed.is_some() {
+            return Err("a test brings nothing".to_owned());
+        }
         let mut words = vec![order, "--noconfirm"];
         words.extend(options);
         // Whatever comes after is a name, and none of them an option.
@@ -222,6 +234,15 @@ mod tests {
         assert!(packs.brought().unwrap().is_empty());
         packs.remove("nes").unwrap();
         assert_eq!(packs.installed().unwrap().len(), 2);
+    }
+
+    // spec 07 R43
+    #[test]
+    fn what_did_not_come_is_not_ours() {
+        let (_folder, packs) = pc(&["retroarch"]);
+        packs.note(&names(&["other"])).unwrap();
+        assert!(packs.install("nes").is_err());
+        assert_eq!(packs.brought().unwrap(), names(&["other"]));
     }
 
     #[test]

@@ -20,8 +20,6 @@ const PACK_FILE: &str = "pack.json";
 /// this is the one list, for the owner's folder and for the signed channel.
 const PRIVILEGED: [&str; 8] =
     ["files", "hostAccess", "packages", "postInstall", "sandbox", "secrets", "services", "sources"];
-/// Pictures by order of preference, when one name has several.
-const PICTURES: [&str; 5] = ["webp", "png", "jpg", "jpeg", "svg"];
 
 /// One pack that can be used.
 #[derive(Debug, Clone)]
@@ -185,35 +183,6 @@ pub(super) fn drop_privileged(json: &mut Value) -> Vec<String> {
     dropped
 }
 
-/// The pictures a theme may choose from, by name: those of each folder of the pack, then the owner's own.
-pub(super) fn pictures(paths: &Paths, id: &PackId) -> BTreeMap<String, PathBuf> {
-    let mut merged = BTreeMap::new();
-    for (_, folder) in tiers(paths) {
-        merged.extend(pictures_in(&folder.join(id.as_str()).join("art")));
-    }
-    merged.extend(pictures_in(&paths.art().join(id.as_str())));
-    merged
-}
-
-fn pictures_in(folder: &Path) -> BTreeMap<String, PathBuf> {
-    let mut found: BTreeMap<String, (usize, PathBuf)> = BTreeMap::new();
-    for path in fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path()) {
-        let text = |part: Option<&std::ffi::OsStr>| part.unwrap_or_default().to_string_lossy().to_lowercase();
-        let (name, suffix) = (text(path.file_stem()), text(path.extension()));
-        let Some(rank) = PICTURES.iter().position(|known| *known == suffix) else { continue };
-        // It travels in URLs, and themes read it as a key.
-        let is_plain = name.len() <= 32
-            && !name.starts_with('-')
-            && !name.is_empty()
-            && name.bytes().all(|byte| matches!(byte, b'a'..=b'z' | b'0'..=b'9' | b'-'));
-        let is_better = found.get(&name).is_none_or(|(known, other)| (rank, &path) < (*known, other));
-        if is_plain && is_better && path.is_file() {
-            found.insert(name, (rank, path));
-        }
-    }
-    found.into_iter().map(|(name, (_, path))| (name, path)).collect()
-}
-
 #[cfg(test)]
 mod tests {
     use platform::roots::Roots;
@@ -362,29 +331,5 @@ mod tests {
         let before = pc.packs();
         pc.loader.0.lock().unwrap().as_mut().unwrap().until = Some(Instant::now());
         assert!(!Arc::ptr_eq(&before, &pc.packs()), "then looked at again");
-    }
-
-    // spec 07 R55
-    #[test]
-    fn a_picture_of_a_replaced_pack_stays_and_the_owner_s_wins() {
-        let pc = Box::new();
-        let id = PackId::parse("nes").unwrap();
-        let write = |folder: PathBuf, name: &str| {
-            fs::create_dir_all(&folder).unwrap();
-            fs::write(folder.join(name), "").unwrap();
-            folder.join(name)
-        };
-        let shipped = pc.paths.shipped_packs().join("nes/art");
-        let console = write(shipped.clone(), "console.webp");
-        write(shipped.clone(), "console.png");
-        write(shipped.clone(), "a b.png");
-        write(shipped.clone(), "SOURCE.md");
-        let pad = write(shipped, "Pad.JPG");
-        pc.write(pc.paths.local_packs(), "nes", &pack("nes"));
-        let found = pictures(&pc.paths, &id);
-        assert_eq!(found, BTreeMap::from([("console".to_owned(), console), ("pad".to_owned(), pad)]));
-
-        let own = write(pc.paths.art().join("nes"), "console.svg");
-        assert_eq!(pictures(&pc.paths, &id).get("console"), Some(&own));
     }
 }

@@ -2,8 +2,7 @@
 //! Spec 07 §1.1, §1.4; 02 §1.10.
 
 use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::PathBuf,
+    collections::BTreeSet,
     sync::{Arc, PoisonError},
 };
 
@@ -12,7 +11,7 @@ use platform::files;
 use serde_json::Value;
 
 use super::{
-    Pack, PackKind, Tile, backup, loader,
+    Pack, PackKind, Tile, backup,
     merge::{Merge, Merged, Newcomers, in_order, launcher_on},
     places,
     tile::icon_path,
@@ -66,17 +65,6 @@ pub fn every_pack(app: &App) -> Result<Vec<ListedPack>> {
             restricted: found.restricted.clone(),
         });
     Ok(listed.collect())
-}
-
-/// The picture `assets/logos/<id>.png` of a tile stands for, whatever its format. Blocks.
-pub fn logo_file(app: &App, id: &PackId) -> Option<PathBuf> {
-    app.packs.loader.packs(&app.paths, app.machine.capabilities.system).get(id)?.logo()
-}
-
-/// The pictures of a system by name, for `art` in `GET /systems`: of its pack, and the owner's over them.
-/// Blocks.
-pub fn pictures(app: &App, id: &PackId) -> BTreeMap<String, PathBuf> {
-    loader::pictures(&app.paths, id)
 }
 
 /// Every row of `systems.json` and `apps.json`, in their order, launchers without tokens. Blocks.

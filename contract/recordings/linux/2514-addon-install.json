@@ -16,6 +16,13 @@
     "ok": true,
     "message": "install other-addon started"
   },
-  "events": [],
+  "events": [
+    {
+      "event": "addon:log",
+      "data": {
+        "line": "[gamecore-addon] install other-addon"
+      }
+    }
+  ],
   "files": {}
 }

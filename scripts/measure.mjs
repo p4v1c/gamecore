@@ -10,7 +10,7 @@
 // In a command, {port}, {data} and {code} are filled in. All: --edition <name>, --out <file.json>, --runs <n>.
 // `--try` takes few and short samples: it proves that a command line works and marks its result as no measure.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { lstatSync, readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
+import { closeSync, lstatSync, openSync, readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
 import { Agent, request as httpRequest } from 'node:http'
 import { cpus, release, totalmem } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -112,14 +112,16 @@ function send(path, method = 'GET', body = null) {
 }
 
 async function startServer(places) {
+  const log = openSync(resolve(options.work, 'server.log'), 'a')
   const fill = (text) => text.replaceAll('{port}', PORT).replaceAll('{data}', places.data).replaceAll('{code}', places.code)
   const start = performance.now()
   const server = spawn(fill(options.command), {
-    shell: true, detached: !WINDOWS, cwd: places.code, stdio: ['ignore', 'ignore', 'inherit'],
+    shell: true, detached: !WINDOWS, cwd: places.code, stdio: ['ignore', 'ignore', log],
     env: { ...process.env, GAMECORE_PATH: places.code, GAMECORE_DATA: places.data, GAMECORE_BACKEND_PORT: String(PORT), HOME: places.home, USERPROFILE: places.home },
   })
+  closeSync(log)
   while ((await send('/ready').catch(() => null))?.status !== 200) {
-    if (server.exitCode !== null) throw new Error(`the server left with code ${server.exitCode}`)
+    if (server.exitCode !== null) throw new Error(`the server left with code ${server.exitCode}: see server.log in ${options.work}`)
     if (performance.now() - start > START_LIMIT_MS) throw new Error('the server is not ready')
     await sleep(5)
   }

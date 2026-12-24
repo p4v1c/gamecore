@@ -2,5 +2,5 @@
 import time
 
 print("Downloading an invented version", flush=True)
-time.sleep(0.6)
+time.sleep(2)
 print("Done", flush=True)

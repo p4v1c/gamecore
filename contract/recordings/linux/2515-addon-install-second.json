@@ -17,12 +17,6 @@
   },
   "events": [
     {
-      "event": "addon:log",
-      "data": {
-        "line": "[gamecore-addon] install other-addon"
-      }
-    },
-    {
       "event": "addon:done",
       "data": {
         "action": "install",

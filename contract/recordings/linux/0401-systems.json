@@ -35,7 +35,7 @@
       ],
       "ownersNote": "a key no version of GameCore knows",
       "art": {
-        "console": "/api/systems/nes/art/console?v=1735787045"
+        "console": "/api/systems/nes/art/console?v=<TIME>"
       }
     },
     {
@@ -59,7 +59,7 @@
       ],
       "kind": "emulator",
       "art": {
-        "console": "/api/systems/ppsspp/art/console?v=1798075279"
+        "console": "/api/systems/ppsspp/art/console?v=<TIME>"
       }
     },
     {

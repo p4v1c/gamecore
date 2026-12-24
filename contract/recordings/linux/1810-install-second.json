@@ -19,12 +19,6 @@
     {
       "event": "catalog:log",
       "data": {
-        "line": "[gamecore-emu] install nes"
-      }
-    },
-    {
-      "event": "catalog:log",
-      "data": {
         "line": "[gamecore-emu] done"
       }
     },

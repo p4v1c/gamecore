@@ -34,7 +34,7 @@
     ],
     "ownersNote": "a key no version of GameCore knows",
     "art": {
-      "console": "/api/systems/nes/art/console?v=1735787045"
+      "console": "/api/systems/nes/art/console?v=<TIME>"
     }
   },
   "events": [],

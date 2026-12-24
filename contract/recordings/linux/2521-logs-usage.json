@@ -14,8 +14,8 @@
     "content-type": "application/json"
   },
   "body": {
-    "files": 5,
-    "bytes": 8649
+    "files": 6,
+    "bytes": 10425
   },
   "events": [],
   "files": {}

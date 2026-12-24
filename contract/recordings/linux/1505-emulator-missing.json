@@ -49,48 +49,24 @@
         "system_id": "ppsspp",
         "reason": "fullscreen"
       }
+    },
+    {
+      "event": "game:finished",
+      "data": {
+        "game_key": "Meadow Racer (Europe).iso",
+        "system_id": "ppsspp",
+        "elapsed": "<RANDOM>",
+        "session": 1
+      }
+    },
+    {
+      "event": "game:failed",
+      "data": {
+        "game_key": "Meadow Racer (Europe).iso",
+        "system_id": "ppsspp",
+        "detail": "The PlayStation Portable emulator closed as it started. Try again, or install it again in Settings > Emulators & apps."
+      }
     }
   ],
-  "files": {
-    "config/session.json": {
-      "pgid": "<RANDOM>",
-      "game_key": "Meadow Racer (Europe).iso",
-      "system_id": "ppsspp",
-      "exec_path": "flatpak",
-      "rom_path": "<DATA>/emu/ppsspp/Meadow Racer (Europe).iso",
-      "launch_args": [
-        "run",
-        "org.ppsspp.PPSSPP",
-        "-f",
-        "<DATA>/emu/ppsspp/Meadow Racer (Europe).iso"
-      ],
-      "started_at": "<TIME>",
-      "state": "foreground",
-      "bg_since": 0,
-      "bg_total": 0,
-      "boot_id": "<RANDOM>",
-      "leader_start": "<RANDOM>",
-      "sessions": [
-        {
-          "pgid": "<RANDOM>",
-          "game_key": "Meadow Racer (Europe).iso",
-          "system_id": "ppsspp",
-          "exec_path": "flatpak",
-          "rom_path": "<DATA>/emu/ppsspp/Meadow Racer (Europe).iso",
-          "launch_args": [
-            "run",
-            "org.ppsspp.PPSSPP",
-            "-f",
-            "<DATA>/emu/ppsspp/Meadow Racer (Europe).iso"
-          ],
-          "started_at": "<TIME>",
-          "state": "foreground",
-          "bg_since": 0,
-          "bg_total": 0,
-          "boot_id": "<RANDOM>",
-          "leader_start": "<RANDOM>"
-        }
-      ]
-    }
-  }
+  "files": {}
 }

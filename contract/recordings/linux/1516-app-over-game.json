@@ -48,7 +48,7 @@
       "started_at": "<TIME>",
       "state": "background",
       "bg_since": "<TIME>",
-      "bg_total": 0,
+      "bg_total": "<RANDOM>",
       "boot_id": "<RANDOM>",
       "leader_start": "<RANDOM>",
       "sessions": [
@@ -65,7 +65,7 @@
           "started_at": "<TIME>",
           "state": "background",
           "bg_since": "<TIME>",
-          "bg_total": 0,
+          "bg_total": "<RANDOM>",
           "boot_id": "<RANDOM>",
           "leader_start": "<RANDOM>"
         },
@@ -81,7 +81,7 @@
           "started_at": "<TIME>",
           "state": "foreground",
           "bg_since": 0,
-          "bg_total": 0,
+          "bg_total": "<RANDOM>",
           "boot_id": "<RANDOM>",
           "leader_start": "<RANDOM>"
         }

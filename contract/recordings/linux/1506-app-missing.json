@@ -20,23 +20,6 @@
   },
   "events": [
     {
-      "event": "game:finished",
-      "data": {
-        "game_key": "Meadow Racer (Europe).iso",
-        "system_id": "ppsspp",
-        "elapsed": "<RANDOM>",
-        "session": 1
-      }
-    },
-    {
-      "event": "game:failed",
-      "data": {
-        "game_key": "Meadow Racer (Europe).iso",
-        "system_id": "ppsspp",
-        "detail": "The PlayStation Portable emulator closed as it started. Try again, or install it again in Settings > Emulators & apps."
-      }
-    },
-    {
       "event": "standby:exit",
       "data": {}
     },
@@ -49,7 +32,5 @@
       }
     }
   ],
-  "files": {
-    "config/session.json": null
-  }
+  "files": {}
 }

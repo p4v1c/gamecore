@@ -100,12 +100,12 @@
         }
       ]
     },
-    "config/profiles/profiles.json.broken-1798075351": {
+    "config/profiles/profiles.json.broken-<TIME>": {
       "sha256": "5c8652d80aacd0ece5ad98f45e6a5a30262b67f6a982c5be61df6dd7d436e7ea",
       "bytes": 12
     },
     "~/.local/share/gamecore/gamecontrollerdb.txt": {
-      "sha256": "65cc100bf9766ee0a44dbae52e4a085ccf4d6c229bef86c47bbe4faf13020b3e",
+      "sha256": "d9e8c826942122c573cdc5270fd86cb69ca277e4afeea57fc63db2c8c118b947",
       "bytes": 599846
     }
   }

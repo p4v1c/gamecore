@@ -12,5 +12,5 @@ if sys.argv[1] == "list":
     sys.exit(0)
 action, name = sys.argv[1:3]
 print(f"[gamecore-addon] {action} {name}", flush=True)
-time.sleep(0.6)
+time.sleep(2)
 sys.exit(1 if name == "failing-addon" else 0)

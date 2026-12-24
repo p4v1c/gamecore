@@ -16,6 +16,13 @@
     "ok": true,
     "message": "install nes started"
   },
-  "events": [],
+  "events": [
+    {
+      "event": "catalog:log",
+      "data": {
+        "line": "[gamecore-emu] install nes"
+      }
+    }
+  ],
   "files": {}
 }

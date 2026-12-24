@@ -3,13 +3,13 @@
 //   node contract/record.mjs --root <code of the present edition> --python <its python> --work <new folder> [--only <group>]
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
-import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { dirname, join, relative, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { makeSandbox } from './make-sandbox.mjs'
+import { FILE_DATE, filesUnder, makeSandbox } from './make-sandbox.mjs'
 import { marker } from './marks.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -202,6 +202,8 @@ function makeCodeRoot(folder, root, sandboxCode) {
   }
   copyFileSync(join(standIns, 'update.sh'), join(folder, 'update/linux.sh'))
   copyFileSync(join(standIns, 'update.py'), join(folder, 'update/windows.py'))
+  // The present server writes the date of some of its own files into the player's.
+  for (const file of filesUnder(folder)) utimesSync(file, FILE_DATE, FILE_DATE)
 }
 
 function serverEnvironment(work, places, options) {

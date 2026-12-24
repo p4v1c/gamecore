@@ -10,7 +10,7 @@ import { crc32, deflateSync } from 'node:zlib'
 
 const TEMPLATE = join(dirname(fileURLToPath(import.meta.url)), 'sandbox')
 const LARGE_LIBRARY = 2000
-const FILE_DATE = new Date('2025-01-02T03:04:05Z') // far from "now", so a recording keeps it
+export const FILE_DATE = new Date('2025-01-02T03:04:05Z') // far from "now", so a recording keeps it
 
 const NES_GAMES = [
   'Meadow Quest (USA).nes', 'Meadow Quest 2 - The Return (Europe) (Rev 1).nes', 'Pixel Harbour (Japan).nes',
@@ -126,7 +126,7 @@ function writeMedia(data) {
   }))
 }
 
-function filesUnder(folder) {
+export function filesUnder(folder) {
   return readdirSync(folder, { recursive: true, withFileTypes: true })
     .filter((item) => item.isFile()).map((item) => join(item.parentPath, item.name))
 }

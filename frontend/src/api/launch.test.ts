@@ -8,3 +8,11 @@ it('gives the sentence of the server when a game is refused, not its number', as
   vi.stubGlobal('fetch', async () => Response.json({ detail: sentence }, { status: 404 }))
   await expect(api.games.launch('nes', '/roms/zelda.nes')).rejects.toThrow(sentence)
 })
+
+it.each([
+  ['get', () => api.update.check()],
+  ['post', () => api.update.apply()],
+])('gives the sentence of the server after a %s too', async (_, ask) => {
+  vi.stubGlobal('fetch', async () => Response.json({ detail: 'GitHub has no release of GameCore yet.' }, { status: 503 }))
+  await expect(ask()).rejects.toThrow('GitHub has no release of GameCore yet.')
+})

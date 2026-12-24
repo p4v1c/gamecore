@@ -143,8 +143,12 @@ function emit(name: string, detail?: unknown) {
   // Rendered now, inside the poll's frame: a setState from a rAF callback
   // otherwise renders in a later task, after this frame is painted, and every
   // move on a useState cursor (themes, settings) reaches the screen a frame late.
+  //
+  // Sent to the document, and heard on `window`: only on its way there has an
+  // event a capture phase, which the keyboard and the portal prompt need to
+  // keep a press from the screen under them.
   flushSync(() => {
-    window.dispatchEvent(new CustomEvent(name, detail !== undefined ? { detail } : undefined))
+    document.dispatchEvent(new CustomEvent(name, { detail, bubbles: true }))
   })
 }
 

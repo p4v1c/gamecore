@@ -210,6 +210,20 @@ describe('buttons', () => {
     expect(box.seen).toEqual(['gp:confirm'])
   })
 
+  it('lets a listener in the capture phase keep a press from those added before it', () => {
+    // Sent to `window` itself, there is no such phase: Chromium asks its listeners in the order they came,
+    // and Start confirmed a name and closed the settings under the keyboard. jsdom hides it, so the phase is read.
+    start(pad({ index: 0 }))
+    let phase = Event.NONE as number
+    const take = (e: Event) => { phase = e.eventPhase; e.stopImmediatePropagation() }
+    window.addEventListener('gp:menu', take, true)
+    box.connect(pad({ index: 0, buttons: { 9: true } }))
+    box.frame()
+    window.removeEventListener('gp:menu', take, true)
+    expect(phase).toBe(Event.CAPTURING_PHASE)
+    expect(box.seen).toEqual([])
+  })
+
   it('says nothing at all while a game is running, except the guide', () => {
     start(pad({ index: 0 }))
     useStore.setState({ sessionGameKey: 'zelda.iso', sessionSystemId: 'dolphin' })

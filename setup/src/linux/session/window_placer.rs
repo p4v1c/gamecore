@@ -114,7 +114,9 @@ impl WindowPlacer {
     fn start(&mut self, program: &Path) -> Result<()> {
         // It draws no transparency: without picom a bezel is a black sheet over the game.
         if program.ends_with("openbox") && !is_running(&mut self.picom) {
-            let words = ["--config", "/dev/null", "--backend", "xrender", "--vsync"];
+            // Drawing only what changed, it left black holes in the pages, there until something moved over them:
+            // 21 pictures of 60 with a message coming and going, none this way.
+            let words = ["--config", "/dev/null", "--backend", "xrender", "--vsync", "--no-use-damage"];
             let mut picom = command(Path::new("/usr/bin/picom"))?;
             match picom.args(words).stdin(Stdio::null()).spawn() {
                 Ok(child) => self.picom = Some(child),

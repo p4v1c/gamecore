@@ -16,7 +16,7 @@ export type { OverlayOption, OverlayChoices, ResolvedOverlay } from './overlays'
 export type { StandbyItem, StandbyPlaylist } from './standby'
 export type { Profile, ProfileController, ProfilesState, ProfileFields } from './profiles'
 
-import { BASE, get, post, postDetailed, sendDetailed } from './http'
+import { BASE, get, post, send } from './http'
 
 export interface SystemEntry {
   id: string
@@ -304,7 +304,7 @@ export const api = {
     /** The games of every console, each with its `system_id`, in one answer. */
     all: () => get<Required<GameEntry>[]>('/games?systems=all'),
     launch: (systemId: string, romPath = '', gameKey = '') =>
-      postDetailed('/games/launch', { system_id: systemId, rom_path: romPath, game_key: gameKey }),
+      post('/games/launch', { system_id: systemId, rom_path: romPath, game_key: gameKey }),
     /** Ends a run — the one on screen unless another is named. */
     kill: (session?: number) =>
       post('/games/kill', session === undefined ? {} : { session }),
@@ -424,15 +424,15 @@ export const api = {
      */
     details: () => get<{ ssid: string; security: string; channel: number; band: string; rate: string }[]>('/settings/wifi/details'),
     connect: (ssid: string, password = '') => post<{ ok: boolean; wrong_password: boolean; error?: string }>('/settings/wifi/connect', { ssid, password }),
-    disconnect: () => sendDetailed<{ ok: boolean; error?: string }>('DELETE', '/settings/wifi/connect'),
+    disconnect: () => send<{ ok: boolean; error?: string }>('DELETE', '/settings/wifi/connect'),
     /** Rejects with the backend's sentence (Windows refused, hardware block). */
-    setRadio: (enabled: boolean) => postDetailed<{ enabled: boolean | null }>('/settings/wifi/radio', { enabled }),
+    setRadio: (enabled: boolean) => post<{ enabled: boolean | null }>('/settings/wifi/radio', { enabled }),
     /** Captive portal (hotel, train…): is a sign-in page standing in the way? */
     portal: () => get<{ state: 'online' | 'portal' | 'offline'; url: string }>('/settings/wifi/portal'),
     /** Opens the gamepad Browser on the sign-in page; rejects with why it cannot. */
-    openPortal: () => postDetailed<{ ok: boolean; state: string }>('/settings/wifi/portal/open'),
+    openPortal: () => post<{ ok: boolean; state: string }>('/settings/wifi/portal/open'),
     /** Pretend this network has a portal — the whole flow, testable at home. */
-    simulatePortal: () => postDetailed<{ state: string; url: string }>('/settings/wifi/portal/simulate'),
+    simulatePortal: () => post<{ state: string; url: string }>('/settings/wifi/portal/simulate'),
   },
   audio: {
     get: () => get<{ volume: number; muted: boolean }>('/settings/audio'),
@@ -457,7 +457,7 @@ export const api = {
       revert_secs: number
     }>('/settings/display'),
     setMode: (width: number, height: number, rate: number) =>
-      postDetailed<{ ok: boolean; changed: boolean; revert_secs: number }>(
+      post<{ ok: boolean; changed: boolean; revert_secs: number }>(
         '/settings/display/mode', { width, height, rate }),
     confirm: () => post<{ ok: boolean; confirmed: boolean }>('/settings/display/confirm'),
     revert: () => post<{ ok: boolean; reverted: boolean }>('/settings/display/revert'),
@@ -498,9 +498,9 @@ export const api = {
   storage: {
     list: () => get<{ ok: boolean; volumes: StorageVolume[] }>('/storage/volumes'),
     mount: (device: string) =>
-      postDetailed<{ ok: boolean; detail: string }>('/storage/mount', { device }),
+      post<{ ok: boolean; detail: string }>('/storage/mount', { device }),
     unmount: (device: string) =>
-      postDetailed<{ ok: boolean; detail: string }>('/storage/unmount', { device }),
+      post<{ ok: boolean; detail: string }>('/storage/unmount', { device }),
   },
   overlays,
   discord,

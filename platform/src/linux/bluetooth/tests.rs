@@ -269,6 +269,16 @@ fn a_pc_without_bluez_says_so() {
     while zbus::block_on(Known::read(&bus.client())).err() != is_gone {
         assert!(std::time::Instant::now() < end);
     }
+    // The page then says that this PC has nothing to search with.
+    assert_eq!(zbus::block_on(scan(&bus.client(), Duration::ZERO)), Err(Error::Unavailable));
+}
+
+// Found on Manjaro, without an adapter: its bus tries to start BlueZ, which refuses, and answers with another
+// name than the bus of these tests.
+#[test]
+fn a_bluez_that_does_not_start_is_not_running_either() {
+    let answer = zbus::fdo::Error::NameHasNoOwner("Could not activate remote peer 'org.bluez'".to_owned());
+    assert_eq!(words(answer), not_running());
 }
 
 // spec 08 R72

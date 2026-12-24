@@ -1,5 +1,5 @@
 /** Who plays on this box (Settings → Profiles, the "Who's playing?" screen). */
-import { get, sendDetailed } from './http'
+import { get, send } from './http'
 
 export interface Profile {
   id: string
@@ -39,16 +39,16 @@ export type ProfileFields = Partial<Pick<Profile, 'name' | 'color' | 'avatar' | 
 // Errors carry the backend's sentence ("Sam is already a profile.").
 export const profiles = {
   list: () => get<ProfilesState>('/profiles'),
-  create: (fields: ProfileFields & { name: string }) => sendDetailed<Profile>('POST', '/profiles', fields),
+  create: (fields: ProfileFields & { name: string }) => send<Profile>('POST', '/profiles', fields),
   update: (id: string, fields: ProfileFields) =>
-    sendDetailed<Profile>('PATCH', `/profiles/${encodeURIComponent(id)}`, fields),
-  remove: (id: string) => sendDetailed<{ active: string }>('DELETE', `/profiles/${encodeURIComponent(id)}`),
-  setActive: (id: string) => sendDetailed<Profile>('PUT', '/profiles/active', { id }),
+    send<Profile>('PATCH', `/profiles/${encodeURIComponent(id)}`, fields),
+  remove: (id: string) => send<{ active: string }>('DELETE', `/profiles/${encodeURIComponent(id)}`),
+  setActive: (id: string) => send<Profile>('PUT', '/profiles/active', { id }),
   addController: (id: string, controllerId: string) =>
-    sendDetailed<Profile>('POST', `/profiles/${encodeURIComponent(id)}/controllers`, { id: controllerId }),
+    send<Profile>('POST', `/profiles/${encodeURIComponent(id)}/controllers`, { id: controllerId }),
   removeController: (id: string, controllerId: string) =>
-    sendDetailed<Profile>('DELETE',
+    send<Profile>('DELETE',
       `/profiles/${encodeURIComponent(id)}/controllers/${encodeURIComponent(controllerId)}`),
   setAutoLogin: (enabled: boolean) =>
-    sendDetailed<{ auto_login: boolean }>('PUT', '/profiles/auto-login', { enabled }),
+    send<{ auto_login: boolean }>('PUT', '/profiles/auto-login', { enabled }),
 }

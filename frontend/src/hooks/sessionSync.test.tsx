@@ -120,7 +120,7 @@ afterEach(() => {
   // The socket is module state, not component state: `connect()` reuses one
   // that still looks open, so the next test would never get an instance of its
   // own. Marked closed by assignment rather than `close()`, which would arm a
-  // reconnection three seconds into whatever runs next.
+  // reconnection half a second into whatever runs next.
   FakeSocket.instances.forEach(s => { s.onclose = null; s.readyState = 3 })
   vi.restoreAllMocks(); vi.unstubAllGlobals(); vi.useRealTimers()
   FakeSocket.instances = []
@@ -141,7 +141,7 @@ describe('a session that ended while nobody was connected', () => {
 
     act(() => FakeSocket.instances[0].close())
     // The emulator quits here. Nobody hears `game:finished`.
-    await act(async () => { vi.advanceTimersByTime(3000) })
+    await act(async () => { vi.advanceTimersByTime(500) })
     await act(async () => { FakeSocket.instances[1].onopen?.() })
     expect(useStore.getState().sessionGameKey).toBeNull()
   })

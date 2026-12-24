@@ -464,6 +464,29 @@ async fn a_stuck_discord_does_not_hold_up_the_sleep() {
     }
 }
 
+// spec 08 R45, spec 09 R78
+#[tokio::test(flavor = "multi_thread")]
+async fn whoever_closes_the_games_ends_it_beside_them() {
+    let console = Console::over_a_game().await;
+    console.script(Script { leaves: false, ..Script::default() });
+    show(&console.app, SHOW).await.unwrap();
+    let program = &console.started()[0];
+    let close = async {
+        let answer = console.ask("POST", "/api/power/close-games", Value::Null).await;
+        assert!(!program.is_alive(), "a call would go on through the sleep");
+        answer
+    };
+    let look = async {
+        console.until("the game is closed", |console| console.behind().is_empty()).await;
+        assert!(program.is_alive(), "it saves its sign-in, and the game did not wait for it");
+        tokio::time::sleep(A_WHILE).await;
+        program.crash();
+    };
+    let (answer, ()) = tokio::join!(close, look);
+    assert_eq!(answer, (StatusCode::OK, json!({"forced": 0, "survivors": []})));
+    assert!(!is_open(&console.app));
+}
+
 // spec 09 R79
 #[tokio::test]
 async fn the_routes_of_the_settings_page() {

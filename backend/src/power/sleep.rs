@@ -17,7 +17,7 @@ use super::{
     standby, wake_rights,
 };
 use crate::{
-    App, controllers, discord,
+    App, controllers,
     foundation::{errors::Result, events::Event},
     launch::{self, Why},
     settings::display,
@@ -119,7 +119,7 @@ pub async fn go_to_sleep(app: &App) {
     };
     let steps = async {
         tokio::join!(
-            step("closing the games", close_everything(app.clone(), Why::Sleep)),
+            step("closing the games", close_everything(app.clone())),
             step("switching the pads off", switch_pads_off(app.clone(), budget)),
             mark,
         )
@@ -131,12 +131,8 @@ pub async fn go_to_sleep(app: &App) {
     }
 }
 
-/// The games and Discord, side by side: one that does not end must not cost the time of the others.
-async fn close_everything(app: App, why: Why) {
-    let (survivors, ()) = tokio::join!(launch::end_all(&app, why), discord::hide(&app));
-    if !survivors.is_empty() {
-        log::error!("still running as the PC goes to sleep: {survivors:?}");
-    }
+async fn close_everything(app: App) {
+    rest::close_games(&app, Why::Sleep).await;
 }
 
 /// A pad left on calls the PC back as its link ends, and wakes it.
@@ -167,7 +163,7 @@ pub async fn wake_up(app: &App) {
         }
     });
     if std::mem::take(&mut lock(&app.power.rest).was_swept) {
-        step("closing what outlived the sleep", close_everything(app.clone(), Why::Sleep)).await;
+        step("closing what outlived the sleep", close_everything(app.clone())).await;
     }
     lock(&app.power.rest).end_rest();
     launch::open_gate(app);

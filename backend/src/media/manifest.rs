@@ -130,6 +130,16 @@ fn text_or_null<'de, D: Deserializer<'de>>(from: D) -> Result<String, D::Error> 
     Value::deserialize(from).map(|value| text_of(&value))
 }
 
+/// A field of an answer, by its path (`/response/jeu`). Null for one that is not there.
+pub fn at<'a>(value: &'a Value, path: &str) -> &'a Value {
+    value.pointer(path).unwrap_or(&Value::Null)
+}
+
+/// The same, taken out of the answer.
+pub fn taken(value: &mut Value, path: &str) -> Value {
+    value.pointer_mut(path).map(Value::take).unwrap_or_default()
+}
+
 /// A text or a number as text; nothing for the rest.
 pub fn text_of(value: &Value) -> String {
     match value {
@@ -190,9 +200,9 @@ impl Medium {
         if self.blank || (self.deferred && self.has_url()) {
             return true;
         }
-        let is_unfinished = ["pending", "failed"]
-            .iter()
-            .any(|key| self.others.get(*key).is_some_and(|told| !matches!(told, Value::Bool(false) | Value::Null)));
+        let is_unfinished = ["pending", "failed"].iter().any(|key| {
+            self.others.get(*key).is_some_and(|told| !matches!(told, Value::Bool(false) | Value::Null))
+        });
         !is_unfinished && self.path(folder).is_some_and(|path| path.is_file())
     }
 }
@@ -200,7 +210,7 @@ impl Medium {
 /// Whether one of `sources` has not said no. `gamemedia` is what the present editions wrote for both.
 pub fn has_unasked(tried: &[String], sources: &[&str]) -> bool {
     let has = |name: &str| tried.iter().any(|tried| tried == name);
-    let is_manifest_source = |name: &str| name != super::texts::THEGAMESDB;
+    let is_manifest_source = |name: &str| name != super::sources::thegamesdb::NAME;
     sources.iter().any(|source| !has(source) && !(is_manifest_source(source) && has("gamemedia")))
 }
 

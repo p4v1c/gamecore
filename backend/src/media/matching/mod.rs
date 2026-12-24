@@ -16,8 +16,22 @@ pub const NAME_ACCEPT: f64 = 0.95;
 
 /// How close `candidate` is to the title asked for. The order matters.
 pub fn score(asked: &str, candidate: &str) -> f64 {
-    let asked = normalize(asked);
-    if asked.is_empty() { 0.0 } else { ratio(&asked, &normalize(candidate)) }
+    let plain = normalize(asked);
+    if plain.is_empty() {
+        // Not one Latin letter, and the index cannot know it: the letters themselves are compared.
+        let (asked, candidate) = (letters(asked), letters(candidate));
+        return if asked.is_empty() { 0.0 } else { ratio(&asked, &candidate) };
+    }
+    ratio(&plain, &normalize(candidate))
+}
+
+fn letters(title: &str) -> String {
+    without_tags(title).to_lowercase().chars().filter(|letter| letter.is_alphanumeric()).collect()
+}
+
+/// Whether a title has nothing the rules above can compare: a likeness then proves nothing.
+pub fn is_unreadable(title: &str) -> bool {
+    normalize(title).is_empty()
 }
 
 /// Whether a shop or a database means the same game: "Grand Theft Auto V" is at 0.97 of "IV".

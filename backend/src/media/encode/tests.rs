@@ -104,7 +104,7 @@ fn a_disk_that_refuses_the_webp_keeps_the_png() {
 
 // spec 03 R12
 #[test]
-fn a_migration_stops_when_asked_and_costs_nothing_the_second_time() {
+fn a_library_made_before_is_converted_once() {
     let folder = tempfile::tempdir().unwrap();
     for system in ["nes", "psp"] {
         fs::create_dir(folder.path().join(system)).unwrap();
@@ -112,14 +112,10 @@ fn a_migration_stops_when_asked_and_costs_nothing_the_second_time() {
             fs::write(folder.path().join(system).join(format!("{name}.png")), png(&picture(), None)).unwrap();
         }
     }
-    let mut left = 1;
-    let once = || {
-        left -= 1;
-        left >= 0
-    };
-    assert_eq!(migrate(folder.path(), once).0, 1);
-    let (made, saved) = migrate(folder.path(), || true);
-    assert_eq!(made, 3);
-    assert!(saved > 0);
-    assert_eq!(migrate(folder.path(), || true), (0, 0));
+    let first = remaining(folder.path());
+    assert_eq!(first.len(), 4);
+    for path in &first {
+        to_webp(path);
+    }
+    assert!(remaining(folder.path()).is_empty());
 }

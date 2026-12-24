@@ -91,9 +91,8 @@ pub fn region_of(tag: &str) -> Option<&'static str> {
     })
 }
 
-const LANGUAGES: [&str; 17] = [
-    "en", "fr", "de", "es", "it", "ja", "jp", "nl", "pt", "sv", "no", "da", "fi", "zh", "ko", "ru", "pl",
-];
+const LANGUAGES: [&str; 17] =
+    ["en", "fr", "de", "es", "it", "ja", "jp", "nl", "pt", "sv", "no", "da", "fi", "zh", "ko", "ru", "pl"];
 
 pub fn is_language(tag: &str) -> bool {
     LANGUAGES.contains(&tag)

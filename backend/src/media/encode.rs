@@ -11,7 +11,9 @@ use std::{
 use anyhow::{Context, bail, ensure};
 use image::{
     ColorType::{L8, La8, Rgb8, Rgba8},
-    DynamicImage, ImageDecoder, ImageFormat, codecs::png::PngDecoder};
+    DynamicImage, ImageDecoder, ImageFormat,
+    codecs::png::PngDecoder,
+};
 use platform::files;
 
 use super::content;
@@ -56,7 +58,10 @@ fn encode(path: &Path) -> anyhow::Result<Option<Vec<u8>>> {
     ensure!(!decoder.is_apng()?, "it moves");
     let profile = decoder.icc_profile()?;
     let picture = DynamicImage::from_decoder(decoder)?;
-    ensure!(matches!(picture.color(), L8 | La8 | Rgb8 | Rgba8), "sixteen bits a colour would lose half of them");
+    ensure!(
+        matches!(picture.color(), L8 | La8 | Rgb8 | Rgba8),
+        "sixteen bits a colour would lose half of them"
+    );
     let dots = picture.to_rgba8();
     drop(picture);
 
@@ -112,32 +117,17 @@ fn add_chunk(body: &mut Vec<u8>, name: &[u8; 4], content: &[u8]) -> anyhow::Resu
     Ok(())
 }
 
-/// Every PNG under the covers, for the libraries made before. Stops between two files when `goes_on` says
-/// no: a game has the processor. Gives how many were made, and the bytes saved.
-pub fn migrate(covers: &Path, mut goes_on: impl FnMut() -> bool) -> (usize, u64) {
-    let folders = |folder: &Path| -> Vec<PathBuf> {
-        let mut paths: Vec<PathBuf> =
-            fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path()).collect();
-        paths.sort();
-        paths
+/// Every PNG under the covers, for the libraries made before.
+pub fn remaining(covers: &Path) -> Vec<PathBuf> {
+    let inside = |folder: &Path| -> Vec<PathBuf> {
+        fs::read_dir(folder).into_iter().flatten().flatten().map(|entry| entry.path()).collect()
     };
-    let (mut made, mut saved) = (0, 0);
-    let length = |path: &Path| path.metadata().map_or(0, |found| found.len());
-    for entry in folders(covers) {
-        let pictures = if entry.is_dir() { folders(&entry) } else { vec![entry] };
-        for picture in pictures.iter().filter(|path| path.extension().is_some_and(|suffix| suffix == "png")) {
-            if !goes_on() {
-                return (made, saved);
-            }
-            let before = length(picture);
-            let cover = to_webp(picture);
-            if cover != *picture {
-                made += 1;
-                saved += before.saturating_sub(length(&cover));
-            }
-        }
-    }
-    (made, saved)
+    let pictures =
+        inside(covers).into_iter().flat_map(|path| if path.is_dir() { inside(&path) } else { vec![path] });
+    let mut pngs: Vec<PathBuf> =
+        pictures.filter(|path| path.extension().is_some_and(|suffix| suffix == "png")).collect();
+    pngs.sort();
+    pngs
 }
 
 #[cfg(test)]

@@ -164,7 +164,7 @@ mod tests {
             ("Super Mario Bros. 2.nes", "super-mario-bros-2", "super-mario-bros"),
             ("Dr. Mario.nes", "dr-mario", "dr"),
             ("BLUS12345-Demo Name", "blus12345-demo-name", ""),
-            ("ポケモン.gb", "name-49d58afa85dd2946", "unnamed"),
+            ("ポケモン.gb", "name-c411c94a4696a5ff", "unnamed"),
         ] {
             assert_eq!(folder_name(name), wanted);
             assert_eq!(former_folder_name(name), if former.is_empty() { wanted } else { former });

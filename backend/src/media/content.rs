@@ -18,11 +18,7 @@ pub fn media_suffix(head: &[u8]) -> Option<&'static str> {
     }
     let at = |from: usize, sign: &[u8]| head.get(from..).is_some_and(|rest| rest.starts_with(sign));
     if at(0, b"RIFF") {
-        return if at(8, b"WEBP") {
-            Some(".webp")
-        } else {
-            at(8, b"AVI ").then_some(".bin")
-        };
+        return if at(8, b"WEBP") { Some(".webp") } else { at(8, b"AVI ").then_some(".bin") };
     }
     [
         (0, PNG, ".png"),

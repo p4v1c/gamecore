@@ -37,13 +37,6 @@ const NO_GAMES: [&str; 17] = [
     "db", "bak", "part",
 ];
 
-macro_rules! pattern {
-    ($name:ident, $text:expr) => {
-        #[expect(clippy::unwrap_used, reason = "a constant pattern, compiled by the tests")]
-        static $name: LazyLock<Regex> = LazyLock::new(|| Regex::new($text).unwrap());
-    };
-}
-
 pattern!(TAG, r"[(\[]([^)\]]*)[)\]]");
 pattern!(MARKS, r"[-_.]+");
 pattern!(DISC, r"^(?:disc|disk|cd)\s*(\d+)$");

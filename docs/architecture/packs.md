@@ -1,0 +1,77 @@
+# Packs
+
+A pack is one folder that describes an emulator, a console or an application. It is **data only**: what a pack needs done is a name the program knows. Code: `backend/src/packs/`, `catalog/`, `platform/src/*/programs.rs`.
+
+## A pack
+
+| In `catalog/<id>/` | |
+|---|---|
+| `pack.json` | the fields; the structs of `backend/src/packs/pack/` are the format |
+| `logo.png` or `logo.svg` | of the tile |
+| `art/` | pictures a theme may use: `console.webp`, `pad.webp` |
+| `seed/` | the emulator's first settings; what differs is in `seed/linux/`, `seed/windows/` |
+| `tests/fixtures/<system>/<scenario>/` | the settings expected after pads came and went |
+
+`"linux": {}` and `"windows": {}` are laid over the other fields before anything is read, so a `Pack` is always the one of the running system. Without a block for a system, the pack does not exist there. A file of the present editions has no blocks: its fields are those of the running system, whatever PC it was written on, and an update makes no tile for an install the system does not know.
+
+An unknown field, or a name no code answers to, refuses the pack **when it is loaded**, never at a launch.
+
+## Which one wins
+
+| Tier | Folder | May carry privileged fields |
+|---|---|---|
+| shipped | `<ROOT>/catalog` | yes |
+| signed channel | `<DATA>/catalog-ota` | no |
+| owner | `<DATA>/config/catalog.d` | no |
+
+A later pack replaces the whole one before; only its pictures stay. A bad pack is left out with a line in the log, and the one before it counts. There is one list of privileged fields, `loader::PRIVILEGED`: they write outside the emulator's folder or act as root. Nothing switches it off.
+
+Every folder a pack may write in is checked when it is read (`pack/rules.rs`, `is_place`), and again with its links followed at the moment of writing (`seed::check_place`).
+
+## What it is used for
+
+| Asked | File | Good to know |
+|---|---|---|
+| the grid after an update | `merge.rs`, pure: rows and packs in, rows and notes out | what the owner changed stays; only a launcher that points at nothing is repaired |
+| the tile | `tile.rs` | one builder, for an install and an update |
+| the first settings | `seed.rs` | the player's file is copied once to `.bak-preinstall`; ours is never |
+| pads | `pads.rs`, `pads/retroarch.rs` | below |
+| starting | `plan.rs` | made from the **tile**, which the owner may have changed; the pack adds what it knows |
+| the end of a game | `pads/kept.rs` | an emulator writes back the settings it read at its start |
+| corrections without a release | `ota.rs` | off: no address, no key |
+
+## Pads
+
+A behaviour changes text into text. The engine reads the file, asks it, checks the place and the deadline, keeps `.bak-ctrlmodel` once, and writes. So a behaviour cannot write elsewhere, or after the game has started.
+
+`release` takes the player's lines away and leaves the rest: it does not go back to the seed. `renumber` runs just before a start on Windows only, where RetroArch's SDL lists the pads in an order of its own.
+
+A new family is a file in `pads/`, a name in `PadBehaviour` that `rules.rs` no longer refuses, and its recorded scenarios. With the second one, `pads.rs` gets its `match`.
+
+## RetroArch
+
+`"launch": {"kind": "retroarch", "core": ..., "config": ...}`. The program is started by itself; the script of the present editions is gone, and both the tiles and the copied packs that name it are understood. On Windows a folder with an accent is given by its short name, and the ROM keeps its own: saves are called after it.
+
+## Write one
+
+    gamecore check-packs [folder]
+
+reads the packs as the server does, for both systems, then looks for what only a review would find: a pad's GUID or somebody's home folder in a seed, two owners for one emulator, a Linux path in a Windows pack.
+
+## Different from the present editions
+
+| Then | Now |
+|---|---|
+| Linux: an owner's pack kept `files`, `secrets`, `udevRule`; a setting trusted its code | one list, no setting, no code |
+| any absolute path in `config.dest`, `bios.dir`, `perGame.path` | an emulator's folder, or one of the pack's own in plain sight in the player's home; never a hidden one, nor one the session runs files from |
+| the channel read the whole answer, then looked at its size | it stops at 2 MiB |
+| Linux: "run `gamecore-emu install`" when no Flatpak is there | the sentence of Windows: there is a pad, no keyboard |
+| Linux: a new application got its tile whether or not its program was there | one with an `install` waits for it, as an emulator does |
+| `seedMustNotContain` and other patterns may look ahead | they may not: a pattern must not be able to hang a launch |
+
+## Not proven
+
+- `platform/src/windows/programs.rs` is compiled, not run.
+- `renumber` guesses the order of RetroArch's SDL from the pads. The present edition asks that SDL first; the question comes with the package `controllers`.
+- A pad SDL has no mapping for is set up as if it had one, until its owner has named its buttons.
+- `catalog/ppsspp/logo.png` comes from the present editions; where it was taken from is not recorded.

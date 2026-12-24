@@ -211,3 +211,15 @@ fn the_grid_of_the_present_editions_changes_only_by_how_retroarch_starts() {
         assert_eq!(fs::read_to_string(config(&server, "systems.json")).unwrap(), format!("{expected:#}\n"));
     }
 }
+
+/// An old pack has no blocks, and the owner's folder may have moved to another PC.
+#[test]
+fn a_pack_installed_by_the_other_system_makes_no_tile() {
+    for (system, is_there) in [(Os::Linux, true), (Os::Windows, false)] {
+        let server = TestServer::on(system);
+        let install = json!({"provider": "flatpak", "appIds": ["org.example.X"]});
+        write_local(&server, "x", &console("x", json!({"windows": null, "install": install})));
+        merge_grid(&server.app).unwrap();
+        assert_eq!(tiles(&server.app).unwrap().iter().any(|tile| tile.id.as_str() == "x"), is_there);
+    }
+}

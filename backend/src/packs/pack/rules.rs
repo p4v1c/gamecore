@@ -5,6 +5,8 @@ use regex::Regex;
 
 use super::{Install, Instances, LaunchKind, Pack, PackKind, PadBehaviour, ProfileSaves, Roms};
 
+/// Folders of a player with Windows that hold programs of the start menu and scripts of PowerShell.
+const LOADED_BY_WINDOWS: [&str; 2] = ["appdata", "documents"];
 /// Folders of the player's where a program may keep its settings.
 const SETTINGS_OF_HOME: [&str; 2] = ["@HOME@/.config/", "@HOME@/.local/share/"];
 /// Names in them whose files are run or loaded when the session starts, or by Flatpak.
@@ -294,19 +296,22 @@ fn is_inside(name: &str) -> bool {
 /// A folder, or a file, that belongs to one emulator.
 fn is_place(text: &str, system: Os) -> bool {
     let after = |start: &str| text.strip_prefix(start).filter(|rest| is_inside(rest));
-    match system {
-        Os::Windows => {
-            ["@EMULATORS@/", "@GAMECORE_DATA@/emulators/"].iter().any(|start| after(start).is_some())
-        }
-        Os::Linux => {
-            let in_flatpak = ["@FLATPAK_CONFIG@/", "@FLATPAK_DATA@/", "@FLATPAK_CACHE@/"];
-            in_flatpak.iter().any(|start| after(start).is_some())
-                || SETTINGS_OF_HOME.iter().filter_map(|start| after(start)).any(|rest| {
-                    let first = rest.split('/').next().unwrap_or_default();
-                    !RUN_BY_THE_SESSION.contains(&first)
-                })
-        }
-    }
+    // A folder of its own beside those of the player, in plain sight.
+    let is_own = after("@HOME@/").is_some_and(|rest| {
+        let first = rest.split('/').next().unwrap_or_default().to_lowercase();
+        !first.starts_with('.') && !(system == Os::Windows && LOADED_BY_WINDOWS.contains(&first.as_str()))
+    });
+    let starts = match system {
+        Os::Windows => ["@EMULATORS@/", "@GAMECORE_DATA@/emulators/"].as_slice(),
+        Os::Linux => &["@FLATPAK_CONFIG@/", "@FLATPAK_DATA@/", "@FLATPAK_CACHE@/"],
+    };
+    let is_in_settings = || {
+        SETTINGS_OF_HOME.iter().filter_map(|start| after(start)).any(|rest| {
+            let first = rest.split('/').next().unwrap_or_default();
+            !RUN_BY_THE_SESSION.contains(&first)
+        })
+    };
+    is_own || starts.iter().any(|start| after(start).is_some()) || (system == Os::Linux && is_in_settings())
 }
 
 #[cfg(test)]
@@ -406,6 +411,9 @@ mod tests {
             assert!(is_refused(dest, Os::Windows), "{dest}");
         }
         assert!(!is_refused("@EMULATORS@/retroarch/gamecore", Os::Windows));
+        assert!(!is_refused("@HOME@/demostation/bios", Os::Linux));
+        assert!(!is_refused("@HOME@/demostation/bios", Os::Windows));
+        assert!(is_refused("@HOME@/AppData/Roaming/x", Os::Windows));
         for dest in [
             "/etc",
             "/home/x/.config/y",

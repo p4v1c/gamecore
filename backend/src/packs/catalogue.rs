@@ -270,6 +270,10 @@ fn is_present(app: &App, pack: &Pack) -> bool {
         // none must not get one at each update.
         return app.machine.capabilities.system == platform::Os::Linux;
     }
+    // An old pack without blocks may come from a PC with the other system.
+    if !pack.install.as_ref().is_some_and(|install| install.is_for(app.machine.capabilities.system)) {
+        return false;
+    }
     // "Unknown" keeps the tile: a list that cannot be read is not an empty one.
     emulators::program_state(app, &pack.id) != ProgramState::Missing
 }

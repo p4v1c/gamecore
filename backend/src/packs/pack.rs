@@ -78,8 +78,7 @@ pub struct Pack {
 impl Pack {
     /// The pack as `system` sees it. `Ok(None)`: it does not exist there.
     ///
-    /// Older packs, still in the owner's folder, have no blocks: their fields are those of the system they
-    /// were written on, and `windows: true` says that it was Windows.
+    /// Older packs, still in the owner's folder, have no blocks: their fields are those of the running system.
     pub fn read(mut json: Value, system: Os) -> Result<Option<Self>, String> {
         let fields = json.as_object_mut().ok_or("not an object")?;
         let linux = fields.shift_remove("linux");
@@ -90,14 +89,10 @@ impl Pack {
         };
         match (own, other) {
             (Some(Value::Object(block)), _) => lay_over(fields, block),
-            (Some(Value::Bool(is_offered)), _) if system == Os::Windows => {
-                if !is_offered {
-                    return Ok(None);
-                }
-            }
+            (Some(Value::Bool(false)), _) if system == Os::Windows => return Ok(None),
+            (Some(Value::Bool(true)), _) if system == Os::Windows => {}
             (Some(_), _) => return Err("the block of this system is not an object".to_owned()),
             (None, Some(Value::Object(_))) => return Ok(None),
-            (None, _) if system == Os::Windows => return Ok(None),
             (None, _) => {}
         }
         let is_retroarch = fields.get("launch").and_then(retroarch_of_the_script);
@@ -207,11 +202,12 @@ mod tests {
     }
 
     #[test]
-    fn an_old_flat_pack_is_the_one_of_its_system() {
+    fn an_old_flat_pack_is_the_one_of_the_running_system() {
         let old = pack(json!({"controllers": {"maxPlayers": 1, "strategy": "snapshot-restore"}}));
         let read = Pack::read(old.clone(), Os::Linux).unwrap().unwrap();
         assert_eq!(read.controllers.unwrap().strategy, PadBehaviour::None);
-        assert!(Pack::read(old, Os::Windows).unwrap().is_none());
+        assert!(Pack::read(old, Os::Windows).unwrap().is_some());
+        assert!(Pack::read(pack(json!({"windows": false})), Os::Windows).unwrap().is_none());
         assert!(Pack::read(pack(json!({"windows": true})), Os::Windows).unwrap().is_some());
     }
 

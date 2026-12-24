@@ -88,6 +88,9 @@ fn on(system: Os, folders: &[PathBuf]) -> Vec<String> {
     let mut problems = Problems(Vec::new());
     let mut packs = BTreeMap::new();
     for folder in folders {
+        if json_of(folder).is_ok_and(|json| written_for(&json).is_some_and(|only| only != system)) {
+            continue;
+        }
         match read_pack(folder, PackOrigin::Shipped, system) {
             Ok(Some(found)) => {
                 packs.insert(found.pack.id.clone(), found);
@@ -213,11 +216,22 @@ fn check_shared_places(packs: &BTreeMap<PackId, Found>, problems: &mut Problems)
     }
 }
 
-/// The words of a pack, without the block of the other system.
-fn strings_of(folder: &Path, system: Os) -> Result<Vec<String>, String> {
+fn json_of(folder: &Path) -> Result<Value, String> {
     let bytes = files::read_shared(&folder.join("pack.json")).map_err(|error| error.to_string())?;
     let bytes = bytes.strip_prefix(b"\xEF\xBB\xBF").unwrap_or(&bytes);
-    let mut json: Value = serde_json::from_slice(bytes).map_err(|error| error.to_string())?;
+    serde_json::from_slice(bytes).map_err(|error| error.to_string())
+}
+
+/// The one system of an old pack without blocks: that of the edition it was written for.
+fn written_for(json: &Value) -> Option<Os> {
+    let is_flat = !["linux", "windows"].iter().any(|system| json.get(*system).is_some_and(Value::is_object));
+    let is_for_windows = json.get("windows") == Some(&Value::Bool(true));
+    is_flat.then_some(if is_for_windows { Os::Windows } else { Os::Linux })
+}
+
+/// The words of a pack, without the block of the other system.
+fn strings_of(folder: &Path, system: Os) -> Result<Vec<String>, String> {
+    let mut json = json_of(folder)?;
     if let Some(fields) = json.as_object_mut() {
         fields.shift_remove(match system {
             Os::Linux => "windows",

@@ -27,6 +27,7 @@ pub struct DisplayState {
 pub trait DisplayModes: Send + Sync {
     /// `Ok(None)`: no screen is connected.
     fn state(&self) -> Result<Option<DisplayState>>;
-    /// `keep`: also after the next start (Windows' registry; Linux applies the backend's file itself).
+    /// `keep`: `mode` is on the screen already, and must be there after the next start too. Windows writes it
+    /// in its registry; the session of Linux reads the backend's file itself.
     fn apply(&self, output: &str, mode: &DisplayMode, keep: bool) -> Result<()>;
 }

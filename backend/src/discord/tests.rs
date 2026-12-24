@@ -17,10 +17,12 @@ use super::{
     close, hide, is_open,
     screen::{self, SHOW, show},
     state, switches, toggle,
-    under::Games,
     window::Window,
 };
-use crate::foundation::{Error, RunId, errors::Result};
+use crate::{
+    foundation::{Error, errors::Result},
+    launch::{self, Why},
+};
 use console::{Console, Script, ZELDA};
 
 /// For something that must not happen to happen.
@@ -44,14 +46,16 @@ async fn the_game_is_suspended_under_it_and_comes_back() {
     let console = Console::over_a_game().await;
     toggle(&console.app).await.unwrap();
     assert!(is_open(&console.app));
-    assert_eq!(console.games().behind, [ZELDA]);
+    assert_eq!(console.behind(), [ZELDA]);
+    let before = console.pc().calls().len();
     toggle(&console.app).await.unwrap();
     assert!(!is_open(&console.app));
-    assert_eq!(console.games().front, Some(ZELDA));
+    assert_eq!(console.front(), Some(ZELDA));
     console.until("the order to hide", |console| console.orders().len() == 2).await;
     assert_eq!(console.orders(), ["show", "hide"]);
     assert_eq!(console.announced(), [true, false]);
-    assert!(!console.pc().calls().iter().any(|call| call.contains("raise interface")), "the game is there");
+    let calls = console.pc().calls().split_off(before);
+    assert!(!calls.iter().any(|call| call.contains("raise interface")), "the game is there: {calls:?}");
 }
 
 // spec 09 R66
@@ -86,7 +90,11 @@ async fn discord_stays_until_the_interface_is_in_front() {
 async fn the_interface_lets_go_of_the_pad_before_the_game_stops_covering_it() {
     let console = Console::over_a_game().await;
     show(&console.app, SHOW).await.unwrap();
-    assert_eq!(console.games().was_announced, Some(true));
+    let events = console.events();
+    let place = |name: &str| events.iter().position(|event| event["event"] == name).unwrap();
+    let (opened, frozen) = (place("discord:state"), place("game:backgrounded"));
+    assert_eq!(events[opened]["data"]["open"], true);
+    assert!(opened < frozen, "{events:?}");
 }
 
 // spec 09 R68
@@ -104,18 +112,20 @@ async fn a_call_outlives_the_trip_back_to_the_game() {
 // spec 09 R69
 #[tokio::test]
 async fn only_the_game_that_was_under_it_comes_back() {
-    let console = Console::over_a_game().await;
+    let console = Console::without_a_game().await;
+    let other = console.play("other").await;
+    launch::suspend(&console.app).await.unwrap();
+    let zelda = console.play("zelda").await;
     show(&console.app, SHOW).await.unwrap();
-    let other = RunId(9);
-    console.app.discord.stand_in.set(Games { behind: vec![ZELDA, other], ..Games::default() });
+    assert_eq!(console.front(), None);
     toggle(&console.app).await.unwrap();
-    assert_eq!((console.games().front, console.games().behind), (Some(ZELDA), vec![other]));
+    assert_eq!((console.front(), console.behind()), (Some(zelda), vec![other]));
 
     show(&console.app, SHOW).await.unwrap();
     // The game has ended meanwhile.
-    console.app.discord.stand_in.set(Games { behind: vec![other], ..Games::default() });
+    launch::end(&console.app, zelda, Why::Closed).await.unwrap();
     toggle(&console.app).await.unwrap();
-    assert_eq!(console.games().front, None);
+    assert_eq!((console.front(), console.behind()), (None, vec![other]));
     assert!(!is_open(&console.app));
 }
 
@@ -126,13 +136,13 @@ async fn asked_to_close_by_its_window_it_leaves_the_game_suspended() {
     console.script(Script { says: vec!["shown", "close"], ..Script::default() });
     show(&console.app, SHOW).await.unwrap();
     console.until("Discord closing", |console| !is_open(&console.app)).await;
-    assert_eq!((console.games().front, console.games().behind), (None, vec![ZELDA]));
+    assert_eq!((console.front(), console.behind()), (None, vec![ZELDA]));
 }
 
 // spec 09 R70
 #[tokio::test]
 async fn its_window_is_raised_once_it_is_up() {
-    let console = Console::over_a_game().await;
+    let console = Console::without_a_game().await;
     show(&console.app, SHOW).await.unwrap();
     assert_eq!(console.pc().calls(), ["game_windows: activate"]);
 }
@@ -171,7 +181,7 @@ async fn a_crash_gives_the_game_back() {
     show(&console.app, SHOW).await.unwrap();
     console.started()[0].crash();
     console.until("the crash being noticed", |console| !is_open(&console.app)).await;
-    assert_eq!(console.games().front, Some(ZELDA));
+    assert_eq!(console.front(), Some(ZELDA));
     show(&console.app, SHOW).await.unwrap();
     assert_eq!(console.started().len(), 2, "the next opening starts afresh");
 }
@@ -183,7 +193,7 @@ async fn a_window_that_never_comes_gives_the_game_back() {
     console.script(Script { says: vec![], ..Script::default() });
     let refused = show(&console.app, Duration::from_millis(300)).await;
     assert_eq!(status(&refused), 503);
-    assert_eq!(console.games().front, Some(ZELDA));
+    assert_eq!(console.front(), Some(ZELDA));
     assert!(!is_open(&console.app));
     assert!(!console.started()[0].is_alive(), "stuck once, it would be stuck the next time too");
 
@@ -199,15 +209,14 @@ async fn a_program_that_dies_before_its_window_is_an_error() {
     let begin = Instant::now();
     assert_eq!(status(&show(&console.app, SHOW).await), 503);
     assert!(begin.elapsed() < SHOW, "Settings waits for this answer");
-    assert_eq!(console.games().front, Some(ZELDA));
+    assert_eq!(console.front(), Some(ZELDA));
     assert!(!is_open(&console.app));
 }
 
 // spec 09 R71
 #[tokio::test]
 async fn it_is_said_to_have_died_once_the_screen_is_given_back() {
-    let console = Console::over_a_game().await;
-    console.app.discord.stand_in.set(Games::default());
+    let console = Console::without_a_game().await;
     console.script(Script { dies_when_shown: true, ..Script::default() });
     let held = console.hold_windows();
     let app = console.app.clone();
@@ -228,7 +237,7 @@ async fn a_crash_that_leaves_a_child_behind_gives_the_game_back() {
     console.script(Script { leaves_a_child: true, ..Script::default() });
     show(&console.app, SHOW).await.unwrap();
     console.until("the crash being noticed", |console| !is_open(&console.app)).await;
-    assert_eq!(console.games().front, Some(ZELDA));
+    assert_eq!(console.front(), Some(ZELDA));
     console.script(Script::default());
     show(&console.app, SHOW).await.unwrap();
     assert!(console.started()[0].was_killed.load(Ordering::SeqCst), "two of them never share a profile");
@@ -242,7 +251,7 @@ async fn the_end_of_a_former_program_does_not_touch_the_new_one() {
     let former = Window::start(&console.app).await.unwrap();
     screen::gone(&console.app, &former).await;
     assert!(is_open(&console.app));
-    assert_eq!(console.games().behind, [ZELDA]);
+    assert_eq!(console.behind(), [ZELDA]);
 }
 
 // spec 09 R72
@@ -274,7 +283,7 @@ async fn an_install_without_the_browser_says_so_and_gives_the_game_back() {
     let refused = show(&console.app, SHOW).await;
     assert_eq!(status(&refused), 424);
     assert!(refused.unwrap_err().words().ends_with("Update GameCore."));
-    assert_eq!(console.games().front, Some(ZELDA));
+    assert_eq!(console.front(), Some(ZELDA));
     assert_eq!(console.announced(), [true, false]);
 }
 
@@ -308,7 +317,7 @@ async fn cancelled_before_it_called_back_it_stays_hidden() {
 // spec 09 R74
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_window_that_comes_after_the_cancel_is_not_raised() {
-    let console = Console::over_a_game().await;
+    let console = Console::without_a_game().await;
     console.script(Script { answers_after: A_WHILE, ..Script::default() });
     let app = console.app.clone();
     let opening = tokio::spawn(async move { show(&app, SHOW).await });
@@ -318,7 +327,7 @@ async fn a_window_that_comes_after_the_cancel_is_not_raised() {
     // Heard after it has said that its window is up.
     console.until("the order to hide", |console| console.orders().len() == 2).await;
     tokio::time::sleep(A_WHILE).await;
-    assert!(console.pc().calls().is_empty(), "it would cover the game");
+    assert_eq!(console.pc().calls(), ["game_windows: raise interface"], "it would cover the interface");
 }
 
 // spec 09 R75
@@ -326,9 +335,23 @@ async fn a_window_that_comes_after_the_cancel_is_not_raised() {
 async fn a_game_that_starts_takes_the_screen() {
     let console = Console::over_a_game().await;
     show(&console.app, SHOW).await.unwrap();
-    hide(&console.app).await;
-    assert!(!is_open(&console.app));
-    assert_eq!(console.games().behind, [ZELDA], "one pad, one screen");
+    let other = console.play("other").await;
+    assert!(!is_open(&console.app), "one pad, one screen");
+    assert_eq!((console.front(), console.behind()), (Some(other), vec![ZELDA]));
+}
+
+// spec 09 R75
+#[tokio::test]
+async fn it_does_not_open_while_the_pc_goes_to_sleep() {
+    let console = Console::over_a_game().await;
+    launch::close_gate(&console.app, "The PC is going to sleep");
+    let refused = show(&console.app, SHOW).await;
+    assert_eq!(status(&refused), 409);
+    assert_eq!(refused.unwrap_err().words(), "The PC is going to sleep");
+    assert!(console.started().is_empty() && console.announced().is_empty());
+    assert_eq!(console.front(), Some(ZELDA));
+    launch::open_gate(&console.app);
+    assert_eq!(show(&console.app, SHOW).await.unwrap()["open"], true);
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -351,7 +374,7 @@ async fn switched_off_the_button_does_nothing() {
     console.switch(false).await;
     console.announced();
     toggle(&console.app).await.unwrap();
-    assert_eq!(console.games().front, Some(ZELDA));
+    assert_eq!(console.front(), Some(ZELDA));
     assert!(console.announced().is_empty() && console.started().is_empty());
 }
 
@@ -365,7 +388,7 @@ async fn switching_off_ends_the_program_and_gives_the_game_back() {
     let program = &console.started()[0];
     assert!(!program.is_alive());
     assert!(!program.was_killed.load(Ordering::SeqCst), "its line was cut, so it could save");
-    assert_eq!(console.games().front, Some(ZELDA));
+    assert_eq!(console.front(), Some(ZELDA));
 }
 
 // spec 09 R77
@@ -414,7 +437,7 @@ async fn a_sleep_ends_it_without_playing_the_game() {
     assert!(!is_open(&console.app), "left open, the box wakes on an interface that ignores the pad");
     let program = &console.started()[0];
     assert!(!program.is_alive() && !program.was_killed.load(Ordering::SeqCst));
-    assert_eq!(console.games().front, None);
+    assert_eq!(console.front(), None);
 }
 
 // spec 09 R78

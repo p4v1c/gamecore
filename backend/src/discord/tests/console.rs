@@ -23,16 +23,15 @@ use platform::{
     CloseHint, Launch, Os, Processes, Result as Answer, SavedTree, SpawnError, Tree, fake::Controls,
     roots::Roots,
 };
-use serde_json::Value;
+use serde_json::{Value, json};
 use tempfile::TempDir;
 use tokio::sync::broadcast::Receiver;
 use tower::ServiceExt;
 
 use crate::{
     App,
-    discord::under::Games,
     foundation::{Error, RunId, config::Config},
-    server,
+    launch, server,
 };
 
 /// How a Discord of a test behaves.
@@ -86,12 +85,23 @@ struct Programs {
     started: Mutex<Vec<Arc<Program>>>,
     orders: Arc<Mutex<Vec<String>>>,
     launches: Mutex<Vec<Launch>>,
+    /// The programs that are not Discord.
+    games: Option<Arc<dyn Processes>>,
+}
+
+impl Programs {
+    fn games(&self) -> &Arc<dyn Processes> {
+        self.games.as_ref().unwrap()
+    }
 }
 
 struct OneTree(Arc<Program>);
 
 impl Processes for Programs {
     fn spawn(&self, launch: Launch) -> Result<Box<dyn Tree>, SpawnError> {
+        if !launch.args.iter().any(|word| word == "--discord") {
+            return self.games().spawn(launch);
+        }
         let variable = |wanted: &str| -> String {
             let found = launch.env.set.iter().find(|(name, _)| name == wanted);
             found.unwrap().1.to_str().unwrap().to_owned()
@@ -108,12 +118,12 @@ impl Processes for Programs {
         Ok(Box::new(OneTree(program)))
     }
 
-    fn reopen(&self, _saved: &SavedTree, _command: &[OsString]) -> Option<Box<dyn Tree>> {
-        None
+    fn reopen(&self, saved: &SavedTree, command: &[OsString]) -> Option<Box<dyn Tree>> {
+        self.games().reopen(saved, command)
     }
 
     fn installed_memory(&self) -> Option<u64> {
-        None
+        self.games().installed_memory()
     }
 }
 
@@ -185,15 +195,22 @@ pub struct Console {
     events: Mutex<Receiver<Arc<str>>>,
 }
 
-pub const ZELDA: RunId = RunId(7);
+/// The first program that is started.
+pub const ZELDA: RunId = RunId(1);
 
 impl Console {
     /// Discord switched on, GameCore's browser installed, and a game on the screen.
     pub async fn over_a_game() -> Self {
+        let console = Self::without_a_game().await;
+        assert_eq!(console.play("zelda").await, ZELDA);
+        console.events();
+        console
+    }
+
+    pub async fn without_a_game() -> Self {
         let console = Self::new();
-        console.app.discord.stand_in.set(Games { front: Some(ZELDA), ..Games::default() });
         console.switch(true).await;
-        console.announced();
+        console.events();
         console
     }
 
@@ -207,10 +224,13 @@ impl Console {
         }
         std::fs::write(roots.root.join("shell/GameCore"), "").unwrap();
         let mut machine = platform::fake(&roots.data, Os::Linux);
-        let programs = Arc::new(Programs::default());
+        let programs = Arc::new(Programs { games: Some(machine.processes), ..Programs::default() });
         machine.processes = programs.clone();
         let app = App::new(roots, Config::from(|_| None, "v1.2.3"), machine);
         app.paths.create_folders().unwrap();
+        let tile = |id: &str| json!({"id": id, "kind": "app", "type": "application", "label": id, "path": format!("/bin/{id}")});
+        let apps = json!([tile("zelda"), tile("other")]);
+        std::fs::write(app.paths.config().join("apps.json"), apps.to_string()).unwrap();
         let events = Mutex::new(app.events.subscribe());
         Self { router: server::router(app.clone()), app, folder, programs, events }
     }
@@ -223,8 +243,19 @@ impl Console {
         *self.programs.script.lock().unwrap() = script;
     }
 
-    pub fn games(&self) -> Games {
-        self.app.discord.stand_in.games()
+    /// Starts one, as its tile does.
+    pub async fn play(&self, id: &str) -> RunId {
+        let (code, answer) = self.ask("POST", "/api/games/launch", json!({"system_id": id})).await;
+        assert_eq!(code, StatusCode::OK, "{answer}");
+        self.front().unwrap()
+    }
+
+    pub fn front(&self) -> Option<RunId> {
+        launch::session(&self.app).front.map(|game| game.session)
+    }
+
+    pub fn behind(&self) -> Vec<RunId> {
+        launch::session(&self.app).background.iter().map(|game| game.session).collect()
     }
 
     pub fn pc(&self) -> Arc<Controls> {
@@ -262,17 +293,18 @@ impl Console {
         look(&self.programs.launches.lock().unwrap()[0])
     }
 
-    /// `open`, each time the interface was told since the last call.
-    pub fn announced(&self) -> Vec<bool> {
+    /// What the interface was told since the last call.
+    pub fn events(&self) -> Vec<Value> {
         let mut events = self.events.lock().unwrap();
-        let mut said = Vec::new();
-        while let Ok(frame) = events.try_recv() {
-            let event: Value = serde_json::from_str(&frame).unwrap();
-            if event["event"] == "discord:state" {
-                said.push(event["data"]["open"].as_bool().unwrap());
-            }
-        }
-        said
+        std::iter::from_fn(|| events.try_recv().ok())
+            .map(|frame| serde_json::from_str(&frame).unwrap())
+            .collect()
+    }
+
+    /// `open`, each time it was told since the last look at the events.
+    pub fn announced(&self) -> Vec<bool> {
+        let events = self.events().into_iter().filter(|event| event["event"] == "discord:state");
+        events.map(|event| event["data"]["open"].as_bool().unwrap()).collect()
     }
 
     pub async fn until(&self, what: &str, is_so: impl Fn(&Self) -> bool) {

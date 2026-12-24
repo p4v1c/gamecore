@@ -29,18 +29,11 @@ pub use share_sound::command as share_sound_command;
 pub struct State {
     switches: switches::Switches,
     screen: screen::Screen,
-    #[cfg(test)]
-    stand_in: under::StandIn,
 }
 
 impl State {
     pub fn new(paths: &Paths) -> Self {
-        Self {
-            switches: switches::Switches::new(paths),
-            screen: screen::Screen::default(),
-            #[cfg(test)]
-            stand_in: under::StandIn::default(),
-        }
+        Self { switches: switches::Switches::new(paths), screen: screen::Screen::default() }
     }
 }
 

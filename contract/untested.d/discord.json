@@ -1,6 +1,5 @@
 {
   "rules": {
-    "09 R75": "until launch: tested against a stand-in for the sessions; the refusal while the box goes to sleep needs a public reason from `launch`",
     "09 R78": "until power: `is_open` and `close` are tested; that standby and sleep call them belongs to `power`"
   }
 }

@@ -26,7 +26,7 @@ A session that leaves the screen is frozen, and a frozen Discord cuts the call. 
 |---|---|
 | `GET /api/discord` | `enabled`, `signed_in`, `open` |
 | `POST /api/discord/config` | `{"enabled": bool}`. Off ends the program |
-| `POST /api/discord/open` | shows it, and answers once its window is up; at once when it is open already. 409 when switched off or while a game starts, 424 when the browser is missing, 503 when it could not start, died first, or has no window after 20 s |
+| `POST /api/discord/open` | shows it, and answers once its window is up; at once when it is open already. 409 when switched off or while a game starts or the PC goes to sleep, 424 when the browser is missing, 503 when it could not start, died first, or has no window after 20 s |
 | `discord:state` | the same body as the first, at each change |
 
 `open: true` is sent before the game is frozen: the interface must have let go of the pad by then. `false` is sent last, once the game or the interface is in front and Discord is told to hide.

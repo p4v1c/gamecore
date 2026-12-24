@@ -7,7 +7,7 @@ use std::{
 };
 
 use axum::http::StatusCode;
-use platform::{EnvChange, Launch, SpawnError, Tree};
+use platform::{EnvChange, Launch, SESSION_VARIABLE, SpawnError, Tree};
 use tokio::{
     net::{TcpListener, tcp::OwnedWriteHalf},
     sync::Mutex,
@@ -200,7 +200,7 @@ fn launch(app: &App, program: PathBuf, port: u16, token: String, session: &str) 
     let line = format!("{} {}", program.display(), args.join(" "));
     let EnvChange { mut set, remove } = app.machine.desktop_access.child_env();
     // Windows names the job after it.
-    set.push(("GAMECORE_JOB".into(), format!(r"Local\GameCore-{session}").into()));
+    set.push((SESSION_VARIABLE.into(), format!(r"Local\GameCore-{session}").into()));
     set.push(("GAMECORE_DISCORD_PORT".into(), port.to_string().into()));
     set.push(("GAMECORE_DISCORD_TOKEN".into(), token.into()));
     if let Some(words) = share_sound::words() {

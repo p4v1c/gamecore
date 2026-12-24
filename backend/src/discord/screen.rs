@@ -8,6 +8,7 @@ use std::{
     time::Duration,
 };
 
+use platform::Fullscreen;
 use serde_json::{Value, json};
 use tokio::{
     sync::{Mutex, oneshot},
@@ -22,6 +23,7 @@ use super::{
 use crate::{
     App,
     foundation::{Error, Event, RunId, errors::Result},
+    launch,
 };
 
 /// From the order to a window. Past it something is wrong, and the interface must not go on ignoring the pad
@@ -86,9 +88,8 @@ pub async fn show(app: &App, patience: Duration) -> Result<Value> {
         if !switches::read(app).await.enabled {
             return Err(Error::conflict("Discord is turned off in Settings"));
         }
-        if let Some(refusal) = under::refusal(app) {
-            return Err(refusal);
-        }
+        // One screen, one pad: not beside a game that starts, nor while the PC goes to sleep.
+        launch::check_free(app)?;
         let (over, settled) = oneshot::channel();
         stage.opening = Some(over);
         // Said before the game stops covering the interface, which would answer the pad in between.
@@ -227,7 +228,9 @@ pub async fn heard(app: &App, window: &Arc<Window>, said: &str) {
 /// Windows leaves a window that a background program opens behind the game.
 async fn raise(app: &App, window: &Window) {
     let (windows, tree) = (app.machine.game_windows.clone(), window.tree.clone());
-    if let Err(error) = app.workers.run("windows", RAISE, move || windows.activate(&*tree)).await {
+    if let Err(error) =
+        app.workers.run("windows", RAISE, move || windows.activate(&*tree, &Fullscreen::default())).await
+    {
         log::warn!("Discord stays behind: {}", error.words());
     }
 }

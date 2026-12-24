@@ -44,15 +44,19 @@ pub fn plan(app: &App, tile: &Tile, rom: &Path) -> Result<Option<LaunchPlan>> {
 }
 
 /// A file the emulator reads long after it was checked, a MAME command file or a shortcut, opened so that
-/// nobody can change it on Windows while the answer lives. `None`: this file starts nothing. Blocks.
+/// nobody can change it on Windows while the answer lives. `None`: this file starts nothing. One that is gone
+/// is refused: another could come in its place before the emulator reads it. Blocks.
 pub fn hold(app: &App, tile: &Tile, rom: &Path) -> Result<Option<File>> {
-    if !is_command(app, rom) || !fs::metadata(rom).is_ok_and(|found| found.is_file()) {
+    if !is_command(app, rom) || rom.is_dir() {
         return Ok(None);
     }
+    let changed = || Error::refused(StatusCode::FORBIDDEN, format!("{} changed as it started", name_of(rom)));
+    // A pipe would never answer.
+    if !rom.is_file() {
+        return Err(changed());
+    }
     let held = app.machine.ports.hold(rom)?;
-    judge(app, tile, rom, &Script::read(&held)?).map_err(|_| {
-        Error::refused(StatusCode::FORBIDDEN, format!("{} changed as it started", name_of(rom)))
-    })?;
+    judge(app, tile, rom, &Script::read(&held)?).map_err(|_| changed())?;
     Ok(Some(held))
 }
 
@@ -138,8 +142,8 @@ fn port(app: &App, tile: &Tile, rom: &Path, script: &Script) -> LaunchPlan {
 /// The pack decides for its whole console, else the tile the owner wrote.
 fn runs_as_user(app: &App, tile: &Tile) -> bool {
     let pack = PackId::parse(&tile.id.as_str().to_lowercase()).and_then(|id| packs::pack(app, &id));
-    match pack.as_ref().and_then(|pack| pack.launch.as_ref()) {
-        Some(launch) => launch.as_user,
+    match pack {
+        Some(pack) => pack.launch.as_ref().is_some_and(|launch| launch.as_user),
         None => tile.others.get("asUser").and_then(Value::as_bool).unwrap_or(false),
     }
 }

@@ -30,6 +30,10 @@ const ELEVATED: &str = "--elevated";
 pub fn port_command(args: &[String]) -> ExitCode {
     let is_elevated = args.first().is_some_and(|arg| arg == ELEVATED);
     let words = args.get(usize::from(is_elevated)..).unwrap_or_default();
+    if arguments::asks_for_help(words) {
+        println!("{}", arguments::HELP);
+        return ExitCode::SUCCESS;
+    }
     let order = match arguments::read(words) {
         Ok(order) => order,
         Err(sentence) => {
@@ -37,10 +41,6 @@ pub fn port_command(args: &[String]) -> ExitCode {
             return ExitCode::from(2);
         }
     };
-    if matches!(order, Order::Help) {
-        println!("{}", arguments::HELP);
-        return ExitCode::SUCCESS;
-    }
     let machine = platform::real();
     let (code, is_own_window) = match machine.ports.command_desk(Roots::find(), args) {
         Ok(PortDesk::Elsewhere(code)) => return ExitCode::from(u8::try_from(code).unwrap_or(1)),
@@ -91,7 +91,6 @@ impl Desk<'_> {
     /// Gives the exit code.
     fn obey(&mut self, order: &Order) -> Result<u8> {
         match order {
-            Order::Help => self.say(arguments::HELP)?,
             Order::Waiting => return self.ask_about_waiting(),
             Order::List => self.list()?,
             Order::Allow(names) => self.allow(names)?,
@@ -117,9 +116,9 @@ impl Desk<'_> {
     }
 }
 
-/// A refusal, in the owner's words.
-fn refused(sentence: impl Into<String>) -> Error {
-    Error::conflict(sentence)
+/// A refusal, in the owner's words. It may name a file somebody sent.
+fn refused(sentence: impl AsRef<str>) -> Error {
+    Error::conflict(questions::plain(sentence.as_ref()))
 }
 
 #[cfg(test)]

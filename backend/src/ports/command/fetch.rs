@@ -223,9 +223,11 @@ fn install(
     // A name of a receipt that leads out of the folder is not ours.
     for path in gone.into_iter().filter(|path| is_inside(path)) {
         files::remove_or_empty(&folder.join(path))?;
-        // The folders it leaves empty. One that is not refuses.
+        // The folders it leaves empty. One that is not refuses. A link is the player's, who moved the folder to
+        // another disk: Windows would remove it whatever it leads to.
         for parent in Path::new(path).ancestors().skip(1).filter(|parent| *parent != Path::new("")) {
-            if fs::remove_dir(folder.join(parent)).is_err() {
+            let parent = folder.join(parent);
+            if files::is_link(&parent) || fs::remove_dir(&parent).is_err() {
                 break;
             }
         }

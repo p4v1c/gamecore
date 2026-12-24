@@ -380,6 +380,34 @@ fn a_script_already_there_is_never_replaced_nor_allowed() {
     assert!(!pc.is_allowed(&script));
 }
 
+// spec 02 R67
+#[test]
+fn a_name_cannot_forge_a_row_of_the_list_nor_a_sentence() {
+    let pc = Pc::on(Os::Linux);
+    let script = pc.shelf.file("snes9x/A\n  allowed  b\x1b[2K.sh", "#!/bin/sh\n");
+    let shown = [
+        pc.run(&["list"], "").text,
+        pc.run(&["remove", text(&script)], "").refusal().to_owned(),
+        pc.run(&["allow", text(&script)], "y\n").text,
+        pc.run(&["allow", text(&script)], "").text,
+        pc.run(&["remove", text(&script)], "").text,
+    ];
+    for text in shown {
+        assert!(text.contains("A<a>  allowed  b<1b>[2K.sh") && !text.contains('\x1b'), "{text:?}");
+    }
+}
+
+#[test]
+fn an_empty_folder_of_saves_is_no_folder_of_saves() {
+    let pc = Pc::on(Os::Windows);
+    let game = a_game(&pc);
+    let run = pc.run(&["add", "switch2", text(&game), "--saves=", "--saves", " ", "--saves", "saves"], "");
+    assert_eq!(run.answer, Ok(0));
+    let script = pc.shelf.data().join("emu/switch2/Été & Co.cmd");
+    let saves = header(pc.app(), &script, &Script::open(&script).unwrap()).saves();
+    assert_eq!(saves, [game.join("saves")]);
+}
+
 /// Puts the archive of `files` where a run that was cut leaves it, and its recipe on the list.
 fn with_recipe(pc: &mut Pc, version: &str, files: &[(&str, &str)]) {
     let mut zip = ZipWriter::new(Cursor::new(Vec::new()));
@@ -461,6 +489,38 @@ fn an_archive_that_leaves_its_folder_is_refused() {
         assert!(pc.run(&["add", "mario"], "").refusal().contains("is refused"), "{name}");
         assert!(!pc.app().paths.ports().join("mario/m.exe").exists());
     }
+}
+
+/// Another script comes at this path once the download is over.
+struct Sent(PathBuf);
+
+impl Write for Sent {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        if bytes.starts_with(b"unpacking") {
+            fs::create_dir_all(self.0.parent().unwrap())?;
+            fs::write(&self.0, "the owner's own")?;
+        }
+        Ok(bytes.len())
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+// spec 02 R67
+#[test]
+fn a_script_that_came_during_the_download_is_not_replaced() {
+    let mut pc = Pc::on(Os::Windows);
+    with_recipe(&mut pc, "1", &[("m.exe", "MZ")]);
+    let script = pc.shelf.data().join("emu/snes9x/Mario.cmd");
+    let consoles = shelf::consoles(pc.app(), &Pc::tiles()).unwrap();
+    let (recipes, mut out) = (pc.recipes.clone(), Sent(script.clone()));
+    let mut desk = Desk { app: pc.app(), consoles, recipes, input: &mut io::empty(), out: &mut out };
+    let answer = desk.obey(&arguments::read(&["add".to_owned(), "mario".to_owned()]).unwrap());
+    assert!(answer.unwrap_err().words().contains("already there"));
+    assert_eq!(fs::read_to_string(&script).unwrap(), "the owner's own");
+    assert!(!pc.is_allowed(&script));
 }
 
 #[test]

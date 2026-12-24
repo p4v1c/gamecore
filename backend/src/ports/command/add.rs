@@ -8,7 +8,7 @@ use std::{
 
 use platform::{PortProgram, files};
 
-use super::{Desk, arguments::NewGame, recipes::Recipe, refused};
+use super::{Desk, arguments::NewGame, questions::plain, recipes::Recipe, refused};
 use crate::{
     foundation::{errors::Result, text},
     ports::{
@@ -23,6 +23,21 @@ struct NewScript {
     path: PathBuf,
     text: String,
     label: String,
+}
+
+impl NewScript {
+    /// What is there may be the owner's own version, or have come over the network.
+    fn refuse_another(&self) -> Result<()> {
+        let is_there = fs::symlink_metadata(&self.path).is_ok();
+        if is_there && !fs::read(&self.path).is_ok_and(|there| there == self.text.as_bytes()) {
+            return Err(refused(format!(
+                "{} is already there, and it is another script. Delete it first, or choose another name with \
+                 --name.",
+                self.path.display()
+            )));
+        }
+        Ok(())
+    }
 }
 
 impl Desk<'_> {
@@ -58,7 +73,7 @@ impl Desk<'_> {
         self.publish(&script)?;
         self.say(format!(
             "{} is in the library, under {}.",
-            text::stem(&name_of(&script.path)),
+            plain(text::stem(&name_of(&script.path))),
             script.label
         ))?;
         for save in header(self.app, &script.path, &Script::open(&script.path)?).saves() {
@@ -66,7 +81,7 @@ impl Desk<'_> {
                 self.say(format!(
                     "{} is not there yet. Start the game once, or check the name: until then a second profile \
                      cannot play it.",
-                    save.display()
+                    plain(&save.to_string_lossy())
                 ))?;
             }
         }
@@ -144,8 +159,7 @@ impl Desk<'_> {
         Ok((path, name))
     }
 
-    /// Never over a file that says something else: it could be the owner's own version, or one that came over
-    /// the network.
+    /// Never over a file that says something else.
     fn reserve(
         &self,
         console: &str,
@@ -168,11 +182,13 @@ impl Desk<'_> {
 
         // Relative, so the player's folder can move to another disk.
         let data = &self.app.paths.roots().data;
-        let is_ours = folder.starts_with(data) && console.folder.starts_with(data);
+        let is_ours = is_inside(folder, data) && is_inside(&console.folder, data);
         let seen = if is_ours { relative(folder, &console.folder) } else { folder.to_owned() };
         let home = &self.app.paths.roots().home;
         let saves: Vec<String> = saves
             .iter()
+            // It would be the whole folder of the game, and another profile's launch puts a link in its place.
+            .filter(|save| !save.trim().is_empty())
             .map(|save| {
                 let is_of_script = path.with_file_name(save) == ports.expand(save, &path, home);
                 let is_of_game = is_of_script && !Path::new(save).is_absolute();
@@ -187,15 +203,9 @@ impl Desk<'_> {
             // It would add a line to the script.
             return Err(refused("a name, a folder or an argument holds a line break: rename it first"));
         }
-        if fs::symlink_metadata(&path).is_ok() && !fs::read(&path).is_ok_and(|there| there == text.as_bytes())
-        {
-            return Err(refused(format!(
-                "{} is already there, and it is another script. Delete it first, or choose another name with \
-                 --name.",
-                path.display()
-            )));
-        }
-        Ok(NewScript { path, text, label: console.tile.label.clone() })
+        let script = NewScript { path, text, label: console.tile.label.clone() };
+        script.refuse_another()?;
+        Ok(script)
     }
 
     /// The script and its permission, which is for what we wrote, not for what is there now.
@@ -203,6 +213,8 @@ impl Desk<'_> {
         if let Some(folder) = script.path.parent() {
             fs::create_dir_all(folder)?;
         }
+        // Again: a download took its time since.
+        script.refuse_another()?;
         files::write_atomically(&script.path, script.text.as_bytes())?;
         let held = self.app.machine.ports.hold(&script.path)?;
         let written = Script { text: script.text.clone().into_bytes(), is_cut: false };
@@ -213,9 +225,31 @@ impl Desk<'_> {
     }
 }
 
+/// How many folders two absolute paths have in common, whatever their case on Windows: people type `d:\games`.
+fn shared(a: &Path, b: &Path) -> usize {
+    let identity = |part: Component| files::path_identity(part.as_ref());
+    a.components().zip(b.components()).take_while(|(a, b)| identity(*a) == identity(*b)).count()
+}
+
+fn is_inside(path: &Path, folder: &Path) -> bool {
+    shared(path, folder) == folder.components().count()
+}
+
 /// The way to `path` from the folder `from`. Both are absolute, on the same disk.
 fn relative(path: &Path, from: &Path) -> PathBuf {
-    let shared = path.components().zip(from.components()).take_while(|(a, b)| a == b).count();
+    let shared = shared(path, from);
     let up = from.components().skip(shared).map(|_| Component::ParentDir);
     up.chain(path.components().skip(shared)).collect()
+}
+
+#[cfg(all(test, target_os = "windows"))]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_folder_typed_in_another_case_is_the_same_folder() {
+        let (data, game) = (Path::new(r"D:\GameCore"), Path::new(r"d:\gamecore\ports\X"));
+        assert!(is_inside(game, data) && !is_inside(data, game));
+        assert_eq!(relative(game, Path::new(r"D:\GameCore\emu\snes9x")), Path::new(r"..\..\ports\X"));
+    }
 }

@@ -19,7 +19,7 @@ The list is read again at every question and a damaged one allows nothing. `game
 | Function | Answer |
 |---|---|
 | `ports::plan` | the launch of a port; nothing when the emulator runs the file; else a refusal that says how to allow it |
-| `ports::hold` | a MAME command file or a shortcut, checked again and opened. Keep it until the game ends: nobody can change it on Windows meanwhile |
+| `ports::hold` | a MAME command file or a shortcut, checked again and opened. Keep it until the game ends: nobody can change it on Windows meanwhile. One that is gone is refused |
 | `ports::ready` | the log line or the window that says that the game draws |
 | `ports::save_folder_name` | `<name>-<8 digits of SHA-1>`, the folder of a profile for one save folder. Those names are on the players' disks: never change it |
 
@@ -41,12 +41,14 @@ Comments in the first 40 lines: `#`, and on Windows `rem`, `@rem`, `::`.
 | `gamecore-ready-handover:` | `black` or `painted`: what the cover does then |
 | `gamecore-ready-handover-sec:` | for how long at most |
 
+The cover waits 90 seconds at most for what a script declares, and 180 for a script that declares nothing.
+
 ## `gamecore port`
 
 Without a word it asks one question per waiting file; then `list`, `allow`, `remove`, `add`. It ends with 0, 1 for a refusal or 2 for a line it cannot understand. It shows the file with its control characters and long blanks written out, and allows the bytes it has shown: they are compared again after the answer, because Linux cannot keep others from writing.
 
 On Windows an administrator alone reads `session.env`, which says where the player's folder is, so the command starts itself again with that right and waits.
 
-`add <game>` downloads one of `command/recipes.json`, pinned by its SHA-256 on its project's page. The recipes are for Windows: Linux has none. `ports/.receipts/<id>.json` names what the archive brought, and only that is ever replaced or deleted. A receipt without a hash is an install that was cut: the next run does it all again.
+`add <game>` downloads one of `command/recipes.json`, pinned by its SHA-256 on its project's page. The recipes are for Windows: Linux has none. `ports/.receipts/<id>.json` names what the archive brought, and only that is ever replaced or deleted. The script is compared with what is at its place before the download and again after it. A receipt without a hash is an install that was cut: the next run does it all again.
 
 Not tried on a real Windows: the shortcut reader, the held file and the second window. They are compiled only.

@@ -16,8 +16,8 @@ use crate::packs::{HandOver, Ready};
 
 /// A script is not read past them.
 const LINES: usize = 40;
-/// Without a word from the script the cover waits this long for the game to draw.
-const READY_TIMEOUT_SEC: u32 = 180;
+/// The longest wait for what the script declares. A port that declares nothing has more: `launch` decides it.
+const READY_TIMEOUT_SEC: u32 = 90;
 
 pub struct Header<'a> {
     ports: &'a dyn Ports,
@@ -48,9 +48,10 @@ impl<'a> Header<'a> {
 
     /// The folders of saves, absolute, in their order. Their spelling names the folders of the other profiles.
     pub fn saves(&self) -> Vec<PathBuf> {
-        let mut folders = Vec::new();
+        let mut folders: Vec<PathBuf> = Vec::new();
         for folder in self.values("gamecore-saves").map(|written| self.folder(written)) {
-            if !folders.contains(&folder) {
+            let identity = files::path_identity(&folder);
+            if !folders.iter().any(|known| files::path_identity(known) == identity) {
                 folders.push(folder);
             }
         }
@@ -147,6 +148,14 @@ mod tests {
     }
 
     // spec 02 R62
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn one_folder_written_in_two_cases_is_one_folder() {
+        let text = "rem gamecore-saves: C:\\G\\Saves\r\nrem gamecore-saves: c:/g/saves\r\n";
+        assert_eq!(saves(Os::Windows, text), ["C:/G/Saves"]);
+    }
+
+    // spec 02 R62
     #[test]
     fn what_is_no_declaration_declares_nothing() {
         let late = "#\n".repeat(LINES) + "# gamecore-saves: s";
@@ -205,7 +214,7 @@ mod tests {
         assert_eq!(found.pattern.as_deref(), Some("Level [0-9]+"));
         assert!(found.wm_class.is_empty());
         assert_eq!((found.hand_over, found.hand_over_sec), (Some(HandOver::Black), Some(8)));
-        assert_eq!(found.timeout_sec, Some(180));
+        assert_eq!(found.timeout_sec, Some(90), "a port that declares nothing has 180");
 
         let window = "# gamecore-ready-window: Game, game.x86\n# gamecore-ready-handover: later\n\
                       # gamecore-ready-handover-sec: 7";

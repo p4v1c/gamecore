@@ -104,8 +104,8 @@ impl Ports for WindowsPorts {
         let is_elevated = args.first().is_some_and(|arg| arg == ELEVATED);
         // A window that a double-click opened closes with the command, like the one Windows opens for us.
         let here = |roots| Ok(PortDesk::Here { roots, is_own_window: is_elevated || args.is_empty() });
-        if found.data != found.root {
-            // The caller named them.
+        // Whoever named the folders is obeyed, also when both are one.
+        if env::var_os("GAMECORE_DATA").is_some_and(|folder| !folder.is_empty()) {
             return here(found);
         }
         let session = found.state.join(SESSION);

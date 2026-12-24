@@ -180,6 +180,41 @@ fn a_file_is_checked_again_when_it_is_held() {
     }
 }
 
+// spec 02 R60
+#[test]
+fn a_file_that_is_gone_when_it_is_held_is_refused() {
+    let (shelf, arcade) = (Shelf::on(Os::Windows), tile("mame", "Arcade", &["*.cmd"]));
+    let command = shelf.file("mame/kof98.cmd", "kof98");
+    assert!(matches!(judged(&shelf, &arcade, &command), Ok(None)));
+    fs::remove_file(&command).unwrap();
+    // Another one could come before MAME reads it.
+    assert!(hold(&shelf.server.app, &arcade, &command).is_err());
+    fs::create_dir(&command).unwrap();
+    assert!(hold(&shelf.server.app, &arcade, &command).unwrap().is_none());
+}
+
+#[test]
+fn the_pack_says_who_runs_the_ports_of_its_console() {
+    let shelf = Shelf::on(Os::Linux);
+    let mut nes = tile("comet", "Comet", &["*.nes"]);
+    nes.others.insert("asUser".into(), true.into());
+    let script = shelf.file("comet/Game.sh", ALLOWED);
+    assert!(judged(&shelf, &nes, &script).unwrap().unwrap().as_user, "nobody but the owner's tile says it");
+
+    let folder = shelf.server.app.paths.local_packs().join("comet");
+    fs::create_dir_all(&folder).unwrap();
+    let pack = serde_json::json!({"id": "comet", "kind": "emulator", "label": "Comet", "platform": "X",
+        "color": "#00439c", "windows": true, "portsOnly": true, "roms": {"extensions": []},
+        "perGame": {"supported": false, "why": "Nobody tried."}});
+    fs::write(folder.join("pack.json"), pack.to_string()).unwrap();
+    let after = Shelf::on(Os::Linux);
+    fs::create_dir_all(after.server.app.paths.local_packs()).unwrap();
+    fs::rename(&folder, after.server.app.paths.local_packs().join("comet")).unwrap();
+    let script = after.file("comet/Game.sh", ALLOWED);
+    assert!(packs::pack(&after.server.app, &PackId::parse("comet").unwrap()).is_some());
+    assert!(!judged(&after, &nes, &script).unwrap().unwrap().as_user, "a pack without a launch says no");
+}
+
 // spec 02 R65
 // spec 05 R62
 #[test]

@@ -7,7 +7,7 @@ use std::{
 
 use platform::{Os, files};
 
-use super::{Desk, refused};
+use super::{Desk, questions::plain, refused};
 use crate::{
     App,
     foundation::errors::Result,
@@ -167,7 +167,7 @@ impl Desk<'_> {
             self.say("  No game yet.")?;
         }
         for (state, name) in &rows {
-            self.say(format!("  {state:<8} {name}"))?;
+            self.say(format!("  {state:<8} {}", plain(name)))?;
         }
         if entries.iter().any(|entry| entry.state != State::Allowed) {
             self.say(

@@ -20,7 +20,6 @@ With add:
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Order {
-    Help,
     /// No word at all, which is what a double-click does.
     Waiting,
     List,
@@ -39,11 +38,12 @@ pub struct NewGame {
     pub saves: Vec<String>,
 }
 
+pub fn asks_for_help(words: &[String]) -> bool {
+    words.iter().any(|word| word == "-h" || word == "--help")
+}
+
 /// A sentence for what cannot be understood.
 pub fn read(words: &[String]) -> Result<Order, String> {
-    if words.iter().any(|word| word == "-h" || word == "--help") {
-        return Ok(Order::Help);
-    }
     let Some((command, rest)) = words.split_first() else { return Ok(Order::Waiting) };
     let files = || match rest {
         [] => Err(format!("{command}: which files?")),
@@ -100,7 +100,7 @@ mod tests {
         assert_eq!(order(&[]), Ok(Order::Waiting));
         assert_eq!(order(&["list"]), Ok(Order::List));
         assert_eq!(order(&["allow", "a", "b"]), Ok(Order::Allow(vec!["a".into(), "b".into()])));
-        assert_eq!(order(&["add", "--help"]), Ok(Order::Help));
+        assert!(asks_for_help(&["add".into(), "--help".into()]) && !asks_for_help(&["help".into()]));
         let line =
             ["add", "switch2", "D:\\G", "--args=--full -x", "--saves", "a", "--saves=b", "--name", "G"];
         let game = NewGame {

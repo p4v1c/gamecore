@@ -1,11 +1,6 @@
 {
   "routes": {},
   "rules": {
-    "02 R57": "until library: it lists what `ports::plan` calls a port, and shows it without its suffix",
-    "02 R61": "until library: it lists the ports alone on a console that has nothing else",
-    "02 R64": "until profiles: it moves the save folders that `ports::plan` declares",
-    "05 R51": "until launch: it holds the cover until what `ports::ready` declares",
-    "05 R63": "until profiles: it refuses a save folder that is missing or is a file",
-    "05 R64": "until profiles: it gives the save folders back"
+    "05 R51": "until launch: it holds the cover until what `ports::ready` declares"
   }
 }

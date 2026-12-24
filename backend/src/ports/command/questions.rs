@@ -72,7 +72,7 @@ impl Desk<'_> {
         for name in names {
             let path = self.find(name)?;
             if self.is_allowed(&path) {
-                self.say(format!("{} is already allowed.", name_of(&path)))?;
+                self.say(format!("{} is already allowed.", plain(&name_of(&path))))?;
             } else {
                 self.offer(&path)?;
             }
@@ -167,8 +167,9 @@ impl Desk<'_> {
         for name in names {
             self.withdraw(name)?;
             self.say(format!(
-                "GameCore no longer starts {name}. The game and its saves are still on this PC, in {} for one \
+                "GameCore no longer starts {}. The game and its saves are still on this PC, in {} for one \
                  GameCore downloaded.",
+                plain(name),
                 self.app.paths.ports().display()
             ))?;
         }

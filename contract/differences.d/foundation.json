@@ -1,0 +1,37 @@
+[
+  {
+    "recording": "linux/0101-ready",
+    "at": ["files.bios/README.txt", "files.config/bios-folder.json"],
+    "why": "The BIOS folder is not filed after the start yet.",
+    "spec": "PLAN 3",
+    "until": "bios"
+  },
+  {
+    "recording": "linux/0101-ready",
+    "at": ["files.~/.local/share/gamecore/gamecontrollerdb.txt"],
+    "why": "The mapping file of the pads is not written yet.",
+    "spec": "PLAN 3",
+    "until": "controllers"
+  },
+  {
+    "recording": "linux/0102-sysinfo",
+    "at": ["body.controllers"],
+    "why": "The pads and their batteries are not read yet.",
+    "spec": "PLAN 3",
+    "until": "controllers"
+  },
+  {
+    "recording": "linux/0102-sysinfo",
+    "at": ["body.bios.ok", "body.bios.systems.demostation"],
+    "why": "The state of the BIOS files is not known yet.",
+    "spec": "PLAN 3",
+    "until": "bios"
+  },
+  {
+    "recording": "linux/0105-pads-announced",
+    "at": ["events"],
+    "why": "The pads are not announced yet.",
+    "spec": "PLAN 3",
+    "until": "controllers"
+  }
+]

@@ -197,7 +197,7 @@ pub async fn prepare(app: &App) -> Result<()> {
 }
 
 /// Everything nobody waits for.
-async fn watch(app: App) {
+pub async fn watch(app: App) {
     let once = async {
         tokio::join!(repair_installs(&app), repair_playtime(&app), settle_power(&app));
     };

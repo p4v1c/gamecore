@@ -3,7 +3,7 @@
 use axum::{
     Json, Router,
     extract::{Path, Request, State},
-    http::{HeaderMap, Method, StatusCode},
+    http::{HeaderMap, Method, StatusCode, header::ALLOW},
     response::{IntoResponse, Response},
     routing::get,
 };
@@ -43,7 +43,7 @@ async fn theme(State(app): State<App>, Path(file): Path<String>, headers: Header
 pub async fn fallback(State(app): State<App>, request: Request) -> Response {
     if ![Method::GET, Method::HEAD].contains(request.method()) {
         let detail = json!({"detail": "Method Not Allowed"});
-        return (StatusCode::METHOD_NOT_ALLOWED, Json(detail)).into_response();
+        return (StatusCode::METHOD_NOT_ALLOWED, [(ALLOW, "GET, HEAD")], Json(detail)).into_response();
     }
     let path = request.uri().path().trim_start_matches('/');
     let Ok(file) = percent_decode_str(path).decode_utf8() else {

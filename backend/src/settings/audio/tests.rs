@@ -9,9 +9,9 @@ use crate::server::testing::TestServer;
 #[tokio::test]
 async fn the_page_reads_the_volume_and_the_outputs() {
     let server = TestServer::start();
-    assert_eq!(server.get("/api/settings/audio").await.json(), json!({"volume": 60, "muted": false}));
-    let outputs = json!([{"id": "51", "name": "TV (HDMI)", "default": true},
-        {"id": "52", "name": "Speakers", "default": false}]);
+    assert_eq!(server.get("/api/settings/audio").await.json(), json!({"volume": 40, "muted": false}));
+    let outputs = json!([{"id": "49", "name": "Living Room TV (HDMI)", "default": true},
+        {"id": "52", "name": "Invented Headset", "default": false}]);
     assert_eq!(server.get("/api/settings/audio/sinks").await.json(), outputs);
 }
 

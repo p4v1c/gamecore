@@ -94,8 +94,8 @@ impl Wifi for FakeWifi {
             ssid,
         };
         Ok(vec![
-            adapter("eth0", AdapterKind::Wired, true, 20, None),
-            adapter("wlan0", AdapterKind::Wifi, ssid.is_some(), 21, ssid),
+            adapter("eth0", AdapterKind::Wired, true, 10, None),
+            adapter("wlan0", AdapterKind::Wifi, ssid.is_some(), 11, ssid),
         ])
     }
 

@@ -1,11 +1,11 @@
-//! A TV and a pair of speakers.
+//! A TV and a headset.
 
 use std::sync::{Arc, Mutex};
 
 use super::controls::{Controls, lock};
 use crate::{Audio, AudioLevel, AudioOutput, Error, Result};
 
-const OUTPUTS: [(&str, &str); 2] = [("51", "TV (HDMI)"), ("52", "Speakers")];
+const OUTPUTS: [(&str, &str); 2] = [("49", "Living Room TV (HDMI)"), ("52", "Invented Headset")];
 
 struct State {
     level: AudioLevel,
@@ -19,8 +19,8 @@ pub struct FakeAudio {
 
 impl FakeAudio {
     pub fn new(controls: &Arc<Controls>) -> Self {
-        let level = AudioLevel { percent: 60, muted: false };
-        Self { controls: controls.clone(), state: Mutex::new(State { level, chosen: "51".to_owned() }) }
+        let level = AudioLevel { percent: 40, muted: false };
+        Self { controls: controls.clone(), state: Mutex::new(State { level, chosen: "49".to_owned() }) }
     }
 }
 

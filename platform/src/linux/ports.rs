@@ -1,8 +1,17 @@
-//! Linux: ports. Not written yet: every answer is "unavailable".
+//! Linux: ports. The permission of a script is its executable bit: a file sent over the network has none.
 
-use std::path::{Path, PathBuf};
+use std::{
+    fs::{self, File, Permissions},
+    os::unix::fs::PermissionsExt,
+    path::{Path, PathBuf},
+};
 
-use crate::{EnvChange, Error, HeldScript, PortCommand, PortPermission, Ports, Result};
+use crate::{
+    Error, PortCommand, PortDesk, PortPermission, PortProgram, Ports, Result, linux_script, roots::Roots,
+};
+
+const EXECUTABLE: u32 = 0o111;
+const READABLE: u32 = 0o444;
 
 #[derive(Default)]
 pub struct LinuxPorts;
@@ -16,23 +25,132 @@ impl Ports for LinuxPorts {
         false
     }
 
-    fn permission(&self, _script: &Path) -> Result<PortPermission> {
+    fn permission(&self, script: &Path) -> Result<PortPermission> {
+        Ok(if is_executable(&fs::metadata(script)?) {
+            PortPermission::Allowed
+        } else {
+            PortPermission::NotAllowed
+        })
+    }
+
+    /// On the open file: one put in its place meanwhile gets nothing.
+    fn give_permission(&self, _script: &Path, held: &File, is_given: bool) -> Result<()> {
+        let mode = held.metadata()?.permissions().mode();
+        // Whoever may read it may run it, as `chmod +x` does.
+        let mode = if is_given { mode | (mode & READABLE) >> 2 } else { mode & !EXECUTABLE };
+        Ok(held.set_permissions(Permissions::from_mode(mode))?)
+    }
+
+    fn hold(&self, script: &Path) -> Result<File> {
+        Ok(File::open(script)?)
+    }
+
+    fn shortcut(&self, _file: &Path) -> Result<Vec<String>> {
         Err(Error::Unavailable)
     }
 
-    fn hold(&self, _script: &Path) -> Result<HeldScript> {
-        Err(Error::Unavailable)
+    fn comment<'a>(&self, line: &'a str) -> Option<&'a str> {
+        linux_script::comment(line)
     }
 
-    fn comment<'a>(&self, _line: &'a str) -> Option<&'a str> {
+    fn expand(&self, written: &str, script: &Path, home: &Path) -> PathBuf {
+        linux_script::expand(written, script, home)
+    }
+
+    /// `env` also runs a script without a first line that names its shell. The present edition knows a port
+    /// by this program in `session.json`.
+    fn command(&self, script: &Path) -> PortCommand {
+        PortCommand { program: "/usr/bin/env".into(), args: vec![script.into()] }
+    }
+
+    fn script(&self, program: &PortProgram<'_>) -> String {
+        linux_script::text(program)
+    }
+
+    /// Libraries often have the bit too.
+    fn is_program(&self, file: &Path) -> bool {
+        let is_library = file.file_name().is_some_and(|name| name.to_string_lossy().contains(".so"));
+        !is_library && fs::metadata(file).is_ok_and(|found| is_executable(&found))
+    }
+
+    fn name_fault(&self, _name: &str) -> Option<&'static str> {
         None
     }
 
-    fn expand(&self, written: &str, _script: &Path, _home: &Path) -> PathBuf {
-        PathBuf::from(written)
+    fn command_desk(&self, found: Roots, _args: &[String]) -> Result<PortDesk> {
+        Ok(PortDesk::Here { roots: found, is_own_window: false })
+    }
+}
+
+fn is_executable(found: &fs::Metadata) -> bool {
+    found.is_file() && found.permissions().mode() & EXECUTABLE != 0
+}
+
+#[cfg(test)]
+mod tests {
+    use std::process::Command;
+
+    use super::*;
+
+    fn file(folder: &Path, name: &str, text: &str, mode: u32) -> PathBuf {
+        let path = folder.join(name);
+        fs::write(&path, text).unwrap();
+        fs::set_permissions(&path, Permissions::from_mode(mode)).unwrap();
+        path
     }
 
-    fn command(&self, script: &Path, _saves: Option<&Path>) -> PortCommand {
-        PortCommand { program: script.to_owned(), args: Vec::new(), env: EnvChange::default() }
+    // spec 02 R54
+    #[test]
+    fn a_script_sent_over_the_network_is_not_allowed_until_its_bit_is_set() {
+        let folder = tempfile::tempdir().unwrap();
+        let script = file(folder.path(), "Game.sh", "#!/bin/sh\n", 0o640);
+        assert_eq!(LinuxPorts.permission(&script), Ok(PortPermission::NotAllowed));
+        let held = LinuxPorts.hold(&script).unwrap();
+        LinuxPorts.give_permission(&script, &held, true).unwrap();
+        assert_eq!(LinuxPorts.permission(&script), Ok(PortPermission::Allowed));
+        assert_eq!(fs::metadata(&script).unwrap().permissions().mode() & 0o777, 0o750);
+        LinuxPorts.give_permission(&script, &held, false).unwrap();
+        assert_eq!(LinuxPorts.permission(&script), Ok(PortPermission::NotAllowed));
+        assert_eq!(LinuxPorts.permission(folder.path()), Ok(PortPermission::NotAllowed));
+        assert!(LinuxPorts.permission(&folder.path().join("gone.sh")).is_err());
+    }
+
+    #[test]
+    fn a_file_put_in_the_place_of_the_one_shown_gets_no_permission() {
+        let folder = tempfile::tempdir().unwrap();
+        let script = file(folder.path(), "Game.sh", "good", 0o644);
+        let held = LinuxPorts.hold(&script).unwrap();
+        fs::rename(file(folder.path(), "sent", "evil", 0o644), &script).unwrap();
+        LinuxPorts.give_permission(&script, &held, true).unwrap();
+        assert_eq!(LinuxPorts.permission(&script), Ok(PortPermission::NotAllowed));
+    }
+
+    #[test]
+    fn the_text_of_a_script_really_starts_the_program() {
+        let folder = tempfile::tempdir().unwrap();
+        let game = folder.path().join("ports/It's 100% \"mine\"");
+        fs::create_dir_all(&game).unwrap();
+        file(&game, "a game", "#!/bin/sh\necho \"$1\" > \"$PWD/ran\"\n", 0o755);
+        let program = PortProgram {
+            folder: Path::new("ports/It's 100% \"mine\""),
+            entry: "a game",
+            args: "--full",
+            saves: &[],
+        };
+        // Without its first line, as a person may write it.
+        let text = LinuxPorts.script(&program).replace("#!/bin/sh\n", "");
+        let script = file(folder.path(), "Game.sh", &text, 0o755);
+        let PortCommand { program, args } = LinuxPorts.command(&script);
+        assert!(Command::new(program).args(args).status().unwrap().success());
+        assert_eq!(fs::read_to_string(game.join("ran")).unwrap(), "--full\n");
+    }
+
+    #[test]
+    fn a_library_is_no_program() {
+        let folder = tempfile::tempdir().unwrap();
+        assert!(LinuxPorts.is_program(&file(folder.path(), "game", "", 0o755)));
+        assert!(!LinuxPorts.is_program(&file(folder.path(), "libx.so.1", "", 0o755)));
+        assert!(!LinuxPorts.is_program(&file(folder.path(), "readme", "", 0o644)));
+        assert!(!LinuxPorts.is_program(folder.path()));
     }
 }

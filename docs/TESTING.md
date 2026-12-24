@@ -28,9 +28,9 @@
 
 | Workflow | When | What |
 |---|---|---|
-| `ci.yml` | pull request, push to `main` | `npm run check` on Ubuntu and Windows, the development key, the crates; for a pull request the package too |
+| `ci.yml` | pull request, push to `main` | `npm run check` on Ubuntu and Windows, `shellcheck`, the development key, the crates; for a pull request the package too |
 | `release.yml` | push to `main` that changes what is shipped | the same, then the release ([release.md](architecture/release.md)) |
-| `verify-catalog.yml` | Mondays | whether the emulators can still be downloaded. It opens an issue and stops nothing |
+| `verify-catalog.yml` | Mondays | whether the emulators, and what GameCore itself downloads, are still there and still archives or programs. It opens an issue and stops nothing |
 
 The code of the system one is not on is only compiled by `npm run check`, and only that of `platform`. The other system is really tested there.
 

@@ -49,6 +49,11 @@ jobs:
       - name: Libraries of the interface and of the shell
         run: npm ci
 
+      # Some of them run as root. Those without .sh in their name too; the server of GitHub has the program.
+      - name: Shell scripts
+        if: runner.os == 'Linux'
+        run: git grep -lzE '^#!(/usr)?/bin/(env )?(ba)?sh' | xargs -0 shellcheck -S warning
+
       - name: Everything a pull request must pass
         run: npm run check
 

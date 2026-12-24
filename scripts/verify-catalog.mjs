@@ -1,13 +1,15 @@
 // Is everything the packs install still upstream? Asks the network, so it runs once a week and stops no release:
 // .github/workflows/verify-catalog.yml. One line for each download, exit code 1 when one is gone.
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { trackedFiles } from './package.mjs'
 
 const LIMIT_MS = 30_000
 const CORES = 'https://buildbot.libretro.com/nightly/windows/x86_64/latest/'
 const PADS = 'https://raw.githubusercontent.com/mdqinc/SDL_GameControllerDB/master/gamecontrollerdb.txt'
-/** Programs every PC gets, at an address with its version. */
-const PINNED_IN = ['backend/src/emulators/builds.rs', 'backend/src/emulators/programs.rs']
+/** How such a file begins: some sites answer 200 with a page in its place. */
+const STARTS = { '.zip': 'PK', '.7z': '7z\xbc\xaf\x27\x1c', '.exe': 'MZ', '.appimage': '\x7fELF' }
 
 async function ask(url, options = {}) {
   const isApi = url.startsWith('https://api.github.com/')
@@ -17,8 +19,17 @@ async function ask(url, options = {}) {
   return answer
 }
 
-/** Only the first byte is asked for: some of these files are 200 MB. */
-const isServed = async (url) => (await ask(url, { headers: { range: 'bytes=0-0' } })).body?.cancel()
+/** Only the first bytes are read, also of a server that sends everything: some of these files are 200 MB. */
+export async function isServed(url) {
+  const { body } = await ask(url, { headers: { range: 'bytes=0-7', 'accept-encoding': 'identity' } })
+  const expected = STARTS[extname(new URL(url).pathname).toLowerCase()] ?? ''
+  let start = ''
+  for await (const chunk of body ?? []) {
+    start += Buffer.from(chunk).toString('latin1')
+    if (start.length >= expected.length) break
+  }
+  if (!start.startsWith(expected)) throw new Error(`${url} is no longer what its name says`)
+}
 
 /** `*` and `?`, as in the packs. */
 export const matches = (pattern, name) =>
@@ -63,7 +74,10 @@ async function retroarch({ core }) {
   if (!index.split('\n').some((line) => line.trim().split(/\s+/)[2] === name)) throw new Error(`libretro has no ${name}`)
 }
 
-const PROVIDERS = { flatpak, pacman, github, 'github-asset': github, 'github-archive': github, retroarch, url: ({ url }) => isServed(url) }
+/** Named by the format of the packs, but this edition downloads nothing for it. */
+const stremio = () => {}
+
+export const PROVIDERS = { flatpak, pacman, github, 'github-asset': github, 'github-archive': github, retroarch, url: ({ url }) => isServed(url), stremio }
 
 /** Each `install` block of the packs in `folder`. */
 export function installs(folder) {
@@ -76,9 +90,15 @@ export function installs(folder) {
     })
 }
 
-/** The addresses of programs and archives in a Rust source, those written on several lines too. */
+/** The addresses of programs and archives in a Rust source, those written on several lines too. Not those of its tests. */
 export const pinned = (source) =>
-  [...source.replace(/\\\n\s*/g, '').matchAll(/"(https:\/\/[^"{}]+\.(?:7z|exe|zip))"/g)].map(([, url]) => url)
+  [...source.split('\n#[cfg(test)]\nmod tests')[0].replace(/\\\n\s*/g, '').matchAll(/"(https:\/\/[^"{}]+\.(?:7z|exe|zip))"/g)].map(([, url]) => url)
+
+/** What every PC gets at an address with its version, whichever feature asks for it: `[file, addresses]`. */
+export const pinnedSources = () => trackedFiles('.')
+  .filter((file) => /^(backend|platform|setup)\/src\/.*\.rs$/.test(file) && !/\/tests?(\/|\.rs$)/.test(file))
+  .map((file) => [file, pinned(readFileSync(file, 'utf8'))])
+  .filter(([, urls]) => urls.length)
 
 async function main() {
   const tasks = installs('catalog').map(({ who, install }) => [who, () => {
@@ -86,10 +106,8 @@ async function main() {
     if (!provider) throw new Error(`scripts/verify-catalog.mjs does not know the provider ${install.provider}`)
     return provider(install)
   }])
-  for (const file of PINNED_IN) {
+  for (const [file, urls] of pinnedSources()) {
     tasks.push([file, async () => {
-      const urls = pinned(readFileSync(file, 'utf8'))
-      if (!urls.length) throw new Error('no address found in it any more')
       for (const url of urls) await isServed(url)
     }])
   }

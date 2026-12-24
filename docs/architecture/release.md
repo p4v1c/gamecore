@@ -16,7 +16,7 @@ npm run package -- --development         a trial: its programs accept the key of
 | `scripts/package/installer-head.sh` | the start of the Linux installer |
 | `scripts/sign-release.mjs` | `.sha256`, `.sig`, and the owner's key |
 | `scripts/next-version.mjs` | the next tag |
-| `scripts/verify-catalog.mjs` | whether what the packs install is still upstream |
+| `scripts/verify-catalog.mjs` | whether what the packs install, and each address with a version in our own code, is still upstream |
 | `.github/workflows/` | `ci.yml` the checks, `release.yml` the publication, `verify-catalog.yml` once a week |
 
 ## What is published
@@ -47,6 +47,8 @@ bash gamecore-installer install --dry-run     what it would change
 | a program does not start | the same trial as an update makes on the player's PC; Electron runs as Node, without a window |
 
 Only files git knows are taken: what lies about in a working copy stays there.
+
+`/api/dev` is kept out by the search for `TRIAL_WORDS`: no step starts the server of a release to ask it. Nor does any step open the window of an installer. The present Windows edition does that on GitHub; here it is a trial by hand ([TESTING.md](../TESTING.md)) until the wizard is in both installers.
 
 ## A version
 

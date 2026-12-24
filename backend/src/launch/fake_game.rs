@@ -46,7 +46,9 @@ fn play(wishes: &str) -> std::io::Result<()> {
     let runtime = tokio::runtime::Builder::new_current_thread().enable_all().build()?;
     runtime.block_on(async {
         let end = tokio::time::sleep(time("ends").unwrap_or(LONGEST));
-        tokio::pin!(end);
+        // One for all the beats: made anew at each, it lost the request that came with one.
+        let asked = supervisor::stop_requested();
+        tokio::pin!(end, asked);
         let mut beats = tokio::time::interval(BEAT);
         let mut number = 0;
         loop {
@@ -59,9 +61,10 @@ fn play(wishes: &str) -> std::io::Result<()> {
                     }
                     continue;
                 }
-                asked = supervisor::stop_requested() => asked?,
+                heard = &mut asked => heard?,
             }
             if wished("refuses") {
+                asked.set(supervisor::stop_requested());
                 continue;
             }
             tokio::time::sleep(time("late").unwrap_or_default()).await;

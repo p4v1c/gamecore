@@ -22,10 +22,10 @@ import DefaultLibraryView from './DefaultLibraryView'
 import CoverImage from './CoverImage'
 import GameMetaPanel from './GameMetaPanel'
 import GameOptionsModal from '../modals/game/GameOptionsModal'
+import { playtimeKey } from './playtimeKey'
 import { SORT_KEYS, SORT_LABELS, type SortKey, type LibraryViewProps } from './types'
 
 const ALL_SYSTEMS = '__all__'
-const playtimeKey = (game: GameEntry) => game.system_id ? `${game.system_id}:${game.filename}` : game.filename
 
 interface Props {
   view?: React.ComponentType<LibraryViewProps>

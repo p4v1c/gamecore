@@ -243,6 +243,7 @@ async fn a_client_that_stops_reading_is_dropped_and_the_others_do_not_wait() {
     .expect("the stuck client should be closed");
 }
 
+#[cfg(feature = "fake")]
 #[tokio::test]
 async fn the_fake_pc_can_be_made_to_do_things() {
     let server = TestServer::start();

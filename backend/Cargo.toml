@@ -14,6 +14,11 @@ name = "backend"
 name = "gamecore"
 path = "src/main.rs"
 
+# Without the feature the program would be on the real PC.
+[[test]]
+name = "pipeline"
+required-features = ["fake"]
+
 [dependencies]
 platform.workspace = true
 

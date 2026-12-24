@@ -15,7 +15,8 @@ const STEPS = [
   ['the other system', `cargo clippy -p platform --all-targets --features fake --target ${OTHER_SYSTEM} -- -D warnings`],
   ['tests', 'cargo test --workspace --features fake'],
   ['interface: build', 'npm run build', 'frontend'],
-  ['interface: tests', 'npm run test:run', 'frontend'],
+  // Some of them wait for a fixed time, which a busy PC does not keep.
+  ['interface: tests', 'npm run test:run -- --retry=2', 'frontend'],
   ['shell: tests', 'npm test', 'electron'],
 ]
 

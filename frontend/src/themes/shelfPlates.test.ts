@@ -13,3 +13,8 @@ it.each(['.cz-foot > .cz-count', '.cz-keys', '.cz-empty-body', '.gcs-set-crumb',
     .filter(([, names]) => names.split(',').some(name => name.trim() === selector))
   expect(rules.map(([, , body]) => body).join()).toContain('background: var(--paper)')
 })
+
+// "Safe to remove" stays at the top while the rows pass under it: without this colour both were read at once.
+it('gives the messages of the settings a ground', () => {
+  expect(css).toMatch(/:root \{[^}]*--set-card-2:\s*var\(--paper\)/)
+})

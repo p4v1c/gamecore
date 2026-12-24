@@ -32,6 +32,7 @@
   --set-ink-3:    rgba(23, 23, 26, 0.66);   /* ≥ 4.5:1 on paper and on white cards */
   --set-line:     rgba(23, 23, 26, 0.09);
   --set-card:     rgba(255, 255, 255, 0.94);
+  --set-card-2:   var(--paper);   /* opaque: a message stays there while the rows pass under it */
 
   /* status, dark enough for a white card (≥ 4.5:1 on their own 14 % tint) */
   --set-danger:      #b23b3b;

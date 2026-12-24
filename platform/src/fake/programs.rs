@@ -6,7 +6,7 @@ use std::{
 };
 
 use super::controls::Controls;
-use crate::{Error, Launcher, LauncherError, Os, Places, Programs, Result, SdlVersion};
+use crate::{Error, Launcher, LauncherError, Os, Places, Programs, Result, SdlVersion, split_words};
 
 pub struct FakePrograms {
     controls: Arc<Controls>,
@@ -20,15 +20,23 @@ impl FakePrograms {
 
 impl Programs for FakePrograms {
     fn expand(&self, text: &str, places: &Places) -> String {
-        let emulators = places.data.join("emulators");
-        [
-            ("@EMULATORS@", &emulators),
-            ("@GAMECORE_DATA@", &places.data),
-            ("@GAMECORE_PATH@", &places.root),
-            ("@HOME@", &places.home),
-        ]
-        .iter()
-        .fold(text.to_owned(), |text, (token, folder)| text.replace(token, &folder.to_string_lossy()))
+        let is_linux = self.controls.system == Os::Linux;
+        let app = places.home.join(".var/app").join(places.app_ids.first().map_or("", String::as_str));
+        let mut tokens = vec![
+            ("@GAMECORE_DATA@", places.data.clone()),
+            ("@GAMECORE_PATH@", places.root.clone()),
+            ("@HOME@", places.home.clone()),
+        ];
+        if !is_linux {
+            tokens.push(("@EMULATORS@", places.data.join("emulators")));
+        } else if !places.app_ids.is_empty() {
+            tokens.push(("@FLATPAK_CONFIG@", app.join("config")));
+            tokens.push(("@FLATPAK_DATA@", app.join("data")));
+            tokens.push(("@FLATPAK_CACHE@", app.join("cache")));
+        }
+        tokens
+            .iter()
+            .fold(text.to_owned(), |text, (token, folder)| text.replace(token, &folder.to_string_lossy()))
     }
 
     fn launcher(
@@ -37,11 +45,16 @@ impl Programs for FakePrograms {
         args: &str,
         places: &Places,
     ) -> std::result::Result<Launcher, LauncherError> {
+        let words =
+            split_words(args, self.controls.system == Os::Linux).ok_or(LauncherError::BadArguments)?;
         let program = PathBuf::from(self.expand(path, places));
-        if self.controls.check("programs").is_err() {
+        // The sandbox is where the emulators of Windows are.
+        let is_missing = program.starts_with(&places.data) && !program.is_file();
+        if is_missing || !self.is_launcher_there(path) {
             return Err(LauncherError::NotInstalled);
         }
-        let args = args.split_whitespace().map(|word| self.expand(word, places)).collect();
+        let app = places.app_ids.first().map_or("", String::as_str);
+        let args = words.iter().map(|word| self.expand(&word.replace("@APPID@", app), places)).collect();
         Ok(Launcher { program, args })
     }
 

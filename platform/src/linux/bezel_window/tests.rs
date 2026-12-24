@@ -309,7 +309,7 @@ fn drawn(picture: &Picture) -> (usize, usize) {
     (columns.first().unwrap().0, columns.last().unwrap().0)
 }
 
-// spec 05 R72, R77
+// spec 05 R72
 #[test]
 #[ignore = "needs a real display: see the top of this file"]
 fn on_a_real_display() {

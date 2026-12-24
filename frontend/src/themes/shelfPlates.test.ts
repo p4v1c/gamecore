@@ -6,7 +6,7 @@ const fs = 'node:fs'
 const { readFileSync } = await import(/* @vite-ignore */ fs)
 
 const css = ['base', 'library-detail', 'settings']
-  .map(name => readFileSync(`../config/themes/shelf/css/${name}.css`, 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
+  .map(name => readFileSync(`../themes/shelf/css/${name}.css`, 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '')
 
 it.each(['.cz-foot > .cz-count', '.cz-keys', '.cz-empty-body', '.gcs-set-crumb', '.gcs-set-foot .gcs-set-hints'])('%s', selector => {
   const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]

@@ -25,7 +25,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { buildSdk } from '../lib/themeSdk'
 
-const THEME = '../../../config/themes/shelf'
+const THEME = '../../../themes/shelf'
 // The screen itself is the HOST's now — three surfaces draw it (Shelf, Summer,
 // and the built-in default), so it lives in the bundle and reaches themes
 // through `sdk.defaults`. Shelf is still what this file loads it AS: these

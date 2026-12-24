@@ -2,7 +2,7 @@ import * as React from 'react'
 import { cleanup, renderHook, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 
-const load = (file: string) => import(/* @vite-ignore */ `../../../config/themes/orbit/${file}.js`)
+const load = (file: string) => import(/* @vite-ignore */ `../../../themes/orbit/${file}.js`)
 afterEach(cleanup)
 const systems = [
   { id: 'rpcs3', kind: 'emulator', label: 'RPCS3' },

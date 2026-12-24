@@ -17,7 +17,7 @@ import { buildSdk } from '../lib/themeSdk'
 import { useStore } from '../store'
 import HomeScreen from '../components/HomeScreen'
 
-const THEME = '../../../config/themes/jelly'
+const THEME = '../../../themes/jelly'
 
 const SYSTEMS = [
   { id: 'azahar', label: 'Azahar', kind: 'emulator' as const },

@@ -7,7 +7,7 @@ import { it, expect, beforeEach } from 'vitest'
 import { buildSdk } from '../lib/themeSdk'
 import { useStore } from '../store'
 
-const THEMES = '../../../config/themes'
+const THEMES = '../../../themes'
 
 beforeEach(() => {
   localStorage.clear()

@@ -18,7 +18,7 @@ import { buildSdk } from '../lib/themeSdk'
 import { useStore } from '../store'
 import LibraryScreen from '../components/LibraryScreen'
 
-const THEME = '../../../config/themes/shelf'
+const THEME = '../../../themes/shelf'
 const KEY = 'gc:shelf:libraryMode'
 
 const GAMES = Array.from({ length: 6 }, (_, i) => ({

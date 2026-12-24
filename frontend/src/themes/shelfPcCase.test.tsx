@@ -8,7 +8,7 @@ import { render, cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import htm from 'htm'
 
-const THEME = '../../../config/themes/shelf'
+const THEME = '../../../themes/shelf'
 
 const ui = { html: htm.bind(React.createElement), React, useState: React.useState, useEffect: React.useEffect }
 const sdk = {

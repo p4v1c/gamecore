@@ -281,7 +281,7 @@ describe('the background is Home\'s own', () => {
   })
 
   it('orbit hands Settings its own backdrop: the gear movement, not Home\'s art', async () => {
-    const theme = (await load('../../../config/themes/orbit/index.js')).default(
+    const theme = (await load('../../../themes/orbit/index.js')).default(
       buildSdk('orbit', { selectTheme: vi.fn(async () => {}) }))
     const r = render(createElement(theme.shell))
     await waitFor(() => expect(r.container.querySelector('.scenery')).toBeTruthy())

@@ -65,7 +65,7 @@ it('offers All and keeps identically named ROMs from different consoles distinct
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 async function mountOrbit() {
-  const path = '../../../config/themes/orbit/index.js'
+  const path = '../../../themes/orbit/index.js'
   const { default: createOrbit } = await import(/* @vite-ignore */ path)
   const sdk = buildSdk('orbit', { selectTheme: vi.fn(async () => {}) })
   const theme = createOrbit(sdk)
@@ -120,7 +120,7 @@ it('fills the library with full 2:3 jackets', async () => {
 
 it('shows installed games even before any have been played', async () => {
   emptyHistory = true
-  const path = '../../../config/themes/orbit/index.js'
+  const path = '../../../themes/orbit/index.js'
   const { default: createOrbit } = await import(/* @vite-ignore */ path)
   const r = render(createElement(createOrbit(buildSdk('orbit', { selectTheme: vi.fn() })).shell))
   await waitFor(() => expect([...r.container.querySelectorAll('.tile-label')].map(e => e.textContent)).toContain('Flower'))
@@ -182,7 +182,7 @@ it('sorts with the visible buttons and changes tabs with R1 from Library', async
 })
 
 it('opens only a visible favourite with the pad and restores focus after details', async () => {
-  const path = '../../../config/themes/orbit/lib/catalog.js'
+  const path = '../../../themes/orbit/lib/catalog.js'
   const catalog = await import(/* @vite-ignore */ path)
   if (!catalog.isFavourite('rpcs3', 'Journey.iso')) catalog.toggleFavourite('rpcs3', 'Journey.iso')
   const r = await mountOrbit()

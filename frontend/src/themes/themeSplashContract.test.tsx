@@ -36,7 +36,7 @@ const settleAnimation = async () => {
 
 async function splashOf(theme: string) {
   const sdk = buildSdk(theme, { selectTheme: vi.fn(async () => {}) })
-  const mod = await import(/* @vite-ignore */ `../../../config/themes/${theme}/views/splash.js`)
+  const mod = await import(/* @vite-ignore */ `../../../themes/${theme}/views/splash.js`)
   return mod.createSplash(sdk)
 }
 

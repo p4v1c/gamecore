@@ -27,7 +27,7 @@ import { buildSdk } from '../lib/themeSdk'
 import { useStore } from '../store'
 import LibraryScreen from '../components/LibraryScreen'
 
-const THEME = '../../../config/themes/summer'
+const THEME = '../../../themes/summer'
 
 const SYSTEMS = [
   { id: 'rpcs3', label: 'RPCS3', kind: 'emulator' as const },

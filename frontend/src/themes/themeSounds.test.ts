@@ -17,7 +17,7 @@ const EXTRA: Record<string, string[]> = {
 
 /** A theme's sound table: `SOUNDS`, or `createSounds(sdk)` for one that reads state. */
 async function soundsOf(theme: string, screen = 'home') {
-  const mod = await import(/* @vite-ignore */ `../../../config/themes/${theme}/lib/sounds.js`)
+  const mod = await import(/* @vite-ignore */ `../../../themes/${theme}/lib/sounds.js`)
   if (mod.SOUNDS) return mod.SOUNDS
   const sdk = { nav: { get: () => ({ screen, modalDepth: 0, sessionGameKey: null }) } }
   return mod.createSounds(sdk)

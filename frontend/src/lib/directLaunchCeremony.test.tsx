@@ -14,7 +14,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.useRealTimers() })
 
 it('shows Orbit travel in place before the emulator can take the screen', async () => {
-  const path = '../../../config/themes/orbit/views/ceremony.js'
+  const path = '../../../themes/orbit/views/ceremony.js'
   const { createCeremony } = await import(/* @vite-ignore */ path)
   const sdk = buildSdk('orbit', { selectTheme: vi.fn(), launchMs: 400 })
   const launch = vi.spyOn(api.games, 'launch').mockResolvedValue({ ok: true } as never)

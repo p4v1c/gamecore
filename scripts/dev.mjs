@@ -1,0 +1,194 @@
+// `npm run dev`: the server on a fake PC with invented data, and the interface, both renewed when a file changes.
+//
+//   --as linux|windows   what the fake PC says it is (this system by default)
+//   --shell              the windows of GameCore too, instead of a browser
+//   --real               this very PC, with the invented data; asks first
+//
+// The data is in `.sandbox/`: delete the folder to start afresh.
+import { spawn, spawnSync } from 'node:child_process'
+import { copyFileSync, cpSync, existsSync, mkdirSync, watch } from 'node:fs'
+import { createRequire } from 'node:module'
+import { dirname, join } from 'node:path'
+import { createInterface } from 'node:readline/promises'
+import { setTimeout as sleep } from 'node:timers/promises'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { parseArgs } from 'node:util'
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
+const SANDBOX = join(ROOT, '.sandbox')
+const IS_WINDOWS = process.platform === 'win32'
+const PROGRAM = IS_WINDOWS ? 'gamecore.exe' : 'gamecore'
+// Neither 8765, where an installed GameCore answers, nor 8770 to 8799, the addons' own.
+const SERVER_PORT = 18765
+const PAGE_PORT = 5173
+const SERVER = `http://127.0.0.1:${SERVER_PORT}`
+const PAGE = `http://localhost:${PAGE_PORT}`
+/** An editor writes several files in a row. */
+const QUIET_MS = 300
+const START_LIMIT_MS = 15000
+/** What the server does not see of the desktop of the person who works. */
+const DESKTOP_VARIABLES = ['DISPLAY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS', 'XDG_RUNTIME_DIR', 'NOTIFY_SOCKET']
+
+function stop(sentence) {
+  console.error(`\n${sentence}\n`)
+  process.exit(1)
+}
+
+function checkTools() {
+  const answers = (command) => spawnSync(command, ['--version'], { stdio: 'ignore' }).status === 0
+  const missing = []
+  if (Number(process.versions.node.split('.')[0]) < 22) missing.push('Node 22 or later: https://nodejs.org')
+  if (!answers('cargo')) missing.push('Rust: https://rustup.rs')
+  // On Windows the compiler of C is not on the PATH: cargo finds it, or says how to install it.
+  if (!IS_WINDOWS && !answers('cc')) missing.push('a C compiler: sudo pacman -S base-devel')
+  if (!existsSync(join(ROOT, 'frontend/node_modules'))) missing.push('the libraries of the interface: npm install')
+  if (missing.length) stop(`Missing:\n${missing.map((line) => `  - ${line}`).join('\n')}`)
+}
+
+async function agreeToRealPc() {
+  if (!process.stdin.isTTY) stop('--real asks a question: start it in a terminal.')
+  const terminal = createInterface({ input: process.stdin, output: process.stdout })
+  const answer = await terminal.question('The sound, the network, the screen and the power of THIS PC will obey. Type yes to go on: ')
+  terminal.close()
+  if (answer.trim() !== 'yes') process.exit(0)
+}
+
+/** Invented games and settings, made once. The themes are those of the checkout, each time. */
+async function makeSandbox(system) {
+  const maker = join(ROOT, 'contract/make-sandbox.mjs')
+  if (!existsSync(join(SANDBOX, 'data')) && existsSync(maker)) {
+    const game = { path: join(SANDBOX, PROGRAM), args: 'fake-game' }
+    const { makeSandbox } = await import(pathToFileURL(maker))
+    makeSandbox(join(SANDBOX, 'new'), { system, game })
+    for (const name of ['data', 'home']) cpSync(join(SANDBOX, 'new', name), join(SANDBOX, name), { recursive: true })
+  }
+  for (const name of ['data', 'home']) mkdirSync(join(SANDBOX, name), { recursive: true })
+  cpSync(join(ROOT, 'themes'), join(SANDBOX, 'data/config/themes'), { recursive: true })
+}
+
+function build() {
+  return new Promise((done) => {
+    const cargo = spawn('cargo', ['build', '-p', 'backend', '--features', 'fake'], { cwd: ROOT, stdio: 'inherit' })
+    cargo.on('exit', (code) => done(code === 0))
+  })
+}
+
+function serverEnvironment({ system, isReal }) {
+  const environment = {
+    ...process.env,
+    GAMECORE_PATH: ROOT,
+    GAMECORE_DATA: join(SANDBOX, 'data'),
+    GAMECORE_BACKEND_PORT: String(SERVER_PORT),
+    GAMECORE_FAKE: isReal ? '' : system,
+    // Some files go to the account's own folder: never the real one.
+    HOME: join(SANDBOX, 'home'),
+    USERPROFILE: join(SANDBOX, 'home'),
+  }
+  if (!isReal) for (const name of DESKTOP_VARIABLES) delete environment[name]
+  return environment
+}
+
+class Server {
+  #process = null
+  #options
+
+  constructor(options) {
+    this.#options = options
+  }
+
+  async start() {
+    await this.stop()
+    // A copy: Windows does not let cargo replace a program that runs.
+    copyFileSync(join(ROOT, 'target/debug', PROGRAM), join(SANDBOX, PROGRAM))
+    const child = spawn(join(SANDBOX, PROGRAM), ['serve'], { env: serverEnvironment(this.#options), stdio: 'inherit' })
+    this.#process = child
+    child.on('exit', (code) => {
+      if (this.#process === child) console.error(`[dev] the server ended (${code}); it starts again at the next change`)
+    })
+    const limit = Date.now() + START_LIMIT_MS
+    while (Date.now() < limit && child.exitCode === null) {
+      if (await fetch(`${SERVER}/api/ready`).then((answer) => answer.ok, () => false)) return
+      await sleep(100)
+    }
+  }
+
+  async stop() {
+    const child = this.#process
+    this.#process = null
+    if (!child || child.exitCode !== null) return
+    const gone = new Promise((done) => child.once('exit', done))
+    child.kill()
+    await gone
+  }
+}
+
+/** Builds and starts again after a change; never two at once, and the old server runs until the new one is built. */
+function followRust(server) {
+  let timer = null, isBuilding = false, isDirty = false
+  const renew = async () => {
+    if (isBuilding) { isDirty = true; return }
+    isBuilding = true
+    if (await build()) await server.start()
+    isBuilding = false
+    if (isDirty) { isDirty = false; renew() }
+  }
+  for (const folder of ['backend/src', 'platform/src']) {
+    watch(join(ROOT, folder), { recursive: true }, (_, name) => {
+      if (!name?.endsWith('.rs')) return
+      clearTimeout(timer)
+      timer = setTimeout(renew, QUIET_MS)
+    })
+  }
+}
+
+async function startPage() {
+  const require = createRequire(join(ROOT, 'frontend/package.json'))
+  const { createServer } = await import(pathToFileURL(join(dirname(require.resolve('vite/package.json')), 'dist/node/index.js')))
+  // The guard of the server takes its own address only: that is what it is told, for the websocket too.
+  const target = { target: SERVER, changeOrigin: true, ws: true, headers: { origin: SERVER } }
+  const paths = ['/api', '/ws', '/covers', '/assets', '/themes', '/gc', '/login']
+  const page = await createServer({
+    root: join(ROOT, 'frontend'),
+    configFile: join(ROOT, 'frontend/vite.config.ts'),
+    server: { port: PAGE_PORT, strictPort: true, open: false, proxy: Object.fromEntries(paths.map((path) => [path, target])) },
+  })
+  await page.listen()
+  return page
+}
+
+function startShell() {
+  const folder = join(ROOT, 'electron')
+  if (!existsSync(join(folder, 'package.json'))) stop('--shell: the folder electron/ is not here yet.')
+  const electron = createRequire(join(folder, 'package.json'))('electron')
+  return spawn(electron, [folder], { env: { ...process.env, GAMECORE_URL: PAGE }, stdio: 'inherit' })
+}
+
+async function main() {
+  const { values } = parseArgs({ options: { as: { type: 'string' }, shell: { type: 'boolean' }, real: { type: 'boolean' } } })
+  const system = values.as ?? (IS_WINDOWS ? 'windows' : 'linux')
+  if (!['linux', 'windows'].includes(system)) stop('--as is linux or windows')
+  checkTools()
+  if (values.real) await agreeToRealPc()
+  await makeSandbox(system)
+  if (!await build()) process.exit(1)
+
+  const server = new Server({ system, isReal: values.real })
+  let page = null, shell = null
+  let isStopping = false
+  const end = async () => {
+    if (isStopping) return
+    isStopping = true
+    shell?.kill()
+    await Promise.all([server.stop(), page?.close()])
+    process.exit()
+  }
+  for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, end)
+
+  await server.start()
+  followRust(server)
+  page = await startPage()
+  if (values.shell) shell = startShell()
+  console.log(`\n  GameCore on a ${values.real ? 'REAL' : `fake ${system}`} PC: ${PAGE}\n`)
+}
+
+await main()

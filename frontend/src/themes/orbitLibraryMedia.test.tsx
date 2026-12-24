@@ -15,7 +15,7 @@ import htm from 'htm'
 import { buildSdk } from '../lib/themeSdk'
 import { useStore } from '../store'
 
-const THEME = '../../../config/themes/orbit'
+const THEME = '../../../themes/orbit'
 
 /**
  * Open the library.

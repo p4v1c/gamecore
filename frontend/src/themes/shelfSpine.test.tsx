@@ -27,7 +27,7 @@ import { buildSdk } from '../lib/themeSdk'
 import { useStore } from '../store'
 import LibraryScreen from '../components/LibraryScreen'
 
-const THEME = '../../../config/themes/shelf'
+const THEME = '../../../themes/shelf'
 
 const GAMES = [
   { filename: 'mario-kart-64.z64', display_name: 'Mario Kart 64',

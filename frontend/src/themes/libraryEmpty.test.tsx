@@ -14,7 +14,7 @@ type View = ComponentType<LibraryViewProps>
 /** The library view a theme hands to the host's Shell. */
 async function viewOf(theme: string): Promise<View> {
   if (theme === 'default') return DefaultLibraryView
-  const path = `../../../config/themes/${theme}/index.js`
+  const path = `../../../themes/${theme}/index.js`
   const { default: create } = await import(/* @vite-ignore */ path)
   const sdk = buildSdk(theme, { selectTheme: async () => {} })
   let view: View | undefined

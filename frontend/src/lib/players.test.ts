@@ -8,7 +8,7 @@ import { buildSdk } from './themeSdk'
 import { controllerTitle, padOwners, playerLabel, playerTitle, refreshPlayers } from './players'
 import { useStore } from '../store'
 
-const SUMMER = '../../../config/themes/summer'
+const SUMMER = '../../../themes/summer'
 const DS4 = '84:30:95:07:c8:1c'
 const pad = (id: string, player: number) => ({ id, player, vendor: '054c', product: '09cc' }) as RosterPad
 const profile = (id: string, name: string, controllers: string[] = []) =>

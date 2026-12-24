@@ -10,7 +10,7 @@ import { buildSdk } from '../../lib/themeSdk'
 import { useStore } from '../../store'
 import LibraryScreen from './index'
 
-const SUMMER = '../../../../config/themes/summer'
+const SUMMER = '../../../../themes/summer'
 
 const GAMES: Record<string, unknown[]> = {
   lutris: [{ filename: 'Celeste.url', display_name: 'Celeste', path: '/t/Celeste.url', size: 40, ext: '' }],

@@ -10,7 +10,7 @@ import { buildSdk } from '../lib/themeSdk'
 import { api } from '../api'
 import { useStore } from '../store'
 
-const THEMES = '../../../config/themes'
+const THEMES = '../../../themes'
 const CLIP = {
   system_id: 'snes9x', filename: 'Chrono Trigger (USA).sfc', display_name: 'Chrono Trigger',
   system_name: 'Super Nintendo', last_played: null, media_type: 'video-normalized',

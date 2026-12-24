@@ -23,7 +23,7 @@ import { buildSdk } from '../lib/themeSdk'
 import { useStore } from '../store'
 import LibraryScreen from '../components/LibraryScreen'
 
-const THEME = '../../../config/themes/shelf'
+const THEME = '../../../themes/shelf'
 const STAGE_W = 1434
 
 const stubStageWidth = (w: number) => {

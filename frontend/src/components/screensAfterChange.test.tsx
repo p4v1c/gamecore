@@ -97,7 +97,7 @@ describe('Summer, when the selection goes away', () => {
     Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
       configurable: true, value: vi.fn(),
     })
-    const path = '../../../config/themes/summer/views/library.js'
+    const path = '../../../themes/summer/views/library.js'
     const { createLibraryView } = await import(/* @vite-ignore */ path)
     vi.spyOn(api.media, 'list').mockResolvedValue(
       { found: true, media: { 'screenshot-gameplay': true } } as never)

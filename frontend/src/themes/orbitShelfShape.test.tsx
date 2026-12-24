@@ -58,7 +58,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 async function openLibrary() {
-  const path = '../../../config/themes/orbit/index.js'
+  const path = '../../../themes/orbit/index.js'
   const { default: createOrbit } = await import(/* @vite-ignore */ path)
   const r = render(createElement(createOrbit(buildSdk('orbit', { selectTheme: vi.fn() })).shell))
   await waitFor(() => expect(r.container.querySelector('.tile-label')).toBeTruthy())

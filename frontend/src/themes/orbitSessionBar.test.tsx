@@ -27,7 +27,7 @@ import { render, cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import htm from 'htm'
 
-const THEME = '../../../config/themes/orbit'
+const THEME = '../../../themes/orbit'
 
 const ui = {
   html: htm.bind(React.createElement),

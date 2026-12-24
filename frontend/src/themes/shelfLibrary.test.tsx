@@ -19,7 +19,7 @@ import { useStore } from '../store'
 import LibraryScreen from '../components/LibraryScreen'
 import SessionBar from '../components/SessionBar'
 
-const THEME = '../../../config/themes/shelf'
+const THEME = '../../../themes/shelf'
 
 /**
  * The stage's width, as the shelf will measure it.

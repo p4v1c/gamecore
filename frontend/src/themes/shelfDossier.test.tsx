@@ -16,7 +16,7 @@ import React from 'react'
 import { render, act, cleanup } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const THEME = '../../../config/themes/shelf'
+const THEME = '../../../themes/shelf'
 
 const flush = () => act(async () => { await new Promise(r => setTimeout(r, 0)) })
 

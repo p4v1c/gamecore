@@ -16,7 +16,7 @@ import LibraryScreen from '../components/LibraryScreen'
 import DefaultShell from '../components/DefaultShell'
 import { api } from '../api'
 
-const THEME = '../../../config/themes/jelly'
+const THEME = '../../../themes/jelly'
 
 const SYSTEMS = [
   { id: 'azahar', label: 'Azahar', kind: 'emulator' as const,

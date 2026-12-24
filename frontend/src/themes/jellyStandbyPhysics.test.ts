@@ -5,7 +5,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest'
 
-const LIB = '../../../config/themes/jelly/lib/standby'
+const LIB = '../../../themes/jelly/lib/standby'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Mod = Record<string, any>
 let physics: Mod

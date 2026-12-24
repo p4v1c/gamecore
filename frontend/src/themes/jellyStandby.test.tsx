@@ -11,7 +11,7 @@ import { buildSdk } from '../lib/themeSdk'
 import { api } from '../api'
 import { useStore } from '../store'
 
-const THEME = '../../../config/themes/jelly'
+const THEME = '../../../themes/jelly'
 const GAMES = ['Golden Sun (Europe).gba', 'Metroid Fusion (Europe).gba', 'Wario Land 4 (Europe).gba']
   .map((filename) => ({ filename, display_name: filename.replace(/ \(.*$/, ''), path: `/roms/gba/${filename}` }))
 

@@ -8,7 +8,7 @@ import { createElement } from 'react'
 import { buildSdk } from '../lib/themeSdk'
 import { useStore } from '../store'
 
-const THEMES = '../../../config/themes'
+const THEMES = '../../../themes'
 const sdk = buildSdk('summer', { selectTheme: vi.fn(async () => {}) })
 
 afterEach(() => { cleanup(); useStore.setState({ discordOpen: false }) })

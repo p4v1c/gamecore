@@ -19,7 +19,7 @@ import { buildSdk } from '../lib/themeSdk'
 import { useStore } from '../store'
 import HomeScreen from '../components/HomeScreen'
 
-const THEME = '../../../config/themes/orbit'
+const THEME = '../../../themes/orbit'
 
 const SYSTEMS = [
   { id: 'rpcs3', label: 'RPCS3', kind: 'emulator' as const },

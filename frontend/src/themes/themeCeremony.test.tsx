@@ -17,7 +17,7 @@ afterEach(() => {
 })
 
 async function factory(theme: 'orbit' | 'shelf') {
-  const path = `../../../config/themes/${theme}/views/ceremony.js`
+  const path = `../../../themes/${theme}/views/ceremony.js`
   const module = await import(/* @vite-ignore */ path)
   return module.createCeremony(buildSdk(theme, { selectTheme: vi.fn(async () => {}) }))
 }
@@ -73,7 +73,7 @@ describe('Shelf ceremony, launching from the home', () => {
 describe('Summer ceremony', () => {
   it('uses its vortex for launch, resume and suspend', async () => {
     vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({} as any)
-    const path = '../../../config/themes/summer/views/warp.js'
+    const path = '../../../themes/summer/views/warp.js'
     const { createWarp } = await import(/* @vite-ignore */ path)
     const Warp = createWarp(buildSdk('summer', { selectTheme: vi.fn(async () => {}) }))
     const view = render(createElement(Warp))

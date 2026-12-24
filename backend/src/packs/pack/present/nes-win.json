@@ -1,0 +1,69 @@
+{
+  "id": "nes",
+  "kind": "emulator",
+  "label": "Nintendo Entertainment System",
+  "emulatorName": "RetroArch / mesen",
+  "platform": "NES",
+  "family": "Nintendo",
+  "color": "#d32f2f",
+  "order": 20,
+  "windows": true,
+  "install": {
+    "provider": "retroarch",
+    "core": "mesen"
+  },
+  "launch": {
+    "path": "@GAMECORE_PATH@/python/tools/python.exe",
+    "args": "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" --config \"@EMULATORS@/retroarch/gamecore/nes.cfg\" --core \"@EMULATORS@/retroarch/cores/mesen_libretro.dll\" --",
+    "savesOnClose": true
+  },
+  "roms": {
+    "dir": "emu/nes",
+    "extensions": [
+      "*.nes",
+      "*.unf",
+      "*.unif"
+    ]
+  },
+  "config": {
+    "dest": "@EMULATORS@/retroarch/gamecore"
+  },
+  "controllers": {
+    "maxPlayers": 2,
+    "order": 20,
+    "strategy": "snapshot-restore",
+    "target": "nes.cfg",
+    "seedMustNotContain": [
+      "^input_player[1-4]_.*(?:_btn|_axis|joypad_index)\\s*="
+    ]
+  },
+  "scraper": {
+    "launchbox": ["Nintendo Entertainment System"],
+    "libretro": [
+      "Nintendo - Nintendo Entertainment System"
+    ],
+    "mediaAlias": [
+      "nes"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "nes.cfg",
+        "key": "savefile_directory",
+        "value": "@SAVES@/saves",
+        "quote": true
+      },
+      {
+        "config": "nes.cfg",
+        "key": "savestate_directory",
+        "value": "@SAVES@/states",
+        "quote": true
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner."
+  }
+}

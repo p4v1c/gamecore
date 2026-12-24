@@ -1,0 +1,34 @@
+[
+  {
+    "recording": "linux/0805-cover-refresh",
+    "at": [
+      "status"
+    ],
+    "why": "A refresh without a network keeps the picture that was there; it was deleted before anything was asked.",
+    "spec": "03 §2.1 defect 5"
+  },
+  {
+    "recording": "linux/0814-media-deferred-no-network",
+    "at": [
+      "files.emu/gamemedia/nes/meadow-quest-usa/game.json.media.box-3d.last_error"
+    ],
+    "why": "The manifest says why the download failed: no connection, not an empty answer.",
+    "spec": "03 §2.4"
+  },
+  {
+    "recording": "windows/0805-cover-refresh",
+    "at": [
+      "status"
+    ],
+    "why": "A refresh without a network keeps the picture that was there; it was deleted before anything was asked.",
+    "spec": "03 §2.1 defect 5"
+  },
+  {
+    "recording": "windows/0814-media-deferred-no-network",
+    "at": [
+      "files.emu/gamemedia/nes/meadow-quest-usa/game.json.media.box-3d.last_error"
+    ],
+    "why": "The manifest says why the download failed: no connection, not an empty answer.",
+    "spec": "03 §2.4"
+  }
+]

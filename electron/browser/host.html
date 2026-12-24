@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+<title>GameCore Browser</title>
+<link rel="stylesheet" href="host.css">
+</head>
+<body>
+  <div id="progress"></div>
+  <!-- allowpopups: without it, a link that asks for a new window is dropped before main.js hears of it. -->
+  <webview id="wv" allowpopups></webview>
+
+
+  <div id="cursor" popover="manual"></div>
+  <clavier-ps5 id="kb"></clavier-ps5>
+
+  <div id="help" class="hints" popover="manual">
+    <span><b>L</b> Cursor</span><span><b>R</b> Scroll</span>
+    <span><b class="b-x">✕</b> Click</span><span><b class="b-ci">○</b> Back</span>
+    <span class="web"><b class="b-tr">△</b> Search</span><span class="web"><b class="b-sq">□</b> Reload</span>
+    <span class="only-discord"><b class="b-tr">△</b> Enter</span><span class="only-discord"><b class="b-sq">□</b> Right click</span>
+    <span><b>L1/R1</b> Back/Forward</span><span><b>L2/R2</b> Zoom</span>
+    <span><b>R3</b> Keyboard</span><span><b>OPTIONS</b> Help</span>
+    <span class="only-discord"><b>PS</b> Hold: close</span><span class="web"><b>PS ×2</b> GameCore</span>
+  </div>
+  <div id="toast" popover="manual" hidden></div>
+  <div id="ask" popover="manual">
+    <p></p>
+    <div class="hints"><span><b class="b-x">✕</b> OK</span><span class="no"><b class="b-ci">○</b> Cancel</span></div>
+  </div>
+
+  <script src="clavier-ps5.js"></script>
+  <script src="host.js"></script>
+</body>
+</html>

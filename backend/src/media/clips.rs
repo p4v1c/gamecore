@@ -174,9 +174,12 @@ async fn evict(app: &App, clips: &mut Sizes, ranks: &HashMap<PathBuf, usize>) ->
     Ok(evicted)
 }
 
-/// Makes room, then downloads by value until the room is used. Never scrapes.
 async fn sweep(app: &App) -> Result<()> {
-    let picks = ranked(app).await?;
+    fill(app, ranked(app).await?).await
+}
+
+/// Makes room, then downloads by value until the room is used. Never scrapes.
+async fn fill(app: &App, picks: Vec<Pick>) -> Result<()> {
     let ranks: HashMap<PathBuf, usize> =
         picks.iter().enumerate().map(|(rank, pick)| (pick.folder.clone(), rank)).collect();
     let app_ = app.clone();
@@ -228,9 +231,12 @@ fn wanted(picks: Vec<Pick>) -> Vec<(Game, &'static str, u64)> {
     picks.into_iter().filter_map(of_game).collect()
 }
 
-/// Only what is on the disk.
 pub async fn playlist(app: &App, favourites: HashSet<Key>) -> Result<Playlist> {
-    let picks = ranked(app).await?;
+    playable(app, ranked(app).await?, favourites).await
+}
+
+/// Only what is on the disk.
+async fn playable(app: &App, picks: Vec<Pick>, favourites: HashSet<Key>) -> Result<Playlist> {
     let read = move || {
         let (mut videos, mut stills) = (Vec::new(), Vec::new());
         for pick in picks {

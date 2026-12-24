@@ -2,7 +2,7 @@
  * date pill bottom right. Both sit above the jellies, which keep out of
  * their boxes (the engine's repel zones). */
 
-const clockOf = (d) => d.toLocaleTimeString('fr-FR', {hour: '2-digit', minute: '2-digit'})
+const clockOf = (d) => d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit'})
 const dateOf = (d) => d.toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'})
 const TICK_MS = 10_000
 

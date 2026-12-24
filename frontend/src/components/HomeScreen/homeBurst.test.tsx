@@ -62,6 +62,7 @@ const at = () => {
 }
 
 describe('the dashboard cursor under a burst of presses', () => {
+  // spec 10 R25
   it('moves one card per press across a row', async () => {
     await mount()
     await burst('gp:dpad-right', 3)

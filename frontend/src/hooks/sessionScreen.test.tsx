@@ -36,6 +36,7 @@ afterEach(() => {
 
 describe('who owns the screen', () => {
   // First: nothing has said yet, in this file, what the backend runs.
+  // spec 10 R11
   it('says nothing before the backend has: the page may load again under a running game', () => {
     mount()
     setState({ modalDepth: 0 })
@@ -69,6 +70,7 @@ describe('who owns the screen', () => {
     expect(screenClaim).toHaveBeenCalledWith(true)
   })
 
+  // spec 10 R12
   it('says it once per change, not once per store write', () => {
     mount()
     setState({ sessionGameKey: 'Zelda.iso', sessionSystemId: 'dolphin' })
@@ -94,6 +96,7 @@ describe('who owns the screen', () => {
 })
 
 describe('the interface stays where it was while Discord is open', () => {
+  // spec 10 R15
   it('hidden over a suspended game, until Discord closes', () => {
     mount()
     setState({ sessionGameKey: 'Zelda.iso', sessionSystemId: 'dolphin' })
@@ -116,6 +119,7 @@ describe('the interface stays where it was while Discord is open', () => {
 describe('a launch hands the screen over once its window is up', () => {
   afterEach(() => { useStore.setState({ awaitingWindow: null }); vi.useRealTimers() })
 
+  // spec 10 R13
   it('keeps the interface shown while the new window is awaited', () => {
     mount()
     setState({ sessionGameKey: 'steam', sessionSystemId: 'steam', awaitingWindow: 'Steam' })
@@ -124,6 +128,7 @@ describe('a launch hands the screen over once its window is up', () => {
     expect(screenClaim).toHaveBeenLastCalledWith(true)
   })
 
+  // spec 10 R13
   it('hands over anyway when the presented event never comes', () => {
     vi.useFakeTimers()
     mount()

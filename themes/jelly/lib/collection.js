@@ -1,11 +1,10 @@
 import {isApp, titleFromKey} from './catalog.js'
 
 /** Every game on the box with its playtime, loaded once for Play, Collection
- * and search. A console whose list fails is skipped; only when all fail is it
- * an error, and the views offer a retry. */
+ * and search. When the list fails the views offer a retry. */
 export function createCollection(sdk) {
   const {useState, useEffect} = sdk.ui
-  let state = {status: 'idle', games: [], failed: 0}
+  let state = {status: 'idle', games: []}
   let systems = []
   let token = 0
   const listeners = new Set()
@@ -16,17 +15,16 @@ export function createCollection(sdk) {
     const mine = ++token
     const machines = systems.filter((s) => !isApp(s))
     publish({...state, status: state.games.length ? 'refreshing' : 'loading'})
-    let failed = 0
-    const [played, lists] = await Promise.all([
+    const byId = new Map(machines.map((system) => [system.id, system]))
+    const [played, listed] = await Promise.all([
       sdk.api.playtime.all().catch(() => []),
-      Promise.all(machines.map((system) => sdk.api.games.list(system.id)
-        .then((games) => (Array.isArray(games) ? games : []).map((g) => ({g, system})))
-        .catch(() => { failed++; return [] }))),
+      machines.length ? sdk.api.games.all().catch(() => null) : [],
     ])
     if (mine !== token) return
     const history = new Map((Array.isArray(played) ? played : [])
       .map((p) => [`${p.system_id}:${p.game_key}`, p]))
-    const games = lists.flat().filter(({g}) => g?.filename).map(({g, system}) => {
+    const games = (listed || []).filter((g) => g?.filename && byId.has(g.system_id)).map((g) => {
+      const system = byId.get(g.system_id)
       const key = `${system.id}:${g.filename}`
       const p = history.get(key)
       return {
@@ -35,8 +33,7 @@ export function createCollection(sdk) {
         seconds: p?.total_secs || 0, lastPlayed: p?.last_played || null,
       }
     }).sort((a, b) => a.title.localeCompare(b.title, 'fr', {sensitivity: 'base'}))
-    const allFailed = machines.length > 0 && failed === machines.length
-    publish({status: allFailed ? 'error' : 'ready', games, failed})
+    publish({status: listed ? 'ready' : 'error', games})
   }
 
   // Playtime moves after every session, and an emulator install adds a console.

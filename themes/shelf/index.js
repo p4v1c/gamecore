@@ -34,6 +34,7 @@ import { createGamepadView } from './views/gamepad.js'
 import { createSessionBar, createSessionMenu } from './views/session.js'
 import { createCeremony } from './views/ceremony.js'
 import { createSounds } from './lib/sounds.js'
+import { describeLinux } from './lib/consoles.js'
 
 export default (sdk) => {
   // The two screens this theme shares with Summer and with the built-in
@@ -41,6 +42,7 @@ export default (sdk) => {
   // they are host code, so no theme can ship a stale copy of them.
   const { createSettings, createPowerView } = sdk.defaults
   const { html } = sdk.ui
+  if (sdk.system.platform === 'linux') describeLinux()
 
   // One accent, two trees. The wall lives in `background` and the thing that
   // decides its colour lives in `libraryView`; they never meet, so the value

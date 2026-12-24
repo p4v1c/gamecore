@@ -2,9 +2,8 @@
  * Settings: one screen — a numbered rail that never leaves, the category
  * beside it, a detail column for Wi-Fi and Bluetooth.
  *
- * Pages are `{ ...DefaultSettingsPages, ...ownPages }`; own pages are ordinary
- * markup in the middle column. ⛔ Own pages are BARE: this frame carries the
- * overlay once; a page with its own fixed panel breaks the layout.
+ * A page is ordinary markup in the middle column, without a panel of its own:
+ * this frame carries the overlay once. A theme replaces one by `ownPages.inline`.
  *
  * Shared by Shelf, Summer and the built-in default (via
  * `sdk.defaults.createSettings`) and shipped in the bundle, not in a theme
@@ -106,11 +105,7 @@ export const createSettings = (sdk, ownPages = {}, parts = {}) => {
    */
   const skin = parts.skin ? ` ${parts.skin}` : ''
 
-  // Pages written for this screen, keyed the way the rail is. Every category
-  // has one now; `ownPages.inline` is the seam a fork would use to replace one
-  // without touching this file. A category with no entry here still resolves
-  // through `DefaultSettingsPages` and opens as the host's overlay, which is
-  // what made the rewrite possible page by page instead of all at once.
+  // The pages, keyed the way the rail is.
   const Rows = createRows(sdk)
   const useSlow = createUseSlow(sdk)
   const { Dialog, useDialogOpen } = createDialogs(sdk)

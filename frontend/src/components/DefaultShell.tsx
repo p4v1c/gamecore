@@ -1,14 +1,12 @@
 import { useState, useEffect, useRef } from 'react'
-import { AnimatePresence } from 'framer-motion'
 import { useStore } from '../store'
 import { onGp } from '../hooks/useGamepad'
 
 import TopBar from './TopBar'
 import HomeScreen from './HomeScreen'
 import LibraryScreen from './LibraryScreen'
-import SettingsScreen from './modals/SettingsScreen'
+import { GamepadModal, SettingsScreen } from './later'
 import PowerModal from './modals/PowerModal'
-import GamepadModal from './modals/GamepadModal'
 import LaunchConflictModal from './modals/LaunchConflictModal'
 import GameOptionsModal from './modals/game/GameOptionsModal'
 import Screensaver from './Screensaver'
@@ -101,7 +99,8 @@ const Nothing = () => null
  * A rule every theme must remember is a rule the host should enforce.
  */
 function ModalScope({ children }: { children: React.ReactNode }) {
-  const { openModal, closeModal } = useStore()
+  const openModal = useStore(s => s.openModal)
+  const closeModal = useStore(s => s.closeModal)
   useEffect(() => {
     openModal()
     return () => closeModal()
@@ -129,9 +128,6 @@ export default function DefaultShell(parts: ShellParts = {}) {
   const Decor = parts.decor ?? Nothing
   const ScreensaverC = parts.screensaver ?? Screensaver
   const TopBarC = parts.topbar ?? TopBar
-  // The rail screen, the same one Shelf and Summer draw — see
-  // modals/SettingsScreen.tsx. `SettingsModal`, the centred list this used
-  // to be, is still exported for a theme that prefers it.
   const SettingsC = parts.settings ?? SettingsScreen
 
   const [showSettings, setShowSettings] = useState(false)
@@ -263,45 +259,35 @@ export default function DefaultShell(parts: ShellParts = {}) {
         </div>
       </div>
 
-      <AnimatePresence>
-        {launchConflict && (
-          <ModalScope key="launch-conflict">
-            <LaunchConflictModal />
-          </ModalScope>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {homeOptionsGame && (
-          <ModalScope key="home-game-options">
-            <GameOptionsModal {...homeOptionsGame} onClose={() => setHomeOptionsGame(null)} />
-          </ModalScope>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {showSettings && (
-          <ModalScope key="settings">
-            <SettingsC onClose={() => setShowSettings(false)} initialCategory={settingsPage ?? undefined} />
-          </ModalScope>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {showPower && (
-          <ModalScope key="power">
-            <PowerModal onClose={() => setShowPower(false)} view={parts.powerView} />
-          </ModalScope>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {showGamepad && (
-          <ModalScope key="gamepad">
-            <GamepadModal
-              onClose={() => { setShowGamepad(false); setStartInWizard(false) }}
-              startInWizard={startInWizard}
-              view={parts.gamepadView}
-            />
-          </ModalScope>
-        )}
-      </AnimatePresence>
+      {launchConflict && (
+        <ModalScope key="launch-conflict">
+          <LaunchConflictModal />
+        </ModalScope>
+      )}
+      {homeOptionsGame && (
+        <ModalScope key="home-game-options">
+          <GameOptionsModal {...homeOptionsGame} onClose={() => setHomeOptionsGame(null)} />
+        </ModalScope>
+      )}
+      {showSettings && (
+        <ModalScope key="settings">
+          <SettingsC onClose={() => setShowSettings(false)} initialCategory={settingsPage ?? undefined} />
+        </ModalScope>
+      )}
+      {showPower && (
+        <ModalScope key="power">
+          <PowerModal onClose={() => setShowPower(false)} view={parts.powerView} />
+        </ModalScope>
+      )}
+      {showGamepad && (
+        <ModalScope key="gamepad">
+          <GamepadModal
+            onClose={() => { setShowGamepad(false); setStartInWizard(false) }}
+            startInWizard={startInWizard}
+            view={parts.gamepadView}
+          />
+        </ModalScope>
+      )}
 
       {/* Above everything, never interactive, and gone while a game runs — the
           emulator owns the screen then. */}

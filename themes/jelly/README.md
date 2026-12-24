@@ -92,9 +92,10 @@ confetti; focus keeps its ring.
 
 ## Checks
 
-- `node scripts/check-theme.mjs config/themes/jelly` — 48 modules, all ten settings pages reachable
-- `npx vitest run src/themes/jelly src/themes/themeSplashContract.test.tsx` (frontend; `jellyStandby*` cover the standby)
-- `pytest backend/tests -k theme` — the shared theme rules (ceremony length, settings grid, versions, controller wizard)
+In `frontend/`:
+
+- `npx vitest run src/themes/jelly src/themes/themeSplashContract.test.tsx` (`jellyStandby*` cover the standby)
+- `npx vitest run src/themes/shippedThemes.test.ts` — the shared theme rules (every module loads, ceremony length, settings grid and pages, controller wizard)
 
 ## Sounds
 
@@ -106,7 +107,7 @@ each one plays, and the player's sound setting and volume still apply.
 ## Install, revert
 
 Jelly ships with GameCore: **Options → Settings → Themes → Jelly**. For another
-PC, copy this folder into `config\themes\` of its data folder. To leave it, pick
+PC, copy this folder into `config/themes/` of its data folder. To leave it, pick
 another theme in the same menu; if the screen stops answering, hold **L1 + R1
 for 2 s** anywhere to get the default theme back.
 

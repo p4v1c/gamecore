@@ -11,7 +11,7 @@
  * guarantees they behave identically: the paging rules, the gamepad bindings
  * and the launching are here, and a theme cannot replace them.
  */
-import { useState, useEffect, useCallback, useRef } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useStore } from '../../store'
 import { api, SystemEntry, PlaytimeEntry } from '../../api'
 import { onGp } from '../../hooks/useGamepad'
@@ -61,7 +61,8 @@ export default function HomeScreen({ onLaunchApp, view: View = DefaultHomeView, 
   useEffect(() => { screenRef.current = screen }, [screen])
   const [systems, setSystems] = useState<SystemEntry[]>([])
   const [playtimeMap, setPlaytimeMap] = useState<Record<string, PlaytimeEntry>>({})
-  const [gameCountMap, setGameCountMap] = useState<Record<string, number>>({})
+  const gameCountMap = useMemo(() => Object.fromEntries(systems
+    .filter(s => s.gameCount !== undefined).map(s => [s.id, s.gameCount!])), [systems])
   const totalItems = systems.length
 
   const rows = themeHome?.rows || ROWS
@@ -77,7 +78,8 @@ export default function HomeScreen({ onLaunchApp, view: View = DefaultHomeView, 
   const pageCount = Math.ceil(totalItems / perPage)
   const pageItems = systems.slice(gridPage * perPage, (gridPage + 1) * perPage)
 
-  const loadSystems = useCallback(() => {
+  /** The grid and how many games each console has. */
+  const loadGrid = useCallback(() => {
     // An empty successful response is ready. A failed request leaves the boot
     // gate closed so BootRecovery offers a retry instead of an empty dashboard.
     api.systems.list()
@@ -86,6 +88,10 @@ export default function HomeScreen({ onLaunchApp, view: View = DefaultHomeView, 
         markBootStep('systems')
       })
       .catch(console.error)
+  }, [])
+
+  const loadSystems = useCallback(() => {
+    loadGrid()
     api.playtime.all().then(rows => {
       const map: Record<string, PlaytimeEntry> = {}
       rows.forEach(r => {
@@ -99,7 +105,7 @@ export default function HomeScreen({ onLaunchApp, view: View = DefaultHomeView, 
       })
       setPlaytimeMap(map)
     }).catch(() => {})
-  }, [])
+  }, [loadGrid])
 
   // Load systems on mount
   useEffect(() => { loadSystems() }, [loadSystems])
@@ -117,28 +123,8 @@ export default function HomeScreen({ onLaunchApp, view: View = DefaultHomeView, 
     }
   }, [screen, systems.length, loadSystems])
 
-  // Load game counts lazily
-  useEffect(() => {
-    systems.forEach(s => {
-      if (s.kind === 'emulator' || s.type === 'emulator') {
-        api.games.list(s.id).then(games => {
-          setGameCountMap(prev => ({ ...prev, [s.id]: games.length }))
-        }).catch(() => {})
-      }
-    })
-  }, [systems])
-
-  // Update counts on ROM upload event
-  useEffect(() => {
-    return onWsEvent('rom_uploaded', (data) => {
-      const systemId = data.system_id as string
-      if (systemId) {
-        api.games.list(systemId).then(games => {
-          setGameCountMap(prev => ({ ...prev, [systemId]: games.length }))
-        }).catch(() => {})
-      }
-    })
-  }, [])
+  // A game arrived: its console counts one more.
+  useEffect(() => onWsEvent('rom_uploaded', loadGrid), [loadGrid])
 
   /**
    * The dashboard after a pack is installed or removed.

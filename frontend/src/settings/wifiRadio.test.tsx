@@ -49,8 +49,9 @@ beforeEach(() => {
   }))
 })
 
-const draw = () => {
+const draw = (platform = 'windows') => {
   const sdk = buildSdk('', { selectTheme: vi.fn(async () => {}) })
+  sdk.system.platform = platform
   const Page = createWifiPage(sdk, createUseSlow(sdk)) as View
   return render(<Page active={true} onLeave={() => {}} />).container
 }
@@ -59,6 +60,13 @@ const radioRow = (c: HTMLElement) => c.querySelector('[role="switch"]') as HTMLE
 const posts = () => calls.filter(c => c.method === 'POST' && c.url.endsWith('/wifi/radio'))
 
 describe('an application on somebody\'s PC', () => {
+  it('names what joins the networks on this system', async () => {
+    box.scan = false
+    const c = draw('linux')
+    await waitFor(() => expect(c.textContent).toContain('joins its networks from the desktop'))
+    expect(c.textContent).not.toContain('Windows')
+  })
+
   it('leaves the networks to Windows, and never says that none is in range', async () => {
     box.scan = false
     const c = draw()
@@ -68,7 +76,17 @@ describe('an application on somebody\'s PC', () => {
   })
 })
 
+it('says why the network could not be left', async () => {
+  const c = draw()
+  await waitFor(() => expect(c.querySelectorAll('.gcs-wifi-row').length).toBe(2))
+  vi.stubGlobal('fetch', vi.fn(async () => (
+    { ok: false, status: 409, statusText: 'Conflict', json: async () => ({ detail: 'The network is managed elsewhere.' }) })))
+  fireEvent.click(c.querySelector('.gcs-wifi-row')!)
+  await waitFor(() => expect(c.textContent).toContain('The network is managed elsewhere.'))
+})
+
 describe('the Wi-Fi radio switch', () => {
+  // spec 10 R63
   it('asks twice before cutting the only connection, then hides the list', async () => {
     const c = draw()
     await waitFor(() => expect(c.querySelectorAll('.gcs-wifi-row').length).toBe(2))
@@ -88,6 +106,7 @@ describe('the Wi-Fi radio switch', () => {
     expect(c.textContent).not.toMatch(/No network/)
   })
 
+  // spec 10 R63
   it('turns off in one press when a cable keeps the box online', async () => {
     box.wired = true
     const c = draw()
@@ -96,6 +115,7 @@ describe('the Wi-Fi radio switch', () => {
     await waitFor(() => expect(posts()).toHaveLength(1))
   })
 
+  // spec 10 R63
   it('does not scan while the radio is off, and turns it on in one press', async () => {
     box.radio = false
     const c = draw()
@@ -107,6 +127,7 @@ describe('the Wi-Fi radio switch', () => {
     expect(JSON.parse(posts()[0].body!)).toEqual({ enabled: true })
   })
 
+  // spec 10 R61
   it('says it is scanning, not that nothing is in range, right after turning on', async () => {
     // NetworkManager has not scanned yet when the radio comes up, so the
     // first answer is empty.

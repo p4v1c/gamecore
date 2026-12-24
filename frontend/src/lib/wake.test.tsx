@@ -32,12 +32,14 @@ describe('the wake count', () => {
     expect(s.powerPending).toBeNull()
   })
 
+  // spec 10 R47
   it('the same wake announced twice replays once', () => {
     onResumed(3)
     onResumed(3)
     expect(useStore.getState().wakeCount).toBe(1)
   })
 
+  // spec 10 R48
   it('a wake missed while the socket was down is caught on reconnect', async () => {
     answer(2)
     await syncWake()                    // first connection: nothing to compare
@@ -60,6 +62,7 @@ describe('the wake count', () => {
     window.gamecore = undefined
   })
 
+  // spec 10 R47
   it('a restarted backend counting from zero is not a wake', async () => {
     answer(5)
     await syncWake()

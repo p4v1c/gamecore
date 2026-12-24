@@ -7,10 +7,9 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{
-    cascade::{Level, Shelf},
+    cascade::{Level, Shelf, identity},
     drawn,
     hole::{Hole, Size},
-    stand_in::identity,
 };
 use crate::{App, foundation::SystemId};
 
@@ -84,7 +83,8 @@ impl Declared {
 
 /// "off", a file name, or `None` for "decide by itself".
 pub fn choice(app: &App, system: &SystemId, rom: Option<&str>) -> Option<String> {
-    app.bezels.choices.read().get(system.as_str())?.get(&identity(rom?)?).cloned()
+    let choices = app.bezels.choices.read();
+    choices.get(system.as_str())?.get(identity(rom?)?)?.as_str().map(str::to_owned)
 }
 
 /// Reads the pictures. Blocks.

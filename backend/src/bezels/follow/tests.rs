@@ -83,6 +83,24 @@ impl Trial {
         self.pc().happen("bezel-window", &body).unwrap();
     }
 
+    /// Three pieces of work that hang until the answer is dropped: no other of the family gets a thread.
+    async fn hang_the_workers(&self, limit: Duration) -> Vec<std::sync::mpsc::Sender<()>> {
+        let (held, hangs): (Vec<_>, Vec<_>) = (0..3).map(|_| std::sync::mpsc::channel::<()>()).unzip();
+        let (begun, mut begins) = mpsc::unbounded_channel();
+        for hang in hangs {
+            let (app, begun) = (self.server.app.clone(), begun.clone());
+            let work = move || {
+                begun.send(()).unwrap();
+                Ok::<_, Error>(hang.recv().is_ok())
+            };
+            tokio::spawn(async move { app.workers.run("bezels", limit, work).await.is_ok() });
+        }
+        for _ in 0..3 {
+            begins.recv().await.unwrap();
+        }
+        held
+    }
+
     fn watches(&self) -> usize {
         self.pc().calls().iter().filter(|call| call.contains("watch ")).count()
     }
@@ -139,6 +157,55 @@ async fn a_game_that_stops_while_its_bezel_is_looked_for_never_shows_one() {
     trial.follow(game()).await.unwrap();
     trial.stays_quiet().await;
     assert_eq!(trial.watches(), 0);
+}
+
+// spec 05 R74
+#[tokio::test]
+async fn a_game_suspended_while_its_window_is_looked_for_shows_no_bezel() {
+    let mut trial = Trial::new();
+    trial.happen(json!({"ready": false}));
+    let _follow = trial.follow(game());
+    while trial.watches() == 0 {
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    trial.set(Some(false));
+    trial.happen(json!({"ready": true}));
+    trial.stays_quiet().await;
+    trial.set(Some(true));
+    trial.expect("bezel:show").await;
+}
+
+// spec 05 R74
+#[tokio::test]
+async fn a_game_suspended_while_its_place_is_written_down_takes_its_bezel_along() {
+    let mut trial = Trial::new();
+    let _follow = trial.follow(row("snes", "a.sfc", SessionKind::Game));
+    trial.expect("bezel:show").await;
+    let held = trial.hang_the_workers(Duration::from_secs(60)).await;
+    let drawn =
+        json!({"drawn": {"x": 28, "y": 0, "w": 136, "h": 108}, "size": {"x": 0, "y": 0, "w": 192, "h": 108}});
+    trial.happen(drawn.clone());
+    trial.happen(drawn);
+    tokio::time::sleep(LOOK_EVERY).await;
+    trial.set(Some(false));
+    // At once, and not when the disk has answered.
+    let stop = tokio::time::timeout(LOOK_EVERY * 5, trial.expect("bezel:stop")).await;
+    assert!(stop.is_ok());
+    drop(held);
+    trial.stays_quiet().await;
+}
+
+#[tokio::test]
+async fn a_disk_that_wakes_up_slowly_delays_the_bezel_and_does_not_lose_it() {
+    let mut trial = Trial::new();
+    let limit = Duration::from_secs(1);
+    let held = trial.hang_the_workers(limit).await;
+    // Given up from now on: the next one is refused at once.
+    tokio::time::sleep(limit + LOOK_EVERY).await;
+    let _follow = trial.follow(game());
+    trial.stays_quiet().await;
+    drop(held);
+    trial.expect("bezel:show").await;
 }
 
 // spec 05 R74

@@ -3,6 +3,8 @@
 //! like one centred between black bars, twice.
 
 use platform::{Picture, Rect};
+use serde::Deserialize;
+use serde_json::json;
 
 use super::{
     cascade::Shelf,
@@ -87,7 +89,8 @@ pub fn correction(
     console: Option<&str>,
     announced: &Rect,
 ) -> Option<Rect> {
-    app.bezels.corrections.read().get(&key(shelf, system, console, announced)).copied()
+    let corrections = app.bezels.corrections.read();
+    Rect::deserialize(corrections.get(&key(shelf, system, console, announced))?).ok()
 }
 
 /// `false`: the hole was right. Blocks.
@@ -105,7 +108,7 @@ pub fn learn(
     let key = key(shelf, system, console, announced);
     log::info!("{key} draws at {seen:?}, not at {announced:?}: remembered");
     app.bezels.corrections.change(|corrections| {
-        corrections.insert(key, seen);
+        corrections.insert(key, json!(seen));
         Ok(true)
     })
 }

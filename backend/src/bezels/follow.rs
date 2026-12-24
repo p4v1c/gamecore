@@ -29,6 +29,8 @@ const LOOK_EVERY: Duration = Duration::from_millis(200);
 const FIRST_LOOK: Duration = if cfg!(test) { Duration::ZERO } else { Duration::from_secs(2) };
 /// For reading pictures from a disk that wakes up.
 const LIMIT: Duration = Duration::from_secs(4);
+/// After no answer within `LIMIT`: a hard disk may need longer than that to turn.
+const TRY_AGAIN: Duration = Duration::from_secs(1);
 /// After the window was found: past the logo, and once more to be sure.
 const SAMPLES_AT: [Duration; 2] = [Duration::from_secs(1), Duration::from_millis(3500)];
 
@@ -45,6 +47,12 @@ fn stage(app: &App, run: RunId) -> Stage {
         Some(row) if row.session == run => Stage::Front(row),
         _ if view.background.iter().any(|row| row.session == run) => Stage::Behind,
         _ => Stage::Gone,
+    }
+}
+
+async fn leaves_front(stage: &impl Fn() -> Stage) {
+    while matches!(stage(), Stage::Front(_)) {
+        sleep(LOOK_EVERY).await;
     }
 }
 
@@ -128,25 +136,32 @@ async fn follow(app: &App, run: RunId, stage: impl Fn() -> Stage) {
     }
     let followed = Followed { app, run };
     sleep(FIRST_LOOK).await;
+    let mut is_late = false;
     loop {
         match stage() {
             Stage::Gone => return,
             Stage::Behind => {}
-            Stage::Front(row) => {
-                let end = match plan(app, &row).await {
-                    Some(plan) => followed.watch(window, &plan, &stage).await,
-                    None => Ok(BezelEnd::TimedOut),
-                };
-                followed.hide();
-                if let Err(error) = &end {
-                    log::warn!("the window of {} cannot be followed: {error}", row.game.system_id);
+            Stage::Front(row) => match plan(app, &row).await {
+                Err(error) => {
+                    if !std::mem::replace(&mut is_late, true) {
+                        log::warn!("no bezel yet for {}: {}", row.game.system_id, error.words());
+                    }
+                    sleep(TRY_AGAIN).await;
                 }
-                // A window that closes may be a start screen, and the game's own comes after it. Otherwise
-                // nothing more is to be found until the game leaves and comes back.
-                while !matches!(end, Ok(BezelEnd::WindowGone)) && matches!(stage(), Stage::Front(_)) {
-                    sleep(LOOK_EVERY).await;
+                Ok(None) => leaves_front(&stage).await,
+                Ok(Some(plan)) => {
+                    let end = followed.watch(window, &plan, &stage).await;
+                    followed.hide();
+                    if let Err(error) = &end {
+                        log::warn!("the window of {} cannot be followed: {error}", row.game.system_id);
+                    }
+                    // A window that closes may be a start screen, and the game's own comes after it.
+                    // Otherwise nothing more is to be found until the game leaves and comes back.
+                    if !matches!(end, Ok(BezelEnd::WindowGone)) {
+                        leaves_front(&stage).await;
+                    }
                 }
-            }
+            },
         }
         sleep(LOOK_EVERY).await;
     }
@@ -160,17 +175,16 @@ struct Plan {
     space: Rect,
 }
 
-/// `None`: this session has no bezel.
-async fn plan(app: &App, row: &SessionRow) -> Option<Plan> {
+/// `None`: this session has no bezel. An error: nobody knows yet.
+async fn plan(app: &App, row: &SessionRow) -> Result<Option<Plan>> {
     let system = row.game.system_id.clone();
     // The window of an emulator's own settings is a session of its system too, and no game.
     if row.kind == SessionKind::App || row.game.game_key == format!("{system}:settings") {
-        return None;
+        return Ok(None);
     }
     let (of_worker, rom) = (app.clone(), text::base_name(&row.game.game_key).to_owned());
     let look = move || Ok::<_, Error>(plan_now(&of_worker, &system, &rom));
-    let plan = app.workers.run("bezels", LIMIT, look).await;
-    plan.inspect_err(|error| log::warn!("no bezel for this start: {}", error.words())).ok().flatten()
+    app.workers.run("bezels", LIMIT, look).await
 }
 
 /// Blocks.
@@ -240,33 +254,34 @@ impl Followed<'_> {
         let (_watching, mut news) =
             begin(window, plan.watch.clone()).map_err(|error| anyhow::anyhow!(error.words()))?;
         let mut samples = Vec::new();
-        let mut look = tokio::time::interval(LOOK_EVERY);
+        let mut left = std::pin::pin!(leaves_front(stage));
+        // Asked before every `show`: `left` looks from time to time only.
+        let is_in_front = || matches!(stage(), Stage::Front(_));
         loop {
             let said = tokio::select! {
                 said = news.recv() => said,
-                _ = look.tick() => {
-                    if !matches!(stage(), Stage::Front(_)) {
-                        return Ok(BezelEnd::Cancelled);
-                    }
-                    continue;
-                }
+                () = &mut left => return Ok(BezelEnd::Cancelled),
             };
-            // The game may have been suspended while its window was looked for.
-            let is_in_front = matches!(stage(), Stage::Front(_));
             match said {
                 None => return Ok(BezelEnd::Cancelled),
                 Some(News::End(end)) => return Ok(end?),
-                Some(_) if !is_in_front => return Ok(BezelEnd::Cancelled),
+                Some(_) if !is_in_front() => return Ok(BezelEnd::Cancelled),
                 Some(News::Ready) => self.show(&plan.placed, plan.space),
                 Some(News::Focus(is_active)) => {
                     self.app.events.send(&news_of_focus(is_active));
                 }
                 Some(News::Seen(seen)) => {
                     samples.push(seen);
-                    if let [first, second] = samples[..]
-                        && let Some(hole) = self.learn(plan, first, second).await
-                    {
-                        self.show(&Placed { hole: Some(hole), ..plan.placed.clone() }, plan.space);
+                    let [first, second] = samples[..] else { continue };
+                    // Written on a disk that may take its time.
+                    let hole = tokio::select! {
+                        hole = self.learn(plan, first, second) => hole,
+                        () = &mut left => return Ok(BezelEnd::Cancelled),
+                    };
+                    match hole {
+                        Some(_) if !is_in_front() => return Ok(BezelEnd::Cancelled),
+                        Some(_) => self.show(&Placed { hole, ..plan.placed.clone() }, plan.space),
+                        None => {}
                     }
                 }
             }

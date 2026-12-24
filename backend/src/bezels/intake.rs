@@ -76,6 +76,9 @@ pub fn install_pack(app: &App, system: &SystemId, source: &Path, into: &Path) ->
         return Err(Error::bad_request("Not a directory"));
     }
     fs::create_dir_all(into)?;
+    if let Err(error) = files::remove_leftovers(into) {
+        log::debug!("{} is not tidied: {error}", into.display());
+    }
     let (mut installed, mut skipped) = (0, 0);
     for entry in fs::read_dir(&source)? {
         let file = entry?.path();

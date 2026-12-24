@@ -13,8 +13,10 @@ use crate::App;
 const OPAQUE: u8 = 128;
 /// A hole that is nearly all of the picture decorates nothing: a torn download looks like that.
 const MOST: f64 = 0.995;
-/// No TV has more lines. A small file can hold a picture that takes all the memory.
-const LARGEST_SIDE: u32 = 8192;
+/// A 4K TV has 3840. A small file can hold a picture that takes all the memory.
+const LARGEST_SIDE: u32 = 4096;
+/// For one decoded picture: 4K with 16 bits a colour takes 66 MB.
+const MOST_MEMORY: u64 = 96 * 1024 * 1024;
 
 /// A rectangle, and the size of what it was measured in: a pack made for 1280x960 fits a TV too.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -43,6 +45,7 @@ impl Hole {
         let mut limits = Limits::default();
         limits.max_image_width = Some(LARGEST_SIDE);
         limits.max_image_height = Some(LARGEST_SIDE);
+        limits.max_alloc = Some(MOST_MEMORY);
         reader.limits(limits);
         let picture =
             reader.decode().inspect_err(|error| log::info!("a bezel cannot be read: {error}")).ok()?;
@@ -159,6 +162,15 @@ mod tests {
         assert_eq!(Hole::in_png(&bytes[..bytes.len() / 2]), None);
         assert_eq!(Hole::in_png(b"\x89PNG\r\n\x1a\n"), None);
         assert_eq!(Hole::in_png(b"<html>"), None);
+    }
+
+    #[test]
+    fn a_picture_wider_than_any_tv_is_refused() {
+        let hole = |width| {
+            let picture = picture((width, 2), Rect { x: 1, y: 0, w: 2, h: 2 });
+            Hole::in_png(&written(&picture, png::FilterType::Sub)).is_some()
+        };
+        assert!(hole(4096) && !hole(4097));
     }
 
     #[test]

@@ -126,7 +126,8 @@ async fn a_refused_picture_does_not_destroy_the_present_one() {
     }
     assert_eq!(fs::read_dir(server.app.paths.overlays()).unwrap().count(), 1, "nothing is left behind");
     let no_file = server.post("/api/overlays/nes", json!({})).await;
-    assert!(no_file.status.is_client_error());
+    let (status, words) = detail(&no_file);
+    assert!(status == 422 && words.starts_with("The request is not understood"), "{status} {words}");
 }
 
 #[tokio::test]
@@ -166,6 +167,11 @@ async fn a_pack_comes_from_the_folder_of_an_addon_only() {
     write(&addons, "bezels/pack/readme.txt", "hello");
     write(&addons, "bezels/pack/folder.png/inside.png", png(USUAL));
     write(&addons, "bezels/pack/huge.png", vec![0; 10 * 1024 * 1024 + 1]);
+    // What a power cut left of the last install.
+    let unfinished = server.app.paths.overlays().join("nes/.1-0.gamecore-tmp");
+    write(&server.app.paths.overlays(), "nes/.1-0.gamecore-tmp", "half");
+    let long_ago = std::time::SystemTime::now() - std::time::Duration::from_secs(7200);
+    fs::File::options().write(true).open(&unfinished).unwrap().set_modified(long_ago).unwrap();
     let secret = server.app.paths.config_file("secret.png");
     fs::write(&secret, "secret").unwrap();
     files::link_dir(&addons.join("bezels/way out"), &server.app.paths.config()).unwrap();

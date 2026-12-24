@@ -8,17 +8,15 @@ mod hole;
 mod intake;
 mod placed;
 mod routes;
-mod stand_in;
 #[cfg(test)]
 mod tests;
 
 use std::{
-    collections::{BTreeMap, HashMap, HashSet},
+    collections::{HashMap, HashSet},
     path::PathBuf,
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
-use platform::Rect;
 use serde_json::{Map, Value};
 
 use crate::{
@@ -29,11 +27,12 @@ use crate::{
 pub use follow::{attach, shown};
 pub use routes::routes;
 
+/// The three files are read value by value: an odd one must not hide the others.
 pub struct State {
     /// `{"nes": {"<identity of the game>": "off" or a file name}}`. Automatic is no entry.
-    choices: JsonStore<BTreeMap<String, BTreeMap<String, String>>>,
+    choices: JsonStore<Map<String, Value>>,
     /// Where emulators were seen to draw. The keys are made by `drawn::key`.
-    corrections: JsonStore<BTreeMap<String, Rect>>,
+    corrections: JsonStore<Map<String, Value>>,
     /// `overlays.json`: the player's file, only read here.
     geometry: JsonStore<Map<String, Value>>,
     holes: Mutex<HashMap<PathBuf, hole::Measured>>,

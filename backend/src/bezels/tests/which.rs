@@ -248,6 +248,22 @@ fn what_the_python_edition_remembered_is_found_and_kept() {
 }
 
 #[test]
+fn one_odd_value_does_not_hide_what_else_is_remembered() {
+    let choices = r#"{"nes": {"bluequest": "off", "x": null}, "gba": 3}"#;
+    let corrections = r#"{"nes@4:3": {"x": 280, "y": 0, "w": 1360, "h": 1080}, "gba@3:2": {"x": 1}}"#;
+    let trial =
+        Trial::new().config("bezel-choices.json", choices).config("bezel-corrections.json", corrections);
+    let app = &trial.server.app;
+    assert_eq!(choice(app, &system("nes"), Some("Blue Quest.nes")).as_deref(), Some("off"));
+    assert_eq!(choice(app, &system("gba"), Some("Blue Quest.gba")), None);
+    let shelf = Shelf::new(app, &system("nes"), Vec::new());
+    let old = Rect { x: 240, y: 0, w: 1440, h: 1080 };
+    let known = |id, w| drawn::correction(app, &shelf, id, None, &Rect { w, ..old });
+    assert_eq!(known("nes", 1440), Some(Rect { x: 280, y: 0, w: 1360, h: 1080 }));
+    assert_eq!(known("gba", 1620), None);
+}
+
+#[test]
 fn the_geometry_of_a_player_is_read_as_far_as_it_makes_sense() {
     let text = r#"{
         "mgba": {"wm_class": {"linux": ["mgba", 3, "mGBA*"]}, "window_rect": {"x": 0, "y": 0, "w": 1280, "h": 720},

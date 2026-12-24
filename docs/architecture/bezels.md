@@ -12,7 +12,6 @@ A picture with a transparent hole, around a game that does not fill the screen. 
 | `drawn.rs` | where the emulator really draws, learned from two pictures of its window |
 | `intake.rs` | an uploaded picture, and the pack an addon has downloaded |
 | `follow.rs` | a bezel for as long as its game has the screen |
-| `stand_in.rs` | the identity of a name, until `library` is merged; then deleted |
 
 `platform/src/linux/bezel_window.rs` follows the window: the rules, over a small `Desk`. `bezel_window/desk.rs` asks X11. The picture is drawn by the shell's window over the game, `/overlay`.
 
@@ -36,6 +35,7 @@ Two names are one game when their identity is the same: no region, no accent, no
 
 - Measured on the picture: the smallest rectangle around the pixels that are more than half transparent. The numbers in `overlays.json` are never updated on an installed PC and were wrong once; they serve when the picture has no readable hole.
 - Scaled to `window_rect`, 1920x1080 when nothing is said. This is the `space` sent with the event: the page draws in fractions of it, so a 4K TV needs nothing more.
+- A picture larger than 4096 on a side, or that takes more than 96 MB decoded, is not read.
 - Corrected by what was learned, when no picture is drawn. With one nothing is measured: it covers all but its hole.
 
 A correction is kept only when two pictures of the window, 1 s and 3.5 s after it was found, agree within 4 pixels, cover 25 % to 99.5 % of it, and are centred within 8. A wrong one would stay for ever; the logo of a loading screen passes none of these. Its key is `system[/console or -]@w:h`: these are on the players' disks.
@@ -51,8 +51,12 @@ A correction is kept only when two pictures of the window, 1 s and 3.5 s after i
 
 | End of the watch | Then |
 |---|---|
-| the window is gone | looked for again: it may have been a start screen |
+| the window is gone, even before its bezel came | looked for again: it may have been a start screen |
 | several windows, or none in time | nothing until the game leaves the front and comes back |
+
+When the pictures cannot be read in 4 s (a hard disk that wakes up), the game starts without a bezel and it is tried again every second. The present edition drew the declared bars instead, and kept them.
+
+A correction that is written while the player leaves the game is kept, and shown at the return.
 
 Never a bezel for an application, nor for the settings window of an emulator, which is a session of its system.
 
@@ -85,10 +89,14 @@ Never a bezel for an application, nor for the settings window of an emulator, wh
 | the settings window of an emulator got the bezel of its system | none |
 | the windows of a suspended game counted, and took the bezel from the one in front | they do not |
 | a system without a row in `overlays.json` had no bezel | its pack's `overlay.wmClass` serves |
+| one odd value in `bezel-choices.json` or `bezel-corrections.json` | ignored; the others count |
+| a start screen of less than half a second made the bezel flash | it gets none |
 | `bezel-holes.json` | not written; an old one is left where it is |
 
 ## Not proven
 
 On a real TV, 4K, HDR, and with real emulators. A game that draws in a native Wayland window has no bezel: X11 does not show it.
+
+The display is found by `desktop_access::connect()`, as for the windows of games: the server is a system service without `DISPLAY`.
 
 To run the window code on a real display, see the top of `platform/src/linux/bezel_window/tests.rs`. Done on 2026-12-24 in a virtual machine, on openbox with picom and on Plasma under Wayland.

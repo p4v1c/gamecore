@@ -2,7 +2,10 @@ use std::{collections::BTreeMap, path::PathBuf, time::Duration};
 
 use axum::{
     Json, Router,
-    extract::{DefaultBodyLimit, FromRequestParts, Multipart, State},
+    extract::{
+        DefaultBodyLimit, FromRequestParts, Multipart, State,
+        multipart::{MultipartError, MultipartRejection},
+    },
     http::{HeaderMap, request::Parts},
     response::Response,
     routing::{get, post},
@@ -12,12 +15,11 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use super::{
-    cascade::{Level, OFF, Offered, Shelf, label_of, name_of},
+    cascade::{Level, OFF, Offered, Shelf, identity, label_of, name_of},
     drawn,
     hole::{Hole, Size},
     intake::{self, Installed, MOST_BYTES, Received},
     placed::{Declared, Placed, choice, place},
-    stand_in::identity,
 };
 use crate::{
     App,
@@ -147,13 +149,18 @@ async fn choose(
             return Err(Error::not_found("No such bezel for this game"));
         }
         app.bezels.choices.change(|choices| {
-            let games = choices.entry(system.to_string()).or_default();
+            let mut games =
+                choices.get(system.as_str()).and_then(Value::as_object).cloned().unwrap_or_default();
             // Automatic is not written down: the answer changes when a pack comes.
             match wanted.choice {
-                Some(choice) => games.insert(key, choice),
+                Some(choice) => games.insert(key, choice.into()),
                 None => games.remove(&key),
             };
-            choices.retain(|_, games| !games.is_empty());
+            if games.is_empty() {
+                choices.remove(system.as_str());
+            } else {
+                choices.insert(system.to_string(), games.into());
+            }
             Ok(())
         })?;
         let current = choice(app, &system, Some(&rom));
@@ -297,7 +304,10 @@ async fn picture(State(app): State<App>, System(system): System, headers: Header
     Ok(answer)
 }
 
-async fn upload(State(app): State<App>, System(system): System, form: Multipart) -> Result<Json<Received>> {
+/// Taken as a result: Axum's own refusal is plain text.
+type Form = std::result::Result<Multipart, MultipartRejection>;
+
+async fn upload(State(app): State<App>, System(system): System, form: Form) -> Result<Json<Received>> {
     let bytes = file_in(form).await?;
     blocking(&app, move |app| intake::receive(Shelf::new(app, &system, Vec::new()).system_png(), &bytes))
         .await
@@ -312,7 +322,7 @@ async fn upload_console(
     State(app): State<App>,
     System(system): System,
     Path(named): Path<Console>,
-    form: Multipart,
+    form: Form,
 ) -> Result<Json<Received>> {
     let png = console_png(&app, system, named).await?;
     let bytes = file_in(form).await?;
@@ -325,8 +335,10 @@ async fn console_png(app: &App, system: SystemId, named: Console) -> Result<Path
 }
 
 /// The field `file`.
-async fn file_in(mut form: Multipart) -> Result<Vec<u8>> {
-    let refused = |error: axum::extract::multipart::MultipartError| match error.status() {
+async fn file_in(form: Form) -> Result<Vec<u8>> {
+    let mut form = form
+        .map_err(|error| Error::invalid(format!("The request is not understood: {}", error.body_text())))?;
+    let refused = |error: MultipartError| match error.status() {
         axum::http::StatusCode::PAYLOAD_TOO_LARGE => intake::too_large(),
         status => Error::refused(status, error.body_text()),
     };

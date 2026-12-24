@@ -1,9 +1,13 @@
-//! Linux: sleep. Not written yet: every answer is "unavailable".
+//! Linux: logind says when the PC sleeps and wakes, whoever asked; BlueZ says who may wake it.
 
-use std::sync::mpsc::Receiver;
-use std::time::Duration;
+mod bluez;
+mod logind;
+mod wake_sources;
 
-use crate::{Error, Result, Sleep, SleepModel, SweepBudget, SystemEvent, WakeMark, WakePad};
+use std::{path::Path, sync::mpsc::Receiver, time::Duration};
+
+use super::power;
+use crate::{Result, Sleep, SleepModel, SweepBudget, SystemEvent, WakeMark, WakePad};
 
 #[derive(Default)]
 pub struct LinuxSleep;
@@ -22,8 +26,12 @@ impl Sleep for LinuxSleep {
         }
     }
 
+    fn announces_suspend(&self) -> bool {
+        true
+    }
+
     fn suspend(&self) -> Result<()> {
-        Err(Error::Unavailable)
+        power::as_root("suspend")
     }
 
     fn input_idle(&self) -> Option<Duration> {
@@ -31,22 +39,22 @@ impl Sleep for LinuxSleep {
     }
 
     fn events(&self) -> Result<Receiver<SystemEvent>> {
-        Err(Error::Unavailable)
+        logind::follow()
     }
 
-    fn allow_wake(&self, _pads: &[WakePad]) -> Result<()> {
-        Err(Error::Unavailable)
+    fn allow_wake(&self, pads: &[WakePad]) -> Result<()> {
+        bluez::allow_wake(pads)
     }
 
-    fn disconnect_pads(&self, _pads: &[WakePad]) -> Result<usize> {
-        Err(Error::Unavailable)
+    fn disconnect_pads(&self, pads: &[WakePad]) -> Result<usize> {
+        bluez::disconnect(pads)
     }
 
     fn wake_mark(&self) -> WakeMark {
-        WakeMark::default()
+        wake_sources::mark(Path::new(wake_sources::FOLDER))
     }
 
-    fn wake_reason(&self, _since: &WakeMark) -> Option<String> {
-        None
+    fn wake_reason(&self, since: &WakeMark) -> Option<String> {
+        wake_sources::reason(Path::new(wake_sources::FOLDER), since)
     }
 }

@@ -1,46 +1,152 @@
-//! Linux: screen. Not written yet: every answer is "unavailable".
+//! Linux: DPMS, and the idle timers of the X server and of the desktop.
+//!
+//! Nothing here sees a pad: libinput and the X server both leave joysticks alone. So the timers are stopped,
+//! and the desktop is told that somebody is there.
 
-use std::time::Duration;
+mod governor;
+mod kde;
+mod link;
+mod x_timers;
 
-use crate::{Error, IdleTimers, PowerPlan, Result, Screen};
+use std::{
+    path::Path,
+    process::Command,
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
+};
+
+use super::{desktop_access::LinuxDesktopAccess, session};
+use crate::{DesktopAccess, Error, IdleTimers, PowerPlan, Result, Screen, ask};
+
+/// They answer in some milliseconds, or never when the screen is changing its mode.
+const LIMIT: Duration = Duration::from_secs(5);
+/// What a program says when it did nothing and still ends with 0: `xset dpms` on XWayland does.
+const DID_NOTHING: [&str; 2] = ["does not have extension", "unknown option"];
 
 #[derive(Default)]
-pub struct LinuxScreen;
+pub struct LinuxScreen {
+    /// `kscreen-doctor` took all its time once: it will the next time too.
+    does_kscreen_hang: AtomicBool,
+    are_x_timers_held: AtomicBool,
+}
 
 impl Screen for LinuxScreen {
-    fn turn(&self, _on: bool) -> Result<()> {
-        Err(Error::Unavailable)
+    fn turn(&self, on: bool) -> Result<()> {
+        let word = if on { "on" } else { "off" };
+        match self.turn_by_kscreen(word) {
+            None => {}
+            Some(Ok(())) => return Ok(()),
+            Some(Err(error)) => log::warn!("kscreen-doctor --dpms {word}: {error}; xset is asked"),
+        }
+        run(x_command("xset").args(["dpms", "force", word])).map(|_| ())
     }
 
     fn signal_activity(&self) -> Result<()> {
-        Err(Error::Unavailable)
+        let told = kde::tell_somebody_is_there(LIMIT);
+        if self.are_x_timers_held.load(Ordering::Relaxed) {
+            // Nothing is left that would darken the screen in GameCore's own session, where nobody listens.
+            return Ok(());
+        }
+        run(x_command("xset").args(["s", "reset"])).map(|_| ()).or(told)
     }
 
     fn idle_timers(&self) -> Result<Option<IdleTimers>> {
-        Err(Error::Unavailable)
+        kde::read_timer()
     }
 
     fn never_idle(&self) -> IdleTimers {
-        IdleTimers(serde_json::Value::Null)
+        kde::never()
     }
 
-    fn set_idle_timers(&self, _timers: &IdleTimers) -> Result<()> {
-        Err(Error::Unavailable)
+    fn set_idle_timers(&self, timers: &IdleTimers) -> Result<()> {
+        kde::write_timer(timers)
     }
 
     fn hold_x_timers(&self) -> Result<()> {
-        Err(Error::Unavailable)
+        let held = x_timers::hold(|args| run(x_command("xset").args(args)));
+        self.are_x_timers_held.store(held.is_ok(), Ordering::Relaxed);
+        held
     }
 
     fn power_plan(&self) -> Result<Option<String>> {
-        Err(Error::Unavailable)
+        Ok(None)
     }
 
-    fn choose_power_plan(&self, _plan: &PowerPlan) -> Result<()> {
-        Err(Error::Unavailable)
+    fn choose_power_plan(&self, plan: &PowerPlan) -> Result<()> {
+        governor::choose(Path::new(governor::FOLDER), plan, |program, args| {
+            run(session::command(program).args(args)).map(|_| ())
+        })
     }
 
-    fn wait_until_lit(&self, _limit: Duration) -> bool {
-        false
+    fn wait_until_lit(&self, limit: Duration) -> bool {
+        link::wait_until_lit(Path::new(link::CONNECTORS), limit)
+    }
+}
+
+impl LinuxScreen {
+    /// `None`: this is no session of KDE on Wayland, where only its own program reaches the screen.
+    fn turn_by_kscreen(&self, word: &str) -> Option<Result<()>> {
+        if self.does_kscreen_hang.load(Ordering::Relaxed) {
+            return None;
+        }
+        let answer = run(kde::wayland_command("kscreen-doctor")?.args(["--dpms", word]));
+        match answer {
+            Err(Error::Unavailable) => return None,
+            Err(Error::TimedOut) => self.does_kscreen_hang.store(true, Ordering::Relaxed),
+            _ => {}
+        }
+        Some(answer.map(|_| ()))
+    }
+}
+
+/// A program that talks to the X server of the TV, which the server's own unit knows nothing about.
+fn x_command(program: &str) -> Command {
+    let mut command = session::command(program);
+    let env = LinuxDesktopAccess::default().child_env();
+    env.remove.iter().for_each(|name| {
+        command.env_remove(name);
+    });
+    command.envs(env.set);
+    command
+}
+
+/// Gives what it printed.
+fn run(command: &mut Command) -> Result<String> {
+    let answer = ask(command, LIMIT)?;
+    if answer.is_success() && !did_nothing(&answer.stdout) && !did_nothing(&answer.stderr) {
+        return Ok(answer.stdout);
+    }
+    let first_line = answer.complaint().lines().next().unwrap_or_default().to_owned();
+    Err(Error::other(format!("{}: {first_line}", command.get_program().display())))
+}
+
+fn did_nothing(words: &str) -> bool {
+    DID_NOTHING.iter().any(|refusal| words.contains(refusal))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shell(script: &str) -> Result<String> {
+        run(Command::new("/bin/sh").args(["-c", script]))
+    }
+
+    // spec 08 R9
+    #[test]
+    fn a_program_that_ends_well_and_did_nothing_has_failed() {
+        let refusal = "server does not have extension for dpms option\nxset:  unknown option force\n";
+        assert!(shell(&format!("printf '%s' '{refusal}' >&2")).is_err());
+        assert!(shell(&format!("printf '%s' '{refusal}'")).is_err());
+        assert_eq!(shell("true"), Ok(String::new()));
+        assert!(shell("exit 1").is_err());
+    }
+
+    // spec 08 R89
+    #[test]
+    fn a_kscreen_that_hung_is_not_asked_again() {
+        let screen = LinuxScreen::default();
+        screen.does_kscreen_hang.store(true, Ordering::Relaxed);
+        assert!(screen.turn_by_kscreen("on").is_none());
     }
 }

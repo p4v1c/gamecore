@@ -57,6 +57,21 @@ fn two_writers_do_not_take_each_other_s_temporary() {
 }
 
 #[test]
+fn only_old_unfinished_files_are_swept_away() {
+    let folder = folder();
+    let old = std::time::SystemTime::now() - FORGOTTEN * 2;
+    for (name, is_old) in [(".12-0.gamecore-tmp", true), (".13-0.gamecore-tmp", false), ("theme.json", true)]
+    {
+        let file = File::create(folder.path().join(name)).unwrap();
+        if is_old {
+            file.set_modified(old).unwrap();
+        }
+    }
+    remove_leftovers(folder.path()).unwrap();
+    assert_eq!(names_in(folder.path()), [".13-0.gamecore-tmp", "theme.json"]);
+}
+
+#[test]
 fn a_missing_folder_is_an_error_not_a_new_folder() {
     let folder = folder();
     let path = folder.path().join("unplugged").join("theme.json");

@@ -1,14 +1,24 @@
 //! The server's log: `backend/backend.log` for every warning, and one file per area for its whole story.
 //! Spec 01 §3.6.
 //!
+//! A thread of its own writes, so that a disk that hangs stops the log and not the TV: a line that finds the
+//! queue full is counted and lost.
+//!
 //! The logger is the only global of the backend. An area is known by the module that speaks: nothing to do
 //! in a feature but `log::info!`.
 
 use std::{
     fs::{self, File, OpenOptions},
     io::{self, Write},
+    panic,
     path::{Path, PathBuf},
-    sync::{Mutex, MutexGuard, OnceLock, PoisonError},
+    sync::{
+        Arc, Mutex, MutexGuard, OnceLock, PoisonError,
+        atomic::{AtomicU64, Ordering},
+        mpsc::{Receiver, SyncSender, sync_channel},
+    },
+    thread,
+    time::Duration,
 };
 
 use log::{Level, LevelFilter, Log, Metadata, Record};
@@ -18,8 +28,14 @@ use super::log_files::{self, Usage};
 const MOST_BYTES: u64 = 2 * 1024 * 1024;
 /// `x.log.1` and `x.log.2`.
 const OLD_COPIES: u32 = 2;
+/// Lines waiting for the disk: some minutes of a busy evening.
+const QUEUE: usize = 1024;
+/// For the last lines before the end. Reached only when the disk hangs.
+const FLUSH: Duration = Duration::from_secs(1);
 /// What the interface reports is logged under this name.
 pub const UI: &str = "gamecore.ui";
+/// Its remarks go to the general file: when the server started, and which version.
+const BOOT: &str = "backend::boot";
 
 /// The first match wins.
 const SECTIONS: [(&str, &str); 14] = [
@@ -41,16 +57,24 @@ const SECTIONS: [(&str, &str); 14] = [
 
 static LOGGER: OnceLock<Logger> = OnceLock::new();
 
-/// Starts logging in the folder `logs`. Once per process; a test leaves it out and writes nothing.
+/// Starts logging in the folder `logs`, panics included. Once per process; a test leaves it out and writes
+/// nothing.
 pub fn install(logs: &Path, is_debug: bool) {
     let logger = LOGGER.get_or_init(|| Logger::new(logs, is_debug));
     if log::set_logger(logger).is_ok() {
         log::set_max_level(if is_debug { LevelFilter::Debug } else { LevelFilter::Info });
+        let usual = panic::take_hook();
+        panic::set_hook(Box::new(move |fault| {
+            // Windows has no console to read it in.
+            log::error!(target: "backend", "{}", log_files::one_line(&fault.to_string()));
+            usual(fault);
+        }));
     }
 }
 
 /// Deletes every log and tells what was there. A line written meanwhile waits, and lands in a new file.
 pub fn purge(logs: &Path) -> Usage {
+    log::logger().flush();
     let freed = log_files::usage(logs);
     {
         let mut files = LOGGER.get().map(Logger::lock);
@@ -72,8 +96,22 @@ fn section_of(target: &str) -> Option<&'static str> {
 
 struct Logger {
     is_debug: bool,
-    /// `backend` first, then one per section.
-    files: Mutex<Vec<LogFile>>,
+    queue: SyncSender<Message>,
+    lost: Arc<AtomicU64>,
+    files: Files,
+}
+
+/// `backend` first, then one per section.
+type Files = Arc<Mutex<Vec<LogFile>>>;
+
+enum Message {
+    Line {
+        text: String,
+        is_general: bool,
+        section: Option<&'static str>,
+    },
+    /// Answered once everything before it is written.
+    Flush(SyncSender<()>),
 }
 
 struct LogFile {
@@ -95,7 +133,15 @@ impl Logger {
             path: logs.join(section).join(format!("{section}.log")),
             open: None,
         };
-        Self { is_debug, files: Mutex::new(names.into_iter().map(file).collect()) }
+        let files: Files = Arc::new(Mutex::new(names.into_iter().map(file).collect()));
+        let lost = Arc::new(AtomicU64::new(0));
+        let (queue, lines) = sync_channel(QUEUE);
+        let (of_thread, of_count) = (files.clone(), lost.clone());
+        // Refused: the PC has no thread left, and the lines are lost.
+        let _ = thread::Builder::new()
+            .name("logs".to_owned())
+            .spawn(move || write_lines(&lines, &of_thread, &of_count));
+        Self { is_debug, queue, lost, files }
     }
 
     fn lock(&self) -> MutexGuard<'_, Vec<LogFile>> {
@@ -109,6 +155,7 @@ impl Logger {
         match section_of(target) {
             _ if is_ours && self.is_debug => LevelFilter::Debug,
             Some(_) => LevelFilter::Info,
+            None if target == BOOT => LevelFilter::Info,
             None => LevelFilter::Warn,
         }
     }
@@ -123,25 +170,57 @@ impl Log for Logger {
         if !self.enabled(record.metadata()) {
             return;
         }
-        let date = jiff::ZonedDateTime::now().strftime("%Y-%m-%d %H:%M:%S,%3f");
-        let line = format!("{date} {} {}: {}\n", level_name(record.level()), record.target(), record.args());
-        #[cfg(not(test))]
-        // Windows gives a service no console: nowhere to write is no error.
-        let _ = io::stderr().write_all(line.as_bytes());
-
-        let section = section_of(record.target());
-        for file in self.lock().iter_mut() {
-            let is_wanted = match file.section {
-                "backend" => record.level() <= Level::Warn,
-                name => section == Some(name) && record.level() <= Level::Info,
-            };
-            if is_wanted {
-                file.write(line.as_bytes());
-            }
+        let line = Message::Line {
+            text: line(record.level(), record.target(), &record.args().to_string()),
+            is_general: record.level() <= Level::Warn
+                || (record.target() == BOOT && record.level() <= Level::Info),
+            section: section_of(record.target()).filter(|_| record.level() <= Level::Info),
+        };
+        if self.queue.try_send(line).is_err() {
+            self.lost.fetch_add(1, Ordering::Relaxed);
         }
     }
 
-    fn flush(&self) {}
+    fn flush(&self) {
+        let (done, wait) = sync_channel(1);
+        if self.queue.try_send(Message::Flush(done)).is_ok() {
+            let _ = wait.recv_timeout(FLUSH);
+        }
+    }
+}
+
+fn line(level: Level, target: &str, words: &str) -> String {
+    let date = jiff::ZonedDateTime::now().strftime("%Y-%m-%d %H:%M:%S,%3f");
+    format!("{date} {} {target}: {words}\n", level_name(level))
+}
+
+/// The thread of the log.
+fn write_lines(lines: &Receiver<Message>, files: &Files, lost: &AtomicU64) {
+    while let Ok(message) = lines.recv() {
+        let (text, is_general, section) = match message {
+            Message::Line { text, is_general, section } => (text, is_general, section),
+            Message::Flush(done) => {
+                let _ = done.try_send(());
+                continue;
+            }
+        };
+        #[cfg(not(test))]
+        // Windows gives a service no console: nowhere to write is no error.
+        let _ = io::stderr().write_all(text.as_bytes());
+
+        let lost = lost.swap(0, Ordering::Relaxed);
+        for file in files.lock().unwrap_or_else(PoisonError::into_inner).iter_mut() {
+            let is_wanted =
+                if file.section == "backend" { is_general } else { section == Some(file.section) };
+            if file.section == "backend" && lost > 0 {
+                let words = format!("{lost} lines lost, the disk did not follow");
+                file.write(line(Level::Warn, "backend", &words).as_bytes());
+            }
+            if is_wanted {
+                file.write(text.as_bytes());
+            }
+        }
+    }
 }
 
 /// As the present edition writes them.
@@ -198,6 +277,7 @@ mod tests {
 
     fn say(logger: &Logger, level: Level, target: &str, text: &str) {
         logger.log(&Record::builder().level(level).target(target).args(format_args!("{text}")).build());
+        logger.flush();
     }
 
     fn read(logs: &Path, name: &str) -> String {
@@ -265,8 +345,46 @@ mod tests {
         assert!(freed.files >= 2);
         assert_eq!(read(logs.path(), "ui/ui.log"), "");
         log::error!(target: UI, "after");
+        log::logger().flush();
         let text = read(logs.path(), "ui/ui.log");
         assert!(text.contains("after") && !text.contains("before"));
         assert_eq!(text.lines().count(), 1);
+
+        let fell = thread::spawn(|| panic!("a fault\nof a feature")).join();
+        assert!(fell.is_err());
+        log::logger().flush();
+        let general = read(logs.path(), "backend/backend.log");
+        assert!(general.contains("logs.rs") && general.contains("a fault\\nof a feature"), "{general}");
+    }
+
+    #[test]
+    fn the_start_is_in_the_general_file_without_being_a_warning() {
+        let logs = tempfile::tempdir().unwrap();
+        let logger = Logger::new(logs.path(), false);
+        say(&logger, Level::Info, BOOT, "GameCore answers");
+        assert!(read(logs.path(), "backend/backend.log").contains(" INFO backend::boot: GameCore answers"));
+    }
+
+    /// A pipe nobody reads: opening it waits for ever, as a disk that hangs does.
+    #[cfg(unix)]
+    #[test]
+    fn a_disk_that_hangs_does_not_stop_who_speaks() {
+        let logs = tempfile::tempdir().unwrap();
+        fs::create_dir(logs.path().join("network")).unwrap();
+        let pipe = logs.path().join("network/network.log");
+        assert!(std::process::Command::new("mkfifo").arg(&pipe).status().unwrap().success());
+        let logger = Arc::new(Logger::new(logs.path(), false));
+        let (of_thread, (done, wait)) = (logger.clone(), sync_channel(1));
+        thread::spawn(move || {
+            for _ in 0..QUEUE * 2 {
+                let words = format_args!("no wifi");
+                of_thread.log(
+                    &Record::builder().level(Level::Warn).target("backend::settings").args(words).build(),
+                );
+            }
+            done.send(()).unwrap();
+        });
+        assert!(wait.recv_timeout(Duration::from_secs(10)).is_ok(), "the server would be frozen");
+        assert!(logger.lost.load(Ordering::Relaxed) >= QUEUE as u64 - 2);
     }
 }

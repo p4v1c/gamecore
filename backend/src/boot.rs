@@ -1,18 +1,22 @@
 //! The order in which the server starts and stops. Spec 01 §1.1.
 
 use std::{
+    io,
     process::ExitCode,
     sync::{Mutex, PoisonError},
     time::{Duration, Instant},
 };
 
 use platform::{
-    Machine,
+    Machine, files,
     roots::Roots,
     supervisor::{self, Notice},
 };
 use serde_json::{Map, Value, json};
-use tokio::task::JoinSet;
+use tokio::{
+    runtime::Runtime,
+    task::{JoinHandle, JoinSet},
+};
 
 use crate::{
     App, emulators,
@@ -24,7 +28,7 @@ use crate::{
 const OPEN_DATABASE: Duration = Duration::from_secs(60);
 /// A repair reads the folder of every console.
 const REPAIR: Duration = Duration::from_secs(600);
-/// What a stop may take in all, the games left alone.
+/// What a stop may take in all, workers included and the games left alone.
 const STOP: Duration = Duration::from_secs(3);
 /// A third of `WatchdogSec`.
 const WATCHDOG: Duration = Duration::from_secs(10);
@@ -118,16 +122,11 @@ pub fn serve() -> ExitCode {
             return ExitCode::FAILURE;
         }
     };
-    let ended = runtime.block_on(run(app));
-    // A worker that hangs must not keep the server from ending; one that writes gets its time.
-    runtime.shutdown_timeout(STOP);
-    match ended {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(error) => {
-            log::error!("the server stops: {}", error.words());
-            ExitCode::FAILURE
-        }
-    }
+    let ended = runtime.block_on(run(&app));
+    let code = if ended.is_ok() { ExitCode::SUCCESS } else { ExitCode::FAILURE };
+    stop(runtime, &app, ended);
+    log::logger().flush();
+    code
 }
 
 /// `GAMECORE_FAKE=linux` or `windows` gives a PC that touches nothing. A release does not know the word.
@@ -146,12 +145,18 @@ fn choose_machine(_roots: &Roots) -> std::result::Result<Machine, String> {
     Ok(platform::real())
 }
 
-async fn run(app: App) -> Result<()> {
-    prepare(&app).await?;
+struct Running {
+    server: JoinSet<io::Result<()>>,
+    watchers: JoinHandle<()>,
+}
+
+/// Until somebody asks for the end.
+async fn run(app: &App) -> Result<Running> {
+    prepare(app).await?;
     let listener = server::listen(app.config.port).await?;
-    log::warn!("GameCore {} answers on port {}", app.config.version, app.config.port);
-    let mut running = JoinSet::new();
-    running.spawn(server::serve(listener, app.clone()));
+    log::info!("GameCore {} answers on port {}", app.config.version, app.config.port);
+    let mut server = JoinSet::new();
+    server.spawn(server::serve(listener, app.clone()));
     supervisor::tell(Notice::Ready);
 
     let watchers = tokio::spawn(watch(app.clone()));
@@ -159,24 +164,63 @@ async fn run(app: App) -> Result<()> {
         asked = supervisor::stop_requested() => asked?,
         () = app.stopping.cancelled() => {}
         // Only a fault of the listener ends it.
-        ended = running.join_next() => {
-            app.stopping.cancel();
+        ended = server.join_next() => {
             if let Some(Ok(Err(error))) = ended {
                 return Err(error.into());
             }
         }
     }
+    Ok(Running { server, watchers })
+}
+
+fn stop(runtime: Runtime, app: &App, ended: Result<Running>) {
+    let end = Instant::now() + STOP;
     supervisor::tell(Notice::Stopping);
     app.stopping.cancel();
-    let tidy = async {
-        power::give_back(&app).await;
-        let _ = watchers.await;
-        while running.join_next().await.is_some() {}
+    match ended {
+        Ok(running) => runtime.block_on(tidy(app, running)),
+        Err(error) => log::error!("the server stops: {}", error.words()),
+    }
+    // A worker that hangs must not keep the server from ending; one that writes gets what is left.
+    runtime.shutdown_timeout(end.saturating_duration_since(Instant::now()));
+}
+
+async fn tidy(app: &App, mut running: Running) {
+    let all = async {
+        attempt(app, "giving the screen timers back", |app| async move {
+            power::give_back(&app).await;
+            Ok(())
+        })
+        .await;
+        let _ = running.watchers.await;
+        while running.server.join_next().await.is_some() {}
     };
-    if tokio::time::timeout(STOP, tidy).await.is_err() {
+    if tokio::time::timeout(STOP, all).await.is_err() {
         log::warn!("the stop took longer than {STOP:?}");
     }
-    Ok(())
+}
+
+/// Does one step of the start or of the stop. A refusal or a panic in it is logged and costs that step only.
+/// Spec 01 §1.1.
+async fn attempt<T, F, Fut>(app: &App, what: &str, step: F) -> Option<T>
+where
+    T: Send + 'static,
+    F: FnOnce(App) -> Fut,
+    Fut: Future<Output = Result<T>> + Send + 'static,
+{
+    // A set, so that dropping this ends the step too.
+    let mut alone = JoinSet::new();
+    alone.spawn(step(app.clone()));
+    let answer = match alone.join_next().await? {
+        Ok(answer) => answer,
+        Err(fault) => Err(fault.into()),
+    };
+    match answer {
+        Ok(answer) => return Some(answer),
+        Err(Error::Refused { detail, .. }) => log::warn!("{what}: {detail}"),
+        Err(Error::Failed(cause)) => log::error!("{what}: {cause:#}"),
+    }
+    None
 }
 
 /// What must be known before anybody is answered.
@@ -189,17 +233,18 @@ pub async fn prepare(app: &App) -> Result<()> {
     app.boot.end(Step::Database, opened.is_ok());
     opened?;
 
-    log_failure("finding the games left running", launch::adopt(app).await);
+    attempt(app, "finding the games left running", |app| async move { launch::adopt(&app).await }).await;
     // Done even then: the question was asked.
     app.boot.end(Step::Session, true);
-    log_failure("giving back the saves left placed", profiles::release_leftovers(app).await);
+    let release = |app| async move { profiles::release_leftovers(&app).await };
+    attempt(app, "giving back the saves left placed", release).await;
     Ok(())
 }
 
 /// Everything nobody waits for.
 pub async fn watch(app: App) {
     let once = async {
-        tokio::join!(repair_installs(&app), repair_playtime(&app), settle_power(&app));
+        tokio::join!(repair_installs(&app), repair_playtime(&app), settle_power(&app), sweep(&app));
     };
     let alive = async {
         loop {
@@ -215,42 +260,47 @@ pub async fn watch(app: App) {
 }
 
 async fn repair_installs(app: &App) {
-    let of_worker = app.clone();
-    let repaired = app.workers.run("installs", REPAIR, move || emulators::recover(&of_worker)).await;
-    log_failure("repairing an interrupted install", repaired);
+    attempt(app, "repairing an interrupted install", |app| async move {
+        let of_worker = app.clone();
+        app.workers.run("installs", REPAIR, move || emulators::recover(&of_worker)).await
+    })
+    .await;
 }
 
 async fn repair_playtime(app: &App) {
-    let of_worker = app.clone();
-    let moved = app.workers.run("playtime", REPAIR, move || profiles::repair_playtime(&of_worker)).await;
-    app.boot.end(Step::PlaytimeRepair, moved.is_ok());
-    if let Ok(moved @ 1..) = moved {
+    let moved = attempt(app, "repairing the play time", |app| async move {
+        let of_worker = app.clone();
+        app.workers.run("playtime", REPAIR, move || profiles::repair_playtime(&of_worker)).await
+    })
+    .await;
+    app.boot.end(Step::PlaytimeRepair, moved.is_some());
+    if let Some(moved @ 1..) = moved {
         app.events.send(&Event::PlaytimeRekeyed { moved });
     }
-    log_failure("repairing the play time", moved);
 }
 
 async fn settle_power(app: &App) {
-    let lit = power::light_screen(app).await;
-    app.boot.end(Step::Screen, lit.is_ok());
-    log_failure("lighting the screen", lit);
-    let settled = power::settle(app).await;
-    app.boot.end(Step::Power, settled.is_ok());
-    log_failure("taking the screen timers", settled);
+    let light = |app| async move { power::light_screen(&app).await };
+    let lit = attempt(app, "lighting the screen", light).await;
+    app.boot.end(Step::Screen, lit.is_some());
+    let settle = |app| async move { power::settle(&app).await };
+    let settled = attempt(app, "taking the screen timers", settle).await;
+    app.boot.end(Step::Power, settled.is_some());
 }
 
-fn log_failure<T>(what: &str, answer: Result<T>) {
-    if let Err(error) = answer {
-        match error {
-            Error::Refused { detail, .. } => log::warn!("{what}: {detail}"),
-            Error::Failed(cause) => log::error!("{what}: {cause:#}"),
-        }
-    }
+/// What a power cut left of the settings being written.
+async fn sweep(app: &App) {
+    attempt(app, "removing unfinished files", |app| async move {
+        let folder = app.paths.config();
+        app.workers.run("files", REPAIR, move || files::remove_leftovers(&folder)).await
+    })
+    .await;
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::server::testing::TestServer;
 
     // spec 01 R38, R39
     #[test]
@@ -276,5 +326,29 @@ mod tests {
         steps.end(Step::Session, true);
         steps.end(Step::Database, false);
         assert!(!steps.report().0);
+    }
+
+    // spec 01 §1.1
+    #[tokio::test]
+    async fn a_step_that_panics_costs_that_step_only() {
+        let server = TestServer::start();
+        let falls = |_| async { if true { panic!("a fault in a feature") } else { Ok(()) } };
+        let holds = |_| async { Ok(7) };
+        let (fallen, held) =
+            tokio::join!(attempt(&server.app, "falls", falls), attempt(&server.app, "holds", holds));
+        assert_eq!((fallen, held), (None, Some(7)));
+    }
+
+    #[test]
+    fn a_stop_keeps_its_limit_whatever_hangs() {
+        let runtime = tokio::runtime::Builder::new_multi_thread().enable_all().build().unwrap();
+        let server = TestServer::start();
+        let (release, wait) = std::sync::mpsc::channel::<()>();
+        runtime.spawn_blocking(move || wait.recv());
+        let running = Running { server: JoinSet::new(), watchers: runtime.spawn(std::future::pending()) };
+        let start = Instant::now();
+        stop(runtime, &server.app, Ok(running));
+        assert!(start.elapsed() < STOP + Duration::from_secs(1), "{:?}", start.elapsed());
+        drop(release);
     }
 }

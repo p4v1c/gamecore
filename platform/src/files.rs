@@ -8,6 +8,7 @@ use std::{
     path::{Path, PathBuf},
     process,
     sync::atomic::{AtomicU64, Ordering},
+    time::Duration,
 };
 
 use crate::crash_point;
@@ -15,6 +16,10 @@ use crate::crash_point;
 use crate::linux::files as system;
 #[cfg(windows)]
 use crate::windows::files as system;
+
+const UNFINISHED: &str = ".gamecore-tmp";
+/// No write lasts this long: an older temporary file belongs to nobody.
+const FORGOTTEN: Duration = Duration::from_secs(3600);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DiskSpace {
@@ -40,7 +45,7 @@ fn write_beside(path: &Path, bytes: &[u8], is_private: bool) -> io::Result<()> {
     // Not named after the target, whose name may already be as long as the disk allows.
     static LAST: AtomicU64 = AtomicU64::new(0);
     let number = LAST.fetch_add(1, Ordering::Relaxed);
-    let temporary = path.with_file_name(format!(".{}-{number}.gamecore-tmp", process::id()));
+    let temporary = path.with_file_name(format!(".{}-{number}{UNFINISHED}", process::id()));
 
     let written = (|| {
         let mut file = OpenOptions::new().write(true).create(true).truncate(true).open(&temporary)?;
@@ -64,6 +69,22 @@ fn write_beside(path: &Path, bytes: &[u8], is_private: bool) -> io::Result<()> {
     written?;
     crash_point("write:renamed");
     system::flush_folder(path.parent().unwrap_or(Path::new(".")))
+}
+
+/// Deletes what a power cut left of `write_atomically` in this folder, not in those inside it.
+pub fn remove_leftovers(folder: &Path) -> io::Result<()> {
+    for entry in fs::read_dir(folder)? {
+        let entry = entry?;
+        let is_unfinished = entry.file_name().to_string_lossy().ends_with(UNFINISHED);
+        let is_old = || {
+            let age = entry.metadata().and_then(|found| found.modified()).map(|date| date.elapsed());
+            matches!(age, Ok(Ok(age)) if age > FORGOTTEN)
+        };
+        if is_unfinished && is_old() {
+            fs::remove_file(entry.path())?;
+        }
+    }
+    Ok(())
 }
 
 /// Renames `from` over `to`. Windows tries again for two seconds: an antivirus opens every new file.

@@ -40,7 +40,7 @@ pub fn router(app: App) -> Router {
         .fallback(pages::fallback)
         .method_not_allowed_fallback(pages::fallback)
         .layer(CatchPanicLayer::custom(|_| {
-            // The panic itself was written by its own hook.
+            // The panic itself was written by the hook of `logs::install`.
             let detail = json!({"detail": "GameCore had a problem. Its log says why."});
             (StatusCode::INTERNAL_SERVER_ERROR, Json(detail)).into_response()
         }))

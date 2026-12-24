@@ -1,0 +1,87 @@
+{
+ "set-wifi-location": {
+  "LetAppsAccessLocation": null
+ },
+ "install-emulators": {
+  "Asked": "gba gbc gb snes9x nes megadrive mastersystem melonds gopher64 duckstation|youtube twitch browser"
+ },
+ "copy-code-root": {
+  "created": "C:\\Program Files\\GameCore"
+ },
+ "set-kiosk-shell": {
+  "MachineShell": "explorer.exe",
+  "KioskShell": null
+ },
+ "create-data-root": {
+  "created": "C:\\Users\\player\\Documents\\GameCore",
+  "KFMBlockOptIn": null
+ },
+ "configure-power": {
+  "381b4222-f694-41f0-9685-ff5bb260df2e|AC|2a737441-1930-4402-8d77-b2bebba308a3|48e6b7a6-50f5-4782-a5d4-53bb8f07e226": 1,
+  "381b4222-f694-41f0-9685-ff5bb260df2e|DC|2a737441-1930-4402-8d77-b2bebba308a3|48e6b7a6-50f5-4782-a5d4-53bb8f07e226": 1,
+  "381b4222-f694-41f0-9685-ff5bb260df2e|AC|238c9fa8-0aad-41ed-83f4-97be242c8f20|bd3b718a-0680-4d9d-8ab2-e1d2b4ac806d": 2,
+  "381b4222-f694-41f0-9685-ff5bb260df2e|DC|fea3413e-7e05-4911-9a71-700331f1c294|0e796bdb-100d-47d6-a2d5-f7d2daa51f51": 1,
+  "HiberbootEnabled": 1,
+  "381b4222-f694-41f0-9685-ff5bb260df2e|AC|fea3413e-7e05-4911-9a71-700331f1c294|0e796bdb-100d-47d6-a2d5-f7d2daa51f51": 1
+ },
+ "register-installed-app": {
+  "key": true
+ },
+ "write-session-env": {
+  "path": "C:\\ProgramData\\GameCore\\session.env"
+ },
+ "install-caddy": {
+  "service": "GameCoreCaddy"
+ },
+ "configure-firewall": {
+  "GameCore - Web access": true,
+  "notify Domain": "True",
+  "notify Private": "True",
+  "notify Public": "True"
+ },
+ "settings": {
+  "APPS": "youtube twitch browser",
+  "CodeRoot": "C:\\Program Files\\GameCore",
+  "QuietBoot": "1",
+  "EMULATORS": "gba gbc gb snes9x nes megadrive mastersystem melonds gopher64 duckstation",
+  "ADDONS": "none",
+  "Kiosk": "1",
+  "DataRoot": "C:\\Users\\player\\Documents\\GameCore",
+  "WebPort": "8443",
+  "Ssh": "0",
+  "TrustNetwork": "0",
+  "MEDIA_INDEX": "0",
+  "DefenderOff": "0",
+  "Autologon": "0",
+  "ConsoleUser": "player",
+  "Port": "8765"
+ },
+ "set-user-profile": {
+  "Software\\Microsoft\\GameBar\\UseNexusForGameBarEnabled": null,
+  "Control Panel\\Desktop\\DelayLockInterval": null,
+  "Software\\Microsoft\\Windows\\CurrentVersion\\UserProfileEngagement\\ScoobeSystemSettingEnabled": null
+ },
+ "register-session-task": {
+  "C:\\Users\\Public\\Desktop\\GameCore.lnk": true,
+  "C:\\ProgramData\\Microsoft\\Windows\\Start Menu\\Programs\\GameCore.lnk": true,
+  "Shell": true,
+  "Session": true,
+  "C:\\Users\\Public\\Desktop\\GameCore - Games to allow.lnk": true
+ },
+ "configure-boot-visuals": {
+  "bootuxdisabled": null,
+  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\SetActiveHours": null,
+  "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\DisableStatusMessages": null,
+  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\OOBE\\DisablePrivacyExperience": null,
+  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Windows Error Reporting\\DontShowUI": null,
+  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\UpdateNotificationLevel": null,
+  "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\DisableAutomaticRestartSignOn": null,
+  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\System\\DisableLogonBackgroundImage": null,
+  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\ActiveHoursEnd": null,
+  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\ActiveHoursStart": null,
+  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\WindowsUpdate\\SetUpdateNotificationLevel": null,
+  "HKLM:\\SYSTEM\\CurrentControlSet\\Control\\Windows\\ErrorMode": 0,
+  "HKLM:\\SOFTWARE\\Policies\\Microsoft\\Windows\\Personalization\\NoLockScreen": null,
+  "HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System\\EnableFirstLogonAnimation": null
+ }
+}

@@ -1,0 +1,5 @@
+{
+  "rules": {
+    "11 R37": "Windows alone decides that a part of it waits for the next restart: it takes a Windows without OpenSSH, and a restart"
+  }
+}

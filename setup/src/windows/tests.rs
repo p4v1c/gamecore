@@ -1,0 +1,96 @@
+//! What the tests of this folder share, and what they check of the whole.
+//!
+//! They run on Windows. None of them changes the PC.
+
+use std::{fs, path::Path, sync::Arc};
+
+use super::Windows;
+use crate::{
+    conf,
+    record::Record,
+    settings::{Facts, Mode, Settings},
+    steps::common,
+    system::{Step, SystemSetup},
+};
+
+fn facts() -> Facts {
+    Facts {
+        os: platform::Os::Windows,
+        player: Some("player".into()),
+        root: r"C:\Program Files\GameCore".into(),
+        data: r"C:\Users\player\Documents\GameCore".into(),
+    }
+}
+
+/// A full console, as somebody gets it who answers nothing.
+pub fn settings() -> Settings {
+    let nothing = Record::open(Path::new(r"C:\there\is\no\such\folder")).unwrap();
+    Settings::resolve(&conf::Values::new(), &nothing, &facts()).unwrap().0
+}
+
+pub fn record_of(folder: &Path, text: &str) -> Record {
+    fs::write(folder.join("install-manifest.json"), text).unwrap();
+    Record::open(folder).unwrap()
+}
+
+fn steps() -> Vec<Box<dyn Step>> {
+    let system: Arc<dyn SystemSetup> = Arc::new(Windows);
+    system.steps(common(&system, None))
+}
+
+/// Of a PC where the Python edition was installed; only the name of the account is another one.
+const FORMER: &str = include_str!("former-manifest.json");
+
+#[test]
+fn a_pc_of_the_python_edition_keeps_its_choices_and_is_undone_by_the_same_names() {
+    let folder = tempfile::tempdir().unwrap();
+    let record = record_of(folder.path(), FORMER);
+    let facts = Facts { data: "C:\\elsewhere".into(), player: None, ..facts() };
+    let (kept, _) = Settings::resolve(&conf::Values::new(), &record, &facts).unwrap();
+    assert_eq!(
+        (kept.player.as_str(), kept.data.as_path()),
+        ("player", Path::new(r"C:\Users\player\Documents\GameCore"))
+    );
+    assert_eq!((kept.port, kept.lan_port, kept.mode), (8765, 8443, Mode::Console));
+    assert_eq!([kept.ssh, kept.kiosk, kept.quiet_boot, kept.signs_in], [false, true, true, false]);
+
+    let own: Vec<_> = steps().iter().map(|step| step.name()).collect();
+    for name in [
+        "register-installed-app",
+        "turn-off-defender",
+        "create-data-root",
+        "write-session-env",
+        "install-caddy",
+        "configure-firewall",
+        "install-openssh",
+        "configure-power",
+        "allow-bluetooth-wake",
+        "set-wifi-location",
+        "configure-autologon",
+        "set-user-profile",
+        "register-session-task",
+        "set-kiosk-shell",
+        "configure-boot-visuals",
+        "install-curtain",
+        "enable-device-lockdown",
+    ] {
+        assert_eq!(own.iter().filter(|own| **own == name).count(), 1, "{name}");
+    }
+}
+
+#[test]
+fn what_takes_the_place_of_the_desktop_comes_after_what_it_needs() {
+    let steps = steps();
+    let at = |name: &str| steps.iter().position(|step| step.name() == name).unwrap();
+    assert!(
+        at("configure-autologon") < at("install-curtain") && at("set-kiosk-shell") < at("install-curtain")
+    );
+    assert!(at("register-session-task") < at("set-kiosk-shell"));
+    // Before anything that takes long or may be refused: the copy took away what Winlogon starts.
+    assert_eq!(at("start-new-version"), at(crate::steps::PROGRAM_FILES) + 1);
+    assert!(!steps[at("start-new-version")].replaces_the_desktop());
+    assert!(at("turn-off-defender") < at(crate::steps::PROGRAM_FILES));
+    for step in steps.iter().filter(|step| step.replaces_the_desktop()) {
+        assert!(step.is_console_only(), "{}", step.name());
+    }
+}

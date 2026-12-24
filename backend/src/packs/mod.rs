@@ -5,6 +5,7 @@ mod backup;
 mod catalogue;
 mod loader;
 mod merge;
+mod ota;
 mod pack;
 pub mod pads;
 mod plan;
@@ -42,7 +43,7 @@ pub struct State {
     apps: Rows,
     /// Ids the owner took off the grid.
     removed: JsonStore<BTreeSet<String>>,
-    /// Held by whoever changes the grid: it reads three files and writes two.
+    /// Held by whoever changes the grid, which reads three files and writes two, or the packs of the channel.
     grid: Mutex<()>,
 }
 

@@ -11,11 +11,13 @@ use std::{
 };
 
 use anyhow::{Context, Result};
+use platform::Os;
 
 use crate::{
     record::Record,
-    settings::{Mode, Settings},
+    settings::{Mode, Settings, is_inside},
     system::{Said, Say, Step},
+    update::plan,
     windows::{
         addon_tasks, folders, running,
         task_xml::{Account, TaskXml, Trigger},
@@ -148,6 +150,33 @@ pub fn let_run_session(player: &str) -> Result<()> {
     with_run_right(&access, &sid).map_or(Ok(()), |access| tasks::set_access(SESSION, &access))
 }
 
+/// Its folder is ours when it made it. Two of its names may be the player's in another install, so no list of a
+/// release has them; its updates kept whole versions beside.
+fn remove_what_the_python_edition_left(root: &Path, record: &Record) -> Result<()> {
+    let made =
+        record.step("copy-code-root").and_then(|noted| noted.get("created")).and_then(|it| it.as_str());
+    let is_theirs = made.is_some_and(|made| made.eq_ignore_ascii_case(&root.to_string_lossy()));
+    let has_games =
+        record.setting("DataRoot").is_none_or(|data| is_inside(Os::Windows, Path::new(data), root));
+    let (Some(beside), Some(name)) = (root.parent(), root.file_name()) else { return Ok(()) };
+    if !is_theirs || has_games {
+        return Ok(());
+    }
+    let name = name.to_string_lossy();
+    let is_kept_version = |other: &str| {
+        let rest = other.strip_prefix(&*name).unwrap_or_default();
+        rest == ".prev" || rest == ".new" || rest.starts_with(".prev-") || rest.starts_with(".failed")
+    };
+    for entry in fs::read_dir(beside).with_context(|| beside.display().to_string())? {
+        let entry = entry?;
+        if is_kept_version(&entry.file_name().to_string_lossy()) {
+            plan::remove(&entry.path())?;
+        }
+    }
+    plan::remove(&root.join("assets"))?;
+    plan::remove(&root.join("config"))
+}
+
 impl Step for SessionTask {
     fn name(&self) -> &'static str {
         "register-session-task"
@@ -229,6 +258,7 @@ impl Step for SessionTask {
         addon_tasks::remove()?;
         if let Some(root) = record.setting("CodeRoot") {
             running::end_all(Path::new(root))?;
+            remove_what_the_python_edition_left(Path::new(root), record)?;
         }
         let _ = tasks::delete_folder(FOLDER);
         Ok(())
@@ -238,7 +268,7 @@ impl Step for SessionTask {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::windows::tests::settings;
+    use crate::windows::tests::{record_of, settings};
 
     const SID: &str = "S-1-5-21-1-2-3-1001";
 
@@ -261,5 +291,31 @@ mod tests {
         let given = with_run_right(access, SID).unwrap();
         assert_eq!(given, format!("{access}(A;;FRFX;;;{SID})"));
         assert_eq!(with_run_right(&given, SID), None);
+    }
+
+    // spec 11 R101
+    #[test]
+    fn nothing_of_the_python_edition_outlives_the_uninstall() {
+        let place = tempfile::tempdir().unwrap();
+        let root = place.path().join("GameCore");
+        let ours = ["GameCore/config/themes", "GameCore/assets", "GameCore.prev", "GameCore.failed-2026"];
+        let kept = ["GameCore/mine", "GameCore Curtain", "GameCore.backup"];
+        for folder in ours.iter().chain(&kept) {
+            fs::create_dir_all(place.path().join(folder)).unwrap();
+        }
+        let record = |made: &Path, data: &Path| {
+            let noted = serde_json::json!({
+                "copy-code-root": { "created": made }, "settings": { "CodeRoot": root, "DataRoot": data }
+            });
+            record_of(place.path(), &noted.to_string())
+        };
+        let there = |folder: &&str| place.path().join(folder).exists();
+        // The folder of somebody else, and one that holds the games.
+        for (made, data) in [(place.path(), place.path()), (&root, &root)] {
+            remove_what_the_python_edition_left(&root, &record(made, data)).unwrap();
+            assert!(ours.iter().all(&there));
+        }
+        remove_what_the_python_edition_left(&root, &record(&root, place.path())).unwrap();
+        assert!(!ours.iter().any(&there) && kept.iter().all(there));
     }
 }

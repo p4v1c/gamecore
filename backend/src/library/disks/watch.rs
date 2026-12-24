@@ -363,7 +363,10 @@ mod tests {
         let server = TestServer::start();
         let app = &server.app;
         for _ in 0..3 {
-            let hang = || Ok::<_, Error>(std::thread::sleep(Duration::from_secs(1)));
+            let hang = || {
+                std::thread::sleep(Duration::from_secs(1));
+                Ok::<_, Error>(())
+            };
             app.workers.run("disks", Duration::from_millis(50), hang).await.unwrap_err();
         }
         assert!(start(app, app.machine.disks.list().unwrap()).await.is_none());

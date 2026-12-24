@@ -137,7 +137,10 @@ mod tests {
     async fn folders_of_games_that_hang_do_not_hold_the_grid_and_its_logos() {
         let server = TestServer::start();
         for _ in 0..3 {
-            let hang = || Ok::<_, Error>(std::thread::sleep(Duration::from_secs(2)));
+            let hang = || {
+                std::thread::sleep(Duration::from_secs(2));
+                Ok::<_, Error>(())
+            };
             server.app.workers.run(GAMES, Duration::from_millis(50), hang).await.unwrap_err();
         }
         assert_eq!(server.get("/api/games?systems=all").await.status.as_u16(), 503);

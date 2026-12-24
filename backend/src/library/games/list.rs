@@ -228,7 +228,7 @@ mod tests {
         let nes = tile(&server, "nes", &["Meadow.nes"]);
         let folder = server.app.paths.roots().data.join("emu/nes");
         std::thread::sleep(Duration::from_millis(2100));
-        fs::set_permissions(&folder, fs::Permissions::from_mode(0)).unwrap();
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o000)).unwrap();
         assert!(names(&server, &nes).is_empty());
         fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
         assert_eq!(names(&server, &nes), ["Meadow.nes"]);

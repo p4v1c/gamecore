@@ -203,8 +203,11 @@ impl Pc {
     }
 }
 
+/// The files, the hours of each table, the bezels chosen.
+type Places = (BTreeSet<PathBuf>, [Vec<(String, String)>; 3], Value);
+
 /// Where everything is, without the database's own files.
-fn places(pc: &Pc) -> (BTreeSet<PathBuf>, [Vec<(String, String)>; 3], Value) {
+fn places(pc: &Pc) -> Places {
     let root = &pc.paths.roots().data;
     let names = pc.everything().into_iter().map(|(path, _)| path.strip_prefix(root).unwrap().to_owned());
     (

@@ -9,6 +9,6 @@
     { "file": "absent.bin", "required": false, "note": "Never there." } ] },
   "usb": [{ "vidPid": "057e:0337", "class": "adapter", "label": "Invented Adapter", "note": "Plug the adapter in." }, { "vidPid": "f00d:0bad", "class": "lightgun", "label": "Invented Gun", "note": "Check the switch of the gun." }],
   "localMedia": { "format": "ps3" },
-  "perGame": { "supported": true, "path": "@HOME@/demostation/games/@GAMEID@.ini", "format": "ini", "key": "ps3", "settingsArgs": "@GAME_ARGS@",
-    "profiles": [{ "gameId": "DEMO00001", "label": "Meadow Tales", "why": "Without it the sky is missing.", "settings": { "Video": { "Sky": true } } }] }
+  "perGame": { "supported": true, "path": "@HOME@/demostation/games/@GAMEID@.ini", "format": "ini", "key": "ps3", "settingsArgs": "@GAME_ARGS@", "merge": "own-keys",
+    "profiles": [{ "gameId": "DEMO00001", "label": "Meadow Tales", "why": "Without it the sky is missing.", "emulator": ">=1.0", "settings": { "Video": { "Sky": true } } }] }
 }

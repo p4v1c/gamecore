@@ -4,7 +4,8 @@
       { "name": "ready", "route": "GET /ready" },
       { "name": "sysinfo", "route": "GET /sysinfo" },
       { "name": "session-none", "route": "GET /games/session" },
-      { "name": "power-state", "route": "GET /power/state" }
+      { "name": "power-state", "route": "GET /power/state" },
+      { "name": "pads-announced", "route": "GET /ready", "until": "gp:controllers" }
     ] },
     { "name": "server", "requests": [
       { "name": "home-page", "route": "GET /", "path": "/" },
@@ -69,9 +70,9 @@
       { "name": "art-unknown", "route": "GET /systems/{system_id}/art/{name}", "path": "/api/systems/nes/art/nothing" },
       { "name": "art-unknown-system", "route": "GET /systems/{system_id}/art/{name}", "path": "/api/systems/nothing/art/console" }
     ] },
-    { "name": "library-broken-grid", "prepare": [{ "write": "config/systems.json", "text": "[{ not json" }], "requests": [
-      { "name": "systems-unreadable", "route": "GET /systems" },
-      { "name": "games-unreadable", "route": "GET /systems/{system_id}/games", "path": "/api/systems/nes/games" }
+    { "name": "library-broken-grid", "noBiosLook": true, "prepare": [{ "write": "config/systems.json", "text": "[{ not json" }], "requests": [
+      { "name": "systems-unreadable", "compare": "shape", "route": "GET /systems" },
+      { "name": "games-unreadable", "compare": "shape", "route": "GET /systems/{system_id}/games", "path": "/api/systems/nes/games" }
     ] },
     { "name": "library-no-grid", "prepare": [{ "remove": "config/systems.json" }, { "remove": "config/apps.json" }], "requests": [
       { "name": "systems-missing", "route": "GET /systems" }
@@ -140,11 +141,11 @@
       { "name": "auto-login-bad", "route": "PUT /profiles/auto-login", "body": { "enabled": "perhaps" } }
     ] },
     { "name": "profiles-first-start", "filesFromStart": true, "prepare": [{ "remove": "config/profiles" }], "requests": [
-      { "name": "first-list", "route": "GET /profiles" },
+      { "name": "first-list", "route": "GET /profiles", "save": { "firstProfile": "active" } },
       { "name": "create-before-naming", "route": "POST /profiles", "body": { "name": "Willow" } }
     ] },
     { "name": "profiles-damaged", "filesFromStart": true, "prepare": [{ "write": "config/profiles/profiles.json", "text": "{ \"active\": " }], "requests": [
-      { "name": "list-after-damage", "route": "GET /profiles", "compare": "shape" }
+      { "name": "list-after-damage", "route": "GET /profiles", "save": { "firstProfile": "active" } }
     ] },
     { "name": "playtime", "requests": [
       { "name": "all", "route": "GET /playtime" },
@@ -194,9 +195,9 @@
       { "name": "app-over-game", "route": "POST /games/launch", "body": { "system_id": "demoapp", "game_key": "demoapp" }, "wait": 1500 },
       { "name": "session-two", "route": "GET /games/session" },
       { "name": "foreground-unknown", "route": "POST /games/foreground", "body": { "session": 99 } },
-      { "name": "foreground-game", "route": "POST /games/foreground", "body": { "session": 1 }, "wait": 600 },
+      { "name": "foreground-game", "route": "POST /games/foreground", "body": { "session": 2 }, "wait": 600 },
       { "name": "session-swapped", "route": "GET /games/session" },
-      { "name": "kill-app", "route": "POST /games/kill", "body": { "session": 2 }, "until": "game:finished" },
+      { "name": "kill-app", "route": "POST /games/kill", "body": { "session": 3 }, "until": "game:finished" },
       { "name": "kill-game", "route": "POST /games/kill", "until": "game:finished" },
       { "name": "session-empty", "route": "GET /games/session" },
       { "name": "played-now", "route": "GET /playtime/system/{system_id}", "path": "/api/playtime/system/olddisc", "compare": "shape" },
@@ -307,7 +308,7 @@
       { "name": "portal-online", "route": "GET /settings/wifi/portal" }
     ] },
     { "name": "update", "requests": [
-      { "name": "check-no-network", "route": "GET /update/check" },
+      { "name": "check-no-network", "compare": "shape", "route": "GET /update/check" },
       { "name": "status-idle", "route": "GET /update/status" },
       { "name": "apply", "route": "POST /update/apply", "wait": 0 },
       { "name": "status-running", "route": "GET /update/status", "wait": 0 },
@@ -411,6 +412,16 @@
       { "name": "console-delete-none", "route": "DELETE /overlays/{system_id}/consoles/{console_id}", "path": "/api/overlays/olddisc/consoles/disc-one" },
       { "name": "delete", "route": "DELETE /overlays/{system_id}", "path": "/api/overlays/ppsspp" },
       { "name": "delete-none", "route": "DELETE /overlays/{system_id}", "path": "/api/overlays/ppsspp" }
+    ] },
+    { "name": "controllers-capture", "pads": ["Invented USB Pad"], "requests": [
+      { "name": "start-one-pad", "route": "POST /controllers/mapping/start", "save": { "captureSession": "session" } },
+      { "name": "socket-presses", "route": "WEBSOCKET /ws/controllers/mapping", "path": "/api/ws/controllers/mapping" },
+      { "name": "commit-nothing", "route": "POST /controllers/mapping/commit", "body": { "bindings": {}, "name": "Pad" } },
+      { "name": "commit", "route": "POST /controllers/mapping/commit", "body": { "bindings": { "a": "b0", "b": "b1", "leftx": "a0", "nonsense": "b9" }, "name": "My Pad, blue" } },
+      { "name": "saved", "route": "GET /controllers/mapping/saved" },
+      { "name": "forget", "route": "POST /controllers/mapping/forget", "body": { "guid": "030000000df000000100000000000000" } },
+      { "name": "start-again", "route": "POST /controllers/mapping/start", "save": { "captureSession": "session" } },
+      { "name": "cancel-open", "route": "POST /controllers/mapping/cancel" }
     ] }
   ]
 }

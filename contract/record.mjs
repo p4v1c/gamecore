@@ -2,7 +2,7 @@
 //
 //   node contract/record.mjs --root <code of the present edition> --python <its python> --work <new folder> [--only <group>]
 import { spawn, spawnSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
+import { createHash, randomBytes } from 'node:crypto'
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
 import { dirname, join, relative, resolve } from 'node:path'
@@ -18,6 +18,8 @@ const SYSTEM = WINDOWS ? 'windows' : 'linux'
 const PORT = 18799 // neither GameCore's own port nor the addons' range
 const START_LIMIT_MS = 60000
 const SETTLE_MS = 4000 // the first look for pads comes up to 3 s after the start
+/** Said again at regular times, whatever is asked: kept only where a request waits for it. */
+const PERIODIC_EVENT = 'gp:controllers'
 const EVENT_QUIET_MS = 250 // an answer's events come with it or just after
 const EVENT_LIMIT_MS = 20000
 const LONG_TEXT = 4096
@@ -49,9 +51,10 @@ function describeFile(name, bytes) {
   return { sha256: sha256(bytes), bytes: bytes.length }
 }
 
-function changedFiles(before, after) {
+function changedFiles(before, after, group) {
   const changed = {}
   for (const name of [...new Set([...before.keys(), ...after.keys()])].sort()) {
+    if (isBackgroundFile(name, group)) continue
     const old = before.get(name), now = after.get(name)
     if (!now) changed[name] = null
     else if (!old || !old.equals(now)) changed[name] = describeFile(name, now)
@@ -106,17 +109,46 @@ function send(request, path) {
   })
 }
 
-/** Open a websocket as the request says; keep its messages for a moment, then close it. */
+/** The messages in the frames a server sent, and the code of its close frame if there is one. */
+function readFrames(bytes) {
+  const messages = []
+  let closed
+  for (let at = 0; at + 2 <= bytes.length;) {
+    const kind = bytes[at] & 0x0f
+    let length = bytes[at + 1] & 0x7f, start = at + 2
+    if (length === 126) { length = bytes.readUInt16BE(start); start += 2 }
+    const content = bytes.subarray(start, start + length)
+    if (kind === 1) messages.push(JSON.parse(content.toString('utf8')))
+    if (kind === 8) closed = content.length >= 2 ? content.readUInt16BE(0) : 1005
+    at = start + length
+  }
+  return { messages, closed }
+}
+
+/**
+ * Open a websocket as the request says, keep what comes for a moment, then leave.
+ * Not Node's own client: it loses the messages of a server that leaves without a close frame, as the present one does.
+ */
 function listen(request, path) {
-  return new Promise((done) => {
-    const socket = new WebSocket(`ws://127.0.0.1:${PORT}${path}`, { headers: request.headers ?? {} })
-    const messages = []
-    let opened = false
-    socket.addEventListener('open', () => { opened = true })
-    socket.addEventListener('message', ({ data }) => messages.push(JSON.parse(data)))
-    socket.addEventListener('error', () => {})
-    socket.addEventListener('close', ({ code }) => done({ status: opened ? 101 : 403, closed: code, messages }))
-    sleep(request.wait ?? 1000).then(() => { if (opened) socket.close(1000) })
+  const headers = { ...request.headers, connection: 'Upgrade', upgrade: 'websocket', 'sec-websocket-version': '13', 'sec-websocket-key': randomBytes(16).toString('base64') }
+  return new Promise((done, fail) => {
+    const call = httpRequest({ host: '127.0.0.1', port: PORT, path, headers }, (answer) => {
+      answer.resume()
+      done({ status: answer.statusCode, closed: 1006, messages: [] })
+    })
+    call.on('error', fail)
+    call.on('upgrade', (_answer, socket, head) => {
+      const parts = [head]
+      let isOurs = false // whether we are the one who leaves
+      socket.on('data', (part) => parts.push(part))
+      socket.on('error', () => {})
+      socket.on('close', () => {
+        const { messages, closed } = readFrames(Buffer.concat(parts))
+        done({ status: 101, closed: closed ?? (isOurs ? 1000 : 1006), messages })
+      })
+      sleep(request.wait ?? 1000).then(() => { isOurs = true; socket.destroy() })
+    })
+    call.end()
   })
 }
 
@@ -137,7 +169,11 @@ async function waitForEvents(events, from, request) {
   if (!request.until) return
   const limit = Date.now() + EVENT_LIMIT_MS
   while (!events.slice(from).some(({ event }) => event === request.until)) {
-    if (Date.now() > limit) throw new Error(`${request.name}: no event ${request.until}`)
+    if (Date.now() > limit) {
+      console.error(`${request.name}: no event ${request.until}`)
+      process.exitCode = 1
+      return
+    }
     await sleep(50)
   }
 }
@@ -182,6 +218,9 @@ function serverEnvironment(work, places, options) {
   mkdirSync(runtime)
   return { ...env, HOME: places.home, XDG_RUNTIME_DIR: runtime, PATH: join(work, 'bin'), TMPDIR: work, LANG: 'C.UTF-8' }
 }
+
+/** Bulk copies of pictures, made at the server's own pace after its start: only the media group asks for them. */
+const isBackgroundFile = (name, group) => name.startsWith('emu/covers/') && group.name !== 'media'
 
 async function startServer(env, options, log) {
   const server = spawn(options.python, [join(HERE, 'python/serve.py')], { env, cwd: env.GAMECORE_PATH, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -250,10 +289,10 @@ async function recordRequest(request, group, state) {
   const mark = marker([...state.marks, ...Object.entries(state.saved).filter(([name]) => name !== 'DATA').map(([name, value]) => [value, `<${name}>`])])
   const { name, route, compare, save, headers = {}, upload } = request
   const recording = {
-    group: group.name, name, route, ...(compare && { compare }), ...(save && { save }), ...(group.prepare && { prepare: group.prepare }),
+    group: group.name, name, route, ...(compare && { compare }), ...(save && { save }), ...(group.prepare && { prepare: group.prepare }), ...(group.pads && { pads: group.pads }),
     request: { method, path, headers, body: request.body ?? request.text ?? null, ...(upload && { upload }) },
     status: answer.status, headers: mark(keptHeaders(answer.headers ?? {})), body: mark(body),
-    events: mark(state.events.slice(firstEvent)), files: mark(changedFiles(state.files, files)),
+    events: mark(state.events.slice(firstEvent).filter(({ event }) => event !== PERIODIC_EVENT || event === request.until)), files: mark(changedFiles(state.files, files, group)),
   }
   state.files = files
   return recording
@@ -268,9 +307,11 @@ async function recordGroup(group, number, options) {
   makeCodeRoot(places.code, options.root, sandbox.code)
   prepare(group.prepare ?? [], places.data)
   const beforeStart = readFiles(places)
-  const server = await startServer(serverEnvironment(work, places, options), options, join(options.work, `${group.name}.log`))
+  const server = await startServer({ ...serverEnvironment(work, places, options), ...(group.pads && { GAMECORE_SANDBOX_PADS: JSON.stringify(group.pads) }) }, options, join(options.work, `${group.name}.log`))
   const feed = await followEvents()
   await sleep(SETTLE_MS)
+  // The BIOS folder is looked at once, some seconds after the start: let it pass before the first request.
+  if (!group.noBiosLook) await waitForEvents(feed.events, 0, { name: `${group.name}: start`, until: 'bios:filed' })
   const state = {
     places, events: feed.events, saved: { DATA: places.data }, files: group.filesFromStart ? beforeStart : readFiles(places),
     marks: [[places.data, '<DATA>'], [places.home, '<HOME>'], [places.code, '<CODE>'], [work, '<WORK>'],
@@ -295,6 +336,7 @@ async function main() {
   if (!values.root || !values.python || !values.work) throw new Error('--root, --python and --work are needed: see the top of this file')
   const options = { root: resolve(values.root), python: resolve(values.python), work: resolve(values.work), out: join(HERE, 'recordings', SYSTEM) }
   mkdirSync(options.work, { recursive: true })
+  if (!values.only) rmSync(options.out, { recursive: true, force: true })
   mkdirSync(options.out, { recursive: true })
   const { groups } = JSON.parse(readFileSync(join(HERE, 'requests.json'), 'utf8'))
   for (const [index, group] of groups.entries()) {

@@ -1,0 +1,21 @@
+{
+  "group": "emulators",
+  "name": "install-starts",
+  "route": "POST /catalog/{pack_id}/install",
+  "request": {
+    "method": "POST",
+    "path": "/api/catalog/nes/install",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "message": "install nes started"
+  },
+  "events": [],
+  "files": {}
+}

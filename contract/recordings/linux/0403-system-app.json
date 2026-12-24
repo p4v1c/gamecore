@@ -1,0 +1,29 @@
+{
+  "group": "library",
+  "name": "system-app",
+  "route": "GET /systems/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems/demoapp",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "demoapp",
+    "kind": "app",
+    "type": "application",
+    "label": "Demo App",
+    "platform": "App",
+    "color": "#1f6fb3",
+    "iconPath": "assets/logos/demoapp.png",
+    "path": "<GAME>",
+    "args": "<GAME_ARGS>",
+    "art": {}
+  },
+  "events": [],
+  "files": {}
+}

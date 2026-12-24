@@ -1,0 +1,30 @@
+{
+  "group": "launch",
+  "name": "missing-field",
+  "route": "POST /games/launch",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/launch",
+    "headers": {},
+    "body": {}
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "system_id"
+        ],
+        "msg": "Field required",
+        "input": {}
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

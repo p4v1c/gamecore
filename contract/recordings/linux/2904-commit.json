@@ -1,0 +1,60 @@
+{
+  "group": "controllers-capture",
+  "name": "commit",
+  "route": "POST /controllers/mapping/commit",
+  "pads": [
+    "Invented USB Pad"
+  ],
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/mapping/commit",
+    "headers": {},
+    "body": {
+      "bindings": {
+        "a": "b0",
+        "b": "b1",
+        "leftx": "a0",
+        "nonsense": "b9"
+      },
+      "name": "My Pad, blue"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "controller": "My Pad, blue",
+    "lines": [
+      "030000000df000000100000000000000,My Pad  blue,a:b0,b:b1,leftx:a0,platform:Linux,"
+    ],
+    "served": 1,
+    "bindings": 3,
+    "missing": [
+      "back",
+      "dpdown",
+      "dpleft",
+      "dpright",
+      "dpup",
+      "leftshoulder",
+      "lefty",
+      "rightshoulder",
+      "start",
+      "x",
+      "y"
+    ],
+    "database": "<HOME>/.local/share/gamecore/gamecontrollerdb_user.txt"
+  },
+  "events": [],
+  "files": {
+    "~/.local/share/gamecore/gamecontrollerdb.txt": {
+      "sha256": "7e42e97b883d8ac5d5425b31060f5ab5dd4116036be787da0bec3ad9d7b630ab",
+      "bytes": 600004
+    },
+    "~/.local/share/gamecore/gamecontrollerdb_user.txt": {
+      "sha256": "8deb701684ec394e0a2129223ea7c5b06e689e654f93df617ac740a479ffdc55",
+      "bytes": 156
+    }
+  }
+}

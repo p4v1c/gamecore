@@ -1,0 +1,160 @@
+{
+  "bezels": [
+    "DELETE /overlays/{system_id}",
+    "DELETE /overlays/{system_id}/consoles/{console_id}",
+    "GET /overlays/choices/{system_id}",
+    "GET /overlays/resolve/{system_id}",
+    "GET /overlays/{system_id}",
+    "GET /overlays/{system_id}/slots",
+    "POST /overlays/measured/{system_id}",
+    "POST /overlays/packs/{system_id}",
+    "POST /overlays/{system_id}",
+    "POST /overlays/{system_id}/consoles/{console_id}",
+    "PUT /overlays/choices/{system_id}"
+  ],
+  "controllers": [
+    "GET /controllers/autoconfig",
+    "GET /controllers/devices",
+    "GET /controllers/mapping/saved",
+    "GET /controllers/pads",
+    "POST /controllers/autoconfig",
+    "POST /controllers/mapping/cancel",
+    "POST /controllers/mapping/commit",
+    "POST /controllers/mapping/forget",
+    "POST /controllers/mapping/start",
+    "WEBSOCKET /ws/controllers/mapping"
+  ],
+  "discord": [
+    "GET /discord",
+    "POST /discord/config",
+    "POST /discord/open"
+  ],
+  "emulators": [
+    "GET /bios",
+    "GET /bios/folder",
+    "GET /catalog",
+    "GET /catalog/busy",
+    "POST /bios/folder/use",
+    "POST /catalog/{pack_id}/install",
+    "POST /catalog/{pack_id}/reconfigure",
+    "POST /catalog/{pack_id}/remove"
+  ],
+  "foundation": [
+    "GET /cover",
+    "GET /overlay",
+    "GET /ready",
+    "GET /settings/audio",
+    "GET /settings/audio/sinks",
+    "GET /sysinfo",
+    "POST /settings/audio/sink",
+    "POST /settings/audio/volume",
+    "WEBSOCKET /ws"
+  ],
+  "launch": [
+    "GET /games/session",
+    "POST /games/background",
+    "POST /games/foreground",
+    "POST /games/interface",
+    "POST /games/kill",
+    "POST /games/launch"
+  ],
+  "library": [
+    "GET /assets/logos/{filename}",
+    "GET /storage/volumes",
+    "GET /systems",
+    "GET /systems/{system_id}",
+    "GET /systems/{system_id}/art/{name}",
+    "GET /systems/{system_id}/games",
+    "POST /storage/mount",
+    "POST /storage/unmount"
+  ],
+  "media": [
+    "GET /covers/{system_id}/{filename:path}",
+    "GET /media/{system_id}/{filename:path}",
+    "GET /media/{system_id}/{filename:path}/media/{media_type}",
+    "GET /metadata/{system_id}/{filename:path}",
+    "GET /standby/videos"
+  ],
+  "packs": [
+    "GET /catalog/ota/status",
+    "POST /catalog/ota/refresh"
+  ],
+  "power": [
+    "GET /power/state",
+    "GET /standby",
+    "POST /power/close",
+    "POST /power/close-games",
+    "POST /power/rest",
+    "POST /standby/config",
+    "POST /standby/dark",
+    "POST /standby/desktop",
+    "POST /standby/exit"
+  ],
+  "profiles": [
+    "DELETE /profiles/{profile_id}",
+    "DELETE /profiles/{profile_id}/controllers/{controller_id}",
+    "GET /pergame/{system_id}",
+    "GET /playtime",
+    "GET /playtime/game/{game_key:path}",
+    "GET /playtime/system/{system_id}",
+    "GET /profiles",
+    "GET /profiles/active",
+    "PATCH /profiles/{profile_id}",
+    "POST /pergame/{system_id}/open",
+    "POST /pergame/{system_id}/profile",
+    "POST /profiles",
+    "POST /profiles/{profile_id}/controllers",
+    "PUT /profiles/active",
+    "PUT /profiles/auto-login"
+  ],
+  "settings": [
+    "DELETE /settings/bluetooth/devices/{mac}",
+    "DELETE /settings/wifi/connect",
+    "GET /settings/bluetooth/devices",
+    "GET /settings/display",
+    "GET /settings/display/scale",
+    "GET /settings/wifi/details",
+    "GET /settings/wifi/networks",
+    "GET /settings/wifi/portal",
+    "GET /settings/wifi/portal/demo",
+    "GET /settings/wifi/status",
+    "POST /settings/bluetooth/connect",
+    "POST /settings/bluetooth/disconnect",
+    "POST /settings/bluetooth/pair",
+    "POST /settings/bluetooth/scan",
+    "POST /settings/display/confirm",
+    "POST /settings/display/mode",
+    "POST /settings/display/revert",
+    "POST /settings/display/scale",
+    "POST /settings/wifi/connect",
+    "POST /settings/wifi/portal/demo",
+    "POST /settings/wifi/portal/open",
+    "POST /settings/wifi/portal/simulate",
+    "POST /settings/wifi/radio"
+  ],
+  "setup-engine": [
+    "GET /update/check",
+    "GET /update/status",
+    "POST /update/apply"
+  ],
+  "web": [
+    "DELETE /addons/{name}",
+    "DELETE /logs",
+    "GET /addons",
+    "GET /addons/available",
+    "GET /auth/tls-ask",
+    "GET /auth/verify",
+    "GET /gc/addons",
+    "GET /login",
+    "GET /logs",
+    "GET /themes",
+    "POST /addons/notify",
+    "POST /addons/{name}/install",
+    "POST /addons/{name}/update",
+    "POST /auth/change-password",
+    "POST /auth/login",
+    "POST /auth/logout",
+    "POST /logs/ui",
+    "POST /themes/active"
+  ]
+}

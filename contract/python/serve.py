@@ -37,7 +37,37 @@ def refuse_network() -> None:
     socket.getaddrinfo = lookup
 
 
+def choose_pads() -> None:
+    """Some requests need one pad on the PC, and not the other."""
+    names = os.environ.get("GAMECORE_SANDBOX_PADS")
+    if names:
+        PC["pads"] = [pad for pad in PC["pads"] if pad["name"] in json.loads(names)]
+
+
+def invent_capture() -> None:
+    """The mapping wizard sees the invented pads; whoever holds one presses A, then pushes a stick."""
+    from backend.services import controller_capture as capture
+
+    async def presses(session):
+        node = session.nodes[0]
+        a = {"binding": "b0", "kind": "button", "signed": "b0", "code": 304, "node": node}
+        yield {**a, "pressed": True, "value": 1}
+        yield {**a, "pressed": False, "value": 0}
+        yield {"binding": "a0", "pressed": True, "kind": "axis", "signed": "+a0", "code": 0, "value": 255, "node": node}
+
+    def guids(vendor, product, *_app_ids):
+        pad = next(p for p in PC["pads"] if (p["vendor"], p["product"]) == (vendor, product))
+        swap = [value[2:] + value[:2] for value in (vendor, product)]
+        return [f"{pad['bus']:02x}000000{swap[0]}0000{swap[1]}0000{'0' * 8}"]
+
+    capture.detect_pads = lambda: [(p["vendor"], p["product"], p["name"]) for p in PC["pads"]]
+    capture.display_name = lambda _vendor, _product, name: name
+    capture.sdl_guids = guids
+    capture.events = presses
+
+
 def main() -> None:
+    choose_pads()
     refuse_network()
     socket.gethostname = lambda: PC["hostname"]
     usage = PC["disk"]
@@ -48,6 +78,7 @@ def main() -> None:
     else:
         import invented_linux as invented
     invented.install(PC)
+    invent_capture()
 
     import uvicorn
     from backend import main as server

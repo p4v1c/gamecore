@@ -1,0 +1,23 @@
+{
+  "group": "storage",
+  "name": "mount",
+  "route": "POST /storage/mount",
+  "request": {
+    "method": "POST",
+    "path": "/api/storage/mount",
+    "headers": {},
+    "body": {
+      "device": "/dev/sdy1"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "detail": "Mounted /dev/sdy1 at /run/media/player/11112222-3333"
+  },
+  "events": [],
+  "files": {}
+}

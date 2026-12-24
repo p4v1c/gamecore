@@ -1,0 +1,22 @@
+{
+  "group": "profiles",
+  "name": "create-same-name",
+  "route": "POST /profiles",
+  "request": {
+    "method": "POST",
+    "path": "/api/profiles",
+    "headers": {},
+    "body": {
+      "name": "willow"
+    }
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Willow is already a profile."
+  },
+  "events": [],
+  "files": {}
+}

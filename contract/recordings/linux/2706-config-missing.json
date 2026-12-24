@@ -1,0 +1,30 @@
+{
+  "group": "discord",
+  "name": "config-missing",
+  "route": "POST /discord/config",
+  "request": {
+    "method": "POST",
+    "path": "/api/discord/config",
+    "headers": {},
+    "body": {}
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "enabled"
+        ],
+        "msg": "Field required",
+        "input": {}
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

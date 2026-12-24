@@ -1,0 +1,21 @@
+{
+  "group": "wifi",
+  "name": "portal-open-offline",
+  "route": "POST /settings/wifi/portal/open",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/wifi/portal/open",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "state": "offline"
+  },
+  "events": [],
+  "files": {}
+}

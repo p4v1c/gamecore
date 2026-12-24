@@ -1,0 +1,21 @@
+{
+  "group": "wifi",
+  "name": "disconnect",
+  "route": "DELETE /settings/wifi/connect",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/settings/wifi/connect",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "error": ""
+  },
+  "events": [],
+  "files": {}
+}

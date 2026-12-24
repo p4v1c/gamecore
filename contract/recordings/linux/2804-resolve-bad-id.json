@@ -1,0 +1,20 @@
+{
+  "group": "bezels",
+  "name": "resolve-bad-id",
+  "route": "GET /overlays/resolve/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/overlays/resolve/..%5cnes",
+    "headers": {},
+    "body": null
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Invalid system id"
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,35 @@
+{
+  "group": "web",
+  "name": "addon-install-second",
+  "route": "POST /addons/{name}/install",
+  "request": {
+    "method": "POST",
+    "path": "/api/addons/demo-addon/install",
+    "headers": {},
+    "body": null
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "another addon operation is running"
+  },
+  "events": [
+    {
+      "event": "addon:log",
+      "data": {
+        "line": "[gamecore-addon] install other-addon"
+      }
+    },
+    {
+      "event": "addon:done",
+      "data": {
+        "action": "install",
+        "name": "other-addon",
+        "success": true
+      }
+    }
+  ],
+  "files": {}
+}

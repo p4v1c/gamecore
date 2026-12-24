@@ -1,0 +1,22 @@
+{
+  "group": "auth",
+  "name": "login-page",
+  "route": "GET /login",
+  "request": {
+    "method": "GET",
+    "path": "/login",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8",
+    "etag": "<ETAG>"
+  },
+  "body": {
+    "sha256": "f607a24e9b9d3983098a6c6061c1565a7df5f9091b203f06e5ea268ada117b0f",
+    "bytes": 4645
+  },
+  "events": [],
+  "files": {}
+}

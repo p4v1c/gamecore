@@ -1,0 +1,24 @@
+{
+  "group": "playtime",
+  "name": "game",
+  "route": "GET /playtime/game/{game_key:path}",
+  "request": {
+    "method": "GET",
+    "path": "/api/playtime/game/Meadow%20Quest%20(USA).nes?system_id=nes",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "game_key": "Meadow Quest (USA).nes",
+    "system_id": "nes",
+    "total_secs": 3661,
+    "session_count": 4,
+    "last_played": "2025-05-06T07:08:09.123456+00:00"
+  },
+  "events": [],
+  "files": {}
+}

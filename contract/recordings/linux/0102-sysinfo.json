@@ -29,7 +29,9 @@
     ],
     "bios": {
       "ok": true,
-      "systems": {}
+      "systems": {
+        "demostation": "ok"
+      }
     }
   },
   "events": [],

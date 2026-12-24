@@ -1,0 +1,25 @@
+{
+  "group": "web",
+  "name": "logs-purge",
+  "route": "DELETE /logs",
+  "compare": "shape",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/logs",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "freed": {
+      "files": 5,
+      "bytes": 8808
+    }
+  },
+  "events": [],
+  "files": {}
+}

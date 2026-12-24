@@ -1,0 +1,32 @@
+{
+  "group": "launch",
+  "name": "kill-game",
+  "route": "POST /games/kill",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/kill",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [
+    {
+      "event": "game:finished",
+      "data": {
+        "game_key": "Comet Run (USA).cue",
+        "system_id": "olddisc",
+        "elapsed": "<RANDOM>",
+        "session": 2
+      }
+    }
+  ],
+  "files": {
+    "config/session.json": null
+  }
+}

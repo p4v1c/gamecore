@@ -22,7 +22,7 @@
       "screen": "done",
       "power": "done"
     },
-    "since_start_s": 4.405
+    "since_start_s": "<RANDOM>"
   },
   "events": [],
   "files": {
@@ -30,8 +30,13 @@
       "sha256": "1243f48a79cfad9d32089f2601f44cadb83f4a73582c8935f3dc7897589c4980",
       "bytes": 598
     },
+    "config/bios-folder.json": {
+      "signature": "[\"v1.2.3\", [\"demostation\", \"gone\", \"nes\", \"nofolder\", \"olddisc\", \"ppsspp\"], []]",
+      "rows": [],
+      "filed": {}
+    },
     "~/.local/share/gamecore/gamecontrollerdb.txt": {
-      "sha256": "0a6aaa6a45ed3d84d71fa3184b9fcc7d803e2e3c9f66fe368b8f89c199b425ef",
+      "sha256": "c00672ea9bbad9b8593ba2d58ce4fc785fcbe4e2b2c0cfb6daeba9b3ad66bb9a",
       "bytes": 599846
     }
   }

@@ -1,0 +1,29 @@
+{
+  "group": "auth",
+  "name": "change",
+  "route": "POST /auth/change-password",
+  "request": {
+    "method": "POST",
+    "path": "/api/auth/change-password",
+    "headers": {},
+    "body": {
+      "current": "sandbox-password",
+      "new": "another-password"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "set-cookie": "gc_session=<COOKIE>; HttpOnly; Max-Age=2592000; Path=/; SameSite=lax; Secure"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [],
+  "files": {
+    "config/auth.json": {
+      "hash": "<HASH>",
+      "generation": 4
+    }
+  }
+}

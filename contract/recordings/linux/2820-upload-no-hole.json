@@ -1,0 +1,24 @@
+{
+  "group": "bezels",
+  "name": "upload-no-hole",
+  "route": "POST /overlays/{system_id}",
+  "request": {
+    "method": "POST",
+    "path": "/api/overlays/ppsspp",
+    "headers": {},
+    "body": null,
+    "upload": {
+      "name": "opaque.png",
+      "type": "image/png"
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "A bezel needs a transparent area for the game to show through, and this image has none the decoder can read. Save it as a PNG with an alpha channel — JPEG cannot carry one at all."
+  },
+  "events": [],
+  "files": {}
+}

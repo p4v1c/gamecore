@@ -1,0 +1,107 @@
+{
+  "group": "profiles-first-start",
+  "name": "first-list",
+  "route": "GET /profiles",
+  "save": {
+    "firstProfile": "active"
+  },
+  "prepare": [
+    {
+      "remove": "config/profiles"
+    }
+  ],
+  "request": {
+    "method": "GET",
+    "path": "/api/profiles",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "active": "<firstProfile>",
+    "profiles": [
+      {
+        "id": "<firstProfile>",
+        "name": "",
+        "color": "#b8501b",
+        "avatar": null,
+        "created": "<DATE>",
+        "primary": true
+      }
+    ],
+    "auto_login": false,
+    "palette": [
+      {
+        "color": "#b8501b",
+        "name": "Ember"
+      },
+      {
+        "color": "#127a6d",
+        "name": "Teal"
+      },
+      {
+        "color": "#2563a8",
+        "name": "Blue"
+      },
+      {
+        "color": "#3f7d20",
+        "name": "Green"
+      },
+      {
+        "color": "#b3261e",
+        "name": "Red"
+      },
+      {
+        "color": "#4b5563",
+        "name": "Slate"
+      },
+      {
+        "color": "#a3245c",
+        "name": "Rose"
+      },
+      {
+        "color": "#8a6a00",
+        "name": "Ochre"
+      }
+    ],
+    "separate_saves": [
+      "Nintendo Entertainment System",
+      "PlayStation Portable"
+    ],
+    "shared_saves": [
+      "Demo Station"
+    ]
+  },
+  "events": [],
+  "files": {
+    "bios/README.txt": {
+      "sha256": "1243f48a79cfad9d32089f2601f44cadb83f4a73582c8935f3dc7897589c4980",
+      "bytes": 598
+    },
+    "config/bios-folder.json": {
+      "signature": "[\"v1.2.3\", [\"demostation\", \"gone\", \"nes\", \"nofolder\", \"olddisc\", \"ppsspp\"], []]",
+      "rows": [],
+      "filed": {}
+    },
+    "config/profiles/profiles.json": {
+      "active": "<firstProfile>",
+      "profiles": [
+        {
+          "id": "<firstProfile>",
+          "name": "",
+          "color": "#b8501b",
+          "avatar": null,
+          "created": "<DATE>",
+          "primary": true
+        }
+      ]
+    },
+    "~/.local/share/gamecore/gamecontrollerdb.txt": {
+      "sha256": "66f42b3227ab2f3c5067dd6ed908970ea3097faa31fad30f77ba047016cf8c63",
+      "bytes": 599846
+    }
+  }
+}

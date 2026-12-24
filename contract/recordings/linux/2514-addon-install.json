@@ -1,0 +1,21 @@
+{
+  "group": "web",
+  "name": "addon-install",
+  "route": "POST /addons/{name}/install",
+  "request": {
+    "method": "POST",
+    "path": "/api/addons/other-addon/install",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "message": "install other-addon started"
+  },
+  "events": [],
+  "files": {}
+}

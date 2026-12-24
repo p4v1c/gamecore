@@ -13,20 +13,6 @@
     "content-type": "application/json"
   },
   "body": {},
-  "events": [
-    {
-      "event": "bios:filed",
-      "data": {
-        "filed": [],
-        "attention": 0
-      }
-    }
-  ],
-  "files": {
-    "config/bios-folder.json": {
-      "signature": "[\"v1.2.3\", [\"demostation\", \"gone\", \"nes\", \"nofolder\", \"olddisc\", \"ppsspp\"], []]",
-      "rows": [],
-      "filed": {}
-    }
-  }
+  "events": [],
+  "files": {}
 }

@@ -1,0 +1,21 @@
+{
+  "group": "server",
+  "name": "unknown-api-write",
+  "route": "GET /",
+  "request": {
+    "method": "POST",
+    "path": "/api/nothing",
+    "headers": {},
+    "body": {}
+  },
+  "status": 405,
+  "headers": {
+    "content-type": "application/json",
+    "allow": "GET, HEAD"
+  },
+  "body": {
+    "detail": "Method Not Allowed"
+  },
+  "events": [],
+  "files": {}
+}

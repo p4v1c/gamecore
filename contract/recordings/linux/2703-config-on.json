@@ -1,0 +1,38 @@
+{
+  "group": "discord",
+  "name": "config-on",
+  "route": "POST /discord/config",
+  "request": {
+    "method": "POST",
+    "path": "/api/discord/config",
+    "headers": {},
+    "body": {
+      "enabled": true
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "enabled": true,
+    "signed_in": false,
+    "open": false
+  },
+  "events": [
+    {
+      "event": "discord:state",
+      "data": {
+        "enabled": true,
+        "signed_in": false,
+        "open": false
+      }
+    }
+  ],
+  "files": {
+    "config/discord.json": {
+      "enabled": true,
+      "signed_in": false
+    }
+  }
+}

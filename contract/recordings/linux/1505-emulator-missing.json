@@ -1,0 +1,96 @@
+{
+  "group": "launch",
+  "name": "emulator-missing",
+  "route": "POST /games/launch",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/launch",
+    "headers": {},
+    "body": {
+      "system_id": "ppsspp",
+      "rom_path": "{DATA}/emu/ppsspp/Meadow Racer (Europe).iso",
+      "game_key": "Meadow Racer (Europe).iso"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "game_key": "Meadow Racer (Europe).iso",
+    "resumed": false
+  },
+  "events": [
+    {
+      "event": "standby:exit",
+      "data": {}
+    },
+    {
+      "event": "game:loading",
+      "data": {
+        "game_key": "Meadow Racer (Europe).iso",
+        "system_id": "ppsspp",
+        "timeout_s": 30
+      }
+    },
+    {
+      "event": "game:started",
+      "data": {
+        "game_key": "Meadow Racer (Europe).iso",
+        "system_id": "ppsspp",
+        "session": 1
+      }
+    },
+    {
+      "event": "game:ready",
+      "data": {
+        "game_key": "Meadow Racer (Europe).iso",
+        "system_id": "ppsspp",
+        "reason": "fullscreen"
+      }
+    }
+  ],
+  "files": {
+    "config/session.json": {
+      "pgid": "<RANDOM>",
+      "game_key": "Meadow Racer (Europe).iso",
+      "system_id": "ppsspp",
+      "exec_path": "flatpak",
+      "rom_path": "<DATA>/emu/ppsspp/Meadow Racer (Europe).iso",
+      "launch_args": [
+        "run",
+        "org.ppsspp.PPSSPP",
+        "-f",
+        "<DATA>/emu/ppsspp/Meadow Racer (Europe).iso"
+      ],
+      "started_at": "<TIME>",
+      "state": "foreground",
+      "bg_since": 0,
+      "bg_total": 0,
+      "boot_id": "<RANDOM>",
+      "leader_start": "<RANDOM>",
+      "sessions": [
+        {
+          "pgid": "<RANDOM>",
+          "game_key": "Meadow Racer (Europe).iso",
+          "system_id": "ppsspp",
+          "exec_path": "flatpak",
+          "rom_path": "<DATA>/emu/ppsspp/Meadow Racer (Europe).iso",
+          "launch_args": [
+            "run",
+            "org.ppsspp.PPSSPP",
+            "-f",
+            "<DATA>/emu/ppsspp/Meadow Racer (Europe).iso"
+          ],
+          "started_at": "<TIME>",
+          "state": "foreground",
+          "bg_since": 0,
+          "bg_total": 0,
+          "boot_id": "<RANDOM>",
+          "leader_start": "<RANDOM>"
+        }
+      ]
+    }
+  }
+}

@@ -7,7 +7,7 @@ use std::{
     collections::BTreeMap,
     fs,
     os::unix::fs::{MetadataExt, PermissionsExt},
-    path::{Path, PathBuf},
+    path::Path,
 };
 
 use anyhow::{Context, Result, bail};
@@ -34,6 +34,7 @@ pub const SESSION: &str = "/usr/lib/gamecore/gamecore-session";
 const SANDBOX: &str = "shell/chrome-sandbox";
 /// Root's rights, for whoever starts it.
 const SANDBOX_MODE: u32 = 0o4755;
+const PROGRAM_MODE: u32 = 0o755;
 const PROGRAMS: [&str; 3] = ["gamecore-helper", "gamecore-setup", "gamecore-session"];
 /// Where the server downloads. The unit of the update reads nothing else.
 pub const DOWNLOADS: &str = "/var/cache/gamecore";
@@ -83,10 +84,14 @@ fn commands(settings: &Settings) -> Result<Vec<Wanted>> {
 }
 
 impl RootPrograms {
+    /// The one of the release, which somebody else than root may start.
     fn is_as_in(&self, root: &Path, name: &str) -> bool {
-        let read = |path: PathBuf| fs::read(path).ok();
-        let source = read(root.join(release::program(Os::Linux, name)));
-        source.is_some() && source == read(self.0.file(FOLDER).join(name))
+        let read = |path: &Path| fs::read(path).ok();
+        let (source, copy) =
+            (read(&root.join(release::program(Os::Linux, name))), self.0.file(FOLDER).join(name));
+        source.is_some()
+            && source == read(&copy)
+            && fs::metadata(copy).is_ok_and(|found| found.mode() & 0o7777 == PROGRAM_MODE)
     }
 
     /// Root's from now on: the folder itself, so that nobody puts another `bin` there. What the release put in
@@ -117,7 +122,12 @@ impl RootPrograms {
         let sandbox = root.join(SANDBOX);
         if sandbox.is_file() {
             refuse_a_place_of_others(&sandbox)?;
-            fs::set_permissions(&sandbox, fs::Permissions::from_mode(SANDBOX_MODE))
+            // Flushed: a power cut in the next seconds would take the rights away again.
+            fs::File::open(&sandbox)
+                .and_then(|file| {
+                    file.set_permissions(fs::Permissions::from_mode(SANDBOX_MODE))?;
+                    file.sync_all()
+                })
                 .with_context(|| sandbox.display().to_string())?;
         }
         Ok(())
@@ -184,7 +194,7 @@ impl Step for RootPrograms {
             let source = root.join(release::program(Os::Linux, name));
             refuse_a_place_of_others(&source)?;
             let content = fs::read(&source).with_context(|| source.display().to_string())?;
-            write(&self.0.file(FOLDER).join(name), &content, 0o755)?;
+            write(&self.0.file(FOLDER).join(name), &content, PROGRAM_MODE)?;
         }
         self.copy_catalogue(root)?;
         fs::create_dir_all(self.0.file(DOWNLOADS))?;
@@ -244,6 +254,12 @@ pub mod tests {
         // A new version of one program.
         write(&settings.root.join("bin/gamecore-helper"), b"new", 0o755).unwrap();
         assert_eq!(step.plan(&settings, &record).unwrap(), ["write /usr/lib/gamecore/gamecore-helper"]);
+        install(&step, &settings, &mut record);
+        // One nobody can start is not as it should be, whatever it holds.
+        let session = pc.file(SESSION);
+        fs::set_permissions(&session, fs::Permissions::from_mode(0o600)).unwrap();
+        assert_eq!(install(&step, &settings, &mut record), ["write /usr/lib/gamecore/gamecore-session"]);
+        assert_eq!(fs::metadata(&session).unwrap().mode() & 0o7777, 0o755);
         step.undo(&record, &quiet).unwrap();
         assert!(!pc.file(FOLDER).exists() && !pc.file("/usr/local/bin/gamecore-emu").exists());
     }

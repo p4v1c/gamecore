@@ -6,6 +6,7 @@ import { delimiter, dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { faultsOf, gather, makeInstaller, pack, trackedFiles } from './package.mjs'
 import { needed, placeOf, programFiles } from './package/contents.mjs'
+import { SDL, download } from './package/sdl.mjs'
 import { becomeGameCore } from './package/exe-identity.mjs'
 import { ASSETS } from './sign-release.mjs'
 
@@ -77,6 +78,18 @@ test('no name at the top is a folder of the player', () => {
       assert.ok(!ofThePlayer.has(top.toLowerCase()), top)
     }
   }
+})
+
+test('Windows gets the libraries that read the pads, and only the ones we looked at', async (t) => {
+  const programs = readFileSync('platform/src/windows/programs.rs', 'utf8')
+  for (const { file, url, sha256 } of SDL) {
+    assert.ok(needed('windows').includes(`bin/${file}`) && !needed('linux').includes(`bin/${file}`))
+    assert.ok(programs.includes(`"${file}"`), file)
+    assert.match(url, /^https:\/\/github\.com\/libsdl-org\//)
+    assert.match(sha256, /^[0-9a-f]{64}$/)
+  }
+  t.mock.method(globalThis, 'fetch', async () => new Response('another file'))
+  await assert.rejects(download(SDL[0]), /another file than the one expected/)
 })
 
 // spec 11 R112. The sources of the interface stay out: nothing is built again on the player's PC any more.

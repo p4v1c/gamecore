@@ -30,6 +30,8 @@ const OPEN_DATABASE: Duration = Duration::from_secs(60);
 const REPAIR: Duration = Duration::from_secs(600);
 /// What a stop may take in all, workers included and the games left alone.
 const STOP: Duration = Duration::from_secs(3);
+/// How often the TV is looked for until a session shows something on it.
+const DISPLAY: Duration = Duration::from_secs(if cfg!(test) { 0 } else { 2 });
 /// A third of `WatchdogSec`.
 const WATCHDOG: Duration = Duration::from_secs(10);
 
@@ -280,12 +282,24 @@ async fn repair_playtime(app: &App) {
 }
 
 async fn settle_power(app: &App) {
-    let light = |app| async move { power::light_screen(&app).await };
+    // The server is there before the session of the TV, which may even wait for a password.
+    let light = |app: App| async move { once_there_is_a_display(|| power::light_screen(&app)).await };
     let lit = attempt(app, "lighting the screen", light).await;
     app.boot.end(Step::Screen, lit.is_some());
-    let settle = |app| async move { power::settle(&app).await };
+    let settle = |app: App| async move { once_there_is_a_display(|| power::settle(&app)).await };
     let settled = attempt(app, "taking the screen timers", settle).await;
     app.boot.end(Step::Power, settled.is_some());
+}
+
+async fn once_there_is_a_display<Fut: Future<Output = Result<()>>>(step: impl Fn() -> Fut) -> Result<()> {
+    loop {
+        match step().await {
+            Err(Error::Failed(cause)) if cause.downcast_ref() == Some(&platform::Error::NoDisplay) => {
+                tokio::time::sleep(DISPLAY).await;
+            }
+            answer => return answer,
+        }
+    }
 }
 
 /// What a power cut left of the settings being written.
@@ -337,6 +351,18 @@ mod tests {
         let (fallen, held) =
             tokio::join!(attempt(&server.app, "falls", falls), attempt(&server.app, "holds", holds));
         assert_eq!((fallen, held), (None, Some(7)));
+    }
+
+    #[tokio::test]
+    async fn a_screen_without_a_session_is_waited_for_and_no_fault() {
+        let asked = std::cell::Cell::new(0);
+        let step = || async {
+            asked.set(asked.get() + 1);
+            if asked.get() < 3 { Err(platform::Error::NoDisplay.into()) } else { Ok(()) }
+        };
+        assert!(once_there_is_a_display(step).await.is_ok());
+        assert_eq!(asked.get(), 3);
+        assert!(once_there_is_a_display(|| async { Err(platform::Error::Denied.into()) }).await.is_err());
     }
 
     #[test]

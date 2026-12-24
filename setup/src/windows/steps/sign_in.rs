@@ -71,9 +71,14 @@ impl Identity {
             let present = registry::read(WINLOGON, name)?;
             Ok(present.as_ref().and_then(Data::text).is_some_and(|text| text.eq_ignore_ascii_case(wanted)))
         };
-        Ok(is("AutoAdminLogon", "1")?
-            && is("DefaultUserName", &self.name)?
-            && is("DefaultDomainName", &self.domain)?)
+        let domain = registry::read(WINLOGON, "DefaultDomainName")?;
+        let domain = domain.as_ref().and_then(Data::text).unwrap_or_default();
+        Ok(is("AutoAdminLogon", "1")? && is("DefaultUserName", &self.name)? && self.is_of(domain))
+    }
+
+    /// Without a domain Windows takes the account of the PC, and signs it in.
+    fn is_of(&self, domain: &str) -> bool {
+        domain.eq_ignore_ascii_case(&self.domain) || (domain.is_empty() && self.domain == computer())
     }
 
     fn write(&self) -> Result<()> {
@@ -308,6 +313,15 @@ mod tests {
         assert!(!was_theirs(&noted(json!("1"), json!("other")), Some("player")));
         assert!(!was_theirs(&noted(json!("0"), json!("player")), Some("player")));
         assert!(!was_theirs(&noted(Value::Null, Value::Null), None));
+    }
+
+    // Found in a VM: the installer said that Windows would ask for the password, and it did not.
+    #[test]
+    fn a_sign_in_without_a_domain_is_the_one_of_this_pc() {
+        let here = Identity { name: "player".to_owned(), domain: computer() };
+        assert!(here.is_of("") && here.is_of(&computer().to_lowercase()) && !here.is_of("OFFICE"));
+        let mail = Identity { name: "a@b.c".to_owned(), domain: "MicrosoftAccount".to_owned() };
+        assert!(mail.is_of("microsoftaccount") && !mail.is_of(""));
     }
 
     #[test]

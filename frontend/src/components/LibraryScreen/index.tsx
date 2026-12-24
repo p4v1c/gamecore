@@ -150,7 +150,8 @@ export default function LibraryScreen({ view: View = DefaultLibraryView, omit }:
   }, [])
 
   /**
-   * The one moment the hours on this screen can be out of date.
+   * The two moments the hours on this screen can be out of date: a game ended,
+   * and the repair below moved rows.
    *
    * The backend's playtime repair — which moves a game's hours onto the file
    * the library actually lists — no longer runs before the API answers: it
@@ -160,7 +161,7 @@ export default function LibraryScreen({ view: View = DefaultLibraryView, omit }:
    */
   useEffect(() => {
     if (!selectedSystemId) return
-    return onWsEvent('playtime:rekeyed', () => {
+    const reload = () => {
       const forSystem = selectedSystemId
       const request = forSystem === ALL_SYSTEMS ? api.playtime.all() : api.playtime.forSystem(forSystem)
       request.then(rows => {
@@ -169,7 +170,9 @@ export default function LibraryScreen({ view: View = DefaultLibraryView, omit }:
         rows.forEach(r => { m[forSystem === ALL_SYSTEMS ? `${r.system_id}:${r.game_key}` : r.game_key] = r })
         setPlaytimeMap(m)
       }).catch(() => {})
-    })
+    }
+    const offs = ['playtime:rekeyed', 'game:finished'].map(name => onWsEvent(name, reload))
+    return () => offs.forEach(off => off())
   }, [selectedSystemId])
 
   // Reset launching state when session changes

@@ -372,6 +372,7 @@ fn a_page_in_the_place_of_an_appimage_is_no_program() {
 
 /// An emulator starts helpers of its own.
 #[test]
+#[cfg_attr(windows, ignore = "The mark is a right of Unix, which Windows does not write")]
 fn what_an_archive_marks_as_a_program_may_run() {
     let mut pc = Pc::on(Os::Linux);
     let emu = pack(
@@ -394,6 +395,7 @@ fn flatpak() -> Pack {
 
 // spec 07 R29, R43
 #[test]
+#[cfg_attr(windows, ignore = "A sandbox is told paths of Linux only")]
 fn a_flatpak_gets_its_sandbox_each_time_and_is_ours_only_when_we_brought_it() {
     let mut pc = Pc::on(Os::Linux);
     assert_eq!(done(pc.install(&flatpak())), ("ppsspp 1.0 installed".into(), true));

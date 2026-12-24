@@ -52,7 +52,7 @@ async fn a_device_is_forgotten_when_the_list_says_so() {
     assert_eq!(remove(&server, PAD).await.json()["ok"], false);
 }
 
-/// Says that it removed the device, and keeps it.
+/// Says that it removed the device, and keeps it. It has no adapter to search with.
 struct Stubborn;
 
 impl Bluetooth for Stubborn {
@@ -61,7 +61,7 @@ impl Bluetooth for Stubborn {
         Ok(vec![BluetoothDevice { address, name, is_connected: true, is_paired: true }])
     }
     fn scan(&self, _time: Duration) -> platform::Result<Vec<BluetoothDevice>> {
-        Ok(Vec::new())
+        Err(platform::Error::Unavailable)
     }
     fn pair(&self, _address: &Mac) -> std::result::Result<bool, PairError> {
         Err(PairError::TimedOut)
@@ -88,6 +88,7 @@ async fn a_system_that_does_not_do_it_is_told_to_the_player() {
     assert_eq!(connect(&app, pad()).await, Err(NO_ANSWER.to_owned()));
     let kept = "Windows keeps it connected: switch the device off.";
     assert_eq!(disconnect(&app, pad()).await, Err(kept.to_owned()));
+    assert_eq!(scan(&app).await, None);
 }
 
 fn app_with(server: &TestServer, bluetooth: impl Bluetooth + 'static) -> App {

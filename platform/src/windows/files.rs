@@ -115,7 +115,10 @@ pub fn link_dir(link: &Path, target: &Path) -> io::Result<()> {
 
 /// A `REPARSE_DATA_BUFFER` for a mount point: the target as the kernel writes it, then as people do.
 fn junction_data(target: &Path) -> io::Result<Vec<u8>> {
-    let shown: Vec<u16> = target.as_os_str().encode_wide().collect();
+    let written: Vec<u16> = target.as_os_str().encode_wide().collect();
+    // As `canonicalize` gives it. After `\??\` it names nothing, and the junction is made all the same.
+    let long: Vec<u16> = r"\\?\".encode_utf16().collect();
+    let shown = written.strip_prefix(&*long).unwrap_or(&written).to_vec();
     let real: Vec<u16> = r"\??\".encode_utf16().chain(shown.iter().copied()).collect();
     let size = |units: usize| {
         u16::try_from(units * 2).map_err(|_| io::Error::other("the path is too long for a junction"))

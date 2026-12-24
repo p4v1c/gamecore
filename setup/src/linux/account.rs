@@ -45,6 +45,11 @@ pub fn of(pc: &Pc, settings: &Settings) -> Result<Account> {
     }
 }
 
+/// The unit that runs the services of this account. The system starts it when the player signs in.
+pub fn services(account: &Account) -> String {
+    format!("user@{}.service", account.uid)
+}
+
 /// The same command in this account, with its own variables and none of ours. Root hands nothing else over.
 pub fn lent_to(account: &Account, command: Command) -> Command {
     if !geteuid().is_root() {
@@ -141,6 +146,8 @@ impl Step for PlayerAccount {
         if account.uid < 1000 {
             bail!("{player} is an account of the system");
         }
+        // They may run without anybody signed in, and an account that runs something is not deleted.
+        self.0.ask("systemctl", &["stop", &services(&account)])?;
         self.0.must("userdel", &["--", player])?;
         say(Said::Line(format!("{} stays: it may hold saves", account.home.display())));
         Ok(())
@@ -178,7 +185,10 @@ mod tests {
         fake.asked();
         step.undo(&record, &crate::linux::testing::quiet).unwrap();
         // Never with --remove: the saves of the emulators are there.
-        assert_eq!(fake.asked().last().unwrap(), "/usr/bin/userdel -- player");
+        let asked = fake.asked();
+        // Its services may run with nobody signed in, and `userdel` refuses an account that runs something.
+        let last = ["/usr/bin/systemctl stop user@1000.service", "/usr/bin/userdel -- player"];
+        assert_eq!(asked[asked.len() - 2..], last);
     }
 
     #[test]

@@ -27,4 +27,8 @@ impl Power for FakePower {
     fn is_desktop_apart(&self) -> bool {
         self.controls.system == Os::Linux
     }
+
+    fn leave_desktop(&self) -> Result<()> {
+        self.controls.act("power", "leave the desktop")
+    }
 }

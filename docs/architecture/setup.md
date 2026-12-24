@@ -66,6 +66,7 @@ Pages served on `127.0.0.1`, on a free port, and shown by the shell of the relea
 - The address holds a token that is good once and gives a cookie. This program has every right on the PC, and any program or web site can send requests to a local port: `Host`, `Origin` and cookie are checked before every answer.
 - The engine runs in the same program. No `install.conf` is written, so no password nor key is ever in a file.
 - The pages ask for the state every second. When nobody has asked for 90 s and nothing runs, the wizard ends. An install whose window died goes on to its end; one that the player leaves, after a question, is stopped with what it started.
+- A GameCore the install stopped starts again when the wizard is left, not before: it would cover the last page.
 - A pad is enough: `pad.js` moves between the buttons, `keyboard.js` types, and folders are chosen from a list.
 - The list of emulators comes from `gamecore emu list --json` of the release that is shown.
 - Only its own folder may hold the release; an installer that came alone downloads one, with the checks of an update.

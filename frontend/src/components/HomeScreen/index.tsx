@@ -84,6 +84,8 @@ export default function HomeScreen({ onLaunchApp, view: View = DefaultHomeView, 
     // gate closed so BootRecovery offers a retry instead of an empty dashboard.
     api.systems.list()
       .then(rows => {
+        const { gridFocusIdx: focus, gridPage: page } = useStore.getState()
+        keepFocusOn.current = systemsRef.current[page * perPageRef.current + focus]?.id ?? null
         setSystems(rows)
         markBootStep('systems')
       })
@@ -107,8 +109,15 @@ export default function HomeScreen({ onLaunchApp, view: View = DefaultHomeView, 
     }).catch(() => {})
   }, [loadGrid])
 
-  // Load systems on mount
-  useEffect(() => { loadSystems() }, [loadSystems])
+  // Now, and each time the dashboard is on the screen again: it stays mounted
+  // behind everything else, and a game played, deleted or copied meanwhile
+  // tells it nothing.
+  const isShown = screen === 'home' && modalDepth === 0
+  const isLoaded = useRef(false)
+  useEffect(() => {
+    if (isShown || !isLoaded.current) loadSystems()
+    isLoaded.current = true
+  }, [isShown, loadSystems])
 
   // The backend's playtime repair runs beside the server rather than in front
   // of it — it walks every ROM directory, and that cost belongs to the size of
@@ -116,25 +125,11 @@ export default function HomeScreen({ onLaunchApp, view: View = DefaultHomeView, 
   // moved rows, which is the only moment these totals can be stale.
   useEffect(() => onWsEvent('playtime:rekeyed', () => loadSystems()), [loadSystems])
 
-  // Re-fetch when home screen becomes visible with empty systems (e.g. after backend restart)
-  useEffect(() => {
-    if (screen === 'home' && systems.length === 0) {
-      loadSystems()
-    }
-  }, [screen, systems.length, loadSystems])
-
   // A game arrived: its console counts one more.
   useEffect(() => onWsEvent('rom_uploaded', loadGrid), [loadGrid])
 
   /**
    * The dashboard after a pack is installed or removed.
-   *
-   * This screen stays mounted behind the settings, so neither of the two
-   * reloads above ever fires for it: the mount happened long ago, and it only
-   * asks again on becoming visible if its list is EMPTY. Installing melonDS
-   * from the catalogue page therefore left the dashboard showing the systems
-   * it had before, until a restart. The catalogue page reloaded its own list
-   * and nothing told this one.
    *
    * The focus is kept by identity rather than by index: the grid it lands in
    * is a different grid, and holding position 3 when position 3 is now a
@@ -148,11 +143,7 @@ export default function HomeScreen({ onLaunchApp, view: View = DefaultHomeView, 
 
   useEffect(() => {
     // A failure too: Steam's tile is there although its setup failed.
-    return onWsEvent('catalog:done', () => {
-      const { gridFocusIdx: focus, gridPage: page } = useStore.getState()
-      keepFocusOn.current = systemsRef.current[page * perPageRef.current + focus]?.id ?? null
-      loadSystems()
-    })
+    return onWsEvent('catalog:done', loadSystems)
   }, [loadSystems])
 
   useEffect(() => {

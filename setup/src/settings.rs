@@ -368,9 +368,9 @@ impl Resolver<'_> {
             installed("DataRoot").is_some_and(|present| paths::is_same(self.os, &present, &data));
         if is_inside(self.os, &data, &root) && !is_as_before {
             bail!(
-                "the data folder {} is inside the program folder {}, which an update replaces: choose another folder",
+                "the data folder {} is inside the program folder {root}, which an update replaces: choose another folder. Games that are already there are copied with: gamecore-setup move-data --from {root} --to <folder> --copy",
                 data.display(),
-                root.display()
+                root = root.display()
             );
         }
         if is_inside(self.os, &root, &data) && !paths::is_same(self.os, &root, &data) {

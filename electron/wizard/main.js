@@ -3,7 +3,7 @@
  * The installer's questions, full screen. `gamecore-setup wizard` serves them on this PC and gives the
  * address: GameCore itself may not be there yet, so nothing here asks its server.
  */
-const { app, BrowserWindow, screen } = require('electron')
+const { app, BrowserWindow, powerSaveBlocker, screen } = require('electron')
 const { becomeProgram } = require('../program.js')
 const { keepFullscreen } = require('../fullscreen.js')
 const { guard } = require('../browser/permissions.js')
@@ -23,6 +23,9 @@ app.whenReady().then(() => {
     backgroundColor: '#000000', autoHideMenuBar: true, webPreferences: { partition: PARTITION, spellcheck: false },
   })
   keepFullscreen({ win, screen })
+  // An install is long and a pad is no activity to the system: the desktop locked itself over it, and no pad
+  // opens a lock. Until this program ends.
+  powerSaveBlocker.start('prevent-display-sleep')
   const page = win.webContents
   guard(page.session)
   page.setWindowOpenHandler(() => ({ action: 'deny' }))

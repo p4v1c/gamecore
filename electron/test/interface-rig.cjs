@@ -51,6 +51,7 @@ function rig({ platform = 'linux', answers = [true], env = {}, isFirst = true, a
     loadURL(at) { this.loaded.push({ kind: 'url', at }) }
     getBounds() { return TV }
     setBounds() {} setIgnoreMouseEvents() {} setAlwaysOnTop() {}
+    setOpacity(opacity) { this.opacity = opacity }
     setFullScreen(on) { this.calls.push(['fullscreen', on]) }
     isFullScreen() { return true }
     isDestroyed() { return false }

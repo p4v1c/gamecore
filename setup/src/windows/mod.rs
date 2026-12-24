@@ -21,10 +21,11 @@ mod windows_account;
 use std::{
     path::{Path, PathBuf},
     process::{Command, ExitCode},
+    time::Duration,
 };
 
-use anyhow::{Result, anyhow};
-use platform::{EnvChange, Launch, Os, SESSION_VARIABLE, roots::Roots};
+use anyhow::{Context, Result, anyhow};
+use platform::{Cancel, EnvChange, Launch, Os, Present, SESSION_VARIABLE, roots::Roots};
 
 pub use self::unpack::run_from_the_installer;
 use self::win32::{shell, signals, token};
@@ -37,6 +38,11 @@ use crate::{
 };
 
 pub struct Windows;
+
+/// The first start of a program Windows has never seen is read by its antivirus: 17 s in a VM.
+const WINDOW_LIMIT: Duration = Duration::from_secs(120);
+/// Beside the program folder, until Windows starts again.
+const REMOVED: &str = "GameCore-removed.exe";
 
 /// The program `gamecore-session`.
 pub fn session(arguments: &[String]) -> ExitCode {
@@ -146,6 +152,18 @@ impl SystemSetup for Windows {
         addon_tasks::follow(mode.unwrap_or(Mode::Console))
     }
 
+    /// Windows deletes no program that runs, but it renames it.
+    fn leave(&self, root: &Path) -> Result<()> {
+        std::env::set_current_dir(state_dir())?;
+        let own = std::env::current_exe()?;
+        if !running::is_in(root, &own) {
+            return Ok(());
+        }
+        let beside = root.with_file_name(REMOVED);
+        std::fs::rename(&own, &beside).with_context(|| beside.display().to_string())?;
+        shell::delete_at_next_start(&beside)
+    }
+
     fn is_administrator(&self) -> bool {
         token::is_administrator()
     }
@@ -164,8 +182,18 @@ impl SystemSetup for Windows {
             as_user: true,
             held_script: None,
         };
-        let opened = platform::real().processes.spawn(launch);
-        opened.map(drop).map_err(|error| anyhow!("the installer's window does not open: {error:?}"))
+        let machine = platform::real();
+        let window = machine.processes.spawn(launch);
+        let window = window.map_err(|error| anyhow!("the installer's window does not open: {error:?}"))?;
+        // A PC that is slow to open it has given the front to another program by then, and only the window in
+        // front hears a pad.
+        std::thread::spawn(move || {
+            let how = Present { fullscreen: None, first_window: WINDOW_LIMIT };
+            if let Err(error) = machine.game_windows.present(&*window, &how, &Cancel::default()) {
+                log::warn!("the installer's window may be behind another one: {error:?}");
+            }
+        });
+        Ok(())
     }
 
     fn check_logon_password(&self, player: &str, password: &Secret) -> Option<bool> {

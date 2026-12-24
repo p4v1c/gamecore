@@ -165,7 +165,7 @@ impl Server {
         let mut bytes = match &asked.body {
             Value::Null => Vec::new(),
             Value::String(text) => self.fill(text).into(),
-            body => self.fill(&body.to_string()).into(),
+            body => self.fill_with(&body.to_string(), in_json).into(),
         };
         let mut headers = asked.headers.clone();
         headers.entry("host".to_owned()).or_insert(format!("127.0.0.1:{PORT}"));
@@ -312,10 +312,20 @@ impl Server {
 
     /// Puts the saved values where the request names them: `{newProfile}`.
     fn fill(&self, text: &str) -> String {
-        self.saved
-            .iter()
-            .fold(text.to_owned(), |text, (name, value)| text.replace(&format!("{{{name}}}"), value))
+        self.fill_with(text, str::to_owned)
     }
+
+    fn fill_with(&self, text: &str, spelled: impl Fn(&str) -> String) -> String {
+        let put = |text: String, (name, value): (&String, &String)| {
+            text.replace(&format!("{{{name}}}"), &spelled(value))
+        };
+        self.saved.iter().fold(text.to_owned(), put)
+    }
+}
+
+/// As it is between two quotes: a path of Windows is full of what JSON escapes.
+fn in_json(text: &str) -> String {
+    json!(text).to_string().trim_matches('"').to_owned()
 }
 
 fn pc(app: &App) -> &Controls {
@@ -352,11 +362,15 @@ fn make_sandbox(contract: &Path, work: &Path, system: Os) {
         let options =
             json!({"system": system, "game": {"path": env!("CARGO_BIN_EXE_gamecore"), "args": "fake-game"}});
         let maker = maker.canonicalize().unwrap();
+        let maker = maker.to_str().unwrap();
+        // Node knows neither a drive letter in an import, nor the long form of Windows.
+        let maker = maker.strip_prefix(r"\\?\").unwrap_or(maker);
         let program = "const [out, maker, options] = process.argv.slice(1);\
-            (await import(maker)).makeSandbox(out, JSON.parse(options))";
+            const { pathToFileURL } = await import('node:url');\
+            (await import(pathToFileURL(maker))).makeSandbox(out, JSON.parse(options))";
         let made = Command::new("node")
             .args(["--input-type=module", "-e", program])
-            .args([work.to_str().unwrap(), maker.to_str().unwrap(), &options.to_string()])
+            .args([work.to_str().unwrap(), maker, &options.to_string()])
             .output()
             .expect("the contract tests need Node");
         assert!(made.status.success(), "{}", String::from_utf8_lossy(&made.stderr));

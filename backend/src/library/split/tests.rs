@@ -230,7 +230,7 @@ fn a_plan_writes_nothing_and_names_every_save() {
     let said = describe(&pc.paths, &pc.packs, &pc.removed, &grid, &pc.plan()).unwrap().join("\n");
     assert_eq!(pc.everything(), before);
     assert!(said.contains("8 game(s) and 2 .sav file(s)") && said.contains("Dry run"), "{said}");
-    assert!(said.contains("gb/Red.sav"), "{said}");
+    assert!(said.replace('\\', "/").contains("gb/Red.sav"), "{said}");
 }
 
 #[test]

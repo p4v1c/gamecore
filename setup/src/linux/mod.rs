@@ -25,7 +25,7 @@ mod written;
 
 use std::{
     env, fs,
-    os::unix::fs::PermissionsExt,
+    os::unix::fs::{MetadataExt, PermissionsExt},
     path::{Path, PathBuf},
     process::{Command, ExitCode, Stdio},
     sync::{Arc, OnceLock},
@@ -240,6 +240,22 @@ impl SystemSetup for Linux {
         let account = account::of(&here(), settings)?;
         let owner = format!("{}:{}", account.uid, account.gid);
         here().must("chown", &["-hR", &owner, "--", &folder.to_string_lossy()]).map(drop)
+    }
+
+    fn is_the_players(&self, settings: &Settings, folder: &Path) -> bool {
+        // An account that is still to be made owns nothing: its step comes first.
+        let Ok(Some(account)) = account::find(&here(), &settings.player) else { return true };
+        fs::metadata(folder).map_or(true, |found| found.uid() == account.uid)
+    }
+
+    fn open_player_services(&self, settings: &Settings) {
+        if !self.is_administrator() {
+            return;
+        }
+        // A refusal is told by the hook that needs them.
+        if let Ok(Some(account)) = account::find(&here(), &settings.player) {
+            let _ = here().ask("systemctl", &["start", &account::services(&account)]);
+        }
     }
 
     fn addon_python(&self, _data: &Path, _refresh: bool) -> Result<Option<PathBuf>> {

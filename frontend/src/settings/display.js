@@ -18,6 +18,9 @@ import { PadKey } from '../lib/padKey.js'
  * have it, and, being a dialog, it silences the rail and L1/R1 while it waits.
  * The built-in UI and Summer keep the card.
  */
+/** From the end of the countdown to the mode before being back, with room for a slow TV. */
+const REVERT_MARGIN_MS = 1500
+
 // Windows names a screen by its device path, \\.\DISPLAY1: only the end is for people.
 const screenName = (output) => output.replace(/^\\\\\.\\/, '')
 
@@ -73,7 +76,12 @@ export const createDisplayPage = (sdk, Rows, OwnDialog) => {
     useEffect(() => { leftRef.current = left }, [left])
     useEffect(() => {
       if (left === null) return
-      if (left <= 0) { setLeft(null); setMsg('Reverted: that mode was not confirmed.'); load(); return }
+      if (left <= 0) {
+        setMsg('Reverted: that mode was not confirmed.')
+        // The mirror runs short: asked now, the box still has the mode it is about to leave.
+        const t = setTimeout(() => { setLeft(null); setPick(null); load() }, REVERT_MARGIN_MS)
+        return () => clearTimeout(t)
+      }
       const t = setTimeout(() => setLeft((n) => (n === null ? null : n - 1)), 1000)
       return () => clearTimeout(t)
     }, [left])
@@ -120,7 +128,7 @@ export const createDisplayPage = (sdk, Rows, OwnDialog) => {
     }
     const undo = () => {
       setLeft(null)
-      sdk.api.display.revert().then(() => { setMsg('Back to the previous mode.'); load() }).catch(() => {})
+      sdk.api.display.revert().then(() => { setMsg('Back to the previous mode.'); setPick(null); load() }).catch(() => {})
     }
 
     // The countdown owns the buttons while it is up, and its two answers are a

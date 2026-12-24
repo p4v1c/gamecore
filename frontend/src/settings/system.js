@@ -6,7 +6,7 @@
  * read). The internal disk shows a size bar but no Eject.
  */
 const SAVER_MINS = [2, 4, 6, 10, 15]
-const SLEEP_MINS = [10, 16, 30, 60, 0]           // 0 = never
+const SLEEP_MINS = [10, 16, 20, 30, 60, 0]           // 0 = never
 // After a wake from Rest mode: black this long once the TV link is back, while
 // the TV finds the signal. Every TV differs; the backend clamps to 0-8 s.
 const WAKE_SECS = [0, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8]
@@ -56,7 +56,11 @@ export const createSystemPage = (sdk, Rows) => {
       let last = '', watch = null
       const offs = [
         ...['storage:mounted', 'storage:removed'].map((name) => sdk.system.onWsEvent(name, loadVolumes)),
-        sdk.system.onWsEvent('update:log', (d) => { last = String((d && d.line) || last).replace(/^\[\w+\]\s*/, '') }),
+        // Shown as it comes: it may be waiting for somebody to close a game.
+        sdk.system.onWsEvent('update:log', (d) => {
+          last = String((d && d.line) || last).replace(/^\[\w+\]\s*/, '')
+          setMsg(last)
+        }),
         sdk.system.onWsEvent('update:done', (d) => {
           if (d && d.success) { watch = watch || setInterval(askUpdate, 5000); return }
           setBusy(''); setMsg(`Not updated, nothing has changed. ${last}`.trim())
@@ -155,7 +159,7 @@ export const createSystemPage = (sdk, Rows) => {
           setUpdate(r)
           setMsg(r.update_available ? `${versionLabel(r.latest)} is available.` : 'This box is up to date.')
         })
-        .catch(() => setMsg('Could not reach GitHub.'))
+        .catch((e) => setMsg(String((e && e.message) || 'Could not reach GitHub.')))
         .finally(() => setBusy(''))
     }
 

@@ -47,7 +47,7 @@ fn the_settings_of_the_system_are_written_with_its_folders() {
         write_seed(&server.app, &id("x"), &[]).unwrap();
         let read = |name: &str| fs::read(folder.join(name)).unwrap();
         let data = server.app.paths.roots().data.to_string_lossy().into_owned();
-        assert_eq!(read("sub/b.json"), format!(r#"{{"dir": "{data}"}}"#).as_bytes());
+        assert_eq!(read("sub/b.json"), format!(r#"{{"dir": {}}}"#, json!(data)).as_bytes());
         assert_eq!(read("sub/p.db"), b"@GAMECORE_DATA@");
         assert_eq!(read("latin.txt"), b"\xe9 @GAMECORE_DATA@");
         if system == Os::Linux {

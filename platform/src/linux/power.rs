@@ -27,6 +27,10 @@ impl Power for LinuxPower {
     fn is_desktop_apart(&self) -> bool {
         true
     }
+
+    fn leave_desktop(&self) -> Result<()> {
+        Err(Error::Unavailable)
+    }
 }
 
 /// `verb`: `suspend`, `poweroff` or `reboot`, the same word for both programs.

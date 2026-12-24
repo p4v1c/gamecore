@@ -52,6 +52,8 @@ pub struct Behaviour {
     pub steps: Vec<FakeStep>,
     pub is_administrator: bool,
     pub defender_lock: Option<&'static str>,
+    /// Folders that belong to another account than the player's, until they are given.
+    pub of_another: Vec<PathBuf>,
 }
 
 pub struct FakeSystem {
@@ -100,6 +102,7 @@ impl FakeSystem {
                 steps: vec![],
                 is_administrator: false,
                 defender_lock: None,
+                of_another: vec![],
             }),
             asked: Mutex::default(),
             server: Mutex::default(),
@@ -245,7 +248,24 @@ impl SystemSetup for FakeSystem {
     }
 
     fn give_to_player(&self, _settings: &Settings, folder: &Path) -> Result<()> {
+        self.behave(|pc| pc.of_another.retain(|other| !other.starts_with(folder)));
         self.note(format!("give {}", folder.display()))
+    }
+
+    fn is_the_players(&self, _settings: &Settings, folder: &Path) -> bool {
+        !held(&self.behaviour).of_another.iter().any(|other| other == folder)
+    }
+
+    fn open_player_services(&self, settings: &Settings) {
+        let _ = self.note(format!("open the services of {}", settings.player));
+    }
+
+    fn leave(&self, root: &Path) -> Result<()> {
+        self.note(format!(
+            "leave {} ({})",
+            root.display(),
+            if root.join("bin").is_dir() { "whole" } else { "gone" }
+        ))
     }
 
     fn addon_python(&self, _data: &Path, _refresh: bool) -> Result<Option<PathBuf>> {

@@ -102,6 +102,8 @@ async function next() {
     complain(error.message)
   } finally {
     isBusy = button.disabled = false
+    // Chromium takes the focus from a button that is disabled: A would press nothing.
+    if (document.activeElement === document.body) button.focus()
   }
 }
 

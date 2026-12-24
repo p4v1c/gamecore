@@ -135,6 +135,7 @@ fn paths_of_the_old_folder_lead_into_the_new_one() {
 
 // library.md I6
 #[test]
+#[cfg_attr(windows, ignore = "No Windows can make the folder it is about")]
 fn names_this_system_refuses_are_changed_and_none_is_lost() {
     let folder = tempfile::tempdir().unwrap();
     for name in ["Zelda: Oracle.gbc", "Zelda_ Oracle.gbc", "tetris.gb", "Tetris.gb"] {

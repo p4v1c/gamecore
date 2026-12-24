@@ -16,7 +16,7 @@ fn pc() -> Pc {
     let folder = tempfile::tempdir().unwrap();
     let fake = Arc::new(FakeSystem::new(folder.path(), Os::Linux));
     fs::create_dir_all(fake.state_dir()).unwrap();
-    fs::create_dir_all(fake.data().join("config")).unwrap();
+    fs::create_dir_all(fake.data()).unwrap();
     let record = Record::open(&fake.state_dir()).unwrap();
     Pc { _folder: folder, system: fake.clone(), fake, record }
 }
@@ -39,6 +39,39 @@ impl Pc {
         fs::create_dir_all(path.parent().unwrap()).unwrap();
         fs::write(path, content).unwrap();
     }
+}
+
+// On a new PC the server has never run: the password and the tiles were lost, for want of a folder.
+#[test]
+fn the_folder_of_the_settings_is_there_before_the_steps_that_write_in_it() {
+    let mut pc = pc();
+    fs::remove_dir(pc.fake.data()).unwrap();
+    let settings = pc.settings("");
+    let step = common(&pc.system, None).data_folder;
+    let config = pc.fake.data().join("config");
+    for given in [pc.fake.data(), config.clone()] {
+        assert_eq!(step.plan(&settings, &pc.record).unwrap().len(), 1);
+        pc.apply(&*step, &settings).1.unwrap();
+        assert!(config.is_dir() && step.plan(&settings, &pc.record).unwrap().is_empty());
+        assert_eq!(pc.fake.asked(), [format!("give {}", given.display())]);
+        // The data of a PC where only the folder was made.
+        fs::remove_dir(&config).unwrap();
+    }
+}
+
+#[test]
+fn a_folder_of_another_account_is_given_back_to_the_player() {
+    let mut pc = pc();
+    let settings = pc.settings("");
+    let step = common(&pc.system, None).data_folder;
+    pc.write("config/apps.json", "{}");
+    pc.write("emu/nes/a.nes", "a game");
+    assert!(step.plan(&settings, &pc.record).unwrap().is_empty());
+    let emu = pc.fake.data().join("emu");
+    pc.fake.behave(|behaviour| behaviour.of_another = vec![emu.clone()]);
+    assert_eq!(step.plan(&settings, &pc.record).unwrap(), [format!("give {} to player", emu.display())]);
+    pc.apply(&*step, &settings).1.unwrap();
+    assert_eq!(pc.fake.asked(), [format!("give {}", emu.display())]);
 }
 
 // spec 11 R32
@@ -148,7 +181,8 @@ fn only_the_addons_that_are_missing_are_installed_and_each_is_removed_at_the_end
     step.undo(&pc.record, &|_| {}).unwrap();
     let asked = pc.fake.asked();
     assert!(
-        matches!(asked.as_slice(), [one] if one.ends_with("gamecore-setup addon remove rom-manager")),
+        matches!(asked.as_slice(), [services, one]
+            if services == "open the services of player" && one.ends_with("gamecore-setup addon remove rom-manager")),
         "{asked:?}"
     );
 }
@@ -168,6 +202,7 @@ fn a_copy_that_fails_is_fatal_and_names_its_file() {
 
 // spec 11 R47
 #[test]
+#[cfg_attr(windows, ignore = "`/x` is a full path on Linux only")]
 fn the_choice_noted_by_the_python_edition_for_windows_counts_too() {
     let mut pc = pc();
     let record = r#"{"settings": {"CodeRoot": "/x", "EMULATORS": "all", "APPS": "all"},

@@ -56,15 +56,25 @@ pub fn guard(system: &dyn SystemSetup) -> Result<()> {
     let state = system.state_dir();
     // Held: the update is still at work, and this is not a start of the PC.
     let _lock = Lock::take(&state)?;
-    recover(system, &state)?;
+    repair(system, &state, true)?;
     // Also when a cut came after the last of the repair, and there is no plan any more.
     system.guard(false)
 }
 
 /// Ends what was cut, on one whole version. The caller holds the lock. With nothing cut it changes nothing.
+///
+/// Says nothing in `last-update.json`: the first half of the update that calls this would take the end of the
+/// one before for its own, and delete the archive under it.
 pub fn recover(system: &dyn SystemSetup, state: &Path) -> Result<()> {
+    repair(system, state, false)
+}
+
+fn repair(system: &dyn SystemSetup, state: &Path, is_told: bool) -> Result<()> {
     let Some(plan) = Plan::read(state)? else {
         return Ok(());
+    };
+    let tell = |ending, detail: &str| {
+        if is_told { Last::write(state, &plan.from, &plan.to, ending, detail) } else { Ok(()) }
     };
     let is_said =
         Last::read(state).is_some_and(|last| last.to == plan.to && last.result == Ending::Installed);
@@ -74,7 +84,7 @@ pub fn recover(system: &dyn SystemSetup, state: &Path) -> Result<()> {
         Phase::Preparing => (Ending::Failed, "the PC was switched off before the update began"),
         Phase::Swapping => {
             if let Err(error) = swap::undo(&plan) {
-                Last::write(state, &plan.from, &plan.to, Ending::Broken, &format!("{error:#}"))?;
+                tell(Ending::Broken, &format!("{error:#}"))?;
                 return Err(error);
             }
             crash_point("guard:undone");
@@ -85,7 +95,7 @@ pub fn recover(system: &dyn SystemSetup, state: &Path) -> Result<()> {
             (Ending::RolledBack, "the PC was switched off during the update")
         }
     };
-    Last::write(state, &plan.from, &plan.to, ending, detail)?;
+    tell(ending, detail)?;
     crash_point("guard:said");
     finish(system, state, &plan)
 }

@@ -181,3 +181,15 @@ describe('the Wi-Fi radio switch', () => {
     expect(radioRow(c).getAttribute('aria-checked')).toBe('true')
   })
 })
+
+it('says that this PC has no Wi-Fi, instead of looking for networks for ever', async () => {
+  box = { radio: undefined, wired: true, nets: [] }
+  const usual = fetch
+  vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => (
+    String(input).endsWith('/wifi/status')
+      ? { ok: true, status: 200, json: async () => ({ connected: false, radio: null, scan: true, ethernet: { connected: true } }) }
+      : usual(input, init))))
+  const c = draw('linux')
+  await waitFor(() => expect(c.textContent).toContain('no Wi-Fi adapter'))
+  expect(c.textContent).not.toMatch(/Scanning|in range/)
+})

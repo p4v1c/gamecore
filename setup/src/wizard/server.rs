@@ -67,7 +67,8 @@ pub fn serve(wizard: &Arc<Wizard>) -> Result<()> {
     });
     // A page may still wait for the network.
     runtime.shutdown_background();
-    done
+    let started = wizard.start_what_was_stopped();
+    done.and(started)
 }
 
 fn random() -> Result<String> {
@@ -255,6 +256,7 @@ async fn restart(State(shared): State<Shared>) -> Response {
     }
     ask(shared, |wizard| match wizard.system.restart_pc() {
         Ok(()) => {
+            wizard.must_start.store(false, Ordering::SeqCst);
             wizard.is_leaving.store(true, Ordering::SeqCst);
             json!({})
         }

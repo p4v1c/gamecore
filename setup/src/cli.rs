@@ -18,6 +18,7 @@ use crate::{
     move_data::move_data,
     release::{self, MANIFEST, VERSION},
     secret::Secret,
+    settings::Settings,
     steps::PASSWORD_VARIABLE,
     system::{self, Also, Said, SystemSetup},
     update::{apply, fetch, guard},
@@ -114,7 +115,13 @@ fn dispatch(system: &Arc<dyn SystemSetup>, name: &str, rest: &[String]) -> Resul
                 .map_or_else(|| fetch::installed(&**system).map(|s| s.root), |from| Ok(from.into()))?;
             let is_real = rest.flag("--copy");
             rest.end()?;
-            move_data(&from, &to, is_real, &say).map(|()| ExitCode::SUCCESS)
+            let record = crate::record::Record::open(&system.state_dir())?;
+            let settings = Settings::resolve(&conf::Values::new(), &record, &system.facts())?.0;
+            // Run by the player, what is copied is the player's already.
+            let give = |folder: &Path| {
+                if system.is_administrator() { system.give_to_player(&settings, folder) } else { Ok(()) }
+            };
+            move_data(&from, &to, is_real, &give, &say).map(|()| ExitCode::SUCCESS)
         }
         "update" => {
             let request = fetch::Request { is_forced: rest.flag("--force"), ..fetch::Request::default() };
@@ -197,6 +204,7 @@ fn install_request(rest: &mut Arguments) -> Result<Request> {
         release: running_release(),
         only: only.unwrap_or_default(),
         is_dry_run,
+        starts_later: None,
     })
 }
 

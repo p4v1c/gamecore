@@ -42,17 +42,18 @@ impl Note {
 
 #[cfg(test)]
 mod tests {
-    use platform::{IdleTimers, Os};
-    use serde_json::json;
-
-    use super::*;
-    use crate::power::{idle_timers, saving};
-
     /// It may hold the only copy of the owner's values: unreadable is not empty.
     #[cfg(unix)]
     #[test]
     fn a_note_that_cannot_be_read_is_neither_deleted_nor_written_over() {
         use std::{fs, os::unix::fs::PermissionsExt};
+
+        use platform::{IdleTimers, Os};
+        use serde_json::json;
+
+        use super::*;
+        use crate::power::{idle_timers, saving};
+
         let folder = tempfile::tempdir().unwrap();
         let note = |name: &str| Note::new(folder.path().join(name));
         let (timers, plan) = (note("timers"), note("plan"));

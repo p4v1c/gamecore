@@ -252,6 +252,29 @@ fn a_failure_is_shown_with_its_step_and_can_be_tried_again() {
     window.leave();
 }
 
+// Found in a VM: GameCore came back over the last page, which says to restart and what was left out.
+#[test]
+fn a_gamecore_that_ran_starts_again_only_once_the_wizard_is_left() {
+    let window = window(|fake, _| {
+        fake.prepare_state_dir().unwrap();
+        let mut record = Record::open(&fake.state_dir()).unwrap();
+        let kept = json!({"CodeRoot": fake.root(), "DataRoot": fake.data(), "ConsoleUser": "player",
+            "Port": fake.port().to_string()});
+        record.set_settings(kept.as_object().unwrap().clone()).unwrap();
+        release::tests::write(&fake.root(), Os::Linux, "v1.0.0");
+        fake.start_all(&fake.root()).unwrap();
+        fake.asked();
+    });
+    window.post("install", &window.answers());
+    let end = window.until_the_end();
+    assert_eq!(end["outcome"], "complete", "{end}");
+    let started = |asked: Vec<String>| asked.iter().any(|line| line.starts_with("start "));
+    let asked = window.fake.asked();
+    assert!(asked.iter().any(|line| line.starts_with("stop ")) && !started(asked));
+    let (fake, _folder) = window.leave();
+    assert!(started(fake.asked()));
+}
+
 // spec 11 R115
 #[test]
 fn leaving_during_an_install_is_asked_first_and_stops_it() {

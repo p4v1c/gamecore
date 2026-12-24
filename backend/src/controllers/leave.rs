@@ -7,7 +7,7 @@ use crate::{
     App, discord,
     foundation::{Error, Event, RunId},
     launch::{self, SessionRow, Why},
-    packs,
+    packs, power,
 };
 
 /// In the command of the tile of the pad browser.
@@ -15,6 +15,8 @@ const BROWSER: &str = "--gamecore-browser";
 /// The browser saves its sign-ins, then closes itself.
 const BROWSER_CLOSES: Duration = Duration::from_secs(10);
 const LOOK_AGAIN: Duration = Duration::from_millis(100);
+/// The session of GameCore is only told.
+const DESKTOP: Duration = Duration::from_secs(12);
 /// Reads the grid.
 const GRID: Duration = Duration::from_secs(3);
 
@@ -38,6 +40,14 @@ pub async fn answer(app: App, gesture: Gesture) {
 /// have suspended it since; the answer is then still "you left a game", not the menu of the home screen.
 async fn leave(app: &App, gesture: &'static str, mut is_from_game: bool) {
     let is_chord = gesture == "start+select";
+    if power::is_on_desktop(app) && launch::session(app).front.is_none() {
+        log::info!("{gesture}: back from the desktop");
+        let power = app.machine.power.clone();
+        if let Err(error) = app.workers.run("the desktop", DESKTOP, move || power.leave_desktop()).await {
+            log::warn!("the desktop does not close: {}", error.words());
+        }
+        return;
+    }
     if discord::state(app).get("open") == Some(&true.into()) {
         // The game under it is suspended already, and stays so.
         discord::hide(app).await;

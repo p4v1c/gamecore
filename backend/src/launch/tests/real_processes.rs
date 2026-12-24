@@ -36,6 +36,7 @@ fn is_running(run: RunId, app: &App) -> bool {
 
 // spec 05 R27, R28
 #[tokio::test(flavor = "multi_thread")]
+#[cfg_attr(windows, ignore = "Windows asks a window to close, and the game of the tests has none")]
 async fn a_frozen_game_writes_its_save_before_it_ends() {
     let server = console();
     let save = server.folder.path().join("a.srm");

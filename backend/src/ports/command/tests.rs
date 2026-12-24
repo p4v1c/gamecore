@@ -130,6 +130,7 @@ fn a_double_click_asks_about_each_waiting_file() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "There is no such bit on Windows")]
 fn on_linux_the_same_questions_set_the_executable_bit() {
     let pc = Pc::on(Os::Linux);
     let script = pc.shelf.file("snes9x/Zelda.sh", "#!/bin/sh\n./zelda\n");
@@ -343,7 +344,9 @@ fn adding_a_folder_writes_a_script_and_allows_it() {
     assert_eq!(lines[..2], ["@echo off", r#""%SystemRoot%\System32\chcp.com" 65001 >nul"#]);
     assert_eq!(lines[3], "rem gamecore-saves: %APPDATA%/Été");
     // On this system a fake Windows has no drive letters: the folder is absolute all the same.
-    assert_eq!(lines[4], format!("cd /d \"{}\" || exit /b 1", text(&game).replace('%', "%%")));
+    let slashes = |text: &str| text.replace('\\', "/");
+    let folder = slashes(text(&game)).replace('%', "%%");
+    assert_eq!(slashes(lines[4]), format!("cd /d \"{folder}\" || exit /b 1"));
     assert_eq!(lines[5..], [r#"".\Game.exe" --full"#, ""]);
     let app = pc.app();
     let saves = header(app, &script, &Script::open(&script).unwrap()).saves();
@@ -408,6 +411,7 @@ fn a_script_already_there_is_never_replaced_nor_allowed() {
 
 // spec 02 R67
 #[test]
+#[cfg_attr(windows, ignore = "No file of Windows has such a name")]
 fn a_name_cannot_forge_a_row_of_the_list_nor_a_sentence() {
     let pc = Pc::on(Os::Linux);
     let script = pc.shelf.file("snes9x/A\n  allowed  b\x1b[2K.sh", "#!/bin/sh\n");

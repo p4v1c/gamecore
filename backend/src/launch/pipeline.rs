@@ -234,6 +234,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg_attr(windows, ignore = "Windows leaves `..` out of a path before it looks at the disk")]
     fn a_path_is_followed_as_far_as_it_exists() {
         let folder = tempfile::tempdir().unwrap();
         let here = folder.path().canonicalize().unwrap();

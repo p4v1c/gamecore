@@ -23,7 +23,7 @@ function fakePage() {
  * @param fetch what the server answers
  */
 async function opened(file, args, { platform = 'linux', fetch } = {}) {
-  const paths = {}, switches = [], windows = [], partitions = [], timers = [], kept = [], confined = [], quits = []
+  const paths = {}, switches = [], windows = [], partitions = [], timers = [], kept = [], confined = [], quits = [], awake = []
   const saved = { storage: 0, cookies: 0 }
   const app = Object.assign(new EventEmitter(), { userAgentFallback: 'Chrome/1 gamecore-electron/1.0.0 Electron/45.8.2 Safari/1',
     commandLine: { appendSwitch: (...words) => switches.push(words.join('=')) }, whenReady: async () => {}, quit: () => quits.push(0),
@@ -40,7 +40,7 @@ async function opened(file, args, { platform = 'linux', fetch } = {}) {
     webRequest: { onBeforeRequest: (_filter, fn) => { web.before = fn } },
     flushStorageData: () => { saved.storage += 1 }, cookies: { flushStore: async () => { saved.cookies += 1 } } })
   const dialog = {}
-  const electron = { app, BrowserWindow, dialog, session: { fromPartition: (name) => { partitions.push(name); return web } },
+  const electron = { app, BrowserWindow, dialog, powerSaveBlocker: { start: (what) => awake.push(what) }, session: { fromPartition: (name) => { partitions.push(name); return web } },
     screen: Object.assign(new EventEmitter(), { getPrimaryDisplay: () => ({ bounds: {} }) }) }
   /** What `discord/main.js` gives: docs/architecture/shell.md. */
   const discord = { START: 'https://discord.com/app', isDiscord: (url) => new URL(url).host === 'discord.com',
@@ -56,7 +56,7 @@ async function opened(file, args, { platform = 'linux', fetch } = {}) {
     require: (id) => replaced[id] ?? require(id.startsWith('.') ? path.join(folder, id) : id),
   })
   await settle()
-  return { paths, switches, windows, partitions, timers, kept, confined, quits, saved, web, dialog }
+  return { paths, switches, windows, partitions, timers, kept, confined, quits, saved, web, dialog, awake }
 }
 
 module.exports = { opened, fakePage, settle, source, SHELL }

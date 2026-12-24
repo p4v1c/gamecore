@@ -82,6 +82,11 @@ export const createBluetoothPage = (sdk, useSlow) => {
 
     useEffect(() => { loadPaired() }, [])
 
+    const found = (r) => {
+      setNearby(asList(r && r.found))
+      if (r && r.adapter === false) setMsg('This PC has no Bluetooth adapter that GameCore can use.')
+    }
+
     // One scan on arrival. It blocks for SCAN_SECS on the other end, so it is
     // not on a timer: re-running it every few seconds would keep the adapter
     // permanently in discovery and make connecting to anything slower.
@@ -89,7 +94,7 @@ export const createBluetoothPage = (sdk, useSlow) => {
       let alive = true
       setScanning(true)
       sdk.api.bluetooth.scan()
-        .then((r) => { if (alive) setNearby(r.found || []) })
+        .then((r) => { if (alive) found(r) })
         .catch(() => {})
         .finally(() => { if (alive) setScanning(false) })
       return () => { alive = false }
@@ -99,7 +104,7 @@ export const createBluetoothPage = (sdk, useSlow) => {
       if (scanning) return
       setScanning(true); setMsg('')
       sdk.api.bluetooth.scan()
-        .then((r) => setNearby(asList(r && r.found)))
+        .then(found)
         .catch(() => setMsg('Could not scan.'))
         .finally(() => setScanning(false))
     }

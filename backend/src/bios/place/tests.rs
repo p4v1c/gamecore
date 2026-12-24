@@ -24,8 +24,11 @@ fn each_file_lands_where_its_emulator_reads_it_and_the_original_stays() {
     assert!(pc.placed("melonds/firmware.bin").is_file());
     assert_eq!(fs::read(pc.placed("retroarch/system/dc/naomi.zip")).unwrap(), set, "whole, never opened");
     assert_eq!(fs::read(pc.dropped("c.txt")).unwrap(), prod_keys("a"));
-    let keys = serde_json::to_value(of(&rows, "c.txt")).unwrap();
-    let dest = pc.placed("switch/system/prod.keys").display().to_string();
+    let mut keys = serde_json::to_value(of(&rows, "c.txt")).unwrap();
+    // Windows takes both, and shows what each part was written with.
+    let slashes = |text: &str| text.replace('\\', "/");
+    keys["dest"] = slashes(keys["dest"].as_str().unwrap()).into();
+    let dest = slashes(&pc.placed("switch/system/prod.keys").display().to_string());
     let wanted = serde_json::json!({"file": "c.txt", "label": "Switch console keys", "system": "switch",
         "system_label": "The switch", "outcome": "filed", "reason": "", "dest": dest});
     assert_eq!(keys, wanted);

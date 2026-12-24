@@ -35,9 +35,12 @@ pub async fn paired(app: &App) -> Vec<BluetoothDevice> {
     listed(ask(app, LIMIT, |bluetooth| bluetooth.paired()).await)
 }
 
-/// What is in range and not paired, after a search of `SCAN`.
-pub async fn scan(app: &App) -> Vec<BluetoothDevice> {
-    listed(ask(app, SCAN + LIMIT, |bluetooth| bluetooth.scan(SCAN)).await)
+/// What is in range and not paired, after a search of `SCAN`. `None`: this PC has nothing to search with.
+pub async fn scan(app: &App) -> Option<Vec<BluetoothDevice>> {
+    match ask(app, SCAN + LIMIT, |bluetooth| bluetooth.scan(SCAN)).await {
+        Err(Error::Failed(cause)) if cause.downcast_ref() == Some(&platform::Error::Unavailable) => None,
+        heard => Some(listed(heard)),
+    }
 }
 
 /// Gives whether it is connected too. The error is the sentence for the player.

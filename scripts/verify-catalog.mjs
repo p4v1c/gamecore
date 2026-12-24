@@ -4,6 +4,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { extname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { trackedFiles } from './package.mjs'
+import { SDL } from './package/sdl.mjs'
 
 const LIMIT_MS = 30_000
 const CORES = 'https://buildbot.libretro.com/nightly/windows/x86_64/latest/'
@@ -111,6 +112,7 @@ async function main() {
       for (const url of urls) await isServed(url)
     }])
   }
+  for (const { file, url } of SDL) tasks.push([file, () => isServed(url)])
   tasks.push(['controller names', () => isServed(PADS)])
 
   let gone = 0

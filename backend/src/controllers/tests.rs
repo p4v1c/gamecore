@@ -189,6 +189,20 @@ async fn the_guide_button_twice_goes_home_and_the_chord_only_leaves_a_game() {
     assert_eq!(next(&mut events, "gp:guide").await, json!({"action": "home", "gesture": "guide"}));
 }
 
+/// No interface hears the pads there, and a console has nothing else.
+#[tokio::test]
+async fn the_guide_button_twice_comes_back_from_the_desktop_of_windows() {
+    let (server, _events) = running(Os::Windows).await;
+    server.post("/api/standby/desktop", json!({"active": true})).await;
+    for is_down in [true, false] {
+        press(&server, "guide", is_down);
+    }
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    press(&server, "guide", true);
+    let calls = || server.app.machine.fake.as_ref().unwrap().calls();
+    until(|| calls().iter().any(|call| call.contains("leave the desktop"))).await;
+}
+
 #[tokio::test]
 async fn the_switch_refuses_an_emulator_it_does_not_know() {
     let server = TestServer::start();

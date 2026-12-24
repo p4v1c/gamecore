@@ -56,7 +56,10 @@ test('Windows: the window is shown fullscreen from its creation, never resized i
   r.context.createWindow()
   const { options } = r.windows[0]
   assert.ok(options.show && options.fullscreen && options.kiosk)
-  assert.equal(r.windows[0].hears('ready-to-show'), false)
+  // Its ground is grey until the first picture: it is there, and not seen.
+  assert.equal(options.opacity, 0)
+  r.windows[0].emit('ready-to-show')
+  assert.equal(r.windows[0].opacity, 1)
 })
 
 // spec 09 R5

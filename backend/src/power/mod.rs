@@ -121,6 +121,12 @@ pub async fn settle(app: &App) -> Result<()> {
     standby::settle_timers(app).await
 }
 
+/// Whether a console shows the desktop of its own session: no interface hears the pads there.
+pub fn is_on_desktop(app: &App) -> bool {
+    let is_here = app.config.is_console && !app.machine.power.is_desktop_apart();
+    is_here && lock(&app.power.stages).is_on_desktop
+}
+
 /// The server stops: the desktop gets its idle timers back.
 pub async fn give_back(app: &App) {
     // `settle_timers` reads that the server stops.

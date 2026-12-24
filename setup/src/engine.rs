@@ -1,6 +1,12 @@
 //! Install, change of mode and uninstall: which steps, in which order, and what a failure means.
 
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use anyhow::{Context, Result, bail};
 
@@ -40,6 +46,9 @@ pub struct Request {
     /// Names of steps. Empty: all of them.
     pub only: Vec<String>,
     pub is_dry_run: bool,
+    /// Set when GameCore was stopped here, for somebody who starts it again later. `None`: it is started at the
+    /// end.
+    pub starts_later: Option<Arc<AtomicBool>>,
 }
 
 /// Also the change from console to application and back: the same steps, with another setting.
@@ -127,11 +136,20 @@ pub fn install(system: &Arc<dyn SystemSetup>, request: Request, say: Say) -> Res
     let mut done = 0;
     for step in asked {
         say(Said::Progress { percent: done * 100 / total.max(1), label: step.label().to_owned() });
-        run.apply(step);
+        let is_done = run.apply(step);
         done += step.weight();
+        if !is_done && step.name() == steps::PROGRAM_FILES {
+            // Services and a sign-in for a program that is not there would be worse than nothing.
+            say(Said::Warning("the install stops here".to_owned()));
+            break;
+        }
     }
-    if was_running && start_again().is_err() {
-        run.failed_core = true;
+    if was_running {
+        match &request.starts_later {
+            Some(must_start) => must_start.store(true, Ordering::SeqCst),
+            None if start_again().is_err() => run.failed_core = true,
+            None => {}
+        }
     }
     let outcome = match (run.failed_core, run.failed_extra) {
         (true, _) => Outcome::Failed,
@@ -159,13 +177,14 @@ impl Run<'_> {
         (self.say)(Said::Line(text));
     }
 
-    fn apply(&mut self, step: &dyn Step) {
+    /// `false`: it failed, and was told.
+    fn apply(&mut self, step: &dyn Step) -> bool {
         if step.replaces_the_desktop() && self.failed_core {
             self.fail(
                 step,
                 "left out: something GameCore needs is missing, and this PC would start into nothing",
             );
-            return;
+            return false;
         }
         let answer = match step.plan(self.settings, self.record) {
             Err(error) => Err(error),
@@ -180,9 +199,7 @@ impl Run<'_> {
                 if self.is_dry_run { Ok(()) } else { self.apply_and_note(step) }
             }
         };
-        if let Err(error) = answer {
-            self.fail(step, &format!("{error:#}"));
-        }
+        answer.inspect_err(|error| self.fail(step, &format!("{error:#}"))).is_ok()
     }
 
     fn apply_and_note(&mut self, step: &dyn Step) -> Result<()> {

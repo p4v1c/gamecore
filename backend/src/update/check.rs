@@ -7,7 +7,13 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     App,
-    foundation::{Error, download::Fetch, errors::Result, url::Url, worker::Slow},
+    foundation::{
+        Error,
+        download::{DownloadError, Fetch},
+        errors::Result,
+        url::Url,
+        worker::Slow,
+    },
 };
 
 pub const LATEST: &str = "https://api.github.com/repos/p4v1c/gamecore/releases/latest";
@@ -41,11 +47,18 @@ pub async fn newest(app: &App, url: Url) -> Result<Answer> {
     let asked = app.workers.run_slow(Slow::Downloads, LIMIT + Duration::from_secs(2), move || {
         let headers = [("Accept", "application/vnd.github+json")];
         let fetch = Fetch { url: &url, headers: &headers, limit: LIMIT, max_bytes: 4_000_000, hosts: None };
-        let bytes = inside.http.bytes(&fetch).map_err(|error| anyhow::anyhow!("{error}"))?;
-        Ok::<Release, anyhow::Error>(serde_json::from_slice(&bytes)?)
+        let bytes = match inside.http.bytes(&fetch) {
+            Err(DownloadError::Status(404)) => {
+                return Err(Error::unavailable("GitHub has no release of GameCore yet."));
+            }
+            answer => answer.map_err(|error| anyhow::anyhow!("{error}"))?,
+        };
+        Ok::<Release, Error>(serde_json::from_slice(&bytes)?)
     });
-    let release =
-        asked.await.map_err(|error| Error::unavailable(format!("GitHub unreachable: {}", error.words())))?;
+    let release = asked.await.map_err(|error| match error {
+        Error::Failed(cause) => Error::unavailable(format!("GitHub unreachable: {cause:#}")),
+        refusal => refusal,
+    })?;
     let current = app.config.version.clone();
     if platform::version_key(&release.tag_name) <= platform::version_key(&current) {
         return Ok(Answer { update_available: false, current, latest: release.tag_name, download_url: None });

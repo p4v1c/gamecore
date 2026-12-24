@@ -42,6 +42,23 @@ pub struct Controller([u8; 0]);
 /// `SDL_Event` of SDL2 is 56 bytes, in units that give it the alignment it wants. Some room is left.
 pub type EventBytes = [u64; 16];
 
+#[cfg(not(windows))]
+fn open_library(path: &Path) -> Result<Library> {
+    // SAFETY: SDL has no initialiser that runs at loading, and the file is SDL by its caller's word.
+    unsafe { Library::new(path) }.map_err(Error::other)
+}
+
+/// The SDL of an emulator needs the libraries beside it, and Windows looks for those beside our program.
+#[cfg(windows)]
+fn open_library(path: &Path) -> Result<Library> {
+    use libloading::os::windows::{LOAD_WITH_ALTERED_SEARCH_PATH, Library};
+    // Windows wants the whole path with this flag.
+    let path = std::path::absolute(path)?;
+    // SAFETY: as on the other systems.
+    let library = unsafe { Library::load_with_flags(path, LOAD_WITH_ALTERED_SEARCH_PATH) };
+    library.map(Into::into).map_err(Error::other)
+}
+
 /// Declares a table of functions and how to fill it from a library. A function whose arguments cannot be
 /// wrong has a safe type.
 macro_rules! library {
@@ -55,8 +72,7 @@ macro_rules! library {
 
         impl $name {
             pub fn open(path: &Path) -> Result<Self> {
-                // SAFETY: SDL has no initialiser that runs at loading, and the file is SDL by its caller's word.
-                let library = unsafe { Library::new(path) }.map_err(Error::other)?;
+                let library = open_library(path)?;
                 Ok(Self {
                     $($field: {
                         // SAFETY: the type is the one of this function in SDL's own header.

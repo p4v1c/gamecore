@@ -91,9 +91,13 @@ impl Repository {
         Ok(())
     }
 
-    pub fn ensure(&self, say: Say) -> Result<()> {
+    pub fn is_there(&self) -> Result<bool> {
         self.put_back_what_was_cut()?;
-        if self.folder.join("addons").is_dir() { Ok(()) } else { self.fetch(say) }
+        Ok(self.folder.join("addons").is_dir())
+    }
+
+    pub fn ensure(&self, say: Say) -> Result<()> {
+        if self.is_there()? { Ok(()) } else { self.fetch(say) }
     }
 
     /// Puts a fresh copy in place. What runs from the present one must be stopped first; when this fails, the

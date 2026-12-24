@@ -13,7 +13,9 @@ use std::{
 
 use windows::{
     Devices::{
-        Bluetooth::{BluetoothDevice as Classic, BluetoothLEDevice as LowEnergy},
+        Bluetooth::{
+            BluetoothAdapter as Adapter, BluetoothDevice as Classic, BluetoothLEDevice as LowEnergy,
+        },
         Enumeration::{
             DeviceInformation, DeviceInformationUpdate, DevicePairingKinds, DevicePairingRequestedEventArgs,
             DeviceWatcher,
@@ -46,6 +48,12 @@ impl Bluetooth for WindowsBluetooth {
 
     fn scan(&self, time: Duration) -> Result<Vec<BluetoothDevice>> {
         com::ensure();
+        // A search without one ends well and finds nothing.
+        match Adapter::GetDefaultAsync().and_then(|asked| asked.join()) {
+            // Windows gives no adapter, and no reason: there is none.
+            Err(error) if error.code().is_ok() => return Err(Error::Unavailable),
+            answer => answer.map_err(words)?,
+        };
         let found = Arc::<Mutex<Vec<BluetoothDevice>>>::default();
         let watchers = [watch(false, &found)?, watch(true, &found)?];
         thread::sleep(time);

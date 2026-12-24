@@ -100,7 +100,7 @@ impl<'a> Addons<'a> {
 
     pub fn install(&self, name: &str) -> Result<()> {
         check_name(name)?;
-        self.repository.ensure(self.say)?;
+        self.ensure()?;
         self.install_from_repository(name, self.registry.names()?.is_empty(), "Installing")?;
         self.line(format!("'{name}' installed and registered."));
         Ok(())
@@ -147,6 +147,21 @@ impl<'a> Addons<'a> {
         self.update_from(asked, &|say| self.repository.fetch(say))
     }
 
+    fn ensure(&self) -> Result<()> {
+        if self.repository.is_there()? { Ok(()) } else { self.fetch(&|say| self.repository.fetch(say)) }
+    }
+
+    /// The hooks run in it, and write in it, in the player's account.
+    fn fetch(&self, fetch: &dyn Fn(Say) -> Result<()>) -> Result<()> {
+        fetch(self.say)?;
+        match &self.settings {
+            Some(settings) if self.system.is_administrator() => {
+                self.system.give_to_player(settings, self.repository.path())
+            }
+            _ => Ok(()),
+        }
+    }
+
     fn update_from(&self, asked: &[String], fetch: &dyn Fn(Say) -> Result<()>) -> Result<()> {
         for name in asked {
             check_name(name)?;
@@ -160,7 +175,7 @@ impl<'a> Addons<'a> {
         if names.is_empty() {
             names = asked.to_vec();
         }
-        let replaced = self.stop(&names).and_then(|()| fetch(self.say));
+        let replaced = self.stop(&names).and_then(|()| self.fetch(fetch));
         if let Err(cause) = replaced {
             self.line(
                 "The new repository is not in place: starting the installed addons again as they were.",
@@ -205,7 +220,7 @@ impl<'a> Addons<'a> {
     /// `{"available": [addon.json, ...], "installed": {name: entry}}`. Never fails: without a network there is
     /// still what is installed.
     pub fn list(&self) -> Value {
-        if let Err(error) = self.repository.ensure(self.say) {
+        if let Err(error) = self.ensure() {
             (self.say)(Said::Warning(format!("{error:#}")));
         }
         let mut available = Vec::new();
@@ -250,6 +265,7 @@ impl<'a> Addons<'a> {
             && self.system.is_administrator()
         {
             self.system.give_to_player(settings, &own)?;
+            self.system.open_player_services(settings);
         }
         let mut command = self.hook_command(&file)?;
         command

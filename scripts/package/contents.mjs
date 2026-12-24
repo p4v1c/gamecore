@@ -1,4 +1,5 @@
 // What a release is made of: which files of the repository, and where each goes.
+import { SDL } from './sdl.mjs'
 
 /** `{linux, windows}`: the folder of `install/` that the other system does not want. */
 const OTHER_INSTALL = { linux: 'install/windows/', windows: 'install/linux/' }
@@ -27,10 +28,12 @@ export const programs = (system) => ({
 export const programFiles = (system) => Object.values(programs(system)).flat().map((name) => name + suffix(system))
 export const shellProgram = (system) => `shell/GameCore${suffix(system)}`
 
-/** Without one of these an installed PC refuses the release: `check` in setup/src/release.rs. */
+/** Without one of these an installed PC refuses the release: `check` in setup/src/release.rs. Without SDL it
+ *  takes it, and hears no pad. */
 export const needed = (system) => [
   'VERSION', 'release.json', 'frontend/dist/index.html', shellProgram(system),
   ...programFiles(system).map((name) => `bin/${name}`),
+  ...(system === 'windows' ? SDL.map(({ file }) => `bin/${file}`) : []),
 ]
 
 /** What only a build for the trials holds. Players must never get one. */

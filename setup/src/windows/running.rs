@@ -12,7 +12,7 @@ const LIMIT: Duration = Duration::from_secs(30);
 const SUPERVISORS: [&str; 2] = ["gamecore-session.exe", "pythonw.exe"];
 const INSTALLER: &str = "gamecore-setup.exe";
 
-fn is_in(root: &Path, program: &Path) -> bool {
+pub fn is_in(root: &Path, program: &Path) -> bool {
     let (root, program) = (root.to_string_lossy().to_lowercase(), program.to_string_lossy().to_lowercase());
     program.strip_prefix(root.trim_end_matches('\\')).is_some_and(|rest| rest.starts_with('\\'))
 }

@@ -242,7 +242,7 @@ fn a_port_gets_its_folder_and_never_touches_an_emulator() {
     let saves = pc.home.join("PSP/SAVEDATA");
     let env = place(&pc.app, RunId(1), &port(saves.clone()), &robin()).unwrap();
     let own = pc.robins("ps4/ports/Uncharted");
-    assert_eq!(env, [("GAMECORE_SAVES_DIR".to_owned(), own.to_string_lossy().into_owned())]);
+    assert_eq!((env.len(), env[0].0.as_str(), Path::new(&env[0].1)), (1, "GAMECORE_SAVES_DIR", &*own));
     assert!(own.is_dir());
     let target = files::link_target(&saves).unwrap();
     assert_eq!(target.parent(), Some(pc.robins("ps4/ports").as_path()));

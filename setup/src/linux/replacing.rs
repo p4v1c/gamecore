@@ -3,6 +3,7 @@
 use std::{fs, path::Path, time::Duration};
 
 use anyhow::{Context, Result, bail};
+use platform::files;
 
 use super::{
     Linux,
@@ -29,6 +30,7 @@ use crate::{
 
 const SERVER: &str = "gamecore-backend.service";
 const GUARD: &str = "/etc/systemd/system/gamecore-guard.service";
+const UNITS: &str = "/etc/systemd/system";
 const UPDATE: &str = "gamecore-update.service";
 /// The first start of a version brings the player's files to it.
 const STARTING: Duration = Duration::from_secs(180);
@@ -169,7 +171,11 @@ pub fn guard(pc: &Pc, is_on: bool) -> Result<()> {
         let wanted = Wanted::new(GUARD, fill(text!("gamecore-guard.service"), &settings)?);
         write(&pc.file(GUARD), &wanted.content, wanted.mode)?;
         pc.must("systemctl", &["daemon-reload"])?;
-        return pc.must("systemctl", &["enable", unit]).map(drop);
+        pc.must("systemctl", &["enable", unit])?;
+        // What `enable` made is only in memory, and it is a power cut that needs it.
+        let links = ["multi-user", "graphical"].map(|at| format!("{UNITS}/{at}.target.wants/{unit}"));
+        let links: Vec<_> = links.iter().map(|link| pc.file(link)).filter(|link| link.exists()).collect();
+        return files::flush(&links).context(unit);
     }
     if pc.file(GUARD).exists() {
         pc.must("systemctl", &["disable", unit])?;

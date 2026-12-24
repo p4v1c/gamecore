@@ -154,6 +154,13 @@ fn nobody_waits_any_more_once_cancelled() {
     assert_eq!(end.unwrap(), BezelEnd::Cancelled);
 }
 
+#[test]
+fn a_start_screen_that_closes_at_once_never_gets_a_bezel() {
+    let desk = InventedDesk::new(|now| usize::from(now < 300));
+    assert_eq!(run(&desk, &watch()), (BezelEnd::WindowGone, vec![]));
+    assert!(desk.asked.borrow().is_empty());
+}
+
 // spec 05 R72
 #[test]
 fn a_game_with_several_windows_is_never_moved() {

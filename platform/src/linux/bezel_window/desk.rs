@@ -19,7 +19,7 @@ use x11rb::{
 };
 
 use super::Desk;
-use crate::{Error, Picture, Rect, Result, is_class_match};
+use crate::{Error, Picture, Rect, Result, is_class_match, linux::desktop_access};
 
 x11rb::atom_manager! {
     Atoms: AtomsCookie {
@@ -46,8 +46,7 @@ pub struct X11Desk {
 
 impl X11Desk {
     pub fn open() -> Result<Self> {
-        // ponytail: `desktop_access::connect()` once `launch` is merged: a system service has no DISPLAY.
-        let (connection, number) = x11rb::connect(None).map_err(Error::other)?;
+        let (connection, number) = desktop_access::connect()?;
         let root = connection.setup().roots.get(number).ok_or(Error::Unavailable)?.root;
         let atoms = Atoms::new(&connection).map_err(Error::other)?.reply().map_err(Error::other)?;
         Ok(Self { connection, root, atoms })

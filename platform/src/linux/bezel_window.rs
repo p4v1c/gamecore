@@ -59,18 +59,21 @@ fn follow(
     cancel: &Cancel,
     report: &mut dyn FnMut(BezelEvent),
 ) -> Result<BezelEnd> {
-    let Some(window) = find(desk, watch, cancel)? else {
+    if !is_there(desk, watch, cancel)? {
         if cancel.is_cancelled() {
             return Ok(BezelEnd::Cancelled);
         }
         log::info!("no window of {:?} for a bezel, only {:?}", watch.classes, desk.classes_shown());
         return Ok(BezelEnd::TimedOut);
-    };
-    desk.wait(SETTLES);
-    // Before the first move: several windows are a layout made by the game's launcher.
-    if desk.windows_of(&watch.classes)?.len() > 1 {
-        return Ok(BezelEnd::SeveralWindows);
     }
+    desk.wait(SETTLES);
+    // Asked again: the first one may have been a start screen that is gone already.
+    let window = match desk.windows_of(&watch.classes)?[..] {
+        [] => return Ok(BezelEnd::WindowGone),
+        [window] => window,
+        // Before the first move: several windows are a layout made by the game's launcher.
+        _ => return Ok(BezelEnd::SeveralWindows),
+    };
     // Full screen rather than put on the whole of it: a window manager keeps an ordinary window off its panel,
     // and the panel would show through the hole.
     let kept_at = watch.window.filter(|_| watch.is_console);
@@ -127,11 +130,12 @@ fn follow(
     Ok(BezelEnd::Cancelled)
 }
 
-fn find(desk: &dyn Desk, watch: &BezelWatch, cancel: &Cancel) -> Result<Option<u32>> {
+/// Waits for a window of the game.
+fn is_there(desk: &dyn Desk, watch: &BezelWatch, cancel: &Cancel) -> Result<bool> {
     let mut waited = Duration::ZERO;
     while !cancel.is_cancelled() {
-        if let Some(window) = desk.windows_of(&watch.classes)?.first() {
-            return Ok(Some(*window));
+        if !desk.windows_of(&watch.classes)?.is_empty() {
+            return Ok(true);
         }
         if waited >= watch.timeout {
             break;
@@ -139,5 +143,5 @@ fn find(desk: &dyn Desk, watch: &BezelWatch, cancel: &Cancel) -> Result<Option<u
         desk.wait(LOOK_EVERY);
         waited += LOOK_EVERY;
     }
-    Ok(None)
+    Ok(false)
 }

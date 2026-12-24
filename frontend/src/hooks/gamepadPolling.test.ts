@@ -34,6 +34,7 @@ const AXIS_PRESS = 0.55
 const AXIS_RELEASE = 0.32
 const REPEAT_DELAY_MS = 275
 const REPEAT_INTERVAL_MS = 100
+const BEHIND_POLL_MS = 100
 
 type PadSpec = { index: number; buttons?: Record<number, boolean>; axes?: number[] }
 
@@ -85,10 +86,14 @@ function harness() {
     seen,
     /** Present these pads to the next poll. */
     connect(...next: (Gamepad | null)[]) { pads = next },
-    /** Run one poll. Returns false if the loop is not running. */
+    /** Run one poll, behind a game the slow one. Returns false if the loop is not running. */
     frame() {
       const cb = pending
-      if (!cb) return false
+      if (!cb) {
+        const waiting = vi.getTimerCount() > 0
+        vi.advanceTimersByTime(BEHIND_POLL_MS)
+        return waiting
+      }
       pending = null
       cb(clock)
       return true
@@ -104,7 +109,8 @@ function harness() {
 let box: ReturnType<typeof harness>
 
 beforeEach(() => {
-  useStore.setState({ sessionGameKey: null, sessionSystemId: null, standby: 'off' })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  useStore.setState({ sessionGameKey: null, sessionSystemId: null, awaitingWindow: null, discordOpen: false, standby: 'off' })
   box = harness()
 })
 
@@ -113,6 +119,7 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 /** Mount the hook and settle the first frame, which only takes a bearing. */
@@ -153,6 +160,7 @@ describe('reading the pad', () => {
 })
 
 describe('buttons', () => {
+  // spec 10 R35
   it('emits once on the press, not once per frame it is held', () => {
     start(pad({ index: 0 }))
     box.connect(pad({ index: 0, buttons: { 0: true } }))
@@ -173,6 +181,7 @@ describe('buttons', () => {
     expect(box.seen).toEqual(['gp:confirm', 'gp:confirm'])
   })
 
+  // spec 10 R35
   it('takes a bearing on a pad it has never seen, rather than reporting it', () => {
     // A pad announces its whole state as it arrives, and a Bluetooth pad that
     // re-pairs itself overnight does it again. A button that reads as held in
@@ -193,7 +202,38 @@ describe('buttons', () => {
   })
 })
 
+describe('behind a game', () => {
+  // The shell's window is made with backgroundThrottling off: hidden, its page still says it is visible.
+  it('reads the pad ten times a second once the game has the screen, and at each frame after', () => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
+    const asked = () => vi.mocked(navigator.getGamepads).mock.calls.length
+    const view = start(pad({ index: 0 }))
+    useStore.setState({ sessionGameKey: 'zelda.iso', sessionSystemId: 'dolphin', awaitingWindow: 'Zelda' })
+    box.frame()
+    expect(box.running()).toBe(true)                 // the curtain is still ours
+    useStore.setState({ awaitingWindow: null })
+    box.frame()
+    expect(box.running()).toBe(false)
+    const before = asked()
+    vi.advanceTimersByTime(1000)
+    expect(asked() - before).toBe(10)
+
+    useStore.setState({ sessionGameKey: null, sessionSystemId: null })
+    vi.advanceTimersByTime(100)
+    expect(box.running()).toBe(true)
+
+    useStore.setState({ discordOpen: true })         // over a suspended game, or over the interface
+    box.frame()
+    expect(box.running()).toBe(false)
+    view.unmount()
+    const last = asked()
+    vi.advanceTimersByTime(1000)
+    expect(asked()).toBe(last)
+  })
+})
+
 describe('the frame a move is drawn in', () => {
+  // spec 10 R38
   it('commits what a handler set before the poll frame ends', () => {
     // A setState from a rAF callback renders in a later task, after this
     // frame is painted: every move on a useState cursor showed a frame late.
@@ -229,6 +269,7 @@ describe('PS twice', () => {
     return { got, off }
   }
 
+  // spec 10 R39
   it('is about the game it began in, even once the game has left the screen', () => {
     // The backend sees the same presses through SDL and often suspends the
     // game between them. Read at the second press, the pair meant "open the
@@ -317,6 +358,7 @@ describe('the stick, and the threshold it is read against', () => {
     expect(box.seen).toEqual([])
   })
 
+  // spec 10 R37
   it('lets go of a held direction when a game takes the stick', () => {
     start(pad({ index: 0 }))
     box.connect(pad({ index: 0, axes: [0.9, 0, 0, 0] }))
@@ -333,6 +375,7 @@ describe('the stick, and the threshold it is read against', () => {
 })
 
 describe('holding a direction', () => {
+  // spec 10 R37
   it('moves immediately, waits, then repeats', () => {
     start(pad({ index: 0 }))
     const held = pad({ index: 0, axes: [0.9, 0, 0, 0] })
@@ -373,6 +416,7 @@ describe('holding a direction', () => {
     expect(box.seen).toEqual(['gp:dpad-right', 'gp:dpad-left'])
   })
 
+  // spec 10 R37
   it('does not carry a repeat over from one axis to the other', () => {
     start(pad({ index: 0 }))
     box.connect(pad({ index: 0, axes: [0.9, 0.9, 0, 0] }))
@@ -398,6 +442,7 @@ describe('more than one pad', () => {
     expect(box.seen).toEqual(['gp:confirm'])
   })
 
+  // spec 10 R36
   it('does not let a drifting stick take the box from the pad in someone’s hands', () => {
     // The one that matters. A worn stick sits off-centre for ever; a rule that
     // tested the level rather than the crossing would hand it the box on every
@@ -411,6 +456,7 @@ describe('more than one pad', () => {
     expect(box.seen).toEqual([])
   })
 
+  // spec 10 R36
   it('does not let a stick already over the threshold keep re-taking it', () => {
     // Even a stick stuck past the press threshold claims once, on the crossing,
     // and then never again — so the player can take the box straight back.
@@ -520,6 +566,7 @@ describe('unplugging and plugging back in', () => {
     expect(box.seen).toEqual(['gp:dpad-right', 'gp:dpad-right'])
   })
 
+  // spec 10 R41
   it('announces arrivals and departures without waking a sleeping box', () => {
     const news: string[] = []
     const offs = [onGp('gp:connected', d => news.push(`in:${d}`)),

@@ -6,6 +6,8 @@
  */
 import { afterEach, describe, expect, it } from 'vitest'
 import page from '../index.html?raw'
+import cover from '../cover.html?raw'
+import overlay from '../overlay.html?raw'
 
 function loadPage(bootBackground: unknown): void {
   ;(window as unknown as { gamecore?: unknown }).gamecore = { bootBackground }
@@ -24,11 +26,11 @@ function background(el: Element): string {
 }
 
 afterEach(() => {
-  document.documentElement.classList.remove('overlay-mode')
   delete (window as unknown as { gamecore?: unknown }).gamecore
 })
 
 describe('index.html boot ground', () => {
+  // spec 10 R46
   it('paints the shell’s boot colour on the first frame', () => {
     loadPage('#F4F2ED')
     expect(background(document.documentElement)).toBe('rgb(244, 242, 237)')
@@ -41,17 +43,17 @@ describe('index.html boot ground', () => {
     }
   })
 
-  it('stays see-through on the launch cover', () => {
-    // No boot colour: jsdom wrongly lets that inline style win over !important.
-    loadPage(undefined)
-    document.documentElement.classList.add('overlay-mode')
-    expect(['transparent', 'rgba(0, 0, 0, 0)']).toContain(background(document.documentElement))
-  })
-
   it('keeps the default dark ground outside Electron or on a bad value', () => {
     for (const value of [undefined, 'red; color: blue', 'url(x)']) {
       loadPage(value)
       expect(background(document.documentElement)).toBe('rgb(9, 9, 15)')
     }
   })
+})
+
+// spec 10 R46
+it.each([['cover', cover], ['bezel', overlay]])('keeps the window of the %s see-through', (_name, html) => {
+  document.documentElement.removeAttribute('style')
+  document.head.innerHTML = new DOMParser().parseFromString(html, 'text/html').head.innerHTML
+  expect(['transparent', 'rgba(0, 0, 0, 0)']).toContain(background(document.documentElement))
 })

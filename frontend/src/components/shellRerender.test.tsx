@@ -80,6 +80,7 @@ async function shell() {
 }
 
 describe('a step along the shelf', () => {
+  // spec 10 R26
   it('does not re-render the dashboard behind it', async () => {
     await shell()
     reset()

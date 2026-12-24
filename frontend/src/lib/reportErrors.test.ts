@@ -15,6 +15,7 @@ it('sends an uncaught error with where it happened', () => {
   expect(posted()).toEqual([{ message: 'x is undefined', source: '/assets/index.js:42' }])
 })
 
+// spec 10 R77
 it('stops after a page load\'s budget, so a loop cannot flood the backend', () => {
   for (let i = 0; i < MAX_REPORTS + 20; i++) reportError(`boom ${i}`)
   expect(posted()).toHaveLength(MAX_REPORTS)

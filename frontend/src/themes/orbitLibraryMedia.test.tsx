@@ -233,6 +233,7 @@ describe('the media index cache', () => {
     expect(list).toHaveBeenCalledTimes(1)
   })
 
+  // spec 10 R32
   it('gives two callers racing for the same game one request between them', async () => {
     // The backdrop and a jacket are two components resolving the same game in
     // the same frame. Without the in-flight map that is two identical
@@ -253,6 +254,7 @@ describe('the media index cache', () => {
     expect(a).toEqual(b)
   })
 
+  // spec 10 R32
   it('keeps a failure retryable instead of remembering it', async () => {
     // A backend restarting, or a scraper that timed out once, must not blank a
     // game for the life of the page.
@@ -275,6 +277,7 @@ describe('the media index cache', () => {
     expect(answer).toEqual({ media: {} })
   })
 
+  // spec 10 R34
   it('keeps two games apart', async () => {
     const { listMediaIndex } = await loadOrbit()
     const list = vi.fn().mockResolvedValue(withArt('disc'))

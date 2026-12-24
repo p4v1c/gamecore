@@ -82,6 +82,7 @@ describe('Forget, on a paired device', () => {
     expect(container.querySelector('.gcs-bt-row[data-on="1"]')?.textContent).toContain(PAD.name)
   })
 
+  // spec 10 R62
   it('takes two presses, and moving away in between disarms it', async () => {
     const { container } = await page()
     await press('dpad-right'); await press('confirm')

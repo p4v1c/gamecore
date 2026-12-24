@@ -1,8 +1,8 @@
 import { useState, useEffect, useRef, useSyncExternalStore } from 'react'
-import { AnimatePresence } from 'framer-motion'
 import { useWebSocket, applyIfStillCurrent } from './hooks/useWebSocket'
 import { useGamepad, onGp } from './hooks/useGamepad'
 import { useSessionScreen } from './hooks/useSessionScreen'
+import { useEmulatorOverlay } from './hooks/useEmulatorOverlay'
 import { useLaunchCover } from './hooks/useLaunchCover'
 import { useRestUnderDiscord } from './hooks/useRestUnderDiscord'
 import { useWakeSplash } from './hooks/useWakeSplash'
@@ -19,6 +19,7 @@ import DefaultShell from './components/DefaultShell'
 import SessionBar from './components/SessionBar'
 import WhoIsPlaying from './components/WhoIsPlaying'
 import PortalPrompt from './components/PortalPrompt'
+import { loadTheRest } from './lib/onDemand'
 import { usePlayerNames } from './lib/players'
 import { useTheme } from './hooks/useTheme'
 import { ThemeProvider, Shell } from './components/ThemeSurface'
@@ -112,6 +113,13 @@ export default function App() {
     return () => clearTimeout(t)
   }, [splashDone])
 
+  // The interface is up: the screens it did not need yet can come.
+  useEffect(() => {
+    if (!ready || !splashDone) return
+    const idle = window.requestIdleCallback?.(() => { void loadTheRest() }, { timeout: 5000 })
+    return () => { if (idle) window.cancelIdleCallback?.(idle) }
+  }, [ready, splashDone])
+
   // And the other half, which does not move the boot along: it explains it.
   useEffect(() => {
     if (ready) { setStuck(false); return }
@@ -124,6 +132,7 @@ export default function App() {
 
   // The shell hides itself while a session owns the screen.
   useSessionScreen()
+  useEmulatorOverlay()
   // Over the emulator from the spawn until the game really runs.
   useLaunchCover()
   useRestUnderDiscord()
@@ -221,20 +230,18 @@ export default function App() {
         <div style={{ position: 'fixed', inset: 0, zIndex: 8999, background: bootBg }} />
       )}
 
-      <AnimatePresence>
-        {showSplash && (SplashC ? (
-          <div key={`splash-${wakeCount}`} style={{ position: 'fixed', inset: 0, zIndex: 9000 }}>
-            <ErrorBoundary resetKey={theme.resetKey} fallback={<Splash onDone={finishSplash} />}>
-              {/* `bootReady` is the SDK 4 half of the contract: the animation
-                  may end on a held frame and leave when the host allows it.
-                  A theme that ignores the prop behaves exactly as before. */}
-              <SplashC onDone={finishSplash} bootReady={ready} />
-            </ErrorBoundary>
-          </div>
-        ) : (
-          <div key="pre-splash" style={{ position: 'fixed', inset: 0, zIndex: 900, background: bootBg }} />
-        ))}
-      </AnimatePresence>
+      {showSplash && (SplashC ? (
+        <div key={`splash-${wakeCount}`} style={{ position: 'fixed', inset: 0, zIndex: 9000 }}>
+          <ErrorBoundary resetKey={theme.resetKey} fallback={<Splash onDone={finishSplash} />}>
+            {/* `bootReady` is the SDK 4 half of the contract: the animation
+                may end on a held frame and leave when the host allows it.
+                A theme that ignores the prop behaves exactly as before. */}
+            <SplashC onDone={finishSplash} bootReady={ready} />
+          </ErrorBoundary>
+        </div>
+      ) : (
+        <div key="pre-splash" style={{ position: 'fixed', inset: 0, zIndex: 900, background: bootBg }} />
+      ))}
 
       {/* Asleep, or awake and waiting for the TV: plain black over everything,
           splash included, so the frame from before the sleep never shows.

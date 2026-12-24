@@ -8,7 +8,7 @@ Requires GameCore theme SDK 6. Based on GameCore v1.2.44 (03c0df8).
 ## Install
 
 Orbit ships with GameCore: select it in Settings → Themes. For another PC, copy
-this folder into `config\themes\` of its data folder.
+this folder into `config/themes/` of its data folder.
 No build, npm installation or backend patch is required. Other themes are unchanged.
 
 ## Code refactor in 3.6.14

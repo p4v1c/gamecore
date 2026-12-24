@@ -189,6 +189,7 @@ describe('a theme that draws its own', () => {
     expect(screen.getByTestId('themed').textContent).toBe('1 on the ledge')
   })
 
+  // spec 10 R57
   it('cannot remove the bar by omitting it', () => {
     // The whole guarantee, in one assertion: no `view`, and the bar is still
     // there with a way out of the suspended session.
@@ -233,6 +234,7 @@ describe('who owns the pad', () => {
 })
 
 describe('a theme whose bar throws', () => {
+  // spec 10 R57
   it('does not take the way back to the suspended game with it', () => {
     // The guarantee, tested at its weakest point. A theme cannot remove the bar
     // by OMITTING it — that was already covered — but it could remove it by
@@ -285,6 +287,7 @@ describe('using it with a controller', () => {
     expect(screen.queryByText(/close game…/i)).toBeNull()
   })
 
+  // spec 10 R39
   it('stays shut when the browser reports that same PS ×2 after the suspend', () => {
     // Chromium sees the presses a frame or two after evdev. By then the store
     // already holds the game in the background, and the menu opened or not

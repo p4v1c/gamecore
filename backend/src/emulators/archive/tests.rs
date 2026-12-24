@@ -24,6 +24,12 @@ fn zipped(folder: &TempDir, files: &[(&str, &str)]) -> PathBuf {
     path
 }
 
+/// Every file under `src` is a text: the contract test reads them all.
+fn from_hex(text: &str) -> Vec<u8> {
+    let digits: Vec<u32> = text.chars().filter_map(|digit| digit.to_digit(16)).collect();
+    digits.chunks(2).map(|pair| (pair[0] * 16 + pair[1]) as u8).collect()
+}
+
 fn sevenz(folder: &TempDir, bytes: &[u8]) -> PathBuf {
     let path = folder.path().join("archive.7z");
     fs::write(&path, bytes).unwrap();
@@ -86,7 +92,7 @@ fn a_path_that_leads_elsewhere_on_either_system_is_refused() {
         assert!(refused.contains("unsafe path"), "{name}: {refused}");
         assert!(files_of(&into).is_empty(), "{name}: nothing is written before all is checked");
     }
-    let refused = refusal(&sevenz(&folder, include_bytes!("outside.7z")), &into);
+    let refused = refusal(&sevenz(&folder, &from_hex(include_str!("outside.7z.hex"))), &into);
     assert!(refused.contains("unsafe path"), "{refused}");
     assert!(!folder.path().join("in/a.txt").exists());
     for name in ["COM0", "console.txt", "a b/c.d", "nul_"] {
@@ -99,7 +105,9 @@ fn a_path_that_leads_elsewhere_on_either_system_is_refused() {
 fn a_link_is_refused() {
     let folder = tempfile::tempdir().unwrap();
     let into = folder.path().join("staged");
-    assert!(refusal(&sevenz(&folder, include_bytes!("link.7z")), &into).contains("holds a link"));
+    assert!(
+        refusal(&sevenz(&folder, &from_hex(include_str!("link.7z.hex"))), &into).contains("holds a link")
+    );
 
     let path = folder.path().join("link.zip");
     let mut zip = ZipWriter::new(File::create(&path).unwrap());
@@ -112,7 +120,7 @@ fn a_link_is_refused() {
 #[test]
 fn a_7z_with_a_program_is_read() {
     let folder = tempfile::tempdir().unwrap();
-    let archive = sevenz(&folder, include_bytes!("emulator.7z"));
+    let archive = sevenz(&folder, &from_hex(include_str!("emulator.7z.hex")));
     let program = unpack(&archive, &folder.path().join("staged"), &["shaders"]).unwrap();
     let files = tree(&program);
     assert_eq!(files.keys().collect::<Vec<_>>(), ["emu.exe", "lib/none.txt", "lib/readme.txt"]);
@@ -130,7 +138,7 @@ fn a_damaged_archive_is_one_sentence() {
     fs::write(&archive, &bytes).unwrap();
     assert!(refusal(&archive, &into).starts_with("the archive could not be unpacked: "));
 
-    let mut bytes = include_bytes!("emulator.7z").to_vec();
+    let mut bytes = from_hex(include_str!("emulator.7z.hex"));
     bytes[100] ^= 0xFF;
     assert!(refusal(&sevenz(&folder, &bytes), &into).starts_with("the archive could not be unpacked: "));
     assert!(refusal(&sevenz(&folder, b"<html>not found"), &into).contains("could not be unpacked"));

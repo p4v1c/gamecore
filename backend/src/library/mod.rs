@@ -5,8 +5,10 @@ mod disks;
 mod games;
 mod grid;
 mod ids;
+mod import;
 mod pictures;
 mod routes;
+mod split;
 
 use std::{
     collections::HashMap,
@@ -23,7 +25,7 @@ use crate::{
     server::Task,
 };
 
-pub use ids::names::{normalize, title_in};
+pub use ids::names::{media_key, normalize, title_in};
 pub use routes::routes;
 
 #[derive(Default)]
@@ -107,11 +109,11 @@ pub fn forget_list(app: &App, system: &SystemId) {
 }
 
 /// `gamecore split-systems`: moves the games of a tile that became several.
-pub fn split_systems_command(_args: &[String]) -> ExitCode {
-    crate::cli::not_ready()
+pub fn split_systems_command(args: &[String]) -> ExitCode {
+    split::command(args)
 }
 
 /// `gamecore import-data`: brings the folder of another GameCore here.
-pub fn import_data_command(_args: &[String]) -> ExitCode {
-    crate::cli::not_ready()
+pub fn import_data_command(args: &[String]) -> ExitCode {
+    import::command(args)
 }

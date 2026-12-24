@@ -6,6 +6,8 @@ use std::sync::LazyLock;
 use regex::{Captures, Regex};
 use unicode_normalization::{UnicodeNormalization, char::canonical_combining_class};
 
+use crate::foundation::text;
+
 const ARCHIVES: [&str; 3] = ["zip", "7z", "rar"];
 /// `.lutris` is the longest one a pack declares.
 const LONGEST_EXTENSION: usize = 6;
@@ -96,6 +98,15 @@ pub fn identity(file_name: &str) -> Option<String> {
     Some(normalize(&title_in(file_name))).filter(|identity| !identity.is_empty())
 }
 
+/// The folder of a game's pictures, under the one of its system.
+pub fn media_key(file_name: &str) -> String {
+    let name = text::stem(text::stem(file_name));
+    let plain = name.nfkd().filter(char::is_ascii).collect::<String>().to_lowercase();
+    let words = plain.split(|letter: char| !letter.is_ascii_alphanumeric()).filter(|word| !word.is_empty());
+    let key: String = words.collect::<Vec<_>>().join("-").chars().take(120).collect();
+    if key.is_empty() { "unnamed".to_owned() } else { key }
+}
+
 #[cfg(test)]
 mod tests {
     use serde_json::Value;
@@ -116,6 +127,18 @@ mod tests {
             ("٣ Arabic Digit.nes", "3arabicdigit"),
         ] {
             assert_eq!(identity(name).as_deref(), Some(wanted), "{name}");
+        }
+    }
+
+    #[test]
+    fn the_folder_of_pictures_keeps_its_name() {
+        for (name, wanted) in [
+            ("game.nds.zip", "game"),
+            ("Pokémon - Édition Rouge (France).gb", "pokemon-edition-rouge-france"),
+            ("Super Smash Bros. Melee.iso", "super-smash-bros"),
+            ("ポケモン.gb", "unnamed"),
+        ] {
+            assert_eq!(media_key(name), wanted, "{name}");
         }
     }
 

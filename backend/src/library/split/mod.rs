@@ -1,0 +1,148 @@
+//! `gamecore split-systems`: the games of a tile that became several move to their own. Spec 02 §1.11.
+//!
+//! Typed by a person, never called by GameCore: a PC that does not run it keeps its old tiles, and they
+//! still start. It only prints until `--apply`, which renames and never copies, deletes or writes over.
+
+mod apply;
+mod console;
+mod open;
+mod plan;
+mod tiles;
+
+use std::{collections::BTreeSet, path::PathBuf, process::ExitCode};
+
+use platform::{files, roots::Roots};
+use serde_json::Value;
+
+use self::plan::{Packs, Split};
+use crate::{
+    App,
+    foundation::{Error, config::Config, database::Database, errors::Result, paths::Paths},
+    packs,
+};
+
+const USAGE: &str = "usage: gamecore split-systems [--data <folder>] [--apply]";
+
+pub fn command(args: &[String]) -> ExitCode {
+    let mut roots = Roots::find();
+    let mut is_apply = false;
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        match (arg.as_str(), args.as_slice().first()) {
+            ("--apply", _) => is_apply = true,
+            ("--data", Some(folder)) => {
+                roots.data = PathBuf::from(folder);
+                args.next();
+            }
+            _ => return refuse(2, USAGE),
+        }
+    }
+    // Relative, the paths printed would mean nothing.
+    roots.data = std::path::absolute(&roots.data).unwrap_or(roots.data);
+    if open::is_root() {
+        return refuse(2, "run it as the player, not as root: the folders it makes would be root's");
+    }
+    if !roots.data.join("config/systems.json").is_file() {
+        return refuse(2, &format!("no config/systems.json under {}", roots.data.display()));
+    }
+    let config = Config::read(&roots.root);
+    let app = App::new(roots, config, platform::real());
+    match run(&app, is_apply) {
+        Ok(lines) => {
+            println!("{}", lines.join("\n"));
+            ExitCode::SUCCESS
+        }
+        Err(error) => refuse(1, &error.words()),
+    }
+}
+
+fn refuse(code: u8, why: &str) -> ExitCode {
+    eprintln!("split-systems: {why}");
+    ExitCode::from(code)
+}
+
+fn run(app: &App, is_apply: bool) -> Result<Vec<String>> {
+    let listed = packs::every_pack(app)?;
+    let removed = listed.iter().filter(|it| it.is_removed).map(|it| it.pack.id.to_string()).collect();
+    let packs: Packs = listed.into_iter().map(|it| (it.pack.id.clone(), it.pack)).collect();
+    let grid = read_grid(&app.paths)?;
+    let mut splits = plan::plan(&app.paths, &packs, &grid)?;
+    if splits.is_empty() {
+        return Ok(vec!["Nothing to split: no tile of the grid became several.".to_owned()]);
+    }
+    if !is_apply {
+        return describe(&app.paths, &packs, &removed, &grid, &splits);
+    }
+    let open = open::emulators(app, &splits, &packs)?;
+    if !open.is_empty() {
+        return Err(Error::conflict(format!(
+            "an emulator is running, close the game first:\n  {}",
+            open.join("\n  ")
+        )));
+    }
+    let mut said = carry_out(&app.paths, &app.db, &packs, &removed, &grid, &mut splits)?;
+    // The tiles have no program yet. The next start does the same, so this may fail.
+    match packs::merge_grid(app) {
+        Ok(notes) => said.extend(notes),
+        Err(error) => said.push(format!("the new tiles are completed at the next start: {}", error.words())),
+    }
+    said.push("\nDone. Start GameCore again: it reads its grid anew.".to_owned());
+    Ok(said)
+}
+
+fn read_grid(paths: &Paths) -> Result<Vec<Value>> {
+    let bytes = files::read_shared(&paths.config_file("systems.json"))?;
+    serde_json::from_slice(&bytes)
+        .map_err(|error| Error::invalid(format!("systems.json is damaged: {error}")))
+}
+
+/// The grid last: cut short, the next run still finds the old tile and goes on.
+fn carry_out(
+    paths: &Paths,
+    database: &Database,
+    packs: &Packs,
+    removed: &BTreeSet<String>,
+    grid: &[Value],
+    splits: &mut [Split],
+) -> Result<Vec<String>> {
+    let mut said = Vec::new();
+    for split in splits.iter_mut() {
+        said.extend(apply::move_files(split));
+        said.extend(apply::move_hours(database, split)?);
+    }
+    said.extend(apply::edit_settings(paths, splits, packs, true)?);
+    let (rows, notes) = tiles::replace(grid, splits, packs, removed);
+    apply::write_json(&paths.config_file("systems.json"), &Value::Array(rows))?;
+    said.extend(notes);
+    Ok(said)
+}
+
+fn describe(
+    paths: &Paths,
+    packs: &Packs,
+    removed: &BTreeSet<String>,
+    grid: &[Value],
+    splits: &[Split],
+) -> Result<Vec<String>> {
+    let mut lines = Vec::new();
+    for split in splits {
+        let new: Vec<&str> = split.new.iter().map(|id| id.as_str()).collect();
+        lines.push(format!("\n== {} -> {}", split.old, new.join(", ")));
+        for step in &split.moves {
+            lines.push(format!("  move {:<9} {}", step.what, step.from.display()));
+            lines.push(format!("       {:<9} -> {}", "", step.to.display()));
+        }
+        lines.extend(split.hours.iter().map(|(name, system)| format!("  playtime  {name} -> {system}")));
+        lines.extend(split.kept.iter().map(|it| format!("  keep      {}  ({})", it.path.display(), it.why)));
+    }
+    let notes = apply::edit_settings(paths, splits, packs, false)?;
+    let (_, more) = tiles::replace(grid, splits, packs, removed);
+    lines.extend(notes.iter().chain(&more).map(|note| format!("  {note}")));
+    let count = |what| splits.iter().flat_map(|split| &split.moves).filter(|step| step.what == what).count();
+    lines.push(format!("\n{} game(s) and {} .sav file(s) to move.", count("rom"), count("save")));
+    lines.push("Dry run: nothing was changed. Back up, close every game, then add --apply.".to_owned());
+    Ok(lines)
+}
+
+#[cfg(test)]
+mod tests;

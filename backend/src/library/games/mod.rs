@@ -7,4 +7,4 @@ mod scan;
 
 pub use kept::Lists;
 pub use list::{list, shown_instead};
-pub use scan::matches_any;
+pub use scan::{Entry, children, matches_any};

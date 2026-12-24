@@ -120,6 +120,22 @@ pub trait SystemSetup: Send + Sync {
     fn run(&self, command: &mut Command, limit: Duration, on_line: &mut dyn FnMut(&str)) -> Result<Answer> {
         crate::command::run(command, limit, on_line)
     }
+
+    /// Ends what `run` runs, and it starts nothing more.
+    fn stop_programs(&self) {
+        crate::command::stop();
+    }
+
+    /// Windows: what only a person can switch off before Defender can go off, by its page in Windows Security:
+    /// `threatsettings` or `smartapp`. `None`: nothing.
+    fn defender_lock(&self) -> Option<&'static str> {
+        None
+    }
+
+    /// Shows that page.
+    fn open_defender(&self, _page: &str) -> Result<()> {
+        anyhow::bail!("this system has no Defender")
+    }
 }
 
 /// The PC this program runs on.

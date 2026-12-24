@@ -35,7 +35,7 @@ use crate::{
 };
 
 /// Four times what a release weighs today.
-const MAX_UNPACKED: u64 = 4_000_000_000;
+pub const MAX_UNPACKED: u64 = 4_000_000_000;
 /// A log is for the last updates, not for all of them.
 const LOG_KEPT: u64 = 500_000;
 

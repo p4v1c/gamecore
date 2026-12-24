@@ -12,6 +12,7 @@ use std::{path::PathBuf, process::Command, sync::Arc};
 
 use anyhow::Result;
 
+pub use emulators::catalogue;
 pub use program_files::copy_tree;
 pub use web_password::VARIABLE as PASSWORD_VARIABLE;
 

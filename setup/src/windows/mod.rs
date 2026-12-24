@@ -116,6 +116,14 @@ impl SystemSetup for Windows {
         None
     }
 
+    fn defender_lock(&self) -> Option<&'static str> {
+        None // not written yet
+    }
+
+    fn open_defender(&self, _page: &str) -> Result<()> {
+        not_ready()
+    }
+
     fn restart_pc(&self) -> Result<()> {
         not_ready()
     }

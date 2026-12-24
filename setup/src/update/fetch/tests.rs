@@ -33,8 +33,8 @@ fn published(folder: &Path, version: &'static str) -> Published {
 }
 
 impl Published {
-    /// Puts it online and asks for it.
-    fn ask(&self, system: &FakeSystem, change: impl FnOnce(&mut Request)) -> (Result<bool>, String) {
+    /// Puts it online. The address of what GitHub says about it.
+    fn online(&self) -> String {
         let files = serve(vec![
             (NAME, self.archive.clone()),
             ("gamecore-ota.tar.gz.sha256", format!("{}  {NAME}\n", self.sum).into_bytes()),
@@ -50,11 +50,12 @@ impl Published {
                 })
                 .collect();
         let latest = json!({"tag_name": self.tag, "assets": assets}).to_string();
-        let mut request = Request {
-            latest: format!("{}/latest", serve(vec![("latest", latest.into_bytes())])),
-            patience: Duration::from_millis(100),
-            ..Request::default()
-        };
+        format!("{}/latest", serve(vec![("latest", latest.into_bytes())]))
+    }
+
+    fn ask(&self, system: &FakeSystem, change: impl FnOnce(&mut Request)) -> (Result<bool>, String) {
+        let mut request =
+            Request { latest: self.online(), patience: Duration::from_millis(100), ..Request::default() };
         change(&mut request);
         let said = RefCell::new(String::new());
         let done = update(system, &request, &|line| *said.borrow_mut() += &format!("{line:?}\n"));
@@ -64,6 +65,28 @@ impl Published {
 
 fn handed(system: &FakeSystem) -> bool {
     system.asked().iter().any(|line| line.starts_with("hand over"))
+}
+
+// spec 11 R114
+#[test]
+fn an_installer_alone_fetches_a_whole_release_or_none() {
+    let folder = tempfile::tempdir().unwrap();
+    let system = FakeSystem::new(folder.path(), Os::Linux);
+    let mut published = published(folder.path(), "v2.0.0");
+    let work = folder.path().join("work");
+    let ask = |published: &Published| unpacked(&system, &published.online(), &work, &|_| {});
+    let tree = ask(&published).unwrap();
+    assert_eq!(release::version_in(&tree).unwrap().as_deref(), Some("v2.0.0"));
+    // The archive is not kept, and a second try begins with an empty folder.
+    assert_eq!(fs::read_dir(&work).unwrap().count(), 1);
+    fs::write(tree.join("left"), "").unwrap();
+    assert!(!ask(&published).unwrap().join("left").exists());
+
+    published.archive.push(0);
+    assert!(ask(&published).unwrap_err().to_string().contains("does not match"));
+    assert!(fs::read_dir(&work).unwrap().count() <= 1 && !tree.join("VERSION").exists());
+    let refused = unpacked(&system, "http://127.0.0.1:1/latest", &work, &|_| {}).unwrap_err();
+    assert!(refused.to_string().contains("connected to the internet"));
 }
 
 // spec 11 R88

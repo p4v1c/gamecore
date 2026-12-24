@@ -3,6 +3,7 @@
 //! An addon is a folder of the addons repository with two hooks. The repository is fetched as an archive, and
 //! the addons run straight from it.
 
+mod offered;
 mod registry;
 mod repository;
 
@@ -23,6 +24,7 @@ use crate::{
     settings::Settings,
     system::{Said, Say, SystemSetup},
 };
+pub use offered::{Offered, offered};
 use registry::Registry;
 
 /// The hook contract this command speaks. Raised only when a promise is withdrawn.

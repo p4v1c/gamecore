@@ -14,12 +14,13 @@ use platform::{Os, files};
 use serde::Deserialize;
 
 use super::{
+    apply::MAX_UNPACKED,
     last::{Ending, Last},
-    plan::{Phase, Plan},
+    plan::{self, Phase, Plan},
     spoken,
 };
 use crate::{
-    download,
+    archive, download,
     record::Record,
     release::{self, version_key},
     server::Server,
@@ -104,6 +105,30 @@ pub fn update(system: &dyn SystemSetup, request: &Request, say: Say) -> Result<b
         spoken(&found.tag_name)
     )));
     Ok(true)
+}
+
+/// The newest release, checked and unpacked in `folder`: for an installer that came without one.
+pub fn unpacked(system: &dyn SystemSetup, latest: &str, folder: &Path, say: Say) -> Result<PathBuf> {
+    let os = system.facts().os;
+    let (archive, tree) = (folder.join(release::asset(os)), folder.join("release"));
+    let found = download::text(latest, MAX_TEXT)
+        .context("the newest GameCore cannot be asked for: is this PC connected to the internet?")?;
+    let found: Release = serde_json::from_str(&found).context("GitHub's answer is not a release")?;
+    plan::remove(&tree)?;
+    let done = fetch(&found, os, &archive, say).and_then(|()| {
+        fs::create_dir_all(&tree)?;
+        need_room(&tree, archive::unpacked_size(&archive)?)?;
+        say(Said::Line("Unpacking...".to_owned()));
+        archive::unpack(&archive, &tree, 0, MAX_UNPACKED)?;
+        release::check(&tree, os, Some(&found.tag_name))
+    });
+    for left in [&archive, &signature_of(&archive)] {
+        let _ = fs::remove_file(left);
+    }
+    if done.is_err() {
+        let _ = plan::remove(&tree);
+    }
+    done.map(|_| tree)
 }
 
 /// The install the record describes: nobody guesses which folder to replace, nor takes it from the caller.

@@ -4,7 +4,10 @@ use std::{
     io::{BufRead, BufReader, Read},
     path::Path,
     process::{Child, Command, Stdio},
-    sync::mpsc,
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        mpsc,
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -15,6 +18,14 @@ use platform::Answer;
 /// Read once at the start of the installer, and hidden from what it starts.
 pub const WEB_PASSWORD: &str = "GAMECORE_SETUP_WEB_PASSWORD";
 pub const LOGON_PASSWORD: &str = "GAMECORE_LOGON_PASSWORD";
+
+/// Somebody closed the wizard and meant it.
+static IS_STOPPED: AtomicBool = AtomicBool::new(false);
+
+/// Ends the program that runs, with all it started, and lets no other one begin.
+pub fn stop() {
+    IS_STOPPED.store(true, Ordering::SeqCst);
+}
 
 /// # Errors
 /// A name without its folder: Windows looks for it in the current folder first, and the installer has every
@@ -30,7 +41,19 @@ pub fn command(program: &Path) -> Result<Command> {
 
 /// Runs it to its end and hands over its lines as they come: a download takes minutes.
 pub fn run(command: &mut Command, limit: Duration, on_line: &mut dyn FnMut(&str)) -> Result<Answer> {
+    run_unless(&IS_STOPPED, command, limit, on_line)
+}
+
+fn run_unless(
+    is_stopped: &AtomicBool,
+    command: &mut Command,
+    limit: Duration,
+    on_line: &mut dyn FnMut(&str),
+) -> Result<Answer> {
     let program = command.get_program().to_string_lossy().into_owned();
+    if is_stopped.load(Ordering::SeqCst) {
+        bail!("{program} was not started: the installer was closed");
+    }
     command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
     own_group(command);
     let mut child = command.spawn().with_context(|| program.clone())?;
@@ -65,6 +88,10 @@ pub fn run(command: &mut Command, limit: Duration, on_line: &mut dyn FnMut(&str)
             break status;
         } else {
             thread::sleep(Duration::from_millis(5));
+        }
+        if is_stopped.load(Ordering::SeqCst) {
+            end_tree(&mut child);
+            bail!("{program} was ended: the installer was closed");
         }
         if Instant::now() > end {
             end_tree(&mut child);
@@ -153,6 +180,23 @@ mod tests {
             lines.sort();
             assert_eq!(lines, ["bad", "one", "two"]);
             assert_eq!((answer.code, answer.complaint().as_str()), (Some(3), "bad"));
+        }
+
+        // spec 11 R115
+        #[test]
+        fn closing_the_installer_ends_what_it_started_and_starts_nothing_more() {
+            let folder = tempfile::tempdir().unwrap();
+            let mark = folder.path().join("alive");
+            let script = format!("echo begun; (sleep 1; echo x > '{}') & sleep 30", mark.display());
+            let is_stopped = AtomicBool::new(false);
+            let long = Duration::from_secs(20);
+            let ended = run_unless(&is_stopped, &mut shell(&script), long, &mut |_| {
+                is_stopped.store(true, Ordering::SeqCst);
+            });
+            assert!(ended.unwrap_err().to_string().contains("was closed"));
+            assert!(run_unless(&is_stopped, &mut shell("echo x"), long, &mut |_| {}).is_err());
+            thread::sleep(Duration::from_millis(1300));
+            assert!(!mark.exists());
         }
 
         #[test]

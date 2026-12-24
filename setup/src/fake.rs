@@ -45,6 +45,7 @@ pub struct Behaviour {
     /// Of `/api/power/close-games`.
     pub survivors: Value,
     pub steps: Vec<FakeStep>,
+    pub defender_lock: Option<&'static str>,
 }
 
 pub struct FakeSystem {
@@ -78,6 +79,7 @@ impl FakeSystem {
                 session: json!({}),
                 survivors: json!([]),
                 steps: vec![],
+                defender_lock: None,
             }),
             asked: Mutex::default(),
             server: Mutex::default(),
@@ -241,6 +243,19 @@ impl SystemSetup for FakeSystem {
 
     fn check_logon_password(&self, _player: &str, password: &Secret) -> Option<bool> {
         Some(password.reveal() == "right")
+    }
+
+    fn stop_programs(&self) {
+        let _ = self.note("stop the programs");
+        self.behave(|pc| pc.failing.push(String::new()));
+    }
+
+    fn defender_lock(&self) -> Option<&'static str> {
+        held(&self.behaviour).defender_lock
+    }
+
+    fn open_defender(&self, page: &str) -> Result<()> {
+        self.note(format!("open Windows Security: {page}"))
     }
 
     fn restart_pc(&self) -> Result<()> {

@@ -23,12 +23,12 @@ pub struct Emulators {
 
 /// One line of `gamecore emu list --json`.
 #[derive(Debug, Deserialize)]
-struct Row {
-    id: String,
-    kind: String,
-    label: String,
+pub struct Row {
+    pub id: String,
+    pub kind: String,
+    pub label: String,
     #[serde(default = "yes")]
-    offered: bool,
+    pub offered: bool,
     /// By the player, since: it stays away.
     #[serde(default)]
     removed: bool,
@@ -36,6 +36,16 @@ struct Row {
 
 fn yes() -> bool {
     true
+}
+
+/// Those of the version in `settings.root`.
+pub fn catalogue(system: &dyn SystemSetup, settings: &Settings) -> Result<Vec<Row>> {
+    let mut command = gamecore(system, settings, &["emu", "list", "--json"])?;
+    let answer = system.run(&mut command, Duration::from_secs(120), &mut |_| {})?;
+    if !answer.is_success() {
+        bail!("{}", answer.complaint());
+    }
+    serde_json::from_str(&answer.stdout).context("the list of emulators cannot be read")
 }
 
 fn wish(settings: &Settings) -> String {
@@ -95,13 +105,7 @@ impl Step for Emulators {
 
 impl Emulators {
     fn chosen(&self, settings: &Settings, is_same_choice: bool, say: Say) -> Result<Vec<String>> {
-        let mut command = gamecore(&*self.system, settings, &["emu", "list", "--json"])?;
-        let answer = self.system.run(&mut command, Duration::from_secs(120), &mut |_| {})?;
-        if !answer.is_success() {
-            bail!("{}", answer.complaint());
-        }
-        let rows: Vec<Row> =
-            serde_json::from_str(&answer.stdout).context("the list of emulators cannot be read")?;
+        let rows = catalogue(&*self.system, settings)?;
         let mut chosen = Vec::new();
         for (choice, kind) in [(&settings.emulators, "emulator"), (&settings.apps, "app")] {
             let offered = || rows.iter().filter(|row| row.offered);

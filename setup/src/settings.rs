@@ -192,6 +192,18 @@ impl Settings {
         Ok(Some(Resolver { given: &Values::new(), record, os: facts.os }.settings(facts)?))
     }
 
+    /// The answers this PC would give, by their name in `install.conf`: what the wizard shows first.
+    pub fn proposed(&self) -> Values {
+        let kept = self.to_keep();
+        let value = |key: &Key| Some((key.name.to_owned(), kept.get(key.kept?)?.as_str()?.to_owned()));
+        KEYS.iter().filter_map(value).collect()
+    }
+
+    /// Whether the web page has a password already.
+    pub fn has_web_password(&self) -> bool {
+        self.data.join("config/auth.json").is_file()
+    }
+
     /// What the record keeps, written as `install.conf` writes it. Never a password nor a key.
     pub fn to_keep(&self) -> Map<String, Value> {
         let bit = |is_on: bool| if is_on { "1" } else { "0" }.to_owned();

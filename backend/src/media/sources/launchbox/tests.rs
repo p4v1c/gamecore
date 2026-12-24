@@ -37,7 +37,7 @@ fn a_game_is_found_with_all_the_dump_says() {
     let bench = Bench::new(&[]);
     assert!(!is_ready(&bench.app));
     let game = "<Game><Name>Tom &amp; Jerry &#233;</Name><DatabaseID>7</DatabaseID>
-        <ReleaseDate>1997-09-30T00:00:00-07:00</ReleaseDate><Overview>Line one
+        <ReleaseDate>1997-09-30T00:00:00-07:00</ReleaseDate><Overview>Line one\r
 Line &lt;two&gt;</Overview><Platform>Sony Playstation</Platform><MaxPlayers>2</MaxPlayers>
         <Genres>Racing;  Action </Genres><CommunityRating>4.1</CommunityRating><Unknown><Deep>x</Deep></Unknown>
         <CommunityRatingCount>12</CommunityRatingCount><Cooperative>true</Cooperative><ESRB>E - Everyone</ESRB>

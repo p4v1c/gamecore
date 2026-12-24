@@ -241,8 +241,9 @@ fn read_records(
             }
         };
         match reader.read_event_into(&mut buffer)? {
-            Event::Text(text) => add(&text),
-            Event::CData(text) => add(&text),
+            // With the line ends an XML reader gives: the dump comes from Windows.
+            Event::Text(text) => add(&text.xml10_content()),
+            Event::CData(text) => add(&text.xml10_content()),
             Event::GeneralRef(name) => {
                 let letter = name.resolve_char_ref()?;
                 match &*name {

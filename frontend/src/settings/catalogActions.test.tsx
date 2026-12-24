@@ -1,14 +1,11 @@
 /**
  * Settings → Emulators & apps, with a pad in hand: what ✕ does on each row, and
  * what the player reads while it runs and when it fails.
- *
- * Both pages: the one every theme shares, and the overlay a theme can still
- * open from its own list. No box is touched: `calls` is what would have run.
+ * No box is touched: `calls` is what would have run.
  */
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { createElement } from 'react'
-import { CatalogPage } from '../components/modals/settings/CatalogPage'
 import { buildSdk } from '../lib/themeSdk'
 import { createCatalogPage } from '../settings/catalog'
 
@@ -98,18 +95,4 @@ it('shows how far the command is', async () => {
   expect(container.textContent).toContain('Working: downloading ppsspp.zip: 40 % (10 of 24 MB)')
   await emit('catalog:done', { action: 'install', id: 'psp', success: true, message: '' })
   expect(container.textContent).not.toContain('Working')
-})
-
-it('does the same on the page a theme opens on its own', async () => {
-  const { container } = render(<CatalogPage onClose={() => {}} onBack={() => {}} />)
-  await waitFor(() => expect(container.textContent).toContain('Sony'))
-  await press('confirm', 'dpad-down')                                  // installed first, then by name
-  await press('confirm', 'dpad-down', 'x', 'dpad-up', 'dpad-down')     // both disarmed
-  expect(calls).toEqual([])
-  expect(container.textContent).toContain('Its program is missing')
-  await press('confirm')
-  await emit('catalog:done', { action: 'install', id: 'ps2', success: false, message: 'could not reach github.com' })
-  expect(container.textContent).toContain('could not reach github.com')
-  await press('x', 'x')
-  expect(calls).toEqual(['/ps2/install', '/ps2/remove'])
 })

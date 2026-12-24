@@ -18,22 +18,11 @@ import Screensaver from './Screensaver'
 import PowerModal from './modals/PowerModal'
 import { VirtualKeyboard } from './ui/VirtualKeyboard'
 import Toasts, { DefaultToastsView } from './ui/Toasts'
-import SettingsModal from './modals/SettingsModal'
 import { CrtStandby, GamepadModal, GamepadView, SettingsScreen } from './later'
 import { onDemand } from '../lib/onDemand'
 import type { createSettings as makeSettings } from '../settings/screen'
 import DefaultShell from './DefaultShell'
 import { Overlay, OverlayLabel, BackHeader } from './ui'
-import { WifiPage } from './modals/settings/WifiPage'
-import { AudioPage } from './modals/settings/AudioPage'
-import { BluetoothPage } from './modals/settings/BluetoothPage'
-import { StandbyPage } from './modals/settings/StandbyPage'
-import { UpdatePage } from './modals/settings/UpdatePage'
-import { DesktopPage } from './modals/settings/DesktopPage'
-import { ThemesPage } from './modals/settings/ThemesPage'
-import { CatalogPage } from './modals/settings/CatalogPage'
-import { BiosPage } from './modals/settings/BiosPage'
-import { StoragePage } from './modals/settings/StoragePage'
 
 /** Launching lives here rather than in App so a prop-less surface can do it. */
 export async function launchApp(system: { id: string; label?: string }): Promise<void> {
@@ -142,79 +131,34 @@ export { createWhoIsPlaying } from '../settings/whoIsPlaying'
 /** The whole default frontend. Render it with overrides to change one screen. */
 export const Shell = DefaultShell
 
-/**
- * The container to write a NEW settings page in, so it gets the same width,
- * padding and scroll as the built-in ones.
- *
- * Not for wrapping the pages in `DefaultSettingsPages`: every one of them
- * already renders its own `<Overlay>` as its root. This used to say they were
- * "fragments, not modals" and had to be wrapped — true before they each gained
- * one, and the opposite of true after. A theme author following it nested an
- * Overlay inside an Overlay and got exactly the broken width, margins and
- * scroll the old text warned about, which is how the Wi-Fi page came out
- * broken. Render those pages bare.
- */
+/** The container and the headers of a page of its own, with the width and scroll of the built-in ones. */
 export const SettingsOverlay = Overlay
 export const Label = OverlayLabel
 export const BackBar = BackHeader
 
-/**
- * The settings screen the built-in UI now shows: the rail, the same one both
- * shipped themes draw, in the default's own dark and violet.
- */
+/** The settings screen, the same one the bundled themes draw. */
 export const DefaultSettings = ({ onClose }: CloseProps) => <SettingsScreen onClose={onClose} />
 
-/**
- * The screen it replaced — a centred list of ten rows, each opening a
- * full-screen overlay.
- *
- * Kept, and not as a courtesy: every one of those overlays is still what
- * `DefaultSettingsPages` resolves to, so this is the menu that matches them. A
- * theme that wants a short list rather than a rail can render it, and it is
- * also the smaller thing to fall back on if the rail ever proves too much for
- * a weak box.
- */
-export const DefaultSettingsList = ({ onClose }: CloseProps) => <SettingsModal onClose={onClose} />
+/** Names of older SDKs, for the themes that built a menu of their own: each opens that screen, on its page. */
+export const DefaultSettingsList = DefaultSettings
 
-/**
- * The settings sub-pages, so a theme can restyle the menu around them without
- * reimplementing Wi-Fi scanning or the update stream. Each takes
- * { onClose, onBack } and brings its own gamepad bindings.
- */
+type PageProps = CloseProps & { onBack?: () => void }
+const settingsPage = (category: string) => ({ onClose, onBack = onClose }: PageProps) =>
+  <SettingsScreen onClose={onBack} initialCategory={category} />
+
 export const DefaultSettingsPages = {
-  wifi: WifiPage,
-  audio: AudioPage,
-  bluetooth: BluetoothPage,
-  standby: StandbyPage,
-  themes: ThemesPage,
-  update: UpdatePage,
-  desktop: DesktopPage,
-  // Adding and removing systems was reachable from the built-in settings modal
-  // and from nowhere else. A theme builds its own menu and resolves each entry
-  // through this map, so leaving `catalog` out of it meant the two shipped
-  // themes had no way to install an emulator at all — the page existed, the
-  // route existed, and nothing could open them.
-  catalog: CatalogPage,
-  // Same reason as `catalog`, and it bites harder here: the BIOS screen is
-  // what someone opens BECAUSE their box is not working. A theme that could
-  // not resolve it would leave them with the black screen this page exists to
-  // explain, and no route to the explanation.
-  bios: BiosPage,
-  // And again, found by the check below rather than by a player: `storage` was
-  // in the built-in settings menu and in no theme's, because it was never even
-  // added to this map — so no theme *could* have offered it. Safe-eject for an
-  // external disk is not somewhere to lose: the failure mode of not having it
-  // is a pulled drive and a corrupted library.
-  storage: StoragePage,
+  wifi: settingsPage('wifi'),
+  audio: settingsPage('audio'),
+  bluetooth: settingsPage('bluetooth'),
+  standby: settingsPage('system'),
+  themes: settingsPage('themes'),
+  update: settingsPage('system'),
+  desktop: ({ onClose, onBack = onClose }: PageProps) => <PowerModal onClose={onBack} />,
+  catalog: settingsPage('catalog'),
+  bios: settingsPage('bios'),
+  storage: settingsPage('system'),
 }
 
-/**
- * Every settings page a theme is expected to be able to reach.
- *
- * The list is derived, never typed out: this map has gained four entries since
- * it was written and each one was a page some theme could not open. Comparing a
- * theme's menu against this is what turns "we forgot" into a line on screen.
- */
 export const SETTINGS_PAGE_IDS = Object.keys(DefaultSettingsPages)
 
 /** Nothing behind and nothing on top, unless a theme says otherwise. */

@@ -127,9 +127,6 @@ export default function DefaultShell(parts: ShellParts = {}) {
   const Decor = parts.decor ?? Nothing
   const ScreensaverC = parts.screensaver ?? Screensaver
   const TopBarC = parts.topbar ?? TopBar
-  // The rail screen, the same one Shelf and Summer draw — see
-  // modals/SettingsScreen.tsx. `SettingsModal`, the centred list this used
-  // to be, is still exported for a theme that prefers it.
   const SettingsC = parts.settings ?? SettingsScreen
 
   const [showSettings, setShowSettings] = useState(false)

@@ -11,7 +11,7 @@ import { describe, it, expect } from 'vitest'
 import { GLYPHS, Glyph } from './index'
 import { VirtualKeyboard } from './VirtualKeyboard'
 
-// The ids SettingsModal draws a row for, in its order.
+// The settings pages, that a theme's own menu can draw a row for.
 const ROW_IDS = ['wifi', 'audio', 'bluetooth', 'storage', 'standby',
                  'themes', 'catalog', 'bios', 'update', 'desktop']
 // The ids the power menu draws a row for.

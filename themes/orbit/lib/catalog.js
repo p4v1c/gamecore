@@ -115,6 +115,15 @@ const DEFAULT_APP = {color: '#8dc0f5', tile: '#203757', scale: 1,
   category: 'Application', edition: 'GameCore pack',
   description: 'An application from your GameCore catalogue.'}
 
+/** The same tiles play other things on Linux; said once, when the theme loads. */
+export function describeLinux() {
+  consoles.shadps4[5] = 'The current PlayStation generation. Runs in shadPS4; compatibility varies by game.'
+  consoles.switch2[5] = 'The second Switch. Native ports first, Eglantine for the rest; needs keys.'
+  consoles.lutris[5] = 'Your PC games, run through Lutris and Wine without leaving the couch.'
+  Object.assign(appStyles.twitch, {edition: 'EmberTV',
+    description: 'Twitch through EmberTV, the TV interface from the GameCore pack.'})
+}
+
 export const isApp = (s) => s?.kind === 'app' || s?.type === 'app' || s?.type === 'application'
 /** Legacy tuple accessor retained for compatibility. */
 export const meta = (s) => consoles[s?.id] || null

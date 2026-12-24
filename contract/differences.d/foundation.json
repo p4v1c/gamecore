@@ -1,57 +1,8 @@
 [
   {
-    "recording": "linux/0101-ready",
-    "at": ["files.bios/README.txt", "files.config/bios-folder.json"],
-    "why": "The BIOS folder is not filed after the start yet.",
-    "spec": "PLAN 3",
-    "until": "bios"
-  },
-  {
-    "recording": "linux/0102-sysinfo",
-    "at": ["body.bios.ok", "body.bios.systems.demostation"],
-    "why": "The state of the BIOS files is not known yet.",
-    "spec": "PLAN 3",
-    "until": "bios"
-  },
-  {
-    "recording": "windows/0101-ready",
-    "at": ["files.bios/README.txt", "files.config/bios-folder.json"],
-    "why": "The BIOS folder is not filed after the start yet.",
-    "spec": "PLAN 3",
-    "until": "bios"
-  },
-  {
-    "recording": "windows/0101-ready",
-    "at": ["files.config/display-timeout-handoff.json"],
-    "why": "The screen timers are not taken yet.",
-    "spec": "PLAN 3",
-    "until": "power"
-  },
-  {
-    "recording": "windows/0102-sysinfo",
-    "at": ["body.bios.ok", "body.bios.systems.demostation"],
-    "why": "The state of the BIOS files is not known yet.",
-    "spec": "PLAN 3",
-    "until": "bios"
-  },
-  {
     "recording": "windows/0203-overlay-page",
     "at": ["status"],
     "why": "One interface for both systems: the page of the bezels is there, and no window of Windows opens it.",
     "spec": "01 §2.9"
-  },
-  {
-    "recording": "linux/0222-socket",
-    "at": ["body.messages[1].data.enabled", "body.messages[1].data.signed_in"],
-    "why": "The state of Discord is not known yet: the first message only says that its page is closed.",
-    "spec": "PLAN 3",
-    "until": "discord"
-  },
-  {
-    "recording": "windows/0222-socket",
-    "at": ["body.messages[1].data.enabled", "body.messages[1].data.signed_in"],
-    "why": "The state of Discord is not known yet: the first message only says that its page is closed.",
-    "spec": "PLAN 3",
-    "until": "discord"
   }
 ]

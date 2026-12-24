@@ -1,0 +1,10 @@
+# Written by the installer of GameCore, and again by every update.
+#
+# The server may start it and tell it nothing: the archive is always at this place, and its signature is
+# checked on a copy only root can write.
+[Unit]
+Description=GameCore, installing a new version
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/gamecore/gamecore-setup apply /var/cache/gamecore/gamecore-ota.tar.gz

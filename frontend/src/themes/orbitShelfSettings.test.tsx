@@ -236,6 +236,7 @@ describe('Orbit — Bluetooth is the two-column page, with Forget', () => {
 })
 
 describe('Display — the confirmation is a dialog, and doing nothing reverts', () => {
+  // spec 10 R66
   it('reverts on ○, through the backend', async () => {
     const { container } = await screen({ pager: true, detail: 'inline' })
     await press('r1'); await press('r1'); await press('dpad-right')

@@ -41,6 +41,9 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
     const body = url.endsWith('/systems') ? systems
+      : url.endsWith('/games?systems=all') ? [
+        ...games.map(game => ({ ...game, system_id: 'rpcs3' })),
+        { system_id: 'pcsx2', filename: 'Ico.iso', display_name: 'Ico', path: '/test/ps2/Ico.iso' }]
       : url.endsWith('/systems/rpcs3') ? systems[0]
       : url.endsWith('/systems/rpcs3/games') ? games
       : url.endsWith('/systems/pcsx2') ? systems[1]

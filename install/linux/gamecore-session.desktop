@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=GameCore
+Comment=The console, with no desktop behind it
+Exec=/usr/lib/gamecore/gamecore-session
+TryExec=/usr/lib/gamecore/gamecore-session
+DesktopNames=GameCore

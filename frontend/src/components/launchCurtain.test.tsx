@@ -39,6 +39,7 @@ describe('an app launch', () => {
     expect(screen.getByTestId('launch-curtain')).toBeTruthy()
   })
 
+  // spec 10 R16
   it('a second press while launching sends nothing', async () => {
     const first = launchApp({ id: 'steam', label: 'Steam' })
     await launchApp({ id: 'steam', label: 'Steam' })
@@ -47,6 +48,7 @@ describe('an app launch', () => {
     await first
   })
 
+  // spec 10 R19
   it('a refused launch gives the interface back', async () => {
     render(<LaunchCurtain />)
     let done: Promise<void> = Promise.resolve()

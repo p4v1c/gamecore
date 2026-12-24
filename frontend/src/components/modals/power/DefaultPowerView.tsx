@@ -2,7 +2,6 @@
  * The default power menu's markup — and nothing else.
  * The flow lives in PowerModal; see power/types.ts.
  */
-import { motion } from 'framer-motion'
 import { Overlay, OverlayLabel, Glyph } from '../../ui'
 import type { PowerViewProps } from './types'
 import { PadHints } from '../../../lib/padKey'
@@ -35,17 +34,15 @@ export default function DefaultPowerView({
                 : awaiting ? `1px solid ${o.color}70` : '1px solid rgba(255,255,255,0.07)',
               transition: 'all 0.2s',
             }}>
-              <motion.div
-                animate={isPending ? { opacity: [1, 0.35, 1] } : { opacity: 1 }}
-                transition={isPending ? { duration: 1.1, repeat: Infinity, ease: 'easeInOut' } : undefined}
-                style={{ flexShrink: 0, width: 38, height: 38, borderRadius: 11, background: `${o.color}20`, display: 'grid', placeItems: 'center', color: o.color }}
+              <div
+                style={{ animation: isPending ? 'gc-pulse 1.1s infinite cubic-bezier(0.42, 0, 0.58, 1)' : undefined, flexShrink: 0, width: 38, height: 38, borderRadius: 11, background: `${o.color}20`, display: 'grid', placeItems: 'center', color: o.color }}
               >
                 {/* Drawn, like every other icon in this UI. These were text
                     characters — ⏻ ↺ ⌘ — which is a different font at a
                     different weight in each row, and ⌘ for "desktop" is a key
                     on a keyboard this box does not have. */}
                 <Glyph name={o.id} size={20} />
-              </motion.div>
+              </div>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontWeight: 600, fontSize: 15.5, color: awaiting ? o.color : '#fff' }}>
                   {isPending ? o.busy : awaiting ? `Confirm ${o.label}?` : o.label}

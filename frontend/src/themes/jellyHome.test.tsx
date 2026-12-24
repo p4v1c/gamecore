@@ -33,6 +33,7 @@ const GAMES: Record<string, unknown[]> = {
     { filename: 'Crash Bandicoot (Europe).chd', display_name: 'Crash Bandicoot', path: '/r/crash.chd' },
   ],
 }
+const ALL_GAMES = Object.entries(GAMES).flatMap(([system_id, games]) => games.map(game => ({ ...(game as object), system_id })))
 const PLAYTIME = [
   { game_key: 'Crash Bandicoot (Europe).chd', system_id: 'duckstation', total_secs: 1680,
     session_count: 2, last_played: '2026-09-28T19:00:00Z' },
@@ -42,7 +43,7 @@ beforeEach(() => {
   localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(typeof input === 'string' ? input : (input as Request).url ?? input)
-    const games = url.match(/\/systems\/([^/]+)\/games/)
+    const games = url.match(/\/systems\/([^/]+)\/games$/)
     const one = url.match(/\/systems\/([^/]+)$/)
     // Mario Kart 7 has a 3D box on this box; nothing else does.
     const media = url.match(/\/media\/[^/]+\/([^/]+)$/)
@@ -51,6 +52,7 @@ beforeEach(() => {
         ? { 'box-3d': { category: 'box', kind: 'image', cached: true } } : {} }
       :
       url.includes('/playtime') ? PLAYTIME
+        : url.endsWith('/games?systems=all') ? ALL_GAMES
         : games ? (GAMES[decodeURIComponent(games[1])] ?? [])
           : one ? SYSTEMS.find(x => x.id === decodeURIComponent(one[1]))
           : url.endsWith('/systems') ? SYSTEMS

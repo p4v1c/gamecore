@@ -58,6 +58,7 @@ const burst = async (event: string, n: number) => {
 }
 
 describe('the library cursor under a burst of presses', () => {
+  // spec 10 R25
   it('moves one row per press, however fast they arrive', async () => {
     await mount()
     await burst('gp:dpad-down', 5)

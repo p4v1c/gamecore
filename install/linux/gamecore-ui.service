@@ -1,0 +1,21 @@
+# Written by the installer of GameCore, and again by every update.
+[Unit]
+Description=GameCore, the interface
+PartOf=gamecore-session.target
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Environment=GAMECORE_PATH=@ROOT@
+Environment=GAMECORE_DATA=@DATA@
+Environment=GAMECORE_BACKEND_PORT=@PORT@
+Environment=GAMECORE_CONSOLE_MODE=@CONSOLE_MODE@
+WorkingDirectory=@ROOT@
+# First, or no window comes.
+ExecStart=@ROOT@/shell/GameCore --ozone-platform=x11
+# 0: the player left.
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=10
+# Electron crashes when its helpers are told to end at the same time as itself.
+KillMode=mixed

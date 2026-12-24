@@ -1,0 +1,5 @@
+{
+  "rules": {
+    "10 R56": "a header of the server: backend/src/server/static_files.rs says it and backend/src/server/tests.rs reads it"
+  }
+}

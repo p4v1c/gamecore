@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { Glyph } from '../ui'
+import { fmtClock, Glyph } from '../ui'
 import { api, SysInfo } from '../../api'
 import { onWsEvent } from '../../hooks/useWebSocket'
 import { usePlayerLabel } from '../../lib/players'
@@ -74,7 +74,7 @@ export default function TopBar({ onSettings, onPower, onProfile }: Props) {
   const [controllers, setControllers] = useState<SysInfo['controllers']>([])
 
   useEffect(() => {
-    const tick = () => setTime(new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))
+    const tick = () => setTime(fmtClock(new Date()))
     tick()
     const t = setInterval(tick, 10000)
     return () => clearInterval(t)

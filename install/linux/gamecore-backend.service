@@ -1,0 +1,28 @@
+# Written by the installer of GameCore, and again by every update.
+[Unit]
+Description=GameCore, the server
+After=network.target
+RequiresMountsFor=@ROOT@ @DATA@
+# The TV shows nothing without it: it is started again for ever.
+StartLimitIntervalSec=0
+
+[Service]
+Type=notify
+# It says every 10 s that it is alive.
+WatchdogSec=30
+User=@PLAYER@
+SupplementaryGroups=input
+Environment=GAMECORE_PATH=@ROOT@
+Environment=GAMECORE_DATA=@DATA@
+Environment=GAMECORE_BACKEND_PORT=@PORT@
+Environment=GAMECORE_CONSOLE_MODE=@CONSOLE_MODE@
+WorkingDirectory=@ROOT@
+ExecStart=@ROOT@/bin/gamecore serve
+Restart=always
+RestartSec=2
+TimeoutStopSec=20
+# A game outlives the server, which finds it again.
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target

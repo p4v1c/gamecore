@@ -60,7 +60,8 @@ export default function GamepadModal({ onClose, startInWizard = false, view: Vie
   startInWizard?: boolean
   view?: React.ComponentType<GamepadViewProps>
 }) {
-  const { openModal, closeModal } = useStore()
+  const openModal = useStore(s => s.openModal)
+  const closeModal = useStore(s => s.closeModal)
   const [roster, setRoster] = useState<RosterPad[]>([])
   const [sysInfo, setSysInfo] = useState<SysInfo | null>(null)
   const [wizard, setWizard] = useState(startInWizard)

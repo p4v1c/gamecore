@@ -1,5 +1,5 @@
 /**
- * useGamepad — Gamepad API polled at 60 fps, re-emitted as window CustomEvents:
+ * useGamepad — Gamepad API polled at each frame, re-emitted as window CustomEvents:
  *
  *   gp:dpad-up | gp:dpad-down | gp:dpad-left | gp:dpad-right
  *   gp:confirm (A/Cross) | gp:back (B/Circle) | gp:y (Y/Triangle) | gp:x (X/Square)
@@ -10,7 +10,8 @@
  * useGamepadState(). The left stick feeds the d-pad events with hysteresis and
  * repeat (axisStep). With several pads, the one that last acted deliberately
  * drives the UI (getActiveGamepadIndex).
- * While a game session is active, every event except gp:guide is suppressed.
+ * While a game session is active, every event except gp:guide is suppressed,
+ * and the poll slows down once the game's window has the screen.
  */
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -45,6 +46,9 @@ const REPEAT_INTERVAL_MS = 100
 // Guide/PS button must be pressed twice within this window to emit gp:guide
 // (single press ignored — avoids accidentally killing the running game).
 const GUIDE_DOUBLE_PRESS_MS = 1000
+
+/** Behind a game only gp:guide is read here, and the backend watches it too. */
+const BEHIND_POLL_MS = 100
 
 // Standard mapping indices (matches browser standard gamepad mapping)
 const BTN = {
@@ -196,14 +200,16 @@ function claimsControl(pad: Gamepad, memory: PadMemory | undefined): boolean {
 
 /** Record this frame, holding "engaged" across the hysteresis band. */
 function remember(pad: Gamepad) {
-  const previous = padMemory.get(pad.index)
-  const engaged = pad.axes.map((axis, i) => {
-    const travel = Math.abs(axis ?? 0)
-    if (travel >= AXIS_PRESS) return true
-    if (travel < AXIS_RELEASE) return false
-    return previous?.engaged[i] ?? false
-  })
-  padMemory.set(pad.index, { buttons: pad.buttons.map(b => b.pressed), engaged })
+  let memory = padMemory.get(pad.index)
+  if (!memory) padMemory.set(pad.index, memory = { buttons: [], engaged: [] })
+  // Written in place: this runs at each frame, for as long as the box is on.
+  for (let i = 0; i < pad.buttons.length; i++) memory.buttons[i] = pad.buttons[i].pressed
+  for (let i = 0; i < pad.axes.length; i++) {
+    const travel = Math.abs(pad.axes[i] ?? 0)
+    if (travel >= AXIS_PRESS) memory.engaged[i] = true
+    else if (travel < AXIS_RELEASE) memory.engaged[i] = false
+    else memory.engaged[i] ??= false
+  }
 }
 
 /** A direction being held on one axis, and when it is next allowed to repeat. */
@@ -246,6 +252,7 @@ function axisStep(value: number, state: AxisRepeat, now: number,
 
 export function useGamepad() {
   const rafId = useRef<number>(0)
+  const slowPoll = useRef<ReturnType<typeof setTimeout>>()
   const lastGuidePress = useRef<number>(0)
   const guideFromGame = useRef(false)
   const stickX = useRef<AxisRepeat>({ dir: null, next: 0 })
@@ -279,7 +286,7 @@ export function useGamepad() {
       // A pad that has gone is forgotten here too, not only on the event: the
       // disconnect event is not guaranteed to arrive in every environment, and
       // `getGamepads()` going null for a slot is the fact itself.
-      for (const index of [...padMemory.keys()]) {
+      for (const index of padMemory.keys()) {
         if (!pads[index]) padMemory.delete(index)
       }
 
@@ -401,7 +408,11 @@ export function useGamepad() {
       // theme mid-game.
       if (frameListeners.size) frameListeners.forEach(cb => cb(gp ?? null))
 
-      rafId.current = requestAnimationFrame(poll)
+      // Not `document.hidden`: the shell never throttles its window, whose page says "visible" even hidden.
+      // Until the game's window is up the launch curtain is ours, and drawn.
+      const isBehind = isPlaying() && useStore.getState().awaitingWindow === null
+      if (isBehind) slowPoll.current = setTimeout(poll, BEHIND_POLL_MS)
+      else rafId.current = requestAnimationFrame(poll)
     }
 
     rafId.current = requestAnimationFrame(poll)
@@ -430,6 +441,7 @@ export function useGamepad() {
 
     return () => {
       cancelAnimationFrame(rafId.current)
+      clearTimeout(slowPoll.current)
       rafId.current = 0
       window.removeEventListener('gamepadconnected',    onConnect)
       window.removeEventListener('gamepaddisconnected', onDisconnect)

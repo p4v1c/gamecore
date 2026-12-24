@@ -1,0 +1,6 @@
+#!/bin/sh
+# The emulators and applications: gamecore-emu help
+# In the player's account, whoever types it: what it makes is the player's.
+[ "$(id -un)" = "@PLAYER@" ] || exec sudo -H -u "@PLAYER@" -- "$0" "$@"
+export GAMECORE_PATH=@ROOT@ GAMECORE_DATA=@DATA@ GAMECORE_BACKEND_PORT=@PORT@
+exec @ROOT@/bin/gamecore emu "$@"

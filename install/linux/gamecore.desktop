@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=GameCore
+Comment=Play your games
+Exec=/usr/local/bin/gamecore-app
+Icon=gamecore
+Terminal=false
+Categories=Game;

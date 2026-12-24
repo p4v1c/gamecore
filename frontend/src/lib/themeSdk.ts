@@ -8,7 +8,6 @@
  * docs/architecture/05-frontend.md for the detail of each piece.
  */
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import htm from 'htm'
 import { PadKey, PadHints } from './padKey.js'
 import { Glyph } from '../components/ui'
@@ -22,6 +21,8 @@ import { onWsEvent } from '../hooks/useWebSocket'
 import { playSound, getAudioContext, soundSettings } from './sounds'
 import { formatGameName, hexToRgb, fmtTime, fmtDate, systemColor } from './format'
 import { playedAgo } from './standbyPlaylist'
+import { boxNow, type Box } from './box'
+import { framer } from './framer'
 import * as defaults from '../components/defaults'
 import { onProfileChange, playerLabel, profileStorageKey, usePlayerLabel } from './players'
 import ProfileAvatar from '../components/ProfileAvatar'
@@ -100,6 +101,8 @@ export interface SdkHost {
   selectTheme: (id: string | null) => Promise<void>
   /** Validated duration from this theme's manifest, also for direct launches. */
   launchMs?: number
+  /** Which system the box runs, when the caller has asked; else what is known now. */
+  platform?: Box['platform']
 }
 
 export function buildSdk(themeId: string, host: SdkHost): ThemeSdk {
@@ -111,7 +114,8 @@ export function buildSdk(themeId: string, host: SdkHost): ThemeSdk {
     ui: {
       html, React,
       useState, useEffect, useRef, useMemo, useCallback,
-      motion, AnimatePresence,
+      get motion() { return framer().motion },
+      get AnimatePresence() { return framer().AnimatePresence },
       /** Controller button prompts (PlayStation glyphs): `<${PadKey} k="✕" />`,
        *  `<${PadHints} text="↑↓ Navigate · ✕ Select" />`. Absent on older hosts. */
       PadKey, PadHints,
@@ -334,6 +338,9 @@ export function buildSdk(themeId: string, host: SdkHost): ThemeSdk {
 
     system: {
       onWsEvent,
+      /** 'linux' | 'windows', '' when nothing says it. For a sentence that
+       *  differs, never for what a button does. */
+      platform: host.platform ?? boxNow().platform,
       /** The user's UI-sound setting always wins over the theme. */
       playSound: (name: Parameters<typeof playSound>[0]) => {
         if (!soundSettings.enabled) return

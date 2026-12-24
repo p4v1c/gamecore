@@ -1,0 +1,3 @@
+#!/bin/sh
+# The addons: gamecore-addon install|remove|update|list|auth-reset [name]
+exec /usr/lib/gamecore/gamecore-setup addon "$@"

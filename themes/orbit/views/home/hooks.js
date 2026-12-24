@@ -13,13 +13,14 @@ export function createHomeHooks(sdk, tabs, systemsRef) {
       let live = true
       Promise.all([
         sdk.api.playtime.all().catch(() => []),
-        Promise.all(systems.map(async system => {
-          if (isApp(system)) return [{filename: system.id, display_name: systemName(system), system}]
-          const games = await sdk.api.games.list(system.id).catch(() => [])
-          return Array.isArray(games) ? games.map(game => ({...game, system})) : []
-        })),
-      ]).then(([entries, libraries]) => {
+        systems.some(s => !isApp(s)) ? sdk.api.games.all().catch(() => []) : [],
+      ]).then(([entries, games]) => {
         if (!live) return
+        const consoles = new Map(systems.filter(s => !isApp(s)).map(s => [s.id, s]))
+        const libraries = [
+          systems.filter(isApp).map(system => ({filename: system.id, display_name: systemName(system), system})),
+          games.filter(game => consoles.has(game.system_id)).map(game => ({...game, system: consoles.get(game.system_id)})),
+        ]
         const history = new Map(entries.map(e => [`${e.system_id}:${e.game_key}`, e]))
         const installed = libraries.flat().filter(g => g.filename)
         setRows(installed.map(game => {

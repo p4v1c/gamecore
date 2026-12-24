@@ -15,6 +15,7 @@
  * `isPlaying` (store) themselves — the bus suppresses every event during a
  * session, and `sdk.input.rumble` guards explicitly.
  */
+import { getActiveGamepadIndex } from '../hooks/useGamepad'
 
 const LS_ENABLED = 'gc:rumble'
 
@@ -58,7 +59,8 @@ const clamp01 = (v: unknown) =>
  */
 function activePad(): Gamepad | null {
   if (typeof navigator === 'undefined' || !navigator.getGamepads) return null
-  return navigator.getGamepads().find(g => g !== null) ?? null
+  const index = getActiveGamepadIndex()
+  return index === null ? null : navigator.getGamepads()[index] ?? null
 }
 
 /**

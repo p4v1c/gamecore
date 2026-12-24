@@ -8,18 +8,17 @@ use platform::Os;
 use super::*;
 use crate::{
     emulators::{archive::tests::zip_of, store::Store},
-    foundation::events::Event,
     server::testing::TestServer,
 };
 
-struct Box_ {
+struct Console {
     server: TestServer,
 }
 
 /// `None` while the package `packs` is not there: then there is no catalogue to install from.
-fn pc() -> Option<Box_> {
+fn pc() -> Option<Console> {
     let server = TestServer::on(Os::Windows);
-    let pc = Box_ { server };
+    let pc = Console { server };
     for (order, (id, folder, more)) in [
         ("cube", "dolphin", json!({})),
         ("wii", "dolphin", json!({"sharesEmulator": "cube"})),
@@ -45,7 +44,7 @@ fn pc() -> Option<Box_> {
     is_ready.then_some(pc)
 }
 
-impl Box_ {
+impl Console {
     fn write_pack(&self, order: usize, id: &str, folder: &str, more: Value) {
         let mut pack = json!({"id": id, "kind": "emulator", "label": id.to_uppercase(), "platform": id,
             "color": "#000000", "order": order, "windows": {},
@@ -291,11 +290,12 @@ fn what_is_typed_wrong_changes_nothing() {
 
 // ── the page ──
 
-async fn end_of(events: &mut tokio::sync::broadcast::Receiver<Event>) -> (String, bool, String) {
+async fn end_of(events: &mut tokio::sync::broadcast::Receiver<Arc<str>>) -> Value {
     loop {
-        let event = tokio::time::timeout(Duration::from_secs(20), events.recv()).await.unwrap().unwrap();
-        if let Event::CatalogDone { id, success, message, .. } = event {
-            return (id, success, message);
+        let frame = tokio::time::timeout(Duration::from_secs(20), events.recv()).await.unwrap().unwrap();
+        let mut frame: Value = serde_json::from_str(&frame).unwrap();
+        if frame["event"] == "catalog:done" {
+            return frame["data"].take();
         }
     }
 }
@@ -312,12 +312,14 @@ async fn the_page_has_one_operation_at_a_time_and_its_reason() {
     assert_eq!(pc.server.get("/api/catalog/busy").await.json(), json!({"busy": true}));
     let second = pc.server.post("/api/catalog/ds/install", Value::Null).await;
     assert_eq!(second.status, 409);
-    assert_eq!(end_of(&mut events).await, ("ps2".into(), false, "another install is running".into()));
+    assert_eq!(end_of(&mut events).await, json!({"action": "install", "id": "ps2",
+        "success": false, "message": "another install is running"}));
     drop(held);
 
     assert_eq!(pc.server.get("/api/catalog/busy").await.json(), json!({"busy": false}));
     assert_eq!(pc.server.post("/api/catalog/ps2/install", Value::Null).await.status, 200);
-    assert_eq!(end_of(&mut events).await, ("ps2".into(), true, String::new()));
+    assert_eq!(end_of(&mut events).await, json!({"action": "install", "id": "ps2",
+        "success": true, "message": ""}));
     assert_eq!(pc.server.post("/api/catalog/dolphin/install", Value::Null).await.status, 404);
     let rows = pc.server.get("/api/catalog").await.json();
     assert_eq!(rows[0]["id"], "tv", "applications come first, as in the present editions");

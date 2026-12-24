@@ -1,0 +1,12 @@
+# USB forgets at every start who may wake the PC. 90-gamecore-wake.rules covers what is plugged in later.
+[Unit]
+Description=GameCore, letting pads and the Bluetooth adapter wake the PC
+After=systemd-udev-trigger.service bluetooth.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/lib/gamecore/gamecore-wake-setup
+
+[Install]
+WantedBy=multi-user.target

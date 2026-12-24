@@ -1,0 +1,9 @@
+# Pads for the player's account. Its group only: a keyboard is an event node too, and everybody could read it.
+KERNEL=="event*", SUBSYSTEM=="input", ATTRS{bInterfaceClass}=="03", MODE="0660", GROUP="input"
+SUBSYSTEM=="input", ATTRS{idVendor}=="054c", MODE="0660", GROUP="input"
+# DualShock 4 by its cable, its dongle and Bluetooth: its light and its battery.
+KERNEL=="hidraw*", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="05c4", MODE="0660", GROUP="input"
+KERNEL=="hidraw*", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="0ba0", MODE="0660", GROUP="input"
+KERNEL=="hidraw*", ATTRS{idVendor}=="054c", ATTRS{idProduct}=="09cc", MODE="0660", GROUP="input"
+KERNEL=="hidraw*", KERNELS=="*054C:05C4*", MODE="0660", GROUP="input"
+KERNEL=="hidraw*", KERNELS=="*054C:09CC*", MODE="0660", GROUP="input"

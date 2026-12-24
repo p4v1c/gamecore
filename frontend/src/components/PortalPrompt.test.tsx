@@ -43,8 +43,10 @@ it('stays hidden on a network with internet', async () => {
 
 it('asks at start when the box woke up behind a portal', async () => {
   serve('portal')
-  const { findByText } = render(<PortalPrompt ready />)
+  const { container, findByText } = render(<PortalPrompt ready />)
   expect(await findByText('This network needs you to sign in')).toBeTruthy()
+  // Drawn beside the shell, it inherits no colour: its sentences were black on the dark panel.
+  expect((container.firstElementChild as HTMLElement).style.color).toBe('rgb(255, 255, 255)')
 })
 
 it('opens on wifi:portal, and ✕ opens the Browser on the sign-in page', async () => {

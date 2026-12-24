@@ -56,7 +56,7 @@ export const box = { theme: null, themes: '', dist: '', catalog: '', platform: '
 
 function themeIndex() {
   const themes = readdirSync(box.themes).filter((id) => !id.startsWith('_') && existsSync(join(box.themes, id, 'theme.json')))
-    .map((id) => ({ home: null, launch: null, sounds: null, settings: null, ...JSON.parse(readFileSync(join(box.themes, id, 'theme.json'), 'utf8')), compatible: true, warnings: [] }))
+    .map((id) => ({ entry: 'index.js', styles: 'theme.css', preview: 'preview.png', home: null, launch: null, sounds: null, settings: null, ...JSON.parse(readFileSync(join(box.themes, id, 'theme.json'), 'utf8')), compatible: true, warnings: [] }))
   return { sdk_version: 12, active: box.theme, themes }
 }
 
@@ -93,6 +93,7 @@ const FIXED = {
 }
 
 function answer(path, query) {
+  if (path in FIXED) return FIXED[path]
   if (path === '/themes') return themeIndex()
   if (path === '/profiles') return profiles()
   if (path === '/profiles/active') return profiles().profiles[0]
@@ -115,7 +116,6 @@ function answer(path, query) {
   if (group === 'metadata') return meta
   if (group === 'media' && !last) return { found: true, available: true, source: 'screenscraper', matched_by: 'hash', meta, media: { 'fanart-background': { category: 'artwork', kind: 'image', region: 'us', cached: true }, 'screenshot-gameplay': { category: 'screenshot', kind: 'image', region: 'us', cached: true }, 'box-2d-back': { category: 'box', kind: 'image', region: 'us', cached: true } } }
   if (group === 'pergame') return { system_id: id, supported: true, why: null, gameId: 'DEMO00001', settings: {}, source: null, profile: { available: true, label: title, why: 'Without it the sky is missing.', emulator: '>=1.0', emulatorVersion: '1.2', inRange: true, applied: true, dismissed: false }, canOpenSettings: true }
-  return FIXED[path]
 }
 
 function drawing(path, width, height) {
@@ -157,6 +157,7 @@ function serve(request, response) {
   if (/^\/api\/(media\/.+\/media\/|systems\/\w+\/art)/.test(path)) return send(TYPES['.svg'], drawing(path, 640, 360))
   if (path.startsWith('/api/')) {
     const body = request.method === 'GET' || path.endsWith('/mapping/start') ? answer(pathname.slice(4), searchParams) : { ok: true }
+    if (!body) console.log(`   no answer: ${request.method} ${path}`)
     return send('application/json', JSON.stringify(body ?? { detail: 'Not Found' }), body ? 200 : 404)
   }
   const file = fileOf(path)

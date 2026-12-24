@@ -34,20 +34,26 @@ const FROZEN = `(() => {
   let seed = 7
   Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
   window.__reseed = () => { seed = 7 }
+  const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }))
+  const pad = { index: 0, id: 'Wireless Controller (STANDARD GAMEPAD Vendor: 054c Product: 0ce6)', mapping: 'standard', connected: true, timestamp: 1, buttons, axes: [0, 0, 0, 0] }
+  navigator.getGamepads = () => [pad]
 })()`
 const STILL = `document.getAnimations().forEach((a) => {
   const { iterations } = a.effect?.getComputedTiming() ?? {}
   if (iterations === Infinity) { a.pause(); a.currentTime = 0 } else try { a.finish() } catch {}
 })`
 
-let picture
 async function openPage(origin, [width, height]) {
   const window = new BrowserWindow({ width, height, show: false, frame: false, transparent: true, webPreferences: { preload: join(HERE, 'bridge.cjs'), offscreen: true, backgroundThrottling: false, contextIsolation: false } })
   const page = window.webContents
   page.setFrameRate(60)
-  page.on('paint', (_event, _dirty, image) => { picture = image })
   page.on('console-message', (event) => { if (event.level === 'error') console.log(`   page: ${event.message.slice(0, 200)}`) })
+  // The page exists only once something is loaded: before that, the debugger never answers.
+  await window.loadURL('about:blank')
   page.debugger.attach()
+  // The screen of the browser without a window is one pixel: the page is told the size of a television.
+  await page.debugger.sendCommand('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false })
+  await page.debugger.sendCommand('Emulation.setDefaultBackgroundColorOverride', { color: { r: 0, g: 0, b: 0, a: 0 } })
   await page.debugger.sendCommand('Page.enable')
   await page.debugger.sendCommand('Page.addScriptToEvaluateOnNewDocument', { source: FROZEN })
   const run = (code) => page.executeJavaScript(code)
@@ -68,9 +74,9 @@ async function openPage(origin, [width, height]) {
       await wait(SETTLE_MS)
       await run(`${STILL}; 0`)
       await wait(120)
-      page.invalidate()
-      await wait(120)
-      writeFileSync(join(folder, `${name}.png`), picture.toPNG())
+      const { data } = await page.debugger.sendCommand('Page.captureScreenshot', { format: 'png' })
+      writeFileSync(join(folder, `${name}.png`), Buffer.from(data, 'base64'))
+      console.log(`   ${name}`)
       await run(`document.getAnimations().forEach((a) => { if (a.playState === 'paused') a.play() }); window.__reseed(); 0`)
     },
   }
@@ -122,6 +128,8 @@ function compare([before, after]) {
 }
 
 app.disableHardwareAcceleration()
+app.commandLine.appendSwitch('mute-audio')
+app.commandLine.appendSwitch('ozone-override-screen-size', '1920,1080')
 app.on('window-all-closed', () => {})
 // Not awaited here: the browser is only ready once this file has been read to its end.
 app.whenReady()

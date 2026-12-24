@@ -62,8 +62,6 @@ export async function walkInterface({ press, take, wait, run }) {
   // The wizard keeps every button for itself: its Cancel is for a mouse.
   await run(`[...document.querySelectorAll('button')].find((button) => /^Cancel$/.test(button.textContent))?.click(); 0`)
   await wait(300)
-  await press('x')
-  await wait(300)
 
   say('game:backgrounded', { state_snapshot: { background: [{ game_key: 'Meadow Quest (USA).rom', system_id: 'nes', session: 3, kind: 'game' }, { game_key: 'youtube', system_id: 'youtube', session: 4, kind: 'app' }] } })
   await wait(1600)

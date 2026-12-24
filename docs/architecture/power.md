@@ -36,7 +36,7 @@ Events: `standby:screensaver`, `standby:sleep`, `standby:exit`, `power:sleeping`
 | Time given | 12 s, under the 15 s of our logind drop-in | 1.5 s, under the 2 s Windows waits |
 | Held back by | a delay lock: a file descriptor, closed when `SleepHold` is dropped | its callback, 1.8 s at most |
 
-`go_to_sleep`: `power:sleeping`, gate closed, then side by side the games with Discord, the pads off, and on Linux the mark of the wake log. What is not done in time is done after the wake.
+`go_to_sleep`: `power:sleeping`, gate closed, then side by side the games and Discord (its program ends, and a call with it), the pads off, and on Linux the mark of the wake log. What is not done in time is done after the wake.
 
 `wake_up`: sweep again, gate open, screen on and `standby:exit`, wait for the link of the TV (10 s), the confirmed display mode, wait for the picture (`wake_settle_secs`), then `power:resumed`, the interface in front, the pads set up again, the wake rights. One step that fails costs that step only.
 

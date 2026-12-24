@@ -1,5 +1,0 @@
-{
-  "rules": {
-    "09 R78": "until power: `is_open` and `close` are tested; that standby and sleep call them belongs to `power`"
-  }
-}

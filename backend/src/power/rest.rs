@@ -28,6 +28,8 @@ const LONGEST_SLEEP: Duration = Duration::from_secs(365 * 24 * 3600);
 const REOPEN_AFTER: Duration = if cfg!(test) { Duration::from_secs(2) } else { Duration::from_secs(60) };
 /// The program of the system has its own limit inside this one.
 const OFF_LIMIT: Duration = Duration::from_secs(70);
+/// What Discord gets to save its sign-in, as in the present editions.
+const DISCORD_PATIENCE: Duration = Duration::from_secs(3);
 const LEAVING: &str = "GameCore is closing.";
 const GOING_OFF: &str = "The box is turning off.";
 
@@ -154,9 +156,14 @@ async fn reopen_later(app: App, number: u64) {
     }
 }
 
-/// Every game and Discord, side by side. Gives those that would not end.
-async fn close_games(app: &App, why: Why) -> Vec<RunId> {
-    let (survivors, ()) = tokio::join!(launch::end_all(app, why), discord::hide(app));
+/// Every game and Discord, side by side: one that does not end must not cost the time of the others. Gives the
+/// games that would not end.
+pub async fn close_games(app: &App, why: Why) -> Vec<RunId> {
+    let patience = match why {
+        Why::Sleep => DISCORD_PATIENCE.min(app.machine.sleep.sweep_budget().exit),
+        _ => DISCORD_PATIENCE,
+    };
+    let (survivors, ()) = tokio::join!(launch::end_all(app, why), discord::close(app, patience));
     if !survivors.is_empty() {
         log::error!("still running: {survivors:?}");
     }

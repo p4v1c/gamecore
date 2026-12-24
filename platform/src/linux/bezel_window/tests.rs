@@ -20,6 +20,7 @@ use x11rb::{
 };
 
 use super::*;
+use crate::linux::desktop_access;
 
 const SCREEN: Rect = Rect { x: 0, y: 0, w: 3840, h: 2160 };
 const ELSEWHERE: Rect = Rect { x: 50, y: 60, w: 800, h: 600 };
@@ -238,7 +239,7 @@ fn start(class: &str) -> Program {
 fn a_window() {
     let class = env::var(CLASS).unwrap();
     let is_cover = class == COVER;
-    let (connection, number) = x11rb::connect(None).unwrap();
+    let (connection, number) = desktop_access::connect().unwrap();
     let screen = &connection.setup().roots[number];
     let window = connection.generate_id().unwrap();
     let ground = if is_cover { 0x00_FF_00_00 } else { 0 };

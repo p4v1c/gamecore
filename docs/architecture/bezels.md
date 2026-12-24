@@ -99,4 +99,4 @@ On a real TV, 4K, HDR, and with real emulators. A game that draws in a native Wa
 
 The display is found by `desktop_access::connect()`, as for the windows of games: the server is a system service without `DISPLAY`.
 
-To run the window code on a real display, see the top of `platform/src/linux/bezel_window/tests.rs`. Done on 2026-12-24 in a virtual machine, on openbox with picom and on Plasma under Wayland.
+To run the window code on a real display, see the top of `platform/src/linux/bezel_window/tests.rs`. Done on 2026-12-24 in a virtual machine, on openbox with picom and on Plasma under Wayland. On openbox also without `DISPLAY`, as the service runs.

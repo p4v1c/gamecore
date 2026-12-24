@@ -21,7 +21,7 @@ use super::{
 use crate::windows::{
     addon_tasks, running,
     steps::caddy,
-    win32::{screen, services, signals::Signal},
+    win32::{screen, signals::Signal},
 };
 
 /// A game gets up to 25 s to close and to save.
@@ -102,7 +102,7 @@ pub fn run(environment: &Environment, show: &Signal) -> Result<ExitCode> {
             programs::supervisor(environment)
         },
         open: &|| {
-            say_if_failed(services::start(caddy::SERVICE).map(drop));
+            say_if_failed(caddy::start());
             say_if_failed(addon_tasks::start());
         },
         come_forward: &|| ask(port, "/api/games/interface", &json!({}), COME_FORWARD),

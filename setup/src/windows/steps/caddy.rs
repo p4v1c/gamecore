@@ -214,6 +214,10 @@ impl Step for WebAccess {
     }
 }
 
+pub fn start() -> Result<()> {
+    if services::exists(SERVICE)? { services::start(SERVICE).map(drop) } else { Ok(()) }
+}
+
 pub fn stop() -> Result<()> {
     if services::exists(SERVICE)? { services::stop(SERVICE, STOP_LIMIT) } else { Ok(()) }
 }

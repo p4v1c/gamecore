@@ -42,6 +42,7 @@ pub fn run(arguments: &[String]) -> ExitCode {
         "curtain" => super::curtain::serve(),
         "curtain-draw" => super::curtain::draw(),
         "finish-ssh" => finish_ssh(),
+        "guard" => super::update::finish_a_cut(),
         "uninstall" => removal::ask(),
         "uninstall-now" => removal::remove(),
         unknown => Err(anyhow::anyhow!("no command named {unknown}")),

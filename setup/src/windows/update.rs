@@ -15,7 +15,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use platform::Os;
+use platform::{Os, files};
 
 use super::{
     addon_tasks, running, state_dir,
@@ -33,15 +33,20 @@ use super::{
     task_xml::{Account, TaskXml, Trigger},
     win32::{
         blank_window::{self, Look, Place},
-        registry, services, tasks,
+        registry, tasks,
     },
+    windows_account,
 };
 use crate::{
     command::command,
+    lock::Lock,
     record::Record,
     settings::{Mode, Settings},
     system::{Said, Step, SystemSetup},
-    update::guard,
+    update::{
+        guard,
+        plan::{Phase, Plan},
+    },
 };
 
 pub const GUARD_TASK: &str = r"\GameCore\FinishUpdate";
@@ -77,9 +82,7 @@ pub fn let_winlogon_restart_the_shell() -> Result<()> {
 
 pub fn start_all() -> Result<()> {
     let_winlogon_restart_the_shell()?;
-    if services::exists(caddy::SERVICE)?
-        && let Err(error) = services::start(caddy::SERVICE)
-    {
+    if let Err(error) = caddy::start() {
         log::warn!("{error:#}");
     }
     // Ended with the rest, and Winlogon starts it at a sign-in only. Before the session, whose interface takes
@@ -185,7 +188,7 @@ pub fn set_guard(is_on: bool) -> Result<()> {
         return tasks::delete(GUARD_TASK);
     }
     let state = state_dir();
-    let program = guard::program(&state, Os::Windows);
+    let program = keep_session_program(&state)?;
     let task = TaskXml {
         description: "GameCore: undo an update that the PC was switched off in",
         account: Account::System,
@@ -199,6 +202,61 @@ pub fn set_guard(is_on: bool) -> Result<()> {
     // task, which lives in the registry.
     registry::flush(r"HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\TaskCache")?;
     registry::flush(r"HKLM:\SYSTEM\CurrentControlSet\Services")
+}
+
+/// Beside the copy of `gamecore-setup`, out of the folder that is replaced.
+fn keep_session_program(state: &Path) -> Result<PathBuf> {
+    const NAME: &str = "gamecore-session.exe";
+    let kept = crate::update::folder(state).join(NAME);
+    let installed =
+        Record::open(state)?.setting("CodeRoot").map(|root| Path::new(root).join("bin").join(NAME));
+    let own = std::env::current_exe()?.with_file_name(NAME);
+    let source = installed.into_iter().chain([own]).find(|path| path.is_file() && *path != kept);
+    let source = source.context("gamecore-session.exe is missing: nothing could undo a cut update")?;
+    let beside = kept.with_extension("new");
+    let copied = fs::copy(&source, &beside).and_then(|_| {
+        fs::File::options().write(true).open(&beside)?.sync_all()?;
+        files::replace_file(&beside, &kept)
+    });
+    copied.with_context(|| format!("{} -> {}", source.display(), kept.display()))?;
+    Ok(kept)
+}
+
+/// The job of the start-up, `gamecore-session guard`. The sign-in starts GameCore at the same moment, from the
+/// folder that has to move: seen in a VM, the old server then ran with the new interface.
+pub fn finish_a_cut() -> Result<()> {
+    let state = state_dir();
+    // Held: the update is still at work, and this is no start of the PC.
+    drop(Lock::take(&state)?);
+    let repair = || -> Result<()> {
+        let mut command = command(&guard::program(&state, Os::Windows))?;
+        let done = command.arg("guard").current_dir(&state).creation_flags(CREATE_NO_WINDOW).output()?;
+        if !done.status.success() {
+            bail!("{}", String::from_utf8_lossy(&done.stderr).trim());
+        }
+        Ok(())
+    };
+    let Some(plan) = Plan::read(&state)?.filter(|plan| plan.phase == Phase::Swapping) else {
+        return repair();
+    };
+    let done = with_nothing_running(|| stop_all(&plan.root), repair);
+    let is_console = Record::open(&state)?.setting("ConsoleMode") != Some("0");
+    // With nobody signed in, the sign-in that comes starts the rest.
+    let started = if is_console && windows_account::player().is_some() {
+        start_all()
+    } else {
+        let_winlogon_restart_the_shell().and_then(|()| if is_console { caddy::start() } else { Ok(()) })
+    };
+    if let Err(error) = started {
+        log::warn!("{error:#}");
+    }
+    done
+}
+
+/// A sign-in may come between the two: a repair that is refused changes nothing that the next one cannot end.
+fn with_nothing_running(stop: impl Fn() -> Result<()>, repair: impl Fn() -> Result<()>) -> Result<()> {
+    let once = || stop().and_then(|()| repair());
+    once().or_else(|_| once()).or_else(|_| once())
 }
 
 /// `gamecore-setup apply`, from a copy in the folder where administrators alone write, out of the server's reach:
@@ -234,6 +292,8 @@ pub fn download_dir() -> PathBuf {
 
 #[cfg(test)]
 mod tests {
+    use std::cell::Cell;
+
     use super::*;
     use crate::windows::tests::{record_of, settings};
 
@@ -251,6 +311,28 @@ mod tests {
         assert!(plain.contains(&"set-kiosk-shell"));
         let quiet = names(r#"{"settings":{},"configure-boot-visuals":{"bootuxdisabled":null}}"#, &settings());
         assert!(quiet.contains(&"configure-boot-visuals") && !quiet.contains(&"set-kiosk-shell"));
+    }
+
+    // spec 11 R84
+    #[test]
+    fn a_cut_update_is_undone_although_the_sign_in_starts_gamecore() {
+        let (runs, tries) = (Cell::new(false), Cell::new(0));
+        let stop = || {
+            runs.set(false);
+            Ok(())
+        };
+        let repair = || {
+            tries.set(tries.get() + 1);
+            // The first time GameCore starts between the two.
+            runs.set(tries.get() == 1);
+            if runs.get() { bail!("the folder is in use") } else { Ok(()) }
+        };
+        with_nothing_running(stop, repair).unwrap();
+        assert_eq!(tries.get(), 2);
+        assert!(
+            with_nothing_running(|| bail!("it does not stop"), || panic!("over a program that runs"))
+                .is_err()
+        );
     }
 
     #[test]

@@ -1,8 +1,16 @@
 //! Wi-Fi, and the network adapters of the PC. Spec 08 §1.11; 01 F16, §2.4, §2.8.
 
-use std::net::{IpAddr, SocketAddr, UdpSocket};
+use std::{
+    io::{BufRead, BufReader, Read, Write},
+    net::{IpAddr, SocketAddr, TcpStream, ToSocketAddrs, UdpSocket},
+    time::Duration,
+};
 
-use crate::Result;
+use crate::{Error, Result};
+
+/// Answers 204 and nothing else, by plain HTTP: what a sign-in page can put itself in front of.
+pub const PROBE_HOST: &str = "connectivitycheck.gstatic.com";
+pub const PROBE_PATH: &str = "/generate_204";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AccessPoint {
@@ -56,6 +64,13 @@ pub struct Adapter {
     pub ssid: Option<String>,
 }
 
+/// What the page of `PROBE_HOST` answered, or somebody in its place.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProbeAnswer {
+    pub status: u16,
+    pub location: Option<String>,
+}
+
 pub trait Wifi: Send + Sync {
     /// Every access point heard, several for one network. `rescan`: search before answering, where it is quick.
     fn access_points(&self, rescan: bool) -> Result<Vec<AccessPoint>>;
@@ -76,6 +91,58 @@ pub trait Wifi: Send + Sync {
         socket.connect(SocketAddr::from(([8, 8, 8, 8], 80))).ok()?;
         socket.local_addr().ok().map(|address| address.ip())
     }
-    /// Windows: makes the joined network private. Gives its former category, `None` when nothing changed.
+    /// One request to `PROBE_HOST`, without following a redirection. The same on both systems.
+    fn probe_internet(&self) -> Result<ProbeAnswer> {
+        let limit = Duration::from_secs(5);
+        let address = (PROBE_HOST, 80).to_socket_addrs()?.next().ok_or(Error::Unavailable)?;
+        let mut stream = TcpStream::connect_timeout(&address, limit)?;
+        stream.set_read_timeout(Some(limit))?;
+        stream.set_write_timeout(Some(limit))?;
+        write!(stream, "GET {PROBE_PATH} HTTP/1.1\r\nHost: {PROBE_HOST}\r\nConnection: close\r\n\r\n")?;
+        read_probe(stream)
+    }
+    /// Windows from 11 24H2 on shows its question about the location the first time a program searches.
+    fn scan_asks_first(&self) -> bool {
+        false
+    }
+    /// Windows: makes the joined network private when it is public. Gives the name Windows has for it, `None`
+    /// when nothing changed.
     fn trust_network(&self, ssid: &str) -> Result<Option<String>>;
+}
+
+/// The head of an answer; what comes after it does not matter.
+fn read_probe(stream: impl Read) -> Result<ProbeAnswer> {
+    const LONGEST: u64 = 16 * 1024;
+    let mut lines = BufReader::new(stream.take(LONGEST)).lines();
+    let first = lines.next().ok_or(Error::Unavailable)??;
+    let status = first.split(' ').nth(1).and_then(|word| word.parse().ok());
+    let status = status.ok_or_else(|| Error::other("the answer is not HTTP"))?;
+    let mut location = None;
+    for line in lines {
+        let line = line?;
+        match line.split_once(':') {
+            Some((name, value)) if name.eq_ignore_ascii_case("location") => {
+                location = Some(value.trim().to_owned());
+            }
+            _ if line.is_empty() => break,
+            _ => {}
+        }
+    }
+    Ok(ProbeAnswer { status, location })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // spec 08 R83
+    #[test]
+    fn the_answer_of_the_probe_is_read_from_its_head() {
+        let read = |text: &str| read_probe(text.as_bytes()).map(|it| (it.status, it.location));
+        assert_eq!(read("HTTP/1.1 204 No Content\r\n\r\n"), Ok((204, None)));
+        let hotel =
+            "HTTP/1.0 302 Found\r\nServer: x\r\nlocation:  http://10.0.0.1/login?a=b:c \r\n\r\nLocation: no";
+        assert_eq!(read(hotel), Ok((302, Some("http://10.0.0.1/login?a=b:c".to_owned()))));
+        assert!(read("").is_err() && read("SSH-2.0-x\r\n").is_err());
+    }
 }

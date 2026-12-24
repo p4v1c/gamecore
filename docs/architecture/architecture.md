@@ -208,8 +208,8 @@ pub fn fake(sandbox: &Path, as_system: Os) -> Machine;
 | `programs.rs` | `Programs` | spec 07 §5: `expand, launcher, launcher_resolves, is_being_written, safe_file_name` | Flatpak folders, `PATH` | `emulators` folder, 8.3 names |
 | `packages.rs` | `Packages` | spec 07 §5: `run_privileged, extra_steps`, Flatpak and pacman | helper | none |
 | `screen.rs` | `Screen` | spec 08 §5.3: screen, activity, saving, idle timers, `wait_display` | DPMS, screen saver | power plan, execution state |
-| `sleep.rs` | `Sleep` | spec 08 §5.3: suspend, model, events, wake rights and reason, `disconnect_pads` | logind | S3 and Modern Standby |
-| `power.rs` | `Power` | shut down, restart, leave to the desktop | helper, `systemctl` | `shutdown.exe`, session supervisor |
+| `sleep.rs` | `Sleep` | spec 08 §5.3: suspend, whether it is announced (`announces_suspend`), model, events, wake rights and reason, `disconnect_pads`; a `WakePad` says if it `is_wired` | logind | S3 and Modern Standby |
+| `power.rs` | `Power` | shut down, restart; whether the desktop is another session (`is_desktop_apart`) | helper, `systemctl` | `shutdown.exe`, session supervisor |
 | `audio.rs` | `Audio` | spec 08 §5.3 | `wpctl` | Core Audio |
 | `display_modes.rs` | `DisplayModes` | spec 08 §5.3 | `xrandr`, `kscreen-doctor` | `ChangeDisplaySettingsEx` |
 | `bluetooth.rs` | `Bluetooth` | spec 08 §5.3 `bt_*` | BlueZ by D-Bus | Bluetooth API |
@@ -217,7 +217,7 @@ pub fn fake(sandbox: &Path, as_system: Os) -> Machine;
 | `usb.rs` | `Usb` | `usb_inventory` | sysfs | SetupAPI |
 | `sound_capture.rs` | `SoundCapture` | spec 09 §5 `record(own, out)` | PipeWire | process loopback |
 
-Plain functions of `platform/src/files.rs`: `write_atomically, replace_file, read_shared, make_private, link_dir, is_link, link_target, unlink_dir, same_disk, free_space, long_path, path_for_emulator, path_identity, names_another_place, lower_priority`. `platform/src/roots.rs` finds ROOT, DATA and the state folder, for `backend` and `setup`.
+Plain functions of `platform/src/files.rs`: `write_atomically, replace_file, read_shared, copy_file, copy_atomically, make_private, link_dir, is_link, link_target, unlink_dir, same_disk, free_space, long_path, path_for_emulator, path_identity, names_another_place, lower_priority`. `platform/src/roots.rs` finds ROOT, DATA and the state folder, for `backend` and `setup`.
 
 Rules:
 
@@ -390,23 +390,7 @@ The look does not change in this project: that work comes last, apart.
 
 **Engine** (`setup/src/engine.rs`): questions, `--dry-run`, `@GC-PROGRESS@ <pct> <label>`, warnings that do not stop, exit codes of today.
 
-```rust
-pub trait Step {
-    fn name(&self) -> &'static str;
-    fn plan(&self, s: &Settings, r: &Record) -> Result<Vec<Change>>;   // --dry-run stops here
-    fn apply(&self, s: &Settings, r: &mut Record) -> Result<()>;       // records the first value, then changes
-    fn undo(&self, r: &Record) -> Result<()>;                          // from the record only
-}
-pub trait SystemSetup {      // spec 11 §5
-    fn steps(&self, s: &Settings) -> Vec<Box<dyn Step>>;
-    fn state_dir(&self) -> PathBuf;
-    fn present_mode(&self) -> Option<Mode>;
-    fn stop_all(&self, root: &Path) -> Result<()>;
-    fn start_all(&self, root: &Path) -> Result<()>;   // never opens a closed application
-    fn guard(&self, on: bool, plan: &Path) -> Result<()>;
-    fn refresh(&self, root: &Path) -> Result<()>;     // units, tasks, helper, Caddyfile
-}
-```
+The two traits, `Step` and `SystemSetup`, are in `setup/src/system.rs`. Every step is asked first whether it can work at all (`check`), then what it would change (`plan`, where `--dry-run` stops), then changes it (`apply`, which records the first value before). `undo` works from the record only.
 
 What is not in the record is not undone. Player data is never deleted. The records of the present editions (`/var/lib/gamecore/manifest.env`, `install-manifest.json`) are read, so that a PC they installed can be repaired or uninstalled.
 
@@ -417,14 +401,14 @@ What is not in the record is not undone. Player data is never deleted. The recor
 **Update, same on both**
 
 ```text
-download -> SHA-256 and signature -> room on disk -> unpack in <ROOT>.new -> its own self-check
+download -> SHA-256 and signature -> room on disk -> unpack in <ROOT>/.update/new -> its own self-check
  -> no game running, or wait and say so -> guard on -> ending of sessions, stop
- -> ROOT to .prev, .new to ROOT -> refresh -> start -> /api/ready and the window within 60 s -> guard off
- -> otherwise .prev comes back, and the TV says so
+ -> each entry of ROOT to .update/prev, each new one to its place -> refresh -> start -> /api/ready, then the window, within 180 s -> guard off
+ -> otherwise the entries before come back, and the TV says so
 ```
 
 - The guard is a start-up unit (L) or a SYSTEM task (W) reading `plan.json`: a cut at any arrow ends on a whole version. `VERSION` travels inside the folder it names.
-- **DATA equal to ROOT or inside it** (old L installs): ROOT is never renamed; only the entries of the release's own file list are moved, one by one, with a journal. Every cut point is tested on that layout too.
+- ROOT itself is never renamed: DATA may be in it (old L installs). Only the entries that `release.json` lists are moved, one by one, with a journal, and every cut point is tested on that layout too.
 - L: the server downloads without rights. The helper copies the archive to a folder of root, checks its **signature** there, and installs units, sudoers and itself only from that copy.
 - The previous version must be able to read what the new one wrote; otherwise the update says that it cannot go back.
 
@@ -457,7 +441,7 @@ Newest stable versions on the crates.io index on 2026-12-24. They compile togeth
 | **`platform` only:** `windows`, `windows-core`, `zbus`, `x11rb`, `rustix`, `libloading` | 0.101, 0.101, 6.8, 0.14, 1.1, 0.9 | the systems; no C |
 | **Tests only:** `tempfile`, `tower`, `tokio-tungstenite`, `futures-util` | 3.27, 0.5, 0.29, 0.3 | temporary folders, routes asked without a port, a websocket client |
 
-By hand, because it is shorter than a dependency: arguments, MIME table, cookie parsing, systemd beat, INI and CFG line editors, `SequenceMatcher`. A new crate must say in its pull request what it replaces. `cargo deny` runs in CI. Release build: `lto = "thin"`, `codegen-units = 1`, symbols kept in a separate file.
+By hand, because it is shorter than a dependency: arguments, MIME table, cookie parsing, systemd beat, INI and CFG line editors, `SequenceMatcher`. A new crate must say in its pull request what it replaces. `cargo deny` runs in CI. Release build: `lto = "thin"`, `codegen-units = 1`, without debug information: a panic names its file and line all the same.
 
 ## 16. Working on it
 
@@ -476,9 +460,9 @@ Needed once: Rust by `rustup`, Node 22 or later, a C compiler (`base-devel`, or 
 | `--as linux`, `--as windows` | the fake shows that system's capabilities |
 | `--real` | the real PC with sandbox data; asks first |
 
-Ports 8765 (an installed GameCore) and 8770 to 8799 (addons) are never used. The fake answers as a PC would, and `POST /api/dev/<event>` makes things happen (pad, sleep, disk, a game without a window). These routes and the fake exist only with the Cargo feature `fake`; CI checks that a release answers 404.
+Ports 8765 (an installed GameCore) and 8770 to 8799 (addons) are never used. The fake answers as a PC would, and `POST /api/dev/<event>` makes things happen (pad, sleep, disk, a game without a window). These routes and the fake exist only with the Cargo feature `fake`.
 
-`npm run check` (`scripts/check.mjs`) is everything CI runs, including `cargo check -p platform` for the other system. `npm run package` makes the release of this system. On a PC with little memory free: `CARGO_BUILD_JOBS=2`.
+`npm run check` (`scripts/check.mjs`) is everything CI runs, including `cargo check -p platform` for the other system. `npm run package` makes the release of this system, and refuses a program that holds the address of those routes. On a PC with little memory free: `CARGO_BUILD_JOBS=2`.
 
 ## 17. Tests
 

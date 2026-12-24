@@ -13,16 +13,16 @@ libloading = "0.9"
 log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sha2.workspace = true
-regex.workspace = true
 tokio.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
-rustix = { version = "1.1", features = ["event", "fs", "net", "pipe", "process", "shm", "stdio", "system", "thread", "time"] }
+rustix = { version = "1.1", features = ["event", "fs", "net", "pipe", "process", "shm", "stdio", "system", "termios", "thread", "time"] }
 x11rb = { version = "0.14", features = ["composite", "dpms", "randr", "res", "screensaver", "shape", "xfixes"] }
 zbus = "6.8"
 
 [target.'cfg(windows)'.dependencies]
+regex.workspace = true
+sha2.workspace = true
 # For the `interface` macro, which names this crate.
 windows-core = "0.101.0"
 windows = { version = "0.101", features = [
@@ -55,6 +55,7 @@ windows = { version = "0.101", features = [
     "Win32_Storage_Xps",
     "Win32_System_Com",
     "Win32_System_Com_StructuredStorage",
+    "Win32_System_Console",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_EventLog",
     "Win32_System_IO",

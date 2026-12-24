@@ -105,6 +105,7 @@ Video
  │  *   60. A camera                            [vol: 1.00]
 ";
 
+    // spec 08 R70
     #[test]
     fn only_the_sinks_of_audio_are_outputs() {
         let output = |id: &str, name: &str, is_default| AudioOutput {
@@ -118,6 +119,7 @@ Video
         assert!(read_outputs("").is_empty());
     }
 
+    // spec 08 R70
     #[test]
     fn a_level_is_read_with_its_mute() {
         assert_eq!(read_level("Volume: 0.75\n"), Some(AudioLevel { percent: 75, muted: false }));

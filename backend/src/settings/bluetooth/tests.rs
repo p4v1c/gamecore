@@ -133,7 +133,7 @@ fn a_name_comes_before_a_bare_address() {
         vec![device(9, ""), device(4, "02-00-00-00-00-04"), device(3, "speaker"), device(2, "Headset")];
     let names: Vec<_> = listed(Ok(devices)).into_iter().map(|device| device.name).collect();
     assert_eq!(names, ["Headset", "speaker", "02-00-00-00-00-04", "02:00:00:00:00:09"]);
-    assert!(listed(Err(Error::not_ready())).is_empty());
+    assert!(listed(Err(Error::unavailable("no Bluetooth"))).is_empty());
 }
 
 #[tokio::test]

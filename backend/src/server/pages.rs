@@ -18,16 +18,20 @@ use crate::App;
 
 pub fn routes() -> Router<App> {
     Router::new()
-        // Two windows of the shell, on the page of the interface.
-        .route("/cover", get(window))
-        .route("/overlay", get(window))
+        // Two windows of the shell, with small pages of their own.
+        .route("/cover", get(cover_page))
+        .route("/overlay", get(overlay_page))
         .route("/covers/{*file}", get(cover))
         .route("/assets/overlays/{*file}", get(overlay))
         .route("/themes/{*file}", get(theme))
 }
 
-async fn window(State(app): State<App>, headers: HeaderMap) -> Response {
-    static_files::send_inside(&app.paths.interface(), "index.html", Cache::Never, &headers).await
+async fn cover_page(State(app): State<App>, headers: HeaderMap) -> Response {
+    static_files::send_inside(&app.paths.interface(), "cover.html", Cache::Never, &headers).await
+}
+
+async fn overlay_page(State(app): State<App>, headers: HeaderMap) -> Response {
+    static_files::send_inside(&app.paths.interface(), "overlay.html", Cache::Never, &headers).await
 }
 
 async fn cover(State(app): State<App>, Path(file): Path<String>, headers: HeaderMap) -> Response {

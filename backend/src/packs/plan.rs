@@ -191,6 +191,7 @@ mod tests {
         plan.args.iter().map(|word| word.to_string_lossy().into_owned()).collect()
     }
 
+    // spec 05 R13
     #[test]
     fn retroarch_is_started_by_itself_with_the_rom_last() {
         let server = shipped(Os::Linux);
@@ -219,6 +220,7 @@ mod tests {
         assert_eq!(words(&plan).last().unwrap(), "/roms/A b.nes");
     }
 
+    // spec 05 R11
     #[test]
     fn what_is_not_installed_is_said_in_the_words_of_the_player() {
         let server = shipped(Os::Windows);
@@ -242,7 +244,7 @@ mod tests {
         assert_eq!(detail, "ports runs native ports only. There is no emulator to start.");
     }
 
-    // spec 07 R25
+    // spec 07 R25; spec 05 R15
     #[test]
     fn the_pack_decides_with_whose_rights_and_the_owner_what_starts() {
         let server = TestServer::start();

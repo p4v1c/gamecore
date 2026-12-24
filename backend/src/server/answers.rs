@@ -30,11 +30,6 @@ impl IntoResponse for Error {
     }
 }
 
-/// The route of a package that is not written yet.
-pub async fn not_ready() -> Error {
-    Error::not_ready()
-}
-
 /// The JSON body of a request, whatever its content type: addons and scripts often leave it out.
 /// Another shape is a 422. For a route whose body may be absent: `JsonBody<Option<T>>`.
 pub struct JsonBody<T>(pub T);

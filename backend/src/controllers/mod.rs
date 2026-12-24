@@ -35,10 +35,11 @@ use tokio_util::sync::CancellationToken;
 
 use crate::{
     App,
-    foundation::{PackId, json_store::JsonStore, paths::Paths},
+    foundation::{self, PackId, json_store::JsonStore, paths::Paths},
     server::Task,
 };
 
+pub use profiling::if_ours;
 pub use routes::routes;
 
 pub struct State {
@@ -177,6 +178,17 @@ pub async fn await_profiled(app: &App, limit: Duration) -> Vec<String> {
 /// Frees, in this pack's settings only, the places of players who hold no pad.
 pub async fn release_stale_slots(app: &App, pack: &PackId, limit: Duration) {
     reconcile::free_places(app, Some(pack.clone()), limit).await;
+}
+
+/// Whether an SDL that is given `mapping_file` opens this pad as a controller: it knows the model, or the
+/// owner has named its buttons. Blocks.
+///
+/// # Errors
+/// SDL could not be asked, which says nothing of the pad: try again.
+pub fn has_mapping(app: &App, pad: &ConnectedPad) -> foundation::errors::Result<bool> {
+    let seen = app.controllers.sdl.find(app, SdlVersion::Sdl2, &pad.device)?;
+    let is_known = seen.is_some_and(|seen| !seen.mapping.is_empty());
+    Ok(is_known || inputs::inputs_of(app, pad, None, sdl_answers::ASK)?.is_some())
 }
 
 /// The file of `SDL_GAMECONTROLLERCONFIG_FILE`: the shipped mappings and the player's own. Blocks.

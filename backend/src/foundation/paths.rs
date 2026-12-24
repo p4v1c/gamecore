@@ -1,10 +1,17 @@
 //! Where everything is. The only module that joins a folder to a root. Spec 01 §3.1, §3.7.
 
-use std::path::{Component, Path, PathBuf};
+use std::{
+    env::consts::EXE_SUFFIX,
+    path::{Component, Path, PathBuf},
+};
 
+use axum::http::StatusCode;
 use platform::{files, roots::Roots};
 
-use super::text;
+use super::{
+    errors::{Error, Result},
+    text,
+};
 
 /// The folder names are on every installed PC: they never change.
 #[derive(Debug, Clone)]
@@ -63,6 +70,23 @@ impl Paths {
         interface = "frontend/dist",
         /// The names other programs call: `gamecore-addon`, `gamecore-emu`.
         commands = "install/bin",
+    }
+
+    /// What installs, updates and removes GameCore and its addons.
+    pub fn setup_program(&self) -> PathBuf {
+        self.0.root.join("bin").join(format!("gamecore-setup{EXE_SUFFIX}"))
+    }
+
+    /// The program that shows GameCore's windows, under the name of each system.
+    ///
+    /// # Errors
+    /// It is not there, in a sentence for the player.
+    pub fn shell_program(&self) -> Result<PathBuf> {
+        let places = ["shell/GameCore", "shell/GameCore.exe"].map(|name| self.0.root.join(name));
+        places.into_iter().find(|program| program.is_file()).ok_or_else(|| {
+            let sentence = "GameCore’s browser is missing from this install. Update GameCore.";
+            Error::refused(StatusCode::FAILED_DEPENDENCY, sentence)
+        })
     }
 
     /// A file of `config/`.

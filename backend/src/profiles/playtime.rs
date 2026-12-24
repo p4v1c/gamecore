@@ -135,7 +135,7 @@ mod tests {
         people::create(app, "Robin", None, None).unwrap().id.to_string()
     }
 
-    // spec 04 R14
+    // spec 04 R14; spec 01 R34
     #[test]
     fn each_profile_has_its_own_hours_and_everybody_has_the_sum() {
         let server = TestServer::start();

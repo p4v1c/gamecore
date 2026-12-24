@@ -397,7 +397,7 @@ fn a_tile_the_owner_took_off_does_not_come_back() {
 fn tiles_that_cannot_be_added_leave_the_grid_as_it_was() {
     let pc = Pc::new();
     let grid = pc.grid();
-    let fail = |_: &[PackId]| Err(Error::not_ready());
+    let fail = |_: &[PackId]| Err(Error::unavailable("the grid is busy"));
     carry_out(&pc.paths, &pc.database, &pc.packs, &pc.removed, &grid, &mut pc.plan(), &fail).unwrap_err();
     assert_eq!(pc.grid(), grid);
     pc.apply();

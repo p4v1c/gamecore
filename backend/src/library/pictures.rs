@@ -108,7 +108,7 @@ mod tests {
         path.map(|path| fs::read_to_string(path).unwrap())
     }
 
-    // spec 02 R26
+    // spec 02 R26, spec 07 R55
     #[test]
     fn the_picture_of_the_owner_wins_and_a_replaced_pack_keeps_the_others() {
         let server = TestServer::start();

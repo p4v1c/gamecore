@@ -36,8 +36,6 @@ const WAITS: [Duration; 2] =
     if cfg!(test) { [Duration::ZERO; 2] } else { [Duration::from_secs(2), Duration::from_secs(5)] };
 
 /// Neutral, as in the present editions: it names neither the project nor a person.
-// ponytail: `Downloader` drops the headers when a server sends to another host, so GitHub's file host still
-// sees `GameCore/<version>`; it needs a name per `Fetch` there.
 const CALLER: (&str, &str) = ("user-agent", "emulator-installer/1.0");
 
 /// The body of a page.

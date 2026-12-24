@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 
 use super::*;
-use crate::fake::FakeSystem;
+use crate::{conf::Values, fake::FakeSystem};
 
 struct Pc {
     folder: tempfile::TempDir,
@@ -42,6 +42,8 @@ impl Pc {
         let (root, data) = (self.fake.root(), self.fake.data());
         let mut addons = Addons::at(&self.fake, &root, &data, "player".into(), "8765".into(), &say);
         addons.repository = repository::Repository::at(self.fake.facts().os, self.repository());
+        let record = Record::open(self.folder.path()).unwrap();
+        addons.settings = Settings::resolve(&Values::new(), &record, &self.fake.facts()).ok().map(|it| it.0);
         let done = does(&addons);
         drop(addons);
         (done, said.into_inner())
@@ -114,6 +116,20 @@ fn a_system_service_needs_an_administrator() {
     assert!(
         pc.run(|addons| addons.install("deep")).0.unwrap_err().to_string().contains("as an administrator")
     );
+}
+
+#[test]
+fn a_hook_has_the_rights_of_the_player_unless_it_brings_a_system_service() {
+    let pc = pc(Os::Linux);
+    pc.fake.behave(|behaviour| behaviour.is_administrator = true);
+    pc.addon("rom-manager", GOOD);
+    pc.addon("deep", r#"{"name": "deep", "api": 1, "service": "system"}"#);
+    let is_lent = |name: &str| {
+        pc.run(|addons| addons.install(name)).0.unwrap();
+        let own = pc.fake.data().join("addons").join(name);
+        pc.fake.asked().contains(&format!("give {}", own.display()))
+    };
+    assert_eq!([is_lent("rom-manager"), is_lent("deep")], [true, false]);
 }
 
 #[test]

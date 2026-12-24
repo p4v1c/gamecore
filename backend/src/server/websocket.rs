@@ -16,7 +16,7 @@ use tokio::{
     time::{Instant, interval_at, timeout},
 };
 
-use crate::{App, discord, foundation::Event, launch};
+use crate::{App, bezels, discord, foundation::Event, launch};
 
 /// A client that takes nothing for this long is closed. It comes back and is told where things are.
 const SEND: Duration = Duration::from_secs(2);
@@ -41,7 +41,9 @@ async fn connect(State(app): State<App>, upgrade: WebSocketUpgrade) -> Response 
 /// Ends when the client does, or cannot follow.
 async fn follow(app: &App, socket: &mut WebSocket, mut events: Receiver<Arc<str>>) -> Option<()> {
     // Always, and even when nothing runs: a client that missed the end of a game would keep the pad for it.
-    for event in [Event::GameRunning(launch::session(app)), Event::DiscordState(discord::state(app))] {
+    let running = Event::GameRunning(launch::session(app));
+    let first = [Some(running), Some(Event::DiscordState(discord::state(app))), bezels::shown(app)];
+    for event in first.into_iter().flatten() {
         send(socket, Message::text(event.to_frame())).await?;
     }
     let mut pings = interval_at(Instant::now() + PING, PING);

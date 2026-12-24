@@ -28,7 +28,7 @@ use crate::{
 };
 
 pub use catalogue::{
-    ListedPack, PackOrigin, add_tiles, every_pack, logo_file, merge_grid, pictures, remove_tiles, tiles,
+    ListedPack, PackOrigin, add_tiles, every_pack, merge_grid, remove_tiles, shipped_bezels, tiles,
 };
 use catalogue::{Rows, launcher_here};
 pub use check::check_command;

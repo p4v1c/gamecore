@@ -209,7 +209,7 @@ mod tests {
         server::testing::TestServer,
     };
 
-    // spec 02 R52
+    // spec 02 R52; spec 05 R32
     #[test]
     fn a_disk_pulled_under_a_game_names_it_even_suspended() {
         let row = |game: &str, path: &str| SessionRow {

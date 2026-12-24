@@ -6,3 +6,7 @@ Photo of the console, for themes (`art.console` on the system).
 - Page: https://commons.wikimedia.org/wiki/File:NES-Console-Set.png
 
 Wikimedia Commons; see the page for author and licence.
+
+# ../bezel.png
+
+Brought from the Linux edition (`assets/overlays/nes.png`), whose repository names no source for it.

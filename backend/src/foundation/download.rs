@@ -160,9 +160,10 @@ impl Downloader {
                 return Err(DownloadError::Refused(url.host()));
             }
             let mut request = self.agent.get(url.reveal());
-            // A key is for the host it was given for.
-            if url.host() == fetch.url.host() {
-                for (name, value) in fetch.headers {
+            // A key is for the host it was given for. The name of who asks is no secret.
+            let is_same_host = url.host() == fetch.url.host();
+            for (name, value) in fetch.headers {
+                if is_same_host || name.eq_ignore_ascii_case("user-agent") {
                     request = request.header(*name, *value);
                 }
             }
@@ -316,10 +317,11 @@ mod tests {
         // The same machine under another name, so another host.
         let moved = second.reveal().replace("127.0.0.1", "localhost");
         let (first, first_asked) = server(vec![answer(&format!("302 Found\r\nLocation: {moved}"), "")]);
-        let fetch = Fetch { headers: &[("X-Key", "secret")], ..fetch(&first) };
+        let fetch = Fetch { headers: &[("X-Key", "secret"), ("user-agent", "tool/1.0")], ..fetch(&first) };
         assert_eq!(Downloader::new("v1").bytes(&fetch).unwrap(), b"abc");
         assert!(first_asked.join().unwrap()[0].to_lowercase().contains("x-key"));
-        assert!(!second_asked.join().unwrap()[0].to_lowercase().contains("x-key"));
+        let second_asked = second_asked.join().unwrap()[0].to_lowercase();
+        assert!(!second_asked.contains("x-key") && second_asked.contains("tool/1.0"), "{second_asked}");
     }
 
     #[test]

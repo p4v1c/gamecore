@@ -8,9 +8,14 @@ mod retroarch;
 #[cfg(test)]
 mod tests;
 
-use std::{io, path::PathBuf, sync::Arc};
+use std::{
+    io,
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
 
-use platform::{Os, files};
+use platform::{Os, SdlQuestion, SdlVersion, files};
 
 use super::{
     LaunchPlan, Pack, PadBehaviour, backup,
@@ -20,12 +25,15 @@ use super::{
 };
 use crate::{
     App,
-    controllers::ConnectedPad,
+    controllers::{self, ConnectedPad},
     foundation::{PackId, errors::Result, worker::Deadline},
 };
 
 /// The copy of an emulator's settings from before GameCore wrote a pad in them.
 const BACKUP: &str = "bak-ctrlmodel";
+
+/// Less than a launch gives to the numbers of the pads.
+const ORDER: Duration = Duration::from_secs(2);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PadOutcome {
@@ -65,13 +73,16 @@ pub fn generate(
     pad: &ConnectedPad,
     deadline: &Deadline,
 ) -> Result<PadOutcome> {
-    let _alone = settings_alone(app);
-    let Some(settings) = Settings::of(app, pack, player)? else { return Ok(PadOutcome::Nothing) };
-    // ponytail: a pad SDL has no mapping for gets the lines of a mapped one until its owner names its buttons.
-    // Skip it here once `PadInfo` tells one from the other.
-    if !pad.device.is_pad {
+    if !pad.device.is_pad || Settings::of(app, pack, player)?.is_none() {
         return Ok(PadOutcome::Nothing);
     }
+    // SDL is asked before the file is held: it may take seconds. The lines are those of a mapped pad; any
+    // other would get buttons that do something else.
+    if !controllers::has_mapping(app, pad)? {
+        return Ok(PadOutcome::Skipped(format!("{}: nobody knows the buttons of {}", pack.id, pad.label)));
+    }
+    let _alone = settings_alone(app);
+    let Some(settings) = Settings::of(app, pack, player)? else { return Ok(PadOutcome::Nothing) };
     let new = retroarch::set_up(&settings.text, player)?;
     Ok(match settings.write(app, &new, deadline)? {
         Write::Same => PadOutcome::Nothing,
@@ -117,10 +128,32 @@ pub fn renumber(app: &App, plan: &mut LaunchPlan, pads: &[ConnectedPad], deadlin
     // On Linux every SDL gives them in the order they came, which is the one of the players.
     let is_numbered_otherwise = app.machine.capabilities.system == Os::Windows;
     let Some(pack) = plan.pack.as_ref().filter(|_| is_numbered_otherwise) else { return Ok(()) };
+    // The order only matters between two, and asking makes a press wait.
+    let order = if pads.len() > 1 { own_order(app, &plan.program) } else { None };
+    let order = order.unwrap_or_else(|| retroarch::usual_order(pads));
     let _alone = settings_alone(app);
     let Some(settings) = Settings::of(app, pack, 1)? else { return Ok(()) };
-    let new = retroarch::renumber(&settings.text, &retroarch::numbers(pads, &retroarch::usual_order(pads)))?;
+    let new = retroarch::renumber(&settings.text, &retroarch::numbers(pads, &order))?;
     settings.write(app, &new, deadline).map(drop)
+}
+
+/// The pads as the SDL2 beside this program lists them. `None`: it cannot be asked.
+fn own_order(app: &App, program: &Path) -> Option<Vec<retroarch::Numbered>> {
+    let question = SdlQuestion {
+        version: SdlVersion::Sdl2,
+        library: Some(program.with_file_name("SDL2.dll")),
+        mappings: None,
+        hidapi: None,
+        limit: ORDER,
+    };
+    match app.machine.pad_reader.ask_sdl(&question) {
+        Ok(pads) if pads.is_empty() => None,
+        Ok(pads) => Some(pads.iter().map(retroarch::Numbered::of).collect()),
+        Err(error) => {
+            log::warn!("{} could not list the pads: {error}", program.display());
+            None
+        }
+    }
 }
 
 /// `None`: this emulator is told nothing about pads.

@@ -135,7 +135,7 @@ fn refused(error: windows::core::Error) -> Error {
 mod tests {
     use super::*;
 
-    // spec 08 R88, R33
+    // spec 08 R88, R33; spec 05 R82
     #[test]
     fn a_pc_that_announces_both_uses_modern_standby() {
         assert_eq!(model_of(true, true), SleepModel::ModernStandby);

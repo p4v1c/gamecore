@@ -57,7 +57,7 @@ async fn a_suspended_game_is_woken_to_be_closed() {
     assert_eq!(running(&server).await, json!({}));
 }
 
-// spec 05 R28, R75; 04 R43, R44
+// spec 05 R28, R75; spec 04 R43, R44
 #[tokio::test]
 async fn only_an_emulator_that_saves_as_it_closes_is_asked_and_once() {
     let server = console();
@@ -96,7 +96,7 @@ async fn a_late_save_is_waited_for_behind_the_interface_but_not_at_a_sleep() {
     assert_eq!(asked(&server)[2..], ["tree: terminate"]);
 }
 
-// spec 05 R44
+// spec 05 R44; spec 05 R81
 #[tokio::test]
 async fn a_sleep_ends_every_game_in_the_time_it_has() {
     let server = console_on(Os::Windows);

@@ -99,7 +99,11 @@ fn take(source: &Path, to: &Path, max_bytes: u64, say: Say) -> Result<()> {
 
 /// Of a folder that may not exist yet.
 fn real(path: &Path) -> PathBuf {
-    path.canonicalize().unwrap_or_else(|_| path.to_owned())
+    let found = path.ancestors().find_map(|there| {
+        let rest = path.strip_prefix(there).ok()?;
+        Some(there.canonicalize().ok()?.join(rest))
+    });
+    found.unwrap_or_else(|| path.to_owned())
 }
 
 /// Stops at the limit. Links are not followed.
@@ -160,6 +164,10 @@ mod tests {
             let refusal = take(source, &to, 100, &|_| {}).unwrap_err().to_string();
             assert!(refusal.contains(says), "{refusal}");
         }
+        // The same folder by another way, and `bios` is not in it yet.
+        let door = folder.path().join("door");
+        files::link_dir(&door, &data).unwrap();
+        assert!(take(&data, &door.join("bios"), 100, &|_| {}).unwrap_err().to_string().contains("own files"));
         assert!(!to.exists());
         files::link_dir(&to, &games).unwrap();
         fs::write(games.join("game.iso"), "").unwrap();

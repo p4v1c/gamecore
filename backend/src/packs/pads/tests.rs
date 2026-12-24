@@ -70,7 +70,13 @@ impl Nes {
         write_seed(&server.app, &id("nes"), &[]).unwrap();
         let pack = pack(&server.app, &id("nes")).unwrap();
         let file = target(&server.app, &pack).unwrap();
-        Self { server, pack, file }
+        let nes = Self { server, pack, file };
+        nes.sdl_lists(&json!([seen(DUALSENSE, "a:b0,")]));
+        nes
+    }
+
+    fn sdl_lists(&self, pads: &serde_json::Value) {
+        self.server.pc().happen("sdl-answers", &json!({"version": "sdl2", "pads": pads})).unwrap();
     }
 
     fn set(&self, player: u8) -> PadOutcome {
@@ -85,6 +91,29 @@ impl Nes {
     fn text(&self) -> String {
         fs::read_to_string(&self.file).unwrap()
     }
+}
+
+/// A pad in the answer of an SDL2.
+fn seen(model: (u16, u16), buttons: &str) -> serde_json::Value {
+    let guid = "05000000000000000000000000006800";
+    let mapping = if buttons.is_empty() { String::new() } else { format!("{guid},Pad,{buttons}") };
+    json!({"vendor": model.0, "product": model.1, "guid": guid, "name": "Pad", "path": "", "address": null,
+        "axes": 6, "mapping": mapping})
+}
+
+// spec 06 R56
+#[test]
+fn a_pad_whose_buttons_nobody_knows_is_not_guessed() {
+    let nes = Nes::on(Os::Linux);
+    let seed = nes.text();
+    nes.sdl_lists(&json!([seen(DUALSENSE, "")]));
+    assert!(matches!(nes.set(1), PadOutcome::Skipped(_)));
+    nes.server.pc().refuse("sdl", true);
+    let pad = pad(&nes.server, 2);
+    let asked = generate(&nes.server.app, &nes.pack, 2, &pad, &Deadline::after(LONG));
+    assert_eq!(nes.text(), seed);
+    // The answer of a moment ago may still be known. What counts is that nothing was written.
+    drop(asked);
 }
 
 // spec 07 R53
@@ -296,10 +325,27 @@ fn the_numbers_are_written_on_windows_only() {
         let nes = Nes::on(system);
         nes.set(1);
         nes.set(2);
+        nes.server.pc().refuse("sdl", true);
         let pads = [connected(1, XBOX, None, Some(0)), connected(2, DUALSENSE, None, None)];
         renumber(&nes.server.app, &mut plan(&nes), &pads, &Deadline::after(LONG)).unwrap();
         assert!(nes.text().contains(&format!("input_player1_joypad_index = {expected}\n")));
     }
+}
+
+#[test]
+fn the_numbers_are_those_the_emulator_s_own_sdl_gives() {
+    let nes = Nes::on(Os::Windows);
+    nes.set(1);
+    nes.set(2);
+    let pads = [connected(1, XBOX, None, Some(0)), connected(2, DUALSENSE, None, None)];
+    let number = || {
+        renumber(&nes.server.app, &mut plan(&nes), &pads, &Deadline::after(LONG)).unwrap();
+        nes.text().contains("input_player1_joypad_index = \"0\"\n")
+    };
+    nes.sdl_lists(&json!([seen(XBOX, ""), seen(DUALSENSE, "")]));
+    assert!(number(), "the Xbox pad first, against the usual order");
+    nes.server.pc().refuse("sdl", true);
+    assert!(!number(), "the usual order when it cannot be asked");
 }
 
 #[test]

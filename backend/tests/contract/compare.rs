@@ -1,7 +1,11 @@
 //! Where an answer differs from its recording.
 
-use std::collections::BTreeMap;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::LazyLock,
+};
 
+use regex::Regex;
 use serde_json::Value;
 
 use crate::{recording::Recording, server::Answer};
@@ -9,13 +13,26 @@ use crate::{recording::Recording, server::Answer};
 /// Facts of the PC the tests run on, not of the fake one.
 const OF_THIS_PC: [&str; 3] = ["body.storage_used_gb", "body.storage_total_gb", "body.storage_free_gb"];
 
-/// Each difference with its place, `body.profiles[0].name`. Keys may be added, none changed or missing.
-pub fn differences(recording: &Recording, answer: &Answer) -> Vec<(String, String)> {
-    let mut found =
-        Differences { is_shape_enough: recording.compare.as_deref() == Some("shape"), list: Vec::new() };
+/// Comes at regular times whatever is asked: the recordings leave it out.
+const REGULAR: &str = "gp:controllers";
+static ITEM: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\[\d+\]").unwrap());
+
+/// How an answer is not its recording.
+#[derive(Default)]
+pub struct Differences {
+    is_shape_enough: bool,
+    /// Each with its place, `body.profiles[0].name`, and how.
+    pub list: Vec<(String, String)>,
+    /// What the present edition does not say: `body.profiles[].name`, `events.audio:changed`,
+    /// `files.config/theme.json`.
+    pub added: BTreeSet<String>,
+}
+
+pub fn differences(recording: &Recording, answer: &Answer) -> Differences {
+    let mut found = Differences::of(recording);
     if recording.status != answer.status {
         found.add("status", format!("{} became {}: {}", recording.status, answer.status, answer.body));
-        return found.list;
+        return found;
     }
     for (name, value) in &recording.headers {
         match answer.headers.get(name) {
@@ -32,14 +49,16 @@ pub fn differences(recording: &Recording, answer: &Answer) -> Vec<(String, Strin
         let texts = |events: &[Value]| events.iter().map(Value::to_string).collect::<Vec<_>>().join(", ");
         found.add("events", format!("[{}] became [{}]", texts(&recording.events), texts(&answer.events)));
     }
+    found.look_for_more_events(&recording.events, &answer.events);
     found.compare_files(&recording.files, &answer.files);
-    found.list
+    let more = answer.files.keys().filter(|name| !recording.files.contains_key(*name));
+    found.added.extend(more.map(|name| format!("files.{name}")));
+    found
 }
 
 /// Whether every recorded file was changed, and to what was recorded.
 pub fn are_files_as_recorded(recording: &Recording, files: &BTreeMap<String, Value>) -> bool {
-    let is_shape_enough = recording.compare.as_deref() == Some("shape");
-    let mut found = Differences { is_shape_enough, list: Vec::new() };
+    let mut found = Differences::of(recording);
     found.compare_files(&recording.files, files);
     found.list.is_empty()
 }
@@ -49,21 +68,31 @@ pub fn contains_in_order(sent: &[Value], recorded: &[Value], is_shape_enough: bo
     let mut sent = sent.iter();
     recorded.iter().all(|wanted| {
         sent.any(|event| {
-            let mut found = Differences { is_shape_enough, list: Vec::new() };
+            let mut found = Differences { is_shape_enough, ..Differences::default() };
             found.compare("", &wanted["data"], &event["data"]);
             event["event"] == wanted["event"] && found.list.is_empty()
         })
     })
 }
 
-struct Differences {
-    is_shape_enough: bool,
-    list: Vec<(String, String)>,
-}
-
 impl Differences {
+    fn of(recording: &Recording) -> Self {
+        Self { is_shape_enough: recording.compare.as_deref() == Some("shape"), ..Self::default() }
+    }
+
     fn add(&mut self, place: &str, how: String) {
         self.list.push((place.to_owned(), how));
+    }
+
+    /// By their names, each as often as it was recorded.
+    fn look_for_more_events(&mut self, recorded: &[Value], sent: &[Value]) {
+        let mut known: Vec<_> = recorded.iter().map(|event| &event["event"]).collect();
+        for name in sent.iter().map(|event| &event["event"]).filter(|name| *name != REGULAR) {
+            match known.iter().position(|known| *known == name) {
+                Some(at) => drop(known.swap_remove(at)),
+                None => drop(self.added.insert(format!("events.{}", name.as_str().unwrap_or_default()))),
+            }
+        }
     }
 
     fn compare_files(&mut self, recorded: &BTreeMap<String, Value>, files: &BTreeMap<String, Value>) {
@@ -85,6 +114,9 @@ impl Differences {
                         Some(now) => self.compare(&place, was, now),
                         None => self.add(&place, format!("{was} is missing")),
                     }
+                }
+                for key in now.keys().filter(|key| !was.contains_key(*key)) {
+                    self.added.insert(ITEM.replace_all(&format!("{place}.{key}"), "[]").into_owned());
                 }
             }
             (Value::Array(was), Value::Array(now)) => {
@@ -111,25 +143,30 @@ mod tests {
 
     use super::*;
 
-    fn compare(was: &Value, now: &Value) -> Vec<String> {
-        let mut found = Differences { is_shape_enough: false, list: Vec::new() };
+    fn compare(was: &Value, now: &Value) -> (Vec<String>, Vec<String>) {
+        let mut found = Differences::default();
         found.compare("body", was, now);
-        found.list.into_iter().map(|(place, _)| place).collect()
+        (found.list.into_iter().map(|(place, _)| place).collect(), found.added.into_iter().collect())
     }
 
     #[test]
-    fn a_key_may_be_added_and_none_lost_or_changed() {
+    fn a_key_that_is_new_is_told_apart_from_one_that_is_lost_or_changed() {
         let was = json!({"a": 1, "b": [{"c": "x"}], "d": 200});
-        assert!(compare(&was, &json!({"a": 1, "b": [{"c": "x", "new": 1}], "d": 200.0, "e": 0})).is_empty());
-        assert_eq!(compare(&was, &json!({"a": 2, "b": [{}], "d": 200})), ["body.a", "body.b[0].c"]);
-        assert_eq!(compare(&was, &json!({"a": 1, "b": [], "d": 200})), ["body.b"]);
+        let more = json!({"a": 1, "b": [{"c": "x", "new": 1}], "d": 200.0, "e": 0});
+        assert_eq!(compare(&was, &more), (vec![], vec!["body.b[].new".to_owned(), "body.e".to_owned()]));
+        assert_eq!(compare(&was, &json!({"a": 2, "b": [{}], "d": 200})).0, ["body.a", "body.b[0].c"]);
+        assert_eq!(compare(&was, &json!({"a": 1, "b": [], "d": 200})).0, ["body.b"]);
     }
 
     #[test]
-    fn events_keep_their_order() {
+    fn events_keep_their_order_and_one_too_many_is_told() {
         let [a, b, c] = ["a", "b", "c"].map(|name| json!({"event": name, "data": {}}));
         assert!(contains_in_order(&[a.clone(), b.clone(), c.clone()], &[a.clone(), c.clone()], false));
-        assert!(!contains_in_order(&[c.clone(), a.clone()], &[a, c], false));
-        assert!(!contains_in_order(&[], &[b], false));
+        assert!(!contains_in_order(&[c.clone(), a.clone()], &[a.clone(), c.clone()], false));
+        assert!(!contains_in_order(&[], std::slice::from_ref(&b), false));
+        let mut found = Differences::default();
+        let regular = json!({"event": REGULAR, "data": {}});
+        found.look_for_more_events(&[a.clone(), c.clone()], &[a.clone(), b, a, c, regular]);
+        assert_eq!(found.added.into_iter().collect::<Vec<_>>(), ["events.a", "events.b"]);
     }
 }

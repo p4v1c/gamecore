@@ -32,6 +32,10 @@ pub struct Hidden {
     pub read: Vec<PathBuf>,
 }
 
+pub fn has_descriptor(entries: &[Entry]) -> bool {
+    entries.iter().any(|entry| DESCRIPTORS.contains(&entry.lower_suffix().as_str()))
+}
+
 /// Only a descriptor this system shows hides anything: a grid older than `*.cue` went from one game to none.
 pub fn hidden(entries: &[Entry], extensions: &[String]) -> Hidden {
     let mut hidden = Hidden::default();
@@ -88,10 +92,14 @@ pub fn shown_instead(entries: &[Entry], shown: &[String]) -> HashMap<String, Str
     for (name, owner) in hidden(entries, &[]).by_name {
         discs.entry(owner.clone()).or_insert_with(|| vec![owner.to_lowercase()]).push(name);
     }
+    let listed: HashMap<String, usize> =
+        shown.iter().enumerate().map(|(place, name)| (name.to_lowercase(), place)).collect();
     let mut instead = HashMap::new();
     for members in discs.values() {
-        let Some(kept) = shown.iter().find(|name| members.contains(&name.to_lowercase())) else { continue };
-        let others = members.iter().filter(|name| **name != kept.to_lowercase());
+        let first = members.iter().filter_map(|name| listed.get(name)).min();
+        let Some(kept) = first.and_then(|place| shown.get(*place)) else { continue };
+        // A disc listed under its own name keeps its hours: one list may name two of them.
+        let others = members.iter().filter(|name| !listed.contains_key(*name));
         instead.extend(others.map(|name| (name.clone(), kept.clone())));
     }
     instead
@@ -186,6 +194,51 @@ mod tests {
         fs::File::options().write(true).open(&path).unwrap().set_len(2 << 30).unwrap();
         assert_eq!(shown(folder.path(), &DISCS), ["Far.bin", "Huge.cue"]);
         assert_eq!(read_start(&path).unwrap().len() as u64, MAX_DESCRIPTOR_BYTES);
+    }
+
+    fn instead(files: &[(&str, &str)], listed: &[&str]) -> Vec<(String, String)> {
+        let folder = folder_with(files);
+        let entries = children(folder.path()).unwrap();
+        let listed: Vec<_> = listed.iter().map(|name| (*name).to_owned()).collect();
+        let mut instead: Vec<_> = shown_instead(&entries, &listed).into_iter().collect();
+        instead.sort();
+        instead
+    }
+
+    fn pair(from: &str, to: &str) -> (String, String) {
+        (from.to_owned(), to.to_owned())
+    }
+
+    // spec 02 R17, R19, R20; spec 04 R19
+    #[test]
+    fn the_listed_file_of_a_disc_stands_for_the_others() {
+        const DUMP: [(&str, &str); 3] = [
+            ("Comet.cue", "FILE \"Comet (Track 1).bin\" BINARY\nFILE \"Comet (Track 2).bin\" BINARY"),
+            ("Comet (Track 1).bin", ""),
+            ("Comet (Track 2).bin", ""),
+        ];
+        assert_eq!(
+            instead(&DUMP, &["Comet.cue"]),
+            [pair("comet (track 1).bin", "Comet.cue"), pair("comet (track 2).bin", "Comet.cue")]
+        );
+        assert_eq!(
+            instead(&DUMP[..2], &["Comet (Track 1).bin"]),
+            [pair("comet (track 2).bin", "Comet (Track 1).bin"), pair("comet.cue", "Comet (Track 1).bin")]
+        );
+        assert_eq!(instead(&DUMP, &[]), []);
+        assert_eq!(instead(&[("a.nes", ""), ("b.bin", "")], &["a.nes", "b.bin"]), []);
+        assert_eq!(
+            instead(&[("d.gdi", "2\n1 0 4 2352 track01.bin 0")], &["d.gdi"]),
+            [pair("track01.bin", "d.gdi")]
+        );
+        let discs = [("IX.m3u", "# two\nIX (Disc 1).chd\nsub/IX (Disc 2).chd\n")];
+        assert_eq!(
+            instead(&discs, &["IX.m3u"]),
+            [pair("ix (disc 1).chd", "IX.m3u"), pair("ix (disc 2).chd", "IX.m3u")]
+        );
+        // A grid that does not scan lists: each disc is a game of its own.
+        let both = instead(&discs, &["IX (Disc 1).chd", "IX (Disc 2).chd"]);
+        assert_eq!(both, [pair("ix.m3u", "IX (Disc 1).chd")]);
     }
 
     #[test]

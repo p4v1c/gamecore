@@ -241,7 +241,7 @@ mod tests {
         }
     }
 
-    // spec 07 R9, R27
+    // spec 07 R9, R27; spec 05 R12
     #[test]
     fn the_first_application_that_is_installed_is_started_and_its_folders_are_named() {
         let programs = programs(second_is_there);
@@ -254,7 +254,7 @@ mod tests {
         assert_eq!(launcher.args, ["run", "org.b.B", "-f", "/home/a player/x"]);
     }
 
-    // spec 07 R27
+    // spec 07 R27; spec 05 R12
     #[test]
     fn a_list_that_cannot_be_read_is_not_an_empty_one() {
         let unknown = programs(cannot_tell);

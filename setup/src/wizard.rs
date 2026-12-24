@@ -60,9 +60,10 @@ pub fn run(system: &Arc<dyn SystemSetup>, release: Option<PathBuf>) -> Result<()
     let _alone = Lock::take(&work)?;
     let installed = Settings::installed(&Record::open(&system.state_dir())?, &system.facts())?;
     let is_its_own = |settings: &Settings| {
-        let ours = std::env::current_exe().and_then(|program| program.canonicalize());
-        let root = settings.root.canonicalize();
-        matches!((ours, root), (Ok(program), Ok(root)) if program.starts_with(&root))
+        let Ok(ours) = std::env::current_exe() else { return false };
+        let installed = settings.root.join(crate::release::program(system.facts().os, "gamecore-setup"));
+        // By what is in it: on Linux root runs a copy, outside the folder of GameCore.
+        matches!((std::fs::read(ours), std::fs::read(installed)), (Ok(a), Ok(b)) if a == b)
     };
     let (shown, release) = match release {
         Some(release) => (release.clone(), Some(release)),

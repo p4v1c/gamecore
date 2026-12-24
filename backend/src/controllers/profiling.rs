@@ -105,6 +105,13 @@ pub fn set_up(app: &App, pad: &ConnectedPad, deadline: &Deadline) -> Result<SetU
     }))
 }
 
+/// Writes in the pad settings of this emulator, unless its owner sets the pads up. `None`: nothing was
+/// written. Blocks.
+pub fn if_ours<T>(app: &App, id: &PackId, write: impl FnOnce() -> T) -> Result<Option<T>> {
+    let packs = pad_packs(app)?;
+    Ok(packs.iter().find(|chosen| chosen.pack.id == *id).and_then(|chosen| if_still_ours(app, chosen, write)))
+}
+
 /// Runs the write, unless the switch was turned off since the pass began. `None`: nothing was written.
 fn if_still_ours<T>(app: &App, chosen: &PadPack, write: impl FnOnce() -> T) -> Option<T> {
     let _alone = app.controllers.writing.lock().unwrap_or_else(PoisonError::into_inner);
@@ -388,6 +395,7 @@ mod tests {
         assert_eq!(if_still_ours(app, &packs[0], || ()), None);
     }
 
+    // spec 06 R19
     #[test]
     fn a_place_is_freed_only_where_gamecore_wrote_it() {
         let packs = choose(emulators(), None);

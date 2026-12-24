@@ -147,20 +147,6 @@ async function follow(folders, act) {
   }
 }
 
-/** The interface stays behind its first picture until it knows the grid: it gets an empty one. */
-// ponytail: only while `packs` is not written; delete it with the last "not ready yet" of the grid.
-const emptyGrid = {
-  name: 'empty-grid',
-  configureServer({ middlewares }) {
-    middlewares.use(async (request, response, next) => {
-      if (!['/api/systems', '/api/apps'].includes(request.url)) return next()
-      const status = await fetch(SERVER + request.url).then((answer) => answer.status, () => 0)
-      if (status !== 503) return next()
-      response.setHeader('content-type', 'application/json').end('[]')
-    })
-  },
-}
-
 async function startPage() {
   // Said at each start about the way the interface is set up, and nothing here can change it.
   process.env.VITE_CJS_IGNORE_WARNING = 'true'
@@ -172,7 +158,6 @@ async function startPage() {
   const page = await createServer({
     root: join(ROOT, 'frontend'),
     configFile: join(ROOT, 'frontend/vite.config.ts'),
-    plugins: [emptyGrid],
     server: {
       // Without it only the name `localhost` answers on some PCs.
       host: '127.0.0.1',
@@ -190,7 +175,9 @@ function startShell() {
   const folder = join(ROOT, 'electron')
   if (!existsSync(join(folder, 'package.json'))) stop('--shell: the folder electron/ is not here yet.')
   const electron = createRequire(join(folder, 'package.json'))('electron')
-  return spawn(electron, [folder], { env: { ...process.env, GAMECORE_URL: PAGE }, stdio: 'inherit' })
+  // The first: said later, Linux has taken Wayland already.
+  const platform = IS_WINDOWS ? [] : ['--ozone-platform=x11']
+  return spawn(electron, [...platform, folder], { env: { ...process.env, GAMECORE_URL: PAGE }, stdio: 'inherit' })
 }
 
 async function main() {

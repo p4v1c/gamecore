@@ -9,6 +9,7 @@ A pack is one folder that describes an emulator, a console or an application. It
 | `pack.json` | the fields; the structs of `backend/src/packs/pack/` are the format |
 | `logo.png` or `logo.svg` | of the tile |
 | `art/` | pictures a theme may use: `console.webp`, `pad.webp` |
+| `bezel.png` | the frame around its games, copied once to the player's `assets/overlays/<overlay.asset>` |
 | `seed/` | the emulator's first settings; what differs is in `seed/linux/`, `seed/windows/` |
 | `tests/fixtures/<system>/<scenario>/` | the settings expected after pads came and went |
 
@@ -75,6 +76,5 @@ reads the packs as the server does, for both systems, then looks for what only a
 ## Not proven
 
 - `platform/src/windows/programs.rs` is compiled, not run.
-- `renumber` guesses the order of RetroArch's SDL from the pads. The present edition asks that SDL first; the question comes with the package `controllers`.
-- A pad SDL has no mapping for is set up as if it had one, until its owner has named its buttons.
+- `renumber` asks the SDL2 beside the emulator for its order and falls back on a guess. The real `SDL2.dll` of RetroArch was never asked.
 - `catalog/ppsspp/logo.png` comes from the present editions; where it was taken from is not recorded.

@@ -18,6 +18,7 @@ mod screen;
 mod session;
 mod sleep;
 mod sound_capture;
+pub mod terminal;
 mod usb;
 mod wifi;
 

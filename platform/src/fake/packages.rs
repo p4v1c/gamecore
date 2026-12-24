@@ -10,7 +10,8 @@ use crate::{CppRuntime, PackageSource, Packages, Result};
 
 pub struct FakePackages {
     controls: Arc<Controls>,
-    installed: Mutex<Vec<PackageSource>>,
+    /// The programs, each by its names: how one is installed does not make it another.
+    installed: Mutex<Vec<Vec<String>>>,
 }
 
 impl FakePackages {
@@ -19,10 +20,17 @@ impl FakePackages {
     }
 }
 
+fn names(source: &PackageSource) -> Vec<String> {
+    match source {
+        PackageSource::Flatpak { app_ids, .. } => app_ids.clone(),
+        PackageSource::Pacman { packages, .. } => packages.clone(),
+    }
+}
+
 impl Packages for FakePackages {
     fn is_installed(&self, source: &PackageSource) -> Option<bool> {
         self.controls.check("packages").ok()?;
-        Some(lock(&self.installed).contains(source))
+        Some(lock(&self.installed).contains(&names(source)))
     }
 
     fn version(&self, source: &PackageSource) -> Option<String> {
@@ -34,7 +42,7 @@ impl Packages for FakePackages {
         // A PC without a network still knows what it has.
         self.controls.check("installs")?;
         line("Installing a fake program");
-        lock(&self.installed).push(source.clone());
+        lock(&self.installed).push(names(source));
         Ok(())
     }
 
@@ -47,7 +55,7 @@ impl Packages for FakePackages {
     fn remove(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()> {
         self.controls.act("packages", format!("remove {source:?}"))?;
         line("Removing a fake program");
-        lock(&self.installed).retain(|installed| installed != source);
+        lock(&self.installed).retain(|installed| *installed != names(source));
         Ok(())
     }
 

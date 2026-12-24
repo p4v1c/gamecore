@@ -147,7 +147,7 @@ pub fn is_entry_name(name: &str) -> bool {
 /// Whether `tree` is a whole release for this system. `tag`: the version it must be.
 pub fn check(tree: &Path, os: Os, tag: Option<&str>) -> Result<Manifest> {
     let shell_folder = shell(os);
-    let needed = [
+    let mut needed = vec![
         VERSION.to_owned(),
         MANIFEST.to_owned(),
         program(os, "gamecore"),
@@ -156,6 +156,9 @@ pub fn check(tree: &Path, os: Os, tag: Option<&str>) -> Result<Manifest> {
         shell_folder.to_owned(),
         "frontend/dist/index.html".to_owned(),
     ];
+    if os == Os::Linux {
+        needed.push(program(os, "gamecore-helper"));
+    }
     let missing: Vec<_> =
         needed.iter().filter(|name| !tree.join(name).is_file()).map(String::as_str).collect();
     if !missing.is_empty() {
@@ -197,7 +200,11 @@ pub(crate) mod tests {
             (VERSION.to_owned(), format!("{version}\n")),
             (MANIFEST.to_owned(), serde_json::to_string(&manifest).unwrap()),
         ];
-        let programs = ["gamecore", "gamecore-setup", "gamecore-session"].map(|name| program(os, name));
+        let mut programs = vec!["gamecore", "gamecore-setup", "gamecore-session"];
+        if os == Os::Linux {
+            programs.push("gamecore-helper");
+        }
+        let programs = programs.into_iter().map(|name| program(os, name));
         for name in programs.into_iter().chain([shell(os).to_owned(), "frontend/dist/index.html".to_owned()])
         {
             files.push((name, format!("{version} program")));

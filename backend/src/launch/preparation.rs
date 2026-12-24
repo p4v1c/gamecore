@@ -91,7 +91,10 @@ pub async fn prepare(app: &App, claim: &Claim, mut plan: LaunchPlan) -> Result<(
         let pads = controllers::pads(app);
         let renumbered = in_time(app, "the numbers of the pads", HOOK, &plan, move |app, plan, deadline| {
             let mut plan = plan.clone();
-            packs::pads::renumber(app, &mut plan, &pads, deadline).map(|()| plan)
+            let Some(pack) = plan.pack.clone() else { return Ok(plan) };
+            let renumber = || packs::pads::renumber(app, &mut plan, &pads, deadline);
+            controllers::if_ours(app, &pack.id, renumber)?.transpose()?;
+            Ok(plan)
         });
         plan = renumbered.await.unwrap_or(plan);
     }
@@ -193,5 +196,51 @@ async fn place_saves(app: &App, claim: &Claim, plan: &LaunchPlan) -> Result<Plac
                 "Could not set up this profile's saves, so the game did not start.",
             ))
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use platform::Os;
+    use serde_json::json;
+
+    use super::*;
+    use crate::{foundation::PackId, launch::tests::plan, server::testing::TestServer};
+
+    // spec 05 R7
+    #[tokio::test]
+    async fn a_step_that_fails_or_hangs_changes_nothing_and_stops_nothing() {
+        let server = TestServer::start();
+        let (app, plan) = (&server.app, plan("nes", "a.nes", PlanKind::Game, None));
+        let failed = in_time(app, "x", HOOK, &plan, |_, _, _| Err::<(), _>(Error::bad_request("broken")));
+        assert_eq!(failed.await, None);
+        let (says, said) = std::sync::mpsc::channel();
+        let slow = in_time(app, "x", Duration::from_millis(20), &plan, move |_, _, deadline| {
+            std::thread::sleep(Duration::from_millis(200));
+            says.send(deadline.commit(|| ())).unwrap();
+            Ok(())
+        });
+        assert_eq!(slow.await, None);
+        assert_eq!(said.recv_timeout(Duration::from_secs(20)).unwrap(), None, "it wrote behind the game");
+    }
+
+    // spec 05 R8
+    #[test]
+    fn pads_the_owner_sets_up_are_not_numbered() {
+        let server = TestServer::on(Os::Windows);
+        let folder = server.app.paths.roots().root.join("catalog/nes");
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::copy(
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../catalog/nes/pack.json"),
+            folder.join("pack.json"),
+        )
+        .unwrap();
+        let nes = PackId::parse("nes").unwrap();
+        let is_written = || controllers::if_ours(&server.app, &nes, || ()).unwrap().is_some();
+        assert!(is_written());
+        let switch = json!({"enabled": true, "packs": {"nes": false}}).to_string();
+        std::fs::create_dir_all(server.app.paths.config()).unwrap();
+        std::fs::write(server.app.paths.config_file("controller-autoconfig.json"), switch).unwrap();
+        assert!(!is_written());
     }
 }

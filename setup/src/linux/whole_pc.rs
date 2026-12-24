@@ -393,3 +393,16 @@ fn a_service_the_owner_had_on_is_never_switched_off() {
     }
     assert_eq!(trial.left(), Vec::<String>::new());
 }
+
+// spec 11 R78
+#[test]
+fn an_account_nobody_can_sign_in_to_stops_the_install_before_it_changes_anything() {
+    let trial = Trial::new();
+    trial.whole.fake.behave(|pc| {
+        pc.answers.iter_mut().find(|(question, _)| question == "passwd -S").unwrap().1 = "player L".into();
+    });
+    let given = Values::from([("CONSOLE_MODE".into(), "0".into())]);
+    let error = engine::install(&trial.system, Request { given, ..Request::default() }, &quiet).unwrap_err();
+    assert!(error.to_string().contains("sudo passwd player"), "{error:#}");
+    assert!(trial.left().is_empty() && Record::open(&trial.system.state_dir()).unwrap().is_empty());
+}

@@ -13,7 +13,6 @@ use std::{
     time::Duration,
 };
 
-use axum::http::StatusCode;
 use platform::{EnvChange, PROBE_HOST, PROBE_PATH, ProbeAnswer};
 use serde::Serialize;
 
@@ -37,8 +36,6 @@ const LIMIT: Duration = Duration::from_secs(12);
 const STATE_PATH: &str = "/api/settings/wifi/portal";
 const DEMO_PATH: &str = "/api/settings/wifi/portal/demo";
 const SESSION: &str = "wifi-portal";
-/// The shell of GameCore, under the name of each system.
-const SHELL: [&str; 2] = ["shell/GameCore", "shell/GameCore.exe"];
 
 #[derive(Default)]
 pub struct State {
@@ -155,14 +152,7 @@ pub async fn open(app: &App) -> Result<Reach> {
 }
 
 fn plan(app: &App, url: &str) -> Result<LaunchPlan> {
-    let root = &app.paths.roots().root;
-    let program = SHELL.iter().map(|shell| root.join(shell)).find(|shell| shell.is_file());
-    let program = program.ok_or_else(|| {
-        Error::refused(
-            StatusCode::FAILED_DEPENDENCY,
-            "GameCore’s browser is missing from this install. Update GameCore.",
-        )
-    })?;
+    let program = app.paths.shell_program()?;
     let system_id = SystemId::parse(SESSION).ok_or_else(|| Error::not_found(SESSION))?;
     Ok(LaunchPlan {
         game: GameKey { game_key: SESSION.to_owned(), system_id },

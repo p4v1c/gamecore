@@ -7,7 +7,7 @@
 
 use std::collections::BTreeMap;
 
-use platform::PadInfo;
+use platform::{PadInfo, SdlPad};
 use regex::Regex;
 
 use crate::{controllers::ConnectedPad, foundation::errors::Result};
@@ -123,6 +123,15 @@ pub struct Numbered {
     pub address: Option<String>,
     /// `None`: an Xbox pad, which an old SDL cannot tell from another.
     pub model: Option<(u16, u16)>,
+}
+
+impl Numbered {
+    pub fn of(pad: &SdlPad) -> Self {
+        if pad.guid.get(28..30) == Some(BY_XINPUT) {
+            return Self::default();
+        }
+        Self { address: pad.address.clone(), model: Some((pad.vendor, pad.product)) }
+    }
 }
 
 /// The order of RetroArch's SDL when it was not asked: by driver, its own one for Sony and Nintendo first,

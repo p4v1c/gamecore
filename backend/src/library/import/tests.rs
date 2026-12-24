@@ -226,7 +226,7 @@ fn a_file_copied_with_its_old_paths_is_repaired_by_the_next_run() {
     let name = "config/per-game/melonds/game.json";
     let to = order.dest.join(name);
     fs::create_dir_all(to.parent().unwrap()).unwrap();
-    platform::fake(folder.path(), Os::Windows).disks.copy_file(&order.source.join(name), &to).unwrap();
+    files::copy_file(&order.source.join(name), &to).unwrap();
     import(&order).unwrap();
     assert!(!read(to).contains("/userdata/"));
     assert!(read(order.dest.join(ASIDE).join(name)).contains("/userdata/"));
@@ -312,7 +312,6 @@ fn a_database_cut_in_a_write_comes_with_its_journal_which_goes_first() {
     // Cut between the two.
     let journal = order.dest.join("config/playtime.db-journal");
     fs::create_dir_all(journal.parent().unwrap()).unwrap();
-    let machine = platform::fake(folder.path(), Os::Windows);
-    machine.disks.copy_file(&order.source.join("config/playtime.db-journal"), &journal).unwrap();
+    files::copy_file(&order.source.join("config/playtime.db-journal"), &journal).unwrap();
     assert_eq!(names(), ["config/playtime.db"]);
 }

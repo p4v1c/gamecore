@@ -1,6 +1,6 @@
 use std::fs;
 
-use axum::http::Method;
+use axum::http::{Method, StatusCode};
 use serde_json::json;
 
 use super::*;
@@ -10,7 +10,7 @@ fn answer(status: u16, location: Option<&str>) -> Answer {
     read(&ProbeAnswer { status, location: location.map(str::to_owned) })
 }
 
-// spec 08 R82
+// spec 08 R82; spec 09 R86
 #[test]
 fn a_page_in_place_of_nothing_is_a_sign_in_page() {
     let page = |url: &str| Answer { state: Reach::Portal, url: url.to_owned() };
@@ -26,7 +26,7 @@ fn a_page_in_place_of_nothing_is_a_sign_in_page() {
     }
 }
 
-// spec 08 R82
+// spec 08 R82; spec 09 R86
 #[tokio::test]
 async fn no_network_is_offline_and_opens_nothing() {
     let server = TestServer::start();
@@ -39,7 +39,7 @@ async fn no_network_is_offline_and_opens_nothing() {
     assert!(events.try_recv().is_err());
 }
 
-// spec 08 R82
+// spec 08 R82; spec 09 R86; spec 09 R87
 #[tokio::test]
 async fn a_sign_in_page_is_announced_and_opened_in_our_own_browser() {
     let server = TestServer::start();
@@ -64,7 +64,7 @@ async fn a_sign_in_page_is_announced_and_opened_in_our_own_browser() {
     }
 }
 
-// spec 08 R82
+// spec 08 R82; spec 09 R87
 #[tokio::test]
 async fn a_page_of_another_site_cannot_open_it() {
     let server = TestServer::start();
@@ -73,6 +73,7 @@ async fn a_page_of_another_site_cannot_open_it() {
     assert_eq!(refused.status, StatusCode::FORBIDDEN);
 }
 
+// spec 09 R86
 #[tokio::test]
 async fn the_demonstration_goes_from_the_page_to_the_internet() {
     let server = TestServer::start();

@@ -2,7 +2,7 @@
 
 use std::{fs, io, path::Path};
 
-use platform::{Disks, files};
+use platform::files;
 use rusqlite::{Connection, OpenFlags};
 use serde_json::Value;
 
@@ -16,7 +16,7 @@ const OTHER_LINUX_PLACES: [&str; 8] =
     ["/home/", "/opt/", "/usr/", "/var/", "/etc/", "/run/", "/mnt/", "/media/"];
 
 /// Gives what the player should know. One file that fails costs that file.
-pub fn copy_all(order: &Order, plan: &Plan, disks: &dyn Disks) -> Result<Vec<String>> {
+pub fn copy_all(order: &Order, plan: &Plan) -> Result<Vec<String>> {
     let dest = &order.dest;
     let mut notes = Vec::new();
     for copy in &plan.copies {
@@ -24,9 +24,9 @@ pub fn copy_all(order: &Order, plan: &Plan, disks: &dyn Disks) -> Result<Vec<Str
         let folder = target.parent().unwrap_or(dest);
         let copied = fs::create_dir_all(files::long_path(folder)).and_then(|()| {
             if is_settings(&copy.to) {
-                return copy_settings(order, copy, disks, &mut notes);
+                return copy_settings(order, copy, &mut notes);
             }
-            disks.copy_file(&copy.source, &target)
+            files::copy_file(&copy.source, &target)
         });
         if let Err(error) = copied {
             notes.push(format!("{}: NOT copied: {error}", copy.from));
@@ -55,20 +55,15 @@ pub fn is_settings(name: &str) -> bool {
 
 /// The original first, then the file with its new paths, whole under its name: cut anywhere, the next run
 /// goes on, and no file is left that speaks of Linux.
-fn copy_settings(
-    order: &Order,
-    copy: &FileCopy,
-    disks: &dyn Disks,
-    notes: &mut Vec<String>,
-) -> io::Result<()> {
+fn copy_settings(order: &Order, copy: &FileCopy, notes: &mut Vec<String>) -> io::Result<()> {
     let (name, target) = (&copy.to, order.dest.join(&copy.to));
     let moved = with_new_paths(order, &copy.source)?;
     notes.extend(moved.elsewhere.iter().map(|path| format!("{name}: Linux path left as it is: {path}")));
-    let Some(bytes) = moved.bytes else { return disks.copy_file(&copy.source, &target) };
+    let Some(bytes) = moved.bytes else { return files::copy_file(&copy.source, &target) };
     let original = order.dest.join(ASIDE).join(name);
     if !plan::is_same(&copy.source, &original) {
         fs::create_dir_all(files::long_path(original.parent().unwrap_or(&order.dest)))?;
-        disks.copy_file(&copy.source, &original)?;
+        files::copy_file(&copy.source, &original)?;
     }
     files::write_atomically(&files::long_path(&target), &bytes)?;
     let (from, to) = (&order.linux_root, order.dest.display());

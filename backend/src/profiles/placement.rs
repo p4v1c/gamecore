@@ -9,14 +9,13 @@ use std::{
     collections::BTreeMap,
     fs,
     path::{Path, PathBuf},
-    sync::Arc,
     time::Duration,
 };
 
 use axum::http::StatusCode;
 use platform::{crash_point, files};
 use serde::{Deserialize, Serialize};
-use tokio::sync::{Mutex, OwnedMutexGuard};
+use tokio::sync::OwnedMutexGuard;
 
 use super::{
     Profile,
@@ -34,6 +33,7 @@ use crate::{
 /// Windows tries a file another program holds for two seconds, and one game may need several.
 const LIMIT: Duration = Duration::from_secs(15);
 const NOT_PLACED: &str = "Could not set up this profile's saves, so the game did not start.";
+const STILL_MOVING: &str = "The saves are still being set up. Try again.";
 
 /// By the key of the saves: the pack that owns the emulator, or the ports of a console.
 pub type Ledger = BTreeMap<String, Placed>;
@@ -64,10 +64,9 @@ pub struct Placement {
 
 /// One move of saves at a time, a switch of profile among them.
 pub async fn lock(app: &App) -> Result<OwnedMutexGuard<()>> {
-    let moves: &Arc<Mutex<()>> = &app.profiles.moves;
-    tokio::time::timeout(LIMIT, moves.clone().lock_owned())
+    tokio::time::timeout(LIMIT, app.profiles.moves.clone().lock_owned())
         .await
-        .map_err(|_| Error::unavailable("The saves are still being set up. Try again."))
+        .map_err(|_| Error::unavailable(STILL_MOVING))
 }
 
 /// Points the emulator, or the port, at the saves of the active profile. An error refuses the launch, in
@@ -88,13 +87,7 @@ pub async fn place_saves(app: &App, run: RunId, plan: &LaunchPlan) -> Result<Pla
         Err(error) => {
             log::error!("the saves of {} are not placed: {}", plan.game.system_id, error.words());
             // A worker that passed its limit may still place them: this waits for it, then undoes it.
-            let app = app.clone();
-            tokio::spawn(async move {
-                let held = app.profiles.moves.clone().lock_owned().await;
-                if let Err(error) = release_holding(&app, run, held).await {
-                    log::error!("the saves of a refused launch are not given back: {}", error.words());
-                }
-            });
+            tokio::spawn(release_when_free(app.clone(), run));
             Err(Error::refused(StatusCode::INTERNAL_SERVER_ERROR, NOT_PLACED))
         }
     }
@@ -103,16 +96,23 @@ pub async fn place_saves(app: &App, run: RunId, plan: &LaunchPlan) -> Result<Pla
 /// Gives the emulator its own places back, unless another game still writes there. Nothing when this run
 /// placed nothing.
 pub async fn release_saves(app: &App, run: RunId) -> Result<()> {
-    release_holding(app, run, lock(app).await?).await
+    // The end of a game does not wait for ever, but its saves are given back however late.
+    let released = tokio::spawn(release_when_free(app.clone(), run));
+    tokio::time::timeout(2 * LIMIT, released).await.map_err(|_| Error::unavailable(STILL_MOVING))??
 }
 
-async fn release_holding(app: &App, run: RunId, held: OwnedMutexGuard<()>) -> Result<()> {
+async fn release_when_free(app: App, run: RunId) -> Result<()> {
+    let held = app.profiles.moves.clone().lock_owned().await;
     let of_worker = app.clone();
     let work = move || {
         let _held = held;
         release(&of_worker, run)
     };
-    app.workers.run("saves", LIMIT, work).await
+    let released = app.workers.run("saves", LIMIT, work).await;
+    if let Err(error) = &released {
+        log::error!("the saves are not given back, which is tried again later: {}", error.words());
+    }
+    released
 }
 
 /// Gives back the saves a power cut left placed, but those of an adopted game. Before the port opens.

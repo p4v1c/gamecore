@@ -1,4 +1,21 @@
 {
+  "routes": {
+    "GET /profiles": "until python-baseline: its recordings are merged",
+    "POST /profiles": "until python-baseline: its recordings are merged",
+    "GET /profiles/active": "until python-baseline: its recordings are merged",
+    "PUT /profiles/active": "until python-baseline: its recordings are merged",
+    "PUT /profiles/auto-login": "until python-baseline: its recordings are merged",
+    "PATCH /profiles/{profile_id}": "until python-baseline: its recordings are merged",
+    "DELETE /profiles/{profile_id}": "until python-baseline: its recordings are merged",
+    "POST /profiles/{profile_id}/controllers": "until python-baseline: its recordings are merged",
+    "DELETE /profiles/{profile_id}/controllers/{controller_id}": "until python-baseline: its recordings are merged",
+    "GET /playtime": "until python-baseline: its recordings are merged",
+    "GET /playtime/system/{system_id}": "until python-baseline: its recordings are merged",
+    "GET /playtime/game/{*game_key}": "until python-baseline: its recordings are merged",
+    "GET /pergame/{system_id}": "until python-baseline: its recordings are merged",
+    "POST /pergame/{system_id}/open": "until python-baseline: its recordings are merged",
+    "POST /pergame/{system_id}/profile": "until python-baseline: its recordings are merged"
+  },
   "rules": {
     "04 R15": "the connection belongs to the foundation: backend/src/foundation/database.rs tests it as 01 R31 to R33",
     "04 R18": "the tables belong to the foundation: backend/src/foundation/database.rs tests it as 01 R31 to R33",

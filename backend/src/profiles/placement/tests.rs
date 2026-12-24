@@ -1,4 +1,4 @@
-use std::{env, process::Command};
+use std::{env, process::Command, sync::Arc};
 
 use platform::Os;
 use serde_json::json;

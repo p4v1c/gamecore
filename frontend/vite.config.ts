@@ -35,13 +35,8 @@ export default defineConfig({
     // Dev-server only. On the box the backend serves /themes itself, and this
     // config is not involved.
     fs: { allow: ['..'] },
-    port: 5173,
-    proxy: {
-      '/api': 'http://localhost:8765',
-      '/ws':  { target: 'ws://localhost:8765', ws: true },
-      '/covers': 'http://localhost:8765',
-      '/assets': 'http://localhost:8765',
-    },
+    // The port and the proxy are in scripts/dev.mjs (`npm run dev` at the
+    // root). Here they led to 8765, where an installed GameCore answers.
   },
   build: {
     outDir: 'dist',

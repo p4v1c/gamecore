@@ -22,7 +22,7 @@ const PROGRAM = IS_WINDOWS ? 'gamecore.exe' : 'gamecore'
 const SERVER_PORT = 18765
 const PAGE_PORT = 5173
 const SERVER = `http://127.0.0.1:${SERVER_PORT}`
-const PAGE = `http://localhost:${PAGE_PORT}`
+const PAGE = `http://127.0.0.1:${PAGE_PORT}`
 const LOOK_EVERY_MS = 700
 const START_LIMIT_MS = 15000
 /** What the server does not see of the desktop of the person who works. */
@@ -162,6 +162,8 @@ const emptyGrid = {
 }
 
 async function startPage() {
+  // Said at each start about the way the interface is set up, and nothing here can change it.
+  process.env.VITE_CJS_IGNORE_WARNING = 'true'
   const require = createRequire(join(ROOT, 'frontend/package.json'))
   const { createServer } = await import(pathToFileURL(join(dirname(require.resolve('vite/package.json')), 'dist/node/index.js')))
   // The guard of the server takes its own address only: that is what it is told, for the websocket too.
@@ -172,6 +174,8 @@ async function startPage() {
     configFile: join(ROOT, 'frontend/vite.config.ts'),
     plugins: [emptyGrid],
     server: {
+      // Without it only the name `localhost` answers on some PCs.
+      host: '127.0.0.1',
       port: PAGE_PORT,
       strictPort: true,
       open: false,
@@ -180,7 +184,6 @@ async function startPage() {
     },
   })
   await page.listen()
-  return page
 }
 
 function startShell() {
@@ -200,13 +203,15 @@ async function main() {
   if (!await build()) process.exit(1)
 
   const server = new Server({ system, isReal: values.real })
-  let page = null, shell = null
+  let shell = null
   let isStopping = false
   const end = async () => {
-    if (isStopping) return
+    // Asked twice: at once. The server was told the first time.
+    if (isStopping) process.exit(1)
     isStopping = true
     shell?.kill()
-    await Promise.all([server.stop(), page?.close()])
+    // The page is not closed: Ctrl-C also ends the helper of Vite, whose close then never comes back.
+    await server.stop()
     process.exit()
   }
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, end)
@@ -216,7 +221,7 @@ async function main() {
   follow(['backend/src', 'platform/src'], async () => { if (await build()) await server.start() })
   // The page is to be loaded again by hand: the interface keeps the theme it started with.
   follow(['themes'], copyThemes)
-  page = await startPage()
+  await startPage()
   if (values.shell) shell = startShell()
   console.log(`\n  GameCore on a ${values.real ? 'REAL' : `fake ${system}`} PC: ${PAGE}\n`)
 }

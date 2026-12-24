@@ -114,16 +114,16 @@ impl<'a> Opened<'a> {
             if files::disk_space(&self.folder)?.free < size.saturating_add(self.limits.spare_room) {
                 return Err(Fault::Later("not enough free space to open it".into()));
             }
-            // One byte more than what is left: a header can lie about the size.
-            let mut content = Vec::new();
-            zip.by_index(index)?.take(self.bytes.saturating_add(1)).read_to_end(&mut content)?;
-            let Some(left) = self.bytes.checked_sub(content.len() as u64) else {
+            let file = self.folder.join(self.files.to_string());
+            // One byte more than what is left: a header can lie about the size. Never through the memory: a
+            // dropped game has gigabytes.
+            let mut content = zip.by_index(index)?.take(self.bytes.saturating_add(1));
+            let written = io::copy(&mut content, &mut File::create(&file)?)?;
+            let Some(left) = self.bytes.checked_sub(written) else {
                 let limit = self.limits.unpacked >> 30;
                 return Err(Fault::Refused(format!("It expands to more than {limit} GB.")));
             };
             self.bytes = left;
-            let file = self.folder.join(self.files.to_string());
-            files::write_atomically(&file, &content)?;
             members.push((format!("{name}/{member}"), file));
         }
         Ok(members)

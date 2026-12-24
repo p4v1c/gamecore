@@ -26,8 +26,6 @@ pub struct Limits {
     /// Of one dropped file. A DSi NAND has 240 MB, a PS3 update 200 MB.
     pub file: u64,
     /// What one dropped archive may unpack to, with those inside it.
-    // ponytail: one member of that size is held in memory whole; `platform::files` has no writer that takes
-    // a stream yet.
     pub unpacked: u64,
     /// The list of members of a zip: all of it is read in memory.
     pub members_size: u64,

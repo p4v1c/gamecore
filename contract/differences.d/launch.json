@@ -65,30 +65,6 @@
     "spec": "05 §3.1"
   },
   {
-    "recording": "linux/1509-game",
-    "at": [
-      "events"
-    ],
-    "why": "The window of the fake PC is there at once, so game:presented comes within the answer; its game had none. standby:exit waits for power.",
-    "spec": "05 R57"
-  },
-  {
-    "recording": "linux/1515-app-over-game",
-    "at": [
-      "events"
-    ],
-    "why": "The window of the fake PC is there at once, so game:presented comes within the answer; its game had none. standby:exit waits for power.",
-    "spec": "05 R57"
-  },
-  {
-    "recording": "linux/1613-launch-app",
-    "at": [
-      "events"
-    ],
-    "why": "The window of the fake PC is there at once, so game:presented comes within the answer; its game had none. standby:exit waits for power.",
-    "spec": "05 R57"
-  },
-  {
     "recording": "windows/1505-app-missing",
     "at": [
       "events"
@@ -146,30 +122,6 @@
     ],
     "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
     "spec": "05 §3.1"
-  },
-  {
-    "recording": "windows/1509-game",
-    "at": [
-      "events"
-    ],
-    "why": "The window of the fake PC is there at once, so game:presented comes within the answer; its game had none. standby:exit waits for power.",
-    "spec": "05 R57"
-  },
-  {
-    "recording": "windows/1515-app-over-game",
-    "at": [
-      "events"
-    ],
-    "why": "The window of the fake PC is there at once, so game:presented comes within the answer; its game had none. standby:exit waits for power.",
-    "spec": "05 R57"
-  },
-  {
-    "recording": "windows/1613-launch-app",
-    "at": [
-      "events"
-    ],
-    "why": "The window of the fake PC is there at once, so game:presented comes within the answer; its game had none. standby:exit waits for power.",
-    "spec": "05 R57"
   },
   {
     "recording": "linux/1412-open",

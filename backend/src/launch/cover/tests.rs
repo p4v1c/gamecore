@@ -178,6 +178,7 @@ async fn a_pattern_that_cannot_be_read_gives_no_cover_and_the_game_starts() {
     let plan = game(PlanKind::Game, titled("("));
     let mut client = server.app.events.subscribe();
     start(&server.app, plan).await.unwrap();
+    assert!(client.recv().await.unwrap().contains("standby:exit"));
     assert!(client.recv().await.unwrap().contains("game:started"));
 }
 

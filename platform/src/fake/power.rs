@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use super::controls::Controls;
-use crate::{Power, Result};
+use crate::{Os, Power, Result};
 
 pub struct FakePower {
     controls: Arc<Controls>,
@@ -24,7 +24,7 @@ impl Power for FakePower {
         self.controls.act("power", format!("restart, force {force}"))
     }
 
-    fn leave_to_desktop(&self) -> Result<()> {
-        self.controls.act("power", "leave to desktop")
+    fn is_desktop_apart(&self) -> bool {
+        self.controls.system == Os::Linux
     }
 }

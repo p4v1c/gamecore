@@ -172,24 +172,42 @@
     "spec": "05 R57"
   },
   {
-    "recording": "windows/1524-emulator-missing",
+    "recording": "linux/1414-close-settings",
     "at": [
-      "status",
-      "body.detail",
-      "body",
-      "events"
+      "events",
+      "files.config/session.json"
     ],
-    "why": "What an emulator needs before it can start is said by packs, which is not written yet.",
-    "spec": "05 §1.2",
-    "until": "packs"
+    "why": "The window of 1412 opens once the library finds its console: there is nothing to close before.",
+    "spec": "04 R27",
+    "until": "library"
   },
   {
-    "recording": "linux/1524-emulator-missing",
+    "recording": "linux/1412-open",
     "at": [
-      "events"
+      "files.config/session.json.launch_args[0]",
+      "files.config/session.json.sessions[0].launch_args[0]"
     ],
-    "why": "The cover and the program of an emulator come from its pack, which is not read yet.",
-    "spec": "05 §1.6",
-    "until": "packs"
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1",
+    "until": "library"
+  },
+  {
+    "recording": "windows/1414-close-settings",
+    "at": [
+      "events",
+      "files.config/session.json"
+    ],
+    "why": "The window of 1412 opens once the library finds its console: there is nothing to close before.",
+    "spec": "04 R27",
+    "until": "library"
+  },
+  {
+    "recording": "windows/1412-open",
+    "at": [
+      "files.config/session.json.sessions[0].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1",
+    "until": "library"
   }
 ]

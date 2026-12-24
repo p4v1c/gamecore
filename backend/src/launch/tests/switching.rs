@@ -104,6 +104,25 @@ async fn a_swap_that_fails_destroys_neither_game() {
     assert_eq!((&after["game_key"], &after["background"][0]["game_key"]), (&json!("tv"), &json!("one.nes")));
 }
 
+// spec 05 R25
+#[tokio::test]
+async fn a_failed_resume_puts_the_app_back_in_front() {
+    let server = console();
+    launch(&server, game(&server, "nes/one.nes")).await;
+    suspend(&server.app).await.unwrap();
+    launch(&server, app("tv")).await;
+    // The game stays frozen, the application does not.
+    server.pc().happen("resume-refuses", &json!({"times": 1})).unwrap();
+    let mut client = server.app.events.subscribe();
+    let refused = (409, json!({"detail": "That session could not be resumed"}));
+    assert_eq!(ask(&server, "foreground", json!(null)).await, refused);
+    let after = running(&server).await;
+    assert_eq!((&after["game_key"], &after["background"][0]["game_key"]), (&json!("tv"), &json!("one.nes")));
+    let (_, told) = events_until(&mut client, "game:foregrounded").await;
+    assert_eq!(told["game_key"], "tv");
+    assert!(server.pc().calls().ends_with(&["tree: resume".into(), "game_windows: activate".into()]));
+}
+
 // spec 05 R34
 #[tokio::test]
 async fn a_suspend_never_ends_the_game() {

@@ -51,6 +51,14 @@ pub struct Fullscreen {
     pub ignore: Vec<String>,
 }
 
+impl Fullscreen {
+    /// Whether a window of this program is the game. Steam opens a small box of its own before the game, and
+    /// Big Picture when it has a question.
+    pub fn is_game(&self, program: &str, fills_monitor: impl FnOnce() -> bool) -> bool {
+        !self.ignore.iter().any(|name| name.eq_ignore_ascii_case(program)) || fills_monitor()
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Present {
     /// `None`: the window is brought to the front as it is.
@@ -64,19 +72,20 @@ pub trait GameWindows: Send + Sync {
     /// `false`: no window came in time.
     fn present(&self, tree: &dyn Tree, how: &Present, cancel: &Cancel) -> Result<bool>;
     /// Brings the game back to the front after a resume.
-    fn activate(&self, tree: &dyn Tree) -> Result<bool>;
+    fn activate(&self, tree: &dyn Tree, how: &Fullscreen) -> Result<bool>;
     /// Brings GameCore's own window to the front.
     fn raise_interface(&self) -> Result<bool>;
     /// Out of the desktop's way, for a suspended game: woken for an instant, or its window would not obey.
     /// Linux: nothing to do.
     fn minimise(&self, tree: &dyn Tree) -> Result<()>;
-    /// Linux: a window of one of the `classes`; of the game's processes when there is none.
-    fn has_window(&self, tree: &dyn Tree, classes: &[String]) -> Look<bool>;
-    fn titles(&self, tree: &dyn Tree) -> Look<Vec<String>>;
+    /// Linux: a window of one of the classes; of the game's processes when there is none. Windows: any window
+    /// of the game, for the packs name classes of X11.
+    fn has_window(&self, tree: &dyn Tree, how: &Fullscreen) -> Look<bool>;
+    fn titles(&self, tree: &dyn Tree, how: &Fullscreen) -> Look<Vec<String>>;
     /// Whether the union of the game's windows covers 95 % of the screen.
-    fn covers_screen(&self, tree: &dyn Tree, classes: &[String]) -> Look<bool>;
+    fn covers_screen(&self, tree: &dyn Tree, how: &Fullscreen) -> Look<bool>;
     /// The biggest window of the game, scaled down to `width` by `height`.
-    fn grab(&self, tree: &dyn Tree, classes: &[String], width: u32, height: u32) -> Look<Picture>;
+    fn grab(&self, tree: &dyn Tree, how: &Fullscreen, width: u32, height: u32) -> Look<Picture>;
     /// Gives back what `grab` had to redirect. Called once at the end of a cover.
     fn release_grabs(&self);
     /// Out of the way, in the bottom right corner.
@@ -156,6 +165,15 @@ mod tests {
         assert!(is_class_match("game?.exe", "Game1.exe"));
         assert!(!is_class_match("retroarch", "retroarch-qt"));
         assert!(!is_class_match("game?", "game"));
+    }
+
+    // spec 05 R56
+    #[test]
+    fn the_box_of_a_store_is_the_game_only_when_it_fills_the_screen() {
+        let how = Fullscreen { ignore: vec!["Steam.exe".into()], ..Fullscreen::default() };
+        assert!(!how.is_game("steam.exe", || false));
+        assert!(how.is_game("steam.exe", || true));
+        assert!(how.is_game("game.exe", || false));
     }
 
     // spec 05 R48

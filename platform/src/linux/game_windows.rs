@@ -17,7 +17,7 @@ use std::{
 
 use x11rb::{protocol::xproto::Window, rust_connection::RustConnection};
 
-use crate::{Cancel, GameWindows, Look, Picture, Place, Present, Result, Tree, area_shown};
+use crate::{Cancel, Fullscreen, GameWindows, Look, Picture, Place, Present, Result, Tree, area_shown};
 use desk::Desk;
 
 /// The interface's own window. The shell gives it this name: another one, and a suspended game stays on top.
@@ -140,7 +140,7 @@ impl GameWindows for LinuxGameWindows {
         Ok(true)
     }
 
-    fn activate(&self, tree: &dyn Tree) -> Result<bool> {
+    fn activate(&self, tree: &dyn Tree, _how: &Fullscreen) -> Result<bool> {
         let desk = Desk::open()?;
         let found = wait(COMES_BACK, &Cancel::default(), || {
             Ok(Some(windows_of(&desk, tree, &[])?).filter(|windows| !windows.is_empty()))
@@ -177,28 +177,28 @@ impl GameWindows for LinuxGameWindows {
         Ok(())
     }
 
-    fn has_window(&self, tree: &dyn Tree, classes: &[String]) -> Look<bool> {
-        self.look(tree, classes, |desk, windows| {
-            let is_named = |window| classes.is_empty() || desk.is_of_class(window, classes);
+    fn has_window(&self, tree: &dyn Tree, how: &Fullscreen) -> Look<bool> {
+        self.look(tree, &how.classes, |desk, windows| {
+            let is_named = |window| how.classes.is_empty() || desk.is_of_class(window, &how.classes);
             Look::Got(windows.into_iter().any(|(window, _)| is_named(window)))
         })
     }
 
-    fn titles(&self, tree: &dyn Tree) -> Look<Vec<String>> {
-        self.look(tree, &[], |desk, windows| {
+    fn titles(&self, tree: &dyn Tree, how: &Fullscreen) -> Look<Vec<String>> {
+        self.look(tree, &how.classes, |desk, windows| {
             Look::Got(windows.into_iter().filter_map(|(window, _)| desk.title(window)).collect())
         })
     }
 
-    fn covers_screen(&self, tree: &dyn Tree, classes: &[String]) -> Look<bool> {
-        self.look(tree, classes, |desk, windows| {
+    fn covers_screen(&self, tree: &dyn Tree, how: &Fullscreen) -> Look<bool> {
+        self.look(tree, &how.classes, |desk, windows| {
             let places: Vec<Place> = windows.into_iter().map(|(_, place)| place).collect();
             Look::Got(area_shown(&places, desk.screen) as f64 >= COVERED * desk.screen.area() as f64)
         })
     }
 
-    fn grab(&self, tree: &dyn Tree, classes: &[String], width: u32, height: u32) -> Look<Picture> {
-        self.look(tree, classes, |desk, windows| {
+    fn grab(&self, tree: &dyn Tree, how: &Fullscreen, width: u32, height: u32) -> Look<Picture> {
+        self.look(tree, &how.classes, |desk, windows| {
             // Not a dialog nor a tooltip.
             let Some((window, _)) = windows.into_iter().max_by_key(|(_, place)| place.area()) else {
                 return Look::NotYet;

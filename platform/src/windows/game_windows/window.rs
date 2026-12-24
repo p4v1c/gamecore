@@ -11,15 +11,14 @@ use windows::{
             },
             WindowsAndMessaging::{
                 ARW_HIDE, EnumWindows, GA_ROOTOWNER, GW_OWNER, GWL_EXSTYLE, GWL_STYLE, GetAncestor,
-                GetClassNameW, GetWindow, GetWindowLongPtrW, GetWindowRect, GetWindowTextW,
-                GetWindowThreadProcessId, HWND_TOP, IsIconic, IsWindowVisible, MINIMIZEDMETRICS,
-                MINIMIZEDMETRICS_ARRANGE, PostMessageW, SMTO_ABORTIFHUNG, SPI_SETMINIMIZEDMETRICS,
-                SW_MINIMIZE, SW_RESTORE, SWP_ASYNCWINDOWPOS, SWP_FRAMECHANGED, SWP_NOOWNERZORDER,
-                SWP_SHOWWINDOW, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SendMessageTimeoutW, SetWindowLongPtrW,
-                SetWindowPos, ShowWindowAsync, SystemParametersInfoW, WINDOW_LONG_PTR_INDEX, WM_CLOSE,
-                WM_NULL, WS_CAPTION, WS_EX_CLIENTEDGE, WS_EX_DLGMODALFRAME, WS_EX_NOACTIVATE,
-                WS_EX_STATICEDGE, WS_EX_TOOLWINDOW, WS_EX_WINDOWEDGE, WS_MAXIMIZEBOX, WS_MINIMIZEBOX,
-                WS_SYSMENU, WS_THICKFRAME,
+                GetWindow, GetWindowLongPtrW, GetWindowRect, GetWindowTextW, GetWindowThreadProcessId,
+                HWND_TOP, IsIconic, IsWindowVisible, MINIMIZEDMETRICS, MINIMIZEDMETRICS_ARRANGE,
+                PostMessageW, SMTO_ABORTIFHUNG, SPI_SETMINIMIZEDMETRICS, SW_MINIMIZE, SW_RESTORE,
+                SWP_ASYNCWINDOWPOS, SWP_FRAMECHANGED, SWP_NOOWNERZORDER, SWP_SHOWWINDOW,
+                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SendMessageTimeoutW, SetWindowLongPtrW, SetWindowPos,
+                ShowWindowAsync, SystemParametersInfoW, WINDOW_LONG_PTR_INDEX, WM_CLOSE, WM_NULL, WS_CAPTION,
+                WS_EX_CLIENTEDGE, WS_EX_DLGMODALFRAME, WS_EX_NOACTIVATE, WS_EX_STATICEDGE, WS_EX_TOOLWINDOW,
+                WS_EX_WINDOWEDGE, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU, WS_THICKFRAME,
             },
         },
     },
@@ -133,13 +132,6 @@ impl Window {
         let mut letters = [0u16; 512];
         // SAFETY: a plain call.
         let length = unsafe { GetWindowTextW(self.0, &mut letters) };
-        text(&letters, length)
-    }
-
-    pub fn class(self) -> String {
-        let mut letters = [0u16; 256];
-        // SAFETY: a plain call.
-        let length = unsafe { GetClassNameW(self.0, &mut letters) };
         text(&letters, length)
     }
 

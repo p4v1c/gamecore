@@ -153,6 +153,28 @@ fn flatpak_app(program: &std::path::Path, args: &[OsString]) -> Option<String> {
     found?.into_string().ok()
 }
 
+/// The inner groups first. One that has ended meanwhile, or that refuses, as a helper of another user does,
+/// must not keep the game itself from being frozen or ended: only the game's own group must answer.
+fn signal_groups(
+    inner: &BTreeSet<i32>,
+    own: i32,
+    done: &mut BTreeSet<i32>,
+    mut send: impl FnMut(i32) -> rustix::io::Result<()>,
+) -> rustix::io::Result<()> {
+    for group in inner.iter().copied().chain([own]) {
+        if done.contains(&group) {
+            continue;
+        }
+        match send(group) {
+            Ok(()) => drop(done.insert(group)),
+            Err(error) if group == own => return Err(error),
+            Err(Errno::SRCH) => {}
+            Err(error) => log::warn!("group {group} of the game refuses a signal: {error}"),
+        }
+    }
+    Ok(())
+}
+
 struct LinuxTree {
     group: i32,
     saved: SavedTree,
@@ -171,20 +193,9 @@ impl LinuxTree {
         groups.filter(|group| *group != self.group && *group != mine).collect()
     }
 
-    /// The inner groups first. A group that has ended meanwhile is not a failure; the game's own must answer.
     fn signal(&self, signal: Signal, done: &mut BTreeSet<i32>) -> Result<()> {
-        for group in self.inner_groups().into_iter().chain([self.group]) {
-            if done.contains(&group) {
-                continue;
-            }
-            let Some(target) = signalled(group) else { continue };
-            match kill_process_group(target, signal) {
-                Ok(()) => drop(done.insert(group)),
-                Err(Errno::SRCH) if group != self.group => {}
-                Err(error) => return Err(io::Error::from(error).into()),
-            }
-        }
-        Ok(())
+        let send = |group| signalled(group).map_or(Ok(()), |group| kill_process_group(group, signal));
+        Ok(signal_groups(&self.inner_groups(), self.group, done, send).map_err(io::Error::from)?)
     }
 
     fn signal_until_settled(&self, signal: Signal, done: &mut BTreeSet<i32>) -> Result<()> {

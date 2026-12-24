@@ -6,7 +6,11 @@ use platform::{Fullscreen, Present};
 use tokio::sync::watch;
 
 use super::sessions::Session;
-use crate::{App, discord, foundation::Event, packs::PlanKind};
+use crate::{
+    App, discord,
+    foundation::Event,
+    packs::{LaunchPlan, PlanKind},
+};
 
 /// The interface stays on the screen, black, until the game has a window. It never waits for longer.
 pub const FIRST_WINDOW: Duration = Duration::from_secs(45);
@@ -39,13 +43,16 @@ pub fn present(app: &App, session: &Arc<Session>) -> watch::Receiver<bool> {
     shown
 }
 
+/// Which windows are the game's, and whether it is made full screen, as the tile says it.
+pub fn fullscreen_of(plan: &LaunchPlan) -> Option<Fullscreen> {
+    let tile = plan.fullscreen.as_ref()?;
+    Some(Fullscreen { classes: tile.wm_class.clone(), ignore: tile.ignore.clone() })
+}
+
 async fn wait_for_window(app: &App, session: &Arc<Session>, limit: Duration) -> bool {
-    let tile = session.plan.fullscreen.as_ref();
-    let fullscreen =
-        tile.map(|tile| Fullscreen { classes: tile.wm_class.clone(), ignore: tile.ignore.clone() });
     // A port has no emulator to ask for the full screen.
     let of_port = (session.plan.kind == PlanKind::Port).then(Fullscreen::default);
-    let how = Present { fullscreen: fullscreen.or(of_port), first_window: limit };
+    let how = Present { fullscreen: fullscreen_of(&session.plan).or(of_port), first_window: limit };
     let (windows, tree) = (app.machine.game_windows.clone(), session.tree.clone());
     let cancel = session.window_wait.clone();
     let shown = app.workers.run("game window", limit + LIMIT, move || windows.present(&*tree, &how, &cancel));
@@ -58,7 +65,8 @@ async fn wait_for_window(app: &App, session: &Arc<Session>, limit: Duration) -> 
 /// Never an error: a game behind the interface can still be reached.
 pub async fn raise_game(app: &App, session: &Arc<Session>) -> bool {
     let (windows, tree) = (app.machine.game_windows.clone(), session.tree.clone());
-    let raised = app.workers.run("windows", LIMIT, move || windows.activate(&*tree)).await;
+    let how = fullscreen_of(&session.plan).unwrap_or_default();
+    let raised = app.workers.run("windows", LIMIT, move || windows.activate(&*tree, &how)).await;
     raised.unwrap_or_else(|error| {
         log::warn!("{}: its window stays behind: {}", session.plan.label, error.words());
         false

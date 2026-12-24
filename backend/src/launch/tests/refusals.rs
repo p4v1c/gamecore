@@ -1,6 +1,23 @@
 use super::*;
 use crate::{packs::UsbDevice, server::run_tasks};
 
+#[tokio::test]
+async fn others_are_told_why_nothing_may_start_now() {
+    let server = console();
+    let check = || crate::launch::check_free(&server.app).map_err(|error| error.words());
+    assert_eq!(check(), Ok(()));
+    let game = plan("nes", "a.nes", PlanKind::Game, None).game;
+    let claim = crate::launch::sessions::Sessions::claim(&server.app, &game).unwrap();
+    // Not in the list yet, but its saves are being placed.
+    assert_eq!(session(&server.app), Default::default());
+    assert_eq!(check(), Err("A game is still starting".into()));
+    drop(claim);
+    crate::launch::close_gate(&server.app, "The box is going to sleep.");
+    assert_eq!(check(), Err("The box is going to sleep.".into()));
+    crate::launch::open_gate(&server.app);
+    assert_eq!(check(), Ok(()));
+}
+
 // spec 05 R1
 #[tokio::test]
 async fn of_two_presses_at_once_one_starts() {

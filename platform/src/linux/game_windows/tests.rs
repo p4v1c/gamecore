@@ -110,21 +110,19 @@ fn is_active(program: &Program) -> bool {
 #[ignore = "needs a real desktop: see the top of this file"]
 fn on_a_real_desktop() {
     let windows = LinuxGameWindows::default();
-    let (never, no_class) = (Cancel::default(), &[][..]);
+    let (never, any) = (Cancel::default(), &Fullscreen::default());
     let game = start("gc-test-game");
     let fullscreen = Fullscreen { classes: vec!["gc-test-game".into()], ..Fullscreen::default() };
     let how = Present { fullscreen: Some(fullscreen), first_window: Duration::from_secs(10) };
     assert!(windows.present(&*game.0, &how, &never).unwrap());
-    wait_until("the game covers the screen", || windows.covers_screen(&*game.0, no_class) == Look::Got(true));
+    wait_until("the game covers the screen", || windows.covers_screen(&*game.0, any) == Look::Got(true));
     wait_until("the game is in front", || is_active(&game));
-    assert_eq!(windows.titles(&*game.0), Look::Got(vec!["gc-test-game".to_owned()]));
-    wait_until("a small picture is green", || is_green(&windows.grab(&*game.0, no_class, 8, 8)));
-    wait_until("a large picture is green", || is_green(&windows.grab(&*game.0, no_class, 48, 27)));
+    assert_eq!(windows.titles(&*game.0, any), Look::Got(vec!["gc-test-game".to_owned()]));
+    wait_until("a small picture is green", || is_green(&windows.grab(&*game.0, any, 8, 8)));
+    wait_until("a large picture is green", || is_green(&windows.grab(&*game.0, any, 48, 27)));
 
     let interface = start("gamecore");
-    wait_until("the interface has a window", || {
-        windows.has_window(&*interface.0, no_class) == Look::Got(true)
-    });
+    wait_until("the interface has a window", || windows.has_window(&*interface.0, any) == Look::Got(true));
     game.0.suspend().unwrap();
     assert!(windows.raise_interface().unwrap());
     wait_until("the interface is over the frozen game", || is_active(&interface));
@@ -136,14 +134,14 @@ fn on_a_real_desktop() {
     wait_until("the frozen game is not full screen any more", || !is_full());
 
     game.0.resume().unwrap();
-    assert!(windows.activate(&*game.0).unwrap());
+    assert!(windows.activate(&*game.0, any).unwrap());
     wait_until("the game is back in front", || is_active(&game));
     wait_until("and full screen", is_full);
     windows.park_pointer().unwrap();
     windows.release_grabs();
     assert!(game.0.ask_to_close(CloseHint::CloseWindow).unwrap());
     wait_until("the game has closed itself", || !game.0.is_alive().unwrap());
-    assert_eq!(windows.has_window(&*game.0, no_class), Look::NotYet);
+    assert_eq!(windows.has_window(&*game.0, any), Look::NotYet);
 }
 
 fn is_green(look: &Look<Picture>) -> bool {

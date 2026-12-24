@@ -21,6 +21,8 @@ struct Told {
     covers: Mutex<Option<Look<bool>>>,
     titles: Mutex<Vec<String>>,
     given_back: AtomicUsize,
+    /// Which windows each question was about.
+    asked: Mutex<Vec<Fullscreen>>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -31,7 +33,7 @@ impl GameWindows for Told {
     fn present(&self, _: &dyn Tree, _: &Present, _: &Cancel) -> platform::Result<bool> {
         Ok(true)
     }
-    fn activate(&self, _: &dyn Tree) -> platform::Result<bool> {
+    fn activate(&self, _: &dyn Tree, _: &Fullscreen) -> platform::Result<bool> {
         Ok(true)
     }
     fn raise_interface(&self) -> platform::Result<bool> {
@@ -40,16 +42,19 @@ impl GameWindows for Told {
     fn minimise(&self, _: &dyn Tree) -> platform::Result<()> {
         Ok(())
     }
-    fn has_window(&self, _: &dyn Tree, _: &[String]) -> Look<bool> {
+    fn has_window(&self, _: &dyn Tree, how: &Fullscreen) -> Look<bool> {
+        lock(&self.asked).push(how.clone());
         Look::Got(true)
     }
-    fn titles(&self, _: &dyn Tree) -> Look<Vec<String>> {
+    fn titles(&self, _: &dyn Tree, _: &Fullscreen) -> Look<Vec<String>> {
         Look::Got(lock(&self.titles).clone())
     }
-    fn covers_screen(&self, _: &dyn Tree, _: &[String]) -> Look<bool> {
+    fn covers_screen(&self, _: &dyn Tree, how: &Fullscreen) -> Look<bool> {
+        lock(&self.asked).push(how.clone());
         lock(&self.covers).unwrap_or(Look::Got(true))
     }
-    fn grab(&self, _: &dyn Tree, _: &[String], width: u32, height: u32) -> Look<Picture> {
+    fn grab(&self, _: &dyn Tree, how: &Fullscreen, width: u32, height: u32) -> Look<Picture> {
+        lock(&self.asked).push(how.clone());
         let mut pictures = lock(&self.pictures);
         let next = if pictures.len() > 1 { pictures.pop_front() } else { pictures.front().copied() };
         let bright = match next.unwrap_or(Look::NotYet) {
@@ -68,6 +73,29 @@ impl GameWindows for Told {
     }
 }
 
+fn game(kind: PlanKind, launch: Value) -> LaunchPlan {
+    let pack = json!({"id": "nes", "kind": "emulator", "label": "NES", "platform": "NES", "color": "#112233",
+        "launch": launch});
+    LaunchPlan {
+        game: GameKey { game_key: "a.nes".into(), system_id: SystemId::parse("nes").unwrap() },
+        kind,
+        label: "NES".into(),
+        pack: Some(Arc::new(serde_json::from_value(pack).unwrap())),
+        rom: None,
+        program: "/bin/emu".into(),
+        args: Vec::new(),
+        env: Default::default(),
+        folder: None,
+        as_user: false,
+        fullscreen: Some(TileFullscreen {
+            wm_class: Vec::new(),
+            timeout_s: 30,
+            ignore: vec!["steam.exe".into()],
+        }),
+        port: None,
+    }
+}
+
 /// Starts a game of a pack with this `launch`, and gives the reason its cover leaves for, how long it stayed
 /// and the time told to the shell. `play` is what happens meanwhile.
 async fn cover_of(
@@ -82,22 +110,7 @@ async fn cover_of(
     let config = crate::foundation::config::Config::from(|_| None, "v1");
     let app = App::new(server.app.paths.roots().clone(), config, machine);
     let mut client = app.events.subscribe();
-    let pack = json!({"id": "nes", "kind": "emulator", "label": "NES", "platform": "NES", "color": "#112233",
-        "launch": launch});
-    let plan = LaunchPlan {
-        game: GameKey { game_key: "a.nes".into(), system_id: SystemId::parse("nes").unwrap() },
-        kind,
-        label: "NES".into(),
-        pack: Some(Arc::new(serde_json::from_value(pack).unwrap())),
-        rom: None,
-        program: "/bin/emu".into(),
-        args: Vec::new(),
-        env: Default::default(),
-        folder: None,
-        as_user: false,
-        fullscreen: None::<TileFullscreen>,
-        port: None,
-    };
+    let plan = game(kind, launch);
     start(&app, plan).await.unwrap();
     let begin = Instant::now();
     play(&server, &app).await;
@@ -157,23 +170,7 @@ async fn it_leaves_at_once_when_the_game_ends() {
 #[tokio::test]
 async fn a_pattern_that_cannot_be_read_gives_no_cover_and_the_game_starts() {
     let server = TestServer::start();
-    let pack = json!({"id": "nes", "kind": "emulator", "label": "NES", "platform": "NES", "color": "#112233",
-        "launch": titled("(")});
-    let pack: Arc<Pack> = Arc::new(serde_json::from_value(pack).unwrap());
-    let plan = LaunchPlan {
-        game: GameKey { game_key: "a.nes".into(), system_id: SystemId::parse("nes").unwrap() },
-        kind: PlanKind::Game,
-        label: "NES".into(),
-        pack: Some(pack),
-        rom: None,
-        program: "/bin/emu".into(),
-        args: Vec::new(),
-        env: Default::default(),
-        folder: None,
-        as_user: false,
-        fullscreen: None,
-        port: None,
-    };
+    let plan = game(PlanKind::Game, titled("("));
     let mut client = server.app.events.subscribe();
     start(&server.app, plan).await.unwrap();
     assert!(client.recv().await.unwrap().contains("game:started"));
@@ -219,4 +216,37 @@ async fn the_loader_of_a_port_is_not_its_game() {
     let (reason, stayed, told) = cover_of(windows, PlanKind::Port, json!({}), nothing).await;
     assert_eq!((reason.as_str(), told), ("painted", json!(180.0)));
     assert!(stayed >= Duration::from_millis(900), "{stayed:?}");
+}
+
+// spec 05 R56
+#[tokio::test]
+async fn the_box_of_a_store_is_never_taken_for_the_game() {
+    let windows = shown(&[Look::Got(PAINTED)]);
+    let named = json!({"ready": {"wmClass": ["game"], "timeoutSec": 3, "handOverSec": 2}});
+    let (reason, ..) = cover_of(windows.clone(), PlanKind::Game, named, nothing).await;
+    assert_eq!(reason, "painted");
+    let asked = lock(&windows.asked);
+    assert_eq!(asked.first().unwrap().classes, ["game"]);
+    assert!(asked.len() >= 3 && asked.iter().all(|how| how.ignore == ["steam.exe"]), "{asked:?}");
+}
+
+// spec 05 R51
+#[test]
+fn a_port_may_say_when_its_game_draws() {
+    let server = TestServer::start();
+    let plan = game(PlanKind::Port, json!({}));
+    let cover = |ready: Value| {
+        let ready = serde_json::from_value(ready).unwrap();
+        Cover::new(&server.app, &plan, Some(ready)).unwrap()
+    };
+    let line = cover(json!({"log": "/games/[PC]/comet.log", "match": "ready", "timeoutSec": 60}));
+    assert!(matches!(line.signal, Signal::Line(_)));
+    assert_eq!((line.ceiling, line.hand_over_limit), (Duration::from_secs(60), PORT_HAND_OVER));
+    assert!(line.hand_over == HandOver::Painted && line.is_black_first);
+
+    let black = cover(json!({"wmClass": ["comet"], "handOver": "black", "handOverSec": 7}));
+    assert!(matches!(&black.signal, Signal::Window(classes) if classes == &["comet"]));
+    assert_eq!((black.ceiling, black.hand_over_limit), (PORT, Duration::from_secs(7)));
+    assert!(black.hand_over == HandOver::Black && !black.is_black_first);
+    assert!(!cover(json!({"wmClass": ["comet"], "handOver": "painted"})).is_black_first);
 }

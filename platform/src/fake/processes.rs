@@ -1,5 +1,6 @@
 //! Programs that run in memory only. `POST /api/dev/game-ends` ends them all, as if the player had left the
 //! game; `/api/dev/game-refuses-to-close {"refuses": true}` makes them ignore a polite request.
+//! `/api/dev/resume-refuses {"times": 1}`: the next one to be thawed stays frozen.
 //!
 //! With `GAMECORE_FAKE_GAME` in the environment, of the server or of the game, they are real processes of this
 //! system instead: `gamecore fake-game`, which has no window. They outlive a server that is cut.
@@ -8,7 +9,7 @@ use std::{
     ffi::OsString,
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, AtomicU32, Ordering},
+        atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering},
     },
 };
 
@@ -32,12 +33,16 @@ type Trees = Arc<Mutex<Vec<Arc<State>>>>;
 struct FakeTree {
     controls: Arc<Controls>,
     refuses: Arc<AtomicBool>,
+    /// How many of the next resumes fail.
+    stays_frozen: Arc<AtomicU64>,
     state: Arc<State>,
 }
 
 pub struct FakeProcesses {
     controls: Arc<Controls>,
     refuses: Arc<AtomicBool>,
+    /// How many of the next resumes fail.
+    stays_frozen: Arc<AtomicU64>,
     trees: Trees,
     last_pid: AtomicU32,
     real: Arc<dyn Processes>,
@@ -59,12 +64,30 @@ impl FakeProcesses {
             asked.store(body["refuses"] != false, Ordering::SeqCst);
             Ok(())
         });
+        let stays_frozen = Arc::new(AtomicU64::new(0));
+        let times = stays_frozen.clone();
+        controls.on("resume-refuses", serde_json::json!({"times": 1}), move |body| {
+            times.store(body["times"].as_u64().unwrap_or(1), Ordering::SeqCst);
+            Ok(())
+        });
         let real = crate::real().processes;
-        Self { controls: controls.clone(), refuses, trees, last_pid: AtomicU32::new(1000), real }
+        Self {
+            controls: controls.clone(),
+            refuses,
+            stays_frozen,
+            trees,
+            last_pid: AtomicU32::new(1000),
+            real,
+        }
     }
 
     fn tree(&self, state: Arc<State>) -> Box<dyn Tree> {
-        Box::new(FakeTree { controls: self.controls.clone(), refuses: self.refuses.clone(), state })
+        Box::new(FakeTree {
+            controls: self.controls.clone(),
+            refuses: self.refuses.clone(),
+            stays_frozen: self.stays_frozen.clone(),
+            state,
+        })
     }
 }
 
@@ -131,6 +154,10 @@ impl Tree for FakeTree {
 
     fn resume(&self) -> Result<()> {
         self.controls.act("tree", "resume")?;
+        let refuses = |left: u64| left.checked_sub(1);
+        if self.stays_frozen.try_update(Ordering::SeqCst, Ordering::SeqCst, refuses).is_ok() {
+            return Err(Error::other("the fake PC refuses this resume"));
+        }
         self.state.is_frozen.store(false, Ordering::SeqCst);
         Ok(())
     }

@@ -14,8 +14,6 @@ mod session_file;
 mod session_view;
 mod sessions;
 mod spawn;
-#[cfg(feature = "fake")]
-mod stand_in;
 mod switching;
 #[cfg(test)]
 mod tests;
@@ -70,6 +68,15 @@ pub fn session(app: &App) -> SessionView {
 /// Whether a game has the screen, or is about to. Background work stops then.
 pub fn screen_taken(app: &App) -> bool {
     app.launch.sessions.is_screen_taken()
+}
+
+/// Refuses while launches are closed, or while one is being prepared, which `session` does not show yet: its
+/// saves are being placed. For what must not happen beside a launch: a switch of profile, Discord.
+///
+/// # Errors
+/// 409, in the words a player reads.
+pub fn check_free(app: &App) -> Result<()> {
+    app.launch.sessions.check_free()
 }
 
 /// Starts a program another feature asks for, by the same gate, saves and ending as a game: the settings

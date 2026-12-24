@@ -54,26 +54,18 @@ pub fn ask_to_close(pids: &[u32]) -> Result<bool> {
     Ok(asked > 0)
 }
 
-/// Those that are the game. A program the pack ignores counts only while it fills the screen: Steam opens a
-/// small box of its own before the game, and Big Picture when it has a question.
-fn game_windows(tree: &dyn Tree, how: Option<&Fullscreen>) -> Vec<Window> {
+/// Those that are the game.
+fn game_windows(tree: &dyn Tree, how: &Fullscreen) -> Vec<Window> {
     let _real = RealPixels::new();
-    let ignore = how.map(|how| how.ignore.as_slice()).unwrap_or_default();
-    let is_ignored = |window: &Window| {
-        !ignore.is_empty()
-            && ignore.iter().any(|name| name.eq_ignore_ascii_case(&image_name(window.process())))
-            && !window.fills_its_monitor()
+    let is_game = |window: &Window| {
+        // Without a list, no process is asked for its name.
+        how.ignore.is_empty() || how.is_game(&image_name(window.process()), || window.fills_its_monitor())
     };
-    windows_of(&tree.process_ids()).into_iter().filter(|window| !is_ignored(window)).collect()
+    windows_of(&tree.process_ids()).into_iter().filter(is_game).collect()
 }
 
 /// Until the game has a window, or has ended.
-fn wait_for_windows(
-    tree: &dyn Tree,
-    how: Option<&Fullscreen>,
-    limit: Duration,
-    cancel: &Cancel,
-) -> Vec<Window> {
+fn wait_for_windows(tree: &dyn Tree, how: &Fullscreen, limit: Duration, cancel: &Cancel) -> Vec<Window> {
     let end = Instant::now() + limit;
     while Instant::now() < end && !cancel.is_cancelled() {
         let windows = game_windows(tree, how);
@@ -94,10 +86,10 @@ fn largest(windows: &[Window]) -> Option<Window> {
 
 impl GameWindows for WindowsGameWindows {
     fn present(&self, tree: &dyn Tree, how: &Present, cancel: &Cancel) -> Result<bool> {
-        let fullscreen = how.fullscreen.as_ref();
-        let windows = wait_for_windows(tree, fullscreen, how.first_window, cancel);
+        let fullscreen = how.fullscreen.clone().unwrap_or_default();
+        let windows = wait_for_windows(tree, &fullscreen, how.first_window, cancel);
         let Some(window) = windows.first() else { return Ok(false) };
-        if fullscreen.is_some() {
+        if how.fullscreen.is_some() {
             let _real = RealPixels::new();
             for _ in 0..TIMES_STRETCHED {
                 if window.fills_its_monitor() || cancel.is_cancelled() {
@@ -119,8 +111,8 @@ impl GameWindows for WindowsGameWindows {
 
     /// Several windows, one for each screen of the console, keep their layout. The last one raised, on top
     /// before the suspend, gets the keyboard.
-    fn activate(&self, tree: &dyn Tree) -> Result<bool> {
-        let windows = wait_for_windows(tree, None, COMES_BACK, &Cancel::default());
+    fn activate(&self, tree: &dyn Tree, how: &Fullscreen) -> Result<bool> {
+        let windows = wait_for_windows(tree, how, COMES_BACK, &Cancel::default());
         Ok(windows.into_iter().rev().map(front::bring_to_front).last().unwrap_or(false))
     }
 
@@ -149,25 +141,19 @@ impl GameWindows for WindowsGameWindows {
         tree.suspend()
     }
 
-    /// `classes` name windows for Linux: here the job says whose they are.
-    fn has_window(&self, tree: &dyn Tree, classes: &[String]) -> Look<bool> {
-        let windows = game_windows(tree, None);
-        let fits =
-            |window: &Window| classes.iter().any(|class| crate::is_class_match(class, &window.class()));
-        match windows.is_empty() {
-            true => Look::NotYet,
-            false => Look::Got(classes.is_empty() || windows.iter().any(fits)),
-        }
+    /// The classes name windows of Linux: here the job says whose they are.
+    fn has_window(&self, tree: &dyn Tree, how: &Fullscreen) -> Look<bool> {
+        if game_windows(tree, how).is_empty() { Look::NotYet } else { Look::Got(true) }
     }
 
-    fn titles(&self, tree: &dyn Tree) -> Look<Vec<String>> {
-        Look::Got(game_windows(tree, None).iter().map(Window::title).collect())
+    fn titles(&self, tree: &dyn Tree, how: &Fullscreen) -> Look<Vec<String>> {
+        Look::Got(game_windows(tree, how).iter().map(Window::title).collect())
     }
 
     /// With the windows the game's own windows hold: the touch screen, and those of every other player.
-    fn covers_screen(&self, tree: &dyn Tree, _classes: &[String]) -> Look<bool> {
+    fn covers_screen(&self, tree: &dyn Tree, how: &Fullscreen) -> Look<bool> {
         let _real = RealPixels::new();
-        let windows = game_windows(tree, None);
+        let windows = game_windows(tree, how);
         let Some(main) = largest(&windows) else { return Look::NotYet };
         let is_held =
             |one: &Window| !windows.contains(one) && one.is_visible() && windows.contains(&one.root());
@@ -178,9 +164,9 @@ impl GameWindows for WindowsGameWindows {
         Look::Got(area_shown(&places, screen) as f64 >= COVERED * screen.area() as f64)
     }
 
-    fn grab(&self, tree: &dyn Tree, _classes: &[String], width: u32, height: u32) -> Look<Picture> {
+    fn grab(&self, tree: &dyn Tree, how: &Fullscreen, width: u32, height: u32) -> Look<Picture> {
         let _real = RealPixels::new();
-        let Some(window) = largest(&game_windows(tree, None)) else { return Look::NotYet };
+        let Some(window) = largest(&game_windows(tree, how)) else { return Look::NotYet };
         // Reading waits for the window's program, whoever draws it.
         if !window.answers() {
             return Look::NotYet;

@@ -94,6 +94,9 @@ fn command(app: &App, plan: &LaunchPlan, placement: Placement, name: String) -> 
     let EnvChange { mut set, mut remove } = app.machine.desktop_access.child_env();
     set.push((SESSION_VARIABLE.into(), name.into()));
     set.push(("GAMECORE_LOG_DIR".into(), pack_logs.into()));
+    // The pads look the same to the reader, to the probes and to the game.
+    let hints = app.machine.pad_facts.sdl_hints().iter().filter(|(name, _)| std::env::var_os(name).is_none());
+    set.extend(hints.map(|(name, value)| (name.into(), value.into())));
     if let (None, Some(names)) = (std::env::var_os(PAD_NAMES), controllers::mapping_file(app)) {
         set.push((PAD_NAMES.into(), names.into()));
     }

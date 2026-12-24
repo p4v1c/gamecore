@@ -19,7 +19,6 @@ use super::{
 use crate::{
     App, bezels, discord,
     foundation::{Error, Event, GameKey, RunId, SystemId, errors::Result},
-    library,
     packs::{self, LaunchPlan, PlanKind, Tile},
     ports, power,
 };
@@ -71,10 +70,9 @@ async fn find(app: &App, system: Option<&SystemId>) -> Result<Option<Tile>> {
     let of_worker = app.clone();
     app.workers
         .run("library", LIMIT, move || {
-            let found = library::find(&of_worker, &system);
-            #[cfg(feature = "fake")]
-            let found = found.or_else(|| super::stand_in::tile(&of_worker, &system));
-            Ok::<_, Error>(found)
+            let tiles = packs::tiles(&of_worker)?;
+            let is_it = |tile: &&Tile| tile.id.as_str().eq_ignore_ascii_case(system.as_str());
+            Ok::<_, Error>(tiles.iter().find(is_it).cloned())
         })
         .await
 }
@@ -143,20 +141,10 @@ async fn plan_of(app: App, tile: Tile, game: GameKey, rom: Option<PathBuf>) -> R
         {
             return Ok(plan);
         }
-        let plan = packs::launch_plan(&of_worker, &tile, rom.as_deref());
-        #[cfg(feature = "fake")]
-        if until_written(plan.as_ref().map(|_| ()).map_err(copy)).is_ok_and(|written| written.is_none()) {
-            return Ok(super::stand_in::plan(&tile, &game, rom.as_deref()));
-        }
         // The game a page knows by its own key keeps it.
-        plan.map(|plan| LaunchPlan { game, ..plan })
+        packs::launch_plan(&of_worker, &tile, rom.as_deref()).map(|plan| LaunchPlan { game, ..plan })
     });
     made.await
-}
-
-#[cfg(feature = "fake")]
-fn copy(error: &Error) -> Error {
-    Error::unavailable(error.words())
 }
 
 /// Prepares and starts the plan. Whatever goes wrong, a panic too, ends here: the saves are given back, the

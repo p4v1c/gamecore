@@ -10,7 +10,7 @@ mod tests;
 
 use std::{path::PathBuf, sync::Arc, time::Duration};
 
-use platform::{Look, Places, Tree};
+use platform::{Fullscreen, Look, Places, Tree};
 use regex::Regex;
 use tokio::{sync::watch, time::Instant};
 
@@ -18,7 +18,10 @@ use self::{
     frame::{CELLS, Frame, GRID, frame_of, is_black},
     log_cursor::LogCursor,
 };
-use super::{sessions::Session, window::FIRST_WINDOW};
+use super::{
+    sessions::Session,
+    window::{FIRST_WINDOW, fullscreen_of},
+};
 use crate::{
     App,
     foundation::{Error, Event, GameKey, errors::Result},
@@ -52,8 +55,8 @@ enum Signal {
 pub struct Cover {
     game: GameKey,
     signal: Signal,
-    /// Of the windows that are the game's although another process made them.
-    classes: Vec<String>,
+    /// Which windows are the game's.
+    windows: Fullscreen,
     ceiling: Duration,
     fullscreen: Duration,
     hand_over: HandOver,
@@ -98,7 +101,7 @@ pub async fn announce(app: &App, plan: &LaunchPlan) -> Option<Cover> {
         if let Err(error) = of_worker.machine.game_windows.park_pointer() {
             log::debug!("the pointer stays where it is: {error}");
         }
-        Cover::new(&of_worker, &plan)
+        Cover::new(&of_worker, &plan, None)
     });
     let cover = made.await.inspect_err(|error| log::warn!("no cover: {}", error.words())).ok()?;
     // The shell gives a cover up after this time: not before the interface under it could hide.
@@ -123,32 +126,34 @@ impl Cover {
         leave(app, &self.game, Reason::Failed);
     }
 
-    fn new(app: &App, plan: &LaunchPlan) -> Result<Self> {
+    fn new(app: &App, plan: &LaunchPlan, of_port: Option<Ready>) -> Result<Self> {
         let launch = plan.pack.as_ref().and_then(|pack| pack.launch.as_ref());
         let is_port = plan.kind == PlanKind::Port;
+        // A port runs without the emulator, whatever its console says.
         let of_pack = launch.filter(|_| !is_port);
         let fullscreen = of_pack.and_then(|launch| launch.fullscreen.as_ref());
-        let ready = of_pack.and_then(|launch| launch.ready.clone()).unwrap_or_default();
-        let has_ready = of_pack.is_some_and(|launch| launch.ready.is_some());
+        let declared = of_port.or_else(|| of_pack?.ready.clone());
+        let has_ready = declared.is_some();
+        let ready = declared.unwrap_or_default();
 
         let seconds =
             |number: Option<u32>| number.filter(|it| *it > 0).map(|it| Duration::from_secs(it.into()));
         let ceiling = match (is_port, has_ready) {
-            (true, _) => PORT,
+            (true, _) => seconds(ready.timeout_sec).unwrap_or(PORT),
             (_, true) => seconds(ready.timeout_sec).unwrap_or(CEILING),
             _ => seconds(fullscreen.and_then(|full| full.timeout_sec)).unwrap_or(WITHOUT_SIGNAL),
         };
-        let mut classes = fullscreen.map(|full| full.wm_class.clone()).unwrap_or_default();
-        classes.extend(plan.fullscreen.iter().flat_map(|full| full.wm_class.clone()));
+        let mut windows = fullscreen_of(plan).unwrap_or_default();
+        windows.classes.extend(fullscreen.iter().flat_map(|full| full.wm_class.clone()));
         let hand_over_limit = if is_port { PORT_HAND_OVER } else { HAND_OVER };
         Ok(Self {
             game: plan.game.clone(),
-            classes,
+            windows,
             ceiling,
             fullscreen: FULLSCREEN_AFTER_SIGNAL,
             hand_over: ready.hand_over.unwrap_or(HandOver::Painted),
             hand_over_limit: seconds(ready.hand_over_sec).unwrap_or(hand_over_limit),
-            is_black_first: is_port,
+            is_black_first: is_port && ready.hand_over.is_none(),
             signal: signal(app, plan, ready)?,
         })
     }
@@ -157,8 +162,14 @@ impl Cover {
 /// A pattern that cannot be read is an error, so no cover: it would stay until its ceiling.
 fn signal(app: &App, plan: &LaunchPlan, ready: Ready) -> Result<Signal> {
     let read = |pattern: Option<String>| Regex::new(pattern.as_deref().unwrap_or_default());
-    if let (Some(log), Some(pack)) = (ready.log, &plan.pack) {
-        let path = PathBuf::from(app.machine.programs.expand(&log, &places(app, pack)));
+    if let Some(log) = ready.log {
+        let path = match &plan.pack {
+            Some(pack) if plan.kind != PlanKind::Port => {
+                PathBuf::from(app.machine.programs.expand(&log, &places(app, pack)))
+            }
+            // The header of a port has been read with its folders.
+            _ => PathBuf::from(log),
+        };
         return Ok(Signal::Line(LogCursor::new(path, read(ready.pattern)?)));
     }
     if ready.title.is_some() {
@@ -208,13 +219,12 @@ impl Watching<'_> {
     async fn look<T: Send + 'static>(
         &self,
         end: Instant,
-        see: impl FnOnce(&dyn platform::GameWindows, &dyn Tree, &[String]) -> Look<T> + Send + 'static,
+        see: impl FnOnce(&dyn platform::GameWindows, &dyn Tree, &Fullscreen) -> Look<T> + Send + 'static,
     ) -> Look<T> {
         let windows = self.app.machine.game_windows.clone();
-        let (tree, classes) = (self.session.tree.clone(), self.cover.classes.clone());
+        let (tree, how) = (self.session.tree.clone(), self.cover.windows.clone());
         let left = end.saturating_duration_since(Instant::now());
-        let seen =
-            self.app.workers.run("cover", left, move || Ok::<_, Error>(see(&*windows, &*tree, &classes)));
+        let seen = self.app.workers.run("cover", left, move || Ok::<_, Error>(see(&*windows, &*tree, &how)));
         seen.await.unwrap_or(Look::Unreadable)
     }
 
@@ -257,12 +267,12 @@ impl Watching<'_> {
             }
             Signal::Title(wanted) => {
                 let wanted = wanted.clone();
-                let titles = self.look(end, |windows, tree, _| windows.titles(tree)).await;
+                let titles = self.look(end, |windows, tree, how| windows.titles(tree, how)).await;
                 matches!(titles, Look::Got(titles) if titles.iter().any(|title| wanted.is_match(title)))
             }
             Signal::Window(classes) => {
-                let classes = classes.clone();
-                let found = self.look(end, move |windows, tree, _| windows.has_window(tree, &classes)).await;
+                let named = Fullscreen { classes: classes.clone(), ..self.cover.windows.clone() };
+                let found = self.look(end, move |windows, tree, _| windows.has_window(tree, &named)).await;
                 found == Look::Got(true)
             }
             Signal::Nothing => false,
@@ -280,10 +290,7 @@ impl Watching<'_> {
             if self.has_ended() {
                 return Reason::Ended;
             }
-            match self
-                .look(end, move |windows, tree, classes| windows.grab(tree, classes, width, height))
-                .await
-            {
+            match self.look(end, move |windows, tree, how| windows.grab(tree, how, width, height)).await {
                 Look::Got(picture) if is_black(&picture) => return Reason::Black,
                 Look::Unreadable => break,
                 Look::Got(_) | Look::NotYet => tokio::time::sleep(LOOK_OFTEN).await,
@@ -298,7 +305,7 @@ impl Watching<'_> {
             if self.has_ended() {
                 return Reason::Ended;
             }
-            match self.look(end, |windows, tree, classes| windows.covers_screen(tree, classes)).await {
+            match self.look(end, |windows, tree, how| windows.covers_screen(tree, how)).await {
                 Look::Got(true) | Look::Unreadable => break,
                 Look::Got(false) | Look::NotYet => tokio::time::sleep(LOOK_OFTEN).await,
             }
@@ -318,10 +325,7 @@ impl Watching<'_> {
             if self.has_ended() {
                 return Reason::Ended;
             }
-            match self
-                .look(end, move |windows, tree, classes| windows.grab(tree, classes, width, height))
-                .await
-            {
+            match self.look(end, move |windows, tree, how| windows.grab(tree, how, width, height)).await {
                 Look::Unreadable => break,
                 Look::NotYet => {}
                 Look::Got(picture) => match frame_of(&picture) {

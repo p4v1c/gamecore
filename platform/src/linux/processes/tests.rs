@@ -192,3 +192,20 @@ fn the_flatpak_app_is_read_in_three_shapes_of_command() {
 fn the_memory_of_this_pc_is_read() {
     assert!(LinuxProcesses.installed_memory().unwrap() > 1 << 28);
 }
+
+#[test]
+fn a_helper_that_refuses_does_not_keep_the_game_from_ending() {
+    let (inner, mut done, mut asked) = (BTreeSet::from([20, 30, 40]), BTreeSet::new(), Vec::new());
+    let answer = |group| match group {
+        20 => Err(Errno::PERM),
+        30 => Err(Errno::SRCH),
+        _ => Ok(()),
+    };
+    let ended = signal_groups(&inner, 10, &mut done, |group| {
+        asked.push(group);
+        answer(group)
+    });
+    assert_eq!((ended, asked), (Ok(()), vec![20, 30, 40, 10]));
+    assert_eq!(done, BTreeSet::from([10, 40]));
+    assert_eq!(signal_groups(&inner, 10, &mut BTreeSet::new(), |_| Err(Errno::PERM)), Err(Errno::PERM));
+}

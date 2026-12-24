@@ -251,8 +251,8 @@ fn is_of_gamecore(session: &Session) -> bool {
             .is_some_and(|pack| pack.kind == PackKind::Emulator && pack.install.is_some())
 }
 
-/// Ends them all at once, and a launch that has passed the gate as soon as it is a game. Gives those that
-/// would not end.
+/// Ends them all at once, and beside them a launch that has passed the gate as soon as it is a game. Gives
+/// those that would not end.
 pub async fn end_all(app: &App, why: Why) -> Vec<RunId> {
     let sessions = &app.launch.sessions;
     let limit =
@@ -266,14 +266,23 @@ pub async fn end_all(app: &App, why: Why) -> Vec<RunId> {
             settled.await;
         }
     };
+    let mut ending = tokio::task::JoinSet::new();
+    let mut asked = Vec::new();
+    let mut end_those_left = || {
+        for session in sessions.all() {
+            if !asked.contains(&session.run) {
+                asked.push(session.run);
+                let app = app.clone();
+                ending.spawn(async move { (session.run, end(&app, &session, why).await) });
+            }
+        }
+    };
+    // A launch may wait for its pads longer than the PC waits to sleep.
+    end_those_left();
     if tokio::time::timeout(limit, started).await.is_err() {
         log::warn!("a launch is still starting after {limit:?}");
     }
-    let mut ending = tokio::task::JoinSet::new();
-    for session in sessions.all() {
-        let app = app.clone();
-        ending.spawn(async move { (session.run, end(&app, &session, why).await) });
-    }
+    end_those_left();
     let mut survivors = Vec::new();
     for (run, ended) in ending.join_all().await {
         if let Err(error) = ended {

@@ -1,6 +1,7 @@
 use std::time::Instant;
 
 use super::*;
+use crate::profiles::Placement;
 
 // spec 05 R17
 #[tokio::test]
@@ -107,6 +108,28 @@ async fn a_sleep_ends_every_game_in_the_time_it_has() {
     assert!(begin.elapsed() < Duration::from_millis(1500), "{:?}", begin.elapsed());
     assert_eq!(session(&server.app), Default::default());
     assert_eq!(file(&server), None);
+}
+
+// spec 05 R44
+#[tokio::test]
+async fn a_sleep_ends_what_runs_while_a_launch_is_still_prepared() {
+    let server = console_on(Os::Windows);
+    launch(&server, game(&server, "nes/one.nes")).await;
+    suspend(&server.app).await.unwrap();
+    // What a launch that waits for its pads holds.
+    let tv = plan("tv", "tv", PlanKind::App, None);
+    let claim = crate::launch::sessions::Sessions::claim(&server.app, &tv.game).unwrap();
+    let (of_task, begin) = (server.app.clone(), Instant::now());
+    let sweep = tokio::spawn(async move { end_all(&of_task, Why::Sleep).await });
+    eventually("the game is over", async || session(&server.app).background.is_empty()).await;
+    assert!(begin.elapsed() < Duration::from_millis(500), "{:?}", begin.elapsed());
+
+    // It becomes a game in time, and is ended too.
+    let env = Placement { run: claim.run, env: Vec::new() };
+    crate::launch::spawn::start(&server.app, &claim, tv, env).await.unwrap();
+    drop(claim);
+    assert_eq!(sweep.await.unwrap(), []);
+    assert_eq!(session(&server.app), Default::default());
 }
 
 // spec 05 R44

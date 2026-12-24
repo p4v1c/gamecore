@@ -194,17 +194,16 @@ impl Sessions {
     /// The test and the claim are one step: of two presses one is refused before anything is touched.
     pub fn claim(app: &App, game: &GameKey) -> Result<Claim> {
         let mut board = app.launch.sessions.board();
-        if let Some(sentence) = &board.gate {
-            return Err(Error::conflict(sentence));
-        }
-        if board.claimed.is_some() {
-            return Err(Error::conflict("A game is still starting"));
-        }
+        board.check_free()?;
         if board.front().is_some() {
             return Err(Error::conflict("A game is already running"));
         }
         board.claimed = Some(game.clone());
         Ok(Claim { app: app.clone(), run: RunId(board.last_run + 1) })
+    }
+
+    pub fn check_free(&self) -> Result<()> {
+        self.board().check_free()
     }
 
     pub fn is_claimed(&self) -> bool {
@@ -272,7 +271,7 @@ impl Sessions {
         self.board().slot(run).map(|slot| slot.session.clone())
     }
 
-    /// The program on the screen, unless it is being closed.
+    /// The program on the screen, also while it is being closed: a second press must find it.
     pub fn front(&self) -> Option<Arc<Session>> {
         self.board().front().map(|slot| slot.session.clone())
     }
@@ -393,6 +392,16 @@ impl Sessions {
 }
 
 impl Board {
+    fn check_free(&self) -> Result<()> {
+        if let Some(sentence) = &self.gate {
+            return Err(Error::conflict(sentence));
+        }
+        match self.claimed {
+            Some(_) => Err(Error::conflict("A game is still starting")),
+            None => Ok(()),
+        }
+    }
+
     fn slot(&self, run: RunId) -> Option<&Slot> {
         self.slots.iter().find(|slot| slot.session.run == run)
     }

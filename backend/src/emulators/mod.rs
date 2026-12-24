@@ -1,7 +1,11 @@
 //! Installing, updating and removing the programs of the packs, one at a time, with what is needed to undo
 //! an interrupted one. Spec 07 §1.6, §1.12.
 
+mod archive;
+mod builds;
+mod glob;
 mod routes;
+mod store;
 
 use std::process::ExitCode;
 

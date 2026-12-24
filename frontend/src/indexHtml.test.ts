@@ -30,6 +30,7 @@ afterEach(() => {
 })
 
 describe('index.html boot ground', () => {
+  // spec 10 R46
   it('paints the shell’s boot colour on the first frame', () => {
     loadPage('#F4F2ED')
     expect(background(document.documentElement)).toBe('rgb(244, 242, 237)')

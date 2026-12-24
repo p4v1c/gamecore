@@ -86,6 +86,7 @@ it('says why the network could not be left', async () => {
 })
 
 describe('the Wi-Fi radio switch', () => {
+  // spec 10 R63
   it('asks twice before cutting the only connection, then hides the list', async () => {
     const c = draw()
     await waitFor(() => expect(c.querySelectorAll('.gcs-wifi-row').length).toBe(2))
@@ -105,6 +106,7 @@ describe('the Wi-Fi radio switch', () => {
     expect(c.textContent).not.toMatch(/No network/)
   })
 
+  // spec 10 R63
   it('turns off in one press when a cable keeps the box online', async () => {
     box.wired = true
     const c = draw()
@@ -113,6 +115,7 @@ describe('the Wi-Fi radio switch', () => {
     await waitFor(() => expect(posts()).toHaveLength(1))
   })
 
+  // spec 10 R63
   it('does not scan while the radio is off, and turns it on in one press', async () => {
     box.radio = false
     const c = draw()
@@ -124,6 +127,7 @@ describe('the Wi-Fi radio switch', () => {
     expect(JSON.parse(posts()[0].body!)).toEqual({ enabled: true })
   })
 
+  // spec 10 R61
   it('says it is scanning, not that nothing is in range, right after turning on', async () => {
     // NetworkManager has not scanned yet when the radio comes up, so the
     // first answer is empty.

@@ -69,6 +69,7 @@ it('○ dismisses without opening anything', async () => {
   expect(calls.filter(([m]) => m === 'POST')).toHaveLength(0)
 })
 
+// spec 10 R73
 it('over Settings > Wi-Fi, ✕ and ○ answer the prompt and nothing under it', async () => {
   serve('online')
   const under = vi.fn()

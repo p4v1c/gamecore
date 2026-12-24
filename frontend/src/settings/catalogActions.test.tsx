@@ -33,14 +33,16 @@ const PACKS = [
   row('steam', 'Steam', { kind: 'app', family: '', installed: true, present: null }),
 ]
 let calls: string[]
+let installing: boolean
 
 beforeEach(() => {
   calls = []
+  installing = false
   Element.prototype.scrollIntoView = () => {}       // jsdom lays nothing out
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const path = String(input).split('/api/catalog')[1]
     if (init?.method === 'POST') calls.push(path)
-    return { ok: true, status: 200, statusText: 'OK', json: async () => (path === '' ? PACKS : {}) }
+    return { ok: true, status: 200, statusText: 'OK', json: async () => (path === '' ? PACKS : path === '/busy' ? { busy: installing } : {}) }
   }))
 })
 afterEach(() => { cleanup(); listeners.clear(); vi.unstubAllGlobals() })
@@ -64,6 +66,7 @@ it('says what is here of each system, and keeps the applications apart', async (
   expect([...container.querySelectorAll('.gcs-grp-name')].map(g => g.textContent)).toEqual(['Sony', 'Applications'])
 })
 
+// spec 10 R62
 it('removes on the second press only, and moving away in between disarms it', async () => {
   const { rows } = await shared()
   await press('confirm')
@@ -95,4 +98,13 @@ it('shows how far the command is', async () => {
   expect(container.textContent).toContain('Working: downloading ppsspp.zip: 40 % (10 of 24 MB)')
   await emit('catalog:done', { action: 'install', id: 'psp', success: true, message: '' })
   expect(container.textContent).not.toContain('Working')
+})
+
+// spec 10 R70
+it('knows that an installation runs when the page is opened again during it', async () => {
+  installing = true
+  const { container } = await shared()
+  expect(container.textContent).toContain('Working')
+  await press('dpad-down', 'dpad-down', 'confirm')
+  expect(calls).toEqual([])
 })

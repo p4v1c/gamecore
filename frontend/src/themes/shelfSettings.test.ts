@@ -573,6 +573,7 @@ describe('the shared screen — the host parts it borrows', () => {
     expect(kb!.children.length).toBeGreaterThan(0)
   })
 
+  // spec 10 R64
   it('opens the password prompt empty, every time', async () => {
     // The bug this comes from, on a real box: the field still held the key
     // from an earlier attempt, the player typed the new one after it, and

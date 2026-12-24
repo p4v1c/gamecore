@@ -90,6 +90,7 @@ describe('the built-in settings screen', () => {
     expect(container.querySelector('.gcs-set.gcs-skin-default')).toBeTruthy()
   })
 
+  // spec 10 R60
   it('opens even when nothing on the box answers', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('no box') }))
     const { container } = render(<SettingsScreen onClose={() => {}} />)

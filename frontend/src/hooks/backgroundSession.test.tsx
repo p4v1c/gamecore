@@ -103,6 +103,7 @@ describe('the pad while a game is suspended', () => {
     expect(useStore.getState().backgroundSessions).toEqual([])
   })
 
+  // spec 10 R15
   it('stays blocked while Discord is over it, and comes back when Discord leaves', () => {
     const socket = mount()
     send(socket, 'game:started', GAME)
@@ -117,6 +118,7 @@ describe('the pad while a game is suspended', () => {
 })
 
 describe('the suspend handover', () => {
+  // spec 10 R9
   it('keeps the theme beat up for 900ms and then clears it', async () => {
     vi.useFakeTimers()
     const socket = mount()
@@ -130,6 +132,7 @@ describe('the suspend handover', () => {
     expect(useStore.getState().transition).toBeNull()
   })
 
+  // spec 10 R9
   it('clears an unfinished beat when the websocket owner unmounts', () => {
     vi.useFakeTimers()
     const { socket, view } = mountView()
@@ -142,6 +145,7 @@ describe('the suspend handover', () => {
 })
 
 describe('a resume that swaps two sessions', () => {
+  // spec 10 R5
   it('moves both slots from one event, not one and then the other', () => {
     // The reason the events carry a snapshot at all: "run 1 came forward"
     // alone says nothing about what happened to run 2, and a client
@@ -188,6 +192,7 @@ describe('a session that ended while nobody was connected', () => {
 })
 
 describe('a suspended session that ends on its own', () => {
+  // spec 10 R6
   it('leaves the bar without touching what is on the screen', () => {
     // Killed from under us, by the Task Manager for one.
     // Its finish belongs to a run that never had the screen, so the game that
@@ -206,6 +211,7 @@ describe('a suspended session that ends on its own', () => {
 })
 
 describe('the gesture acknowledgement is not session state', () => {
+  // spec 10 R7
   it('does not unblock the pad when the suspend was refused', () => {
     // `gp:guide` says "the player pressed Home twice", not "a game stopped".
     // The backend now has a real outcome where it suspends NOTHING — the signal
@@ -220,6 +226,7 @@ describe('the gesture acknowledgement is not session state', () => {
     expect(useStore.getState().sessionGameKey).toBe('zelda.iso')
   })
 
+  // spec 10 R10
   it('preserves the screen the game was launched from', () => {
     const socket = mount()
     send(socket, 'game:started', GAME)

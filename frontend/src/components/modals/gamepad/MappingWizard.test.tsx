@@ -244,6 +244,7 @@ describe('the mapping wizard', () => {
     expect(api.controllers.mapping.cancel).toHaveBeenCalled()
   })
 
+  // spec 10 R74
   it('asks for A again when it was skipped: no press could save without it', async () => {
     await open()
     hold('b9'); settle()
@@ -256,6 +257,7 @@ describe('the mapping wizard', () => {
     expect(screen.getByText('A / Cross')).toBeTruthy()
   })
 
+  // spec 10 R74
   it('does not take the end of a hold on the last step for an answer to the review', async () => {
     await open()
     tap('b0'); settle()

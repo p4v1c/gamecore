@@ -51,6 +51,7 @@ describe('the on-screen keyboard', () => {
     expect(root.contains(screen.getByRole('button', { name: 'SPACE' }))).toBe(true)
   })
 
+  // spec 10 R78
   it('is read from the sofa: no letter under 16 px', () => {
     const { container } = render(<VirtualKeyboard password title="Password" initialValue="a"
       onConfirm={() => {}} onCancel={() => {}} />)

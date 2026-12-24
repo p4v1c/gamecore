@@ -60,6 +60,7 @@ describe('what the host waits for', () => {
 })
 
 describe('what the shell is told', () => {
+  // spec 10 R45
   it('is told once, with what was waited for', async () => {
     const bootReady = vi.fn()
     ;(window as unknown as { gamecore: unknown }).gamecore = { bootReady }

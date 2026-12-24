@@ -54,6 +54,7 @@ afterEach(() => {
 })
 
 describe('the SDK version gate', () => {
+  // spec 10 R53
   it('refuses a theme built against a newer SDK than this build speaks', async () => {
     // Refused at load rather than allowed to render half of itself: a theme
     // calling an SDK function this build does not have fails somewhere inside
@@ -62,6 +63,7 @@ describe('the SDK version gate', () => {
       .rejects.toThrow(/SDK/)
   })
 
+  // spec 10 R53
   it('accepts a theme built against an older SDK', async () => {
     // Older is fine — the SDK only grows — so this must fail on the import of
     // a theme that is not installed, never on the version check.
@@ -71,6 +73,7 @@ describe('the SDK version gate', () => {
 })
 
 describe('both surfaces are mandatory', () => {
+  // spec 10 R53
   it('names both of them, and only them', () => {
     // A theme that dresses one surface and leaves the other to the default is
     // the half-and-half UI that made the first version feel broken — a themed
@@ -126,6 +129,7 @@ describe('the theme stylesheet', () => {
     await expect(done).resolves.toBeUndefined()
   })
 
+  // spec 10 R54
   it('keeps only the last sheet when two loads settle in reverse order', async () => {
     // L1+R1 or a quick theme picker: an orphaned first sheet, or the first
     // theme's sheet winning because it finished last.
@@ -146,6 +150,7 @@ describe('the theme stylesheet', () => {
     expect(left[0].href).toContain('/themes/second/')
   })
 
+  // spec 10 R54
   it('stops waiting for a sheet that never answers', async () => {
     vi.useFakeTimers()
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})

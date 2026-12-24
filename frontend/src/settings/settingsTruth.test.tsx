@@ -36,6 +36,7 @@ it('a failed update frees the button and says why', async () => {
   expect(page.textContent).toContain('Not updated, nothing has changed. the download is not the published file')
 })
 
+// spec 10 R68
 it('a version put back after its restart is told, and one refused before it too', async () => {
   let failed = ''
   const page = open(createSystemPage, (url) => {
@@ -69,6 +70,7 @@ it('a disk plugged while the page is open can be ejected from it', async () => {
   await waitFor(() => expect(page.textContent).not.toContain('Mes Jeux'))
 })
 
+// spec 10 R67
 it('an output Windows refuses is not shown as chosen, and one it takes brings its own volume', async () => {
   let chosen = 'tv', refuse = true
   const volumes: Record<string, number> = { tv: 80, speakers: 25 }

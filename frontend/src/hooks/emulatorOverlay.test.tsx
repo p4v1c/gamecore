@@ -71,6 +71,7 @@ describe('the bezel follows the session on the screen', () => {
     expect(start).toHaveBeenCalledWith('dolphin', 'Zelda.iso')
   })
 
+  // spec 10 R12
   it('leaves the bezel alone when only the background list changes', () => {
     // Closing a suspended game must not disturb the game being played.
     mount()

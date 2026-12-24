@@ -54,6 +54,7 @@ it('falls back to the box with no media at all', () => {
   expect(art.jacket).toBe('/api/covers/switch/Mario%20Kart%208.nsp')
 })
 
+// spec 10 R22
 it('stays invisible until the key art is decoded, then shows it with no name or plate', async () => {
   vi.stubGlobal('Image', FakeImage)
   vi.spyOn(media, 'list').mockResolvedValue(index(['fanart-background', 'clear-logo'], 'God of War III'))
@@ -102,6 +103,7 @@ it('fades out when the shell says the game is running', async () => {
   expect(root.getAttribute('data-leaving')).toBe('1')
 })
 
+// spec 10 R22
 it('is reused: a game by message, the next game by message, blank in between', async () => {
   vi.stubGlobal('Image', FakeImage)
   const on: Record<string, (d?: unknown) => void> = {}

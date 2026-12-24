@@ -31,6 +31,7 @@ function createBezel({ BrowserWindow, bounds, pageUrl, preload }) {
     // KWin puts a fullscreen emulator above the ordinary "on top" windows.
     win.setAlwaysOnTop(true, 'screen-saver')
     win.on('closed', () => { if (win === mine) win = null })
+    refit()     // what was asked at its creation, X11 makes smaller
     win.loadURL(pageUrl)
   }
 

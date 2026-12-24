@@ -25,7 +25,7 @@ It uses no npm module but Electron, and nothing outside its folder: to ship it, 
 | a TV app | `--gamecore-tv=youtube`, `--gamecore-tv=twitch` | `gamecore-youtube`, `gamecore-twitch` | `persist:tv` |
 
 - **Never rename a profile folder or a partition, nor the address `http://127.0.0.1:<port>`**: sign-ins and favourites are stored under them. They are those of the Python editions. `%APPDATA%` holds them on Windows, `~/.config` on Linux, and an uninstaller removes the six.
-- On Linux the first argument is `--ozone-platform=x11`: Electron takes Wayland otherwise, where no window can be placed over a game. It is read before any script runs, so the shell cannot set it itself.
+- On Linux the first argument is `--ozone-platform=x11`: Electron takes Wayland otherwise, where no window can be placed over a game. Set by the shell itself, it comes too late: half of Electron stays on Wayland and no window is an X11 one.
 - An address is the last argument: Electron on Windows ends when anything follows one.
 - `npm install` does not bring the program of Electron 45. The first `npx electron` fetches it, or `npx install-electron --no`.
 

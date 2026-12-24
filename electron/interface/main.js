@@ -91,6 +91,7 @@ function createWindow() {
   // Windows signs out: what closes next is no fault.
   win.on('session-end', () => { quitting = true })
 }
+
 /** The screen the interface is on, for what lies over the game: it opens there too. */
 function interfaceBounds() {
   const { bounds } = mainWindow ? screen.getDisplayMatching(mainWindow.getBounds()) : screen.getPrimaryDisplay()

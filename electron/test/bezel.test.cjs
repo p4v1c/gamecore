@@ -60,6 +60,7 @@ test('it covers the real display, wherever it is, and follows it', async () => {
   const { x, y, width, height, fullscreen } = windows[0].options
   assert.deepEqual({ x, y, width, height }, { x: 1920, y: 0, width: 2560, height: 1440 })
   assert.ok(!fullscreen, 'no transparency there')
+  assert.equal(windows[0].bounds, display, 'asked at the creation only, X11 makes it smaller')
   await null
   Object.assign(display, { x: 0, width: 3840, height: 2160 })
   onScreen['display-metrics-changed']()

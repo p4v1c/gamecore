@@ -46,7 +46,7 @@ function rig({ argv = [] } = {}) {
 }
 
 test('the names the pages know, and no other', () => {
-  // frontend/src/types/gamecore.d.ts; docs/architecture/shell.md says what each does.
+  // docs/architecture/shell.md says what each does.
   assert.deepEqual(Object.keys(rig().exposed).sort(), ['appMode', 'batteryToast', 'bootBackground', 'bootReady', 'controllerToast',
     'coverFill', 'coverHide', 'coverShow', 'onCoverGame', 'onCoverLeave', 'onCoverReset', 'onOverlayShow', 'onResume', 'overlayFocus',
     'overlayShow', 'overlayStop', 'quit', 'reboot', 'sessionScreen', 'setUiScale', 'shutdown', 'storageToast', 'wakeWindow'])

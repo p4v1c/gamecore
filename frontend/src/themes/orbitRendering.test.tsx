@@ -37,6 +37,9 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
     const body = url.endsWith('/systems') ? systems
+      : url.endsWith('/games?systems=all') ? [
+        ...games.map(game => ({ ...game, system_id: 'rpcs3' })),
+        { system_id: 'pcsx2', filename: 'Journey.iso', display_name: 'Another journey', path: '/test/ps2/Journey.iso' }]
       : url.endsWith('/systems/rpcs3') ? systems[0]
       : url.endsWith('/systems/rpcs3/games') ? games
       : url.endsWith('/systems/pcsx2') ? systems[2]
@@ -128,7 +131,7 @@ it('shows installed games even before any have been played', async () => {
 
 it('Play on a recent game launches that ROM, not the first game in its console', async () => {
   const r = await mountOrbit()
-  const listings = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/games')).length
+  const listings = vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('/games?')).length
   const screens: string[] = []
   const off = useStore.subscribe(s => screens.push(s.screen))
   await act(async () => { fireEvent.click(r.getByText('Play', { selector: '.primary-button' })) })
@@ -140,7 +143,7 @@ it('Play on a recent game launches that ROM, not the first game in its console',
   expect(screens).not.toContain('library')
   expect(r.container.querySelector('#home-view')).toBeTruthy()
   expect(r.container.querySelector('.home-game-tile.selected .tile-label')?.textContent).toBe('Journey')
-  expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).endsWith('/games'))).toHaveLength(listings)
+  expect(vi.mocked(fetch).mock.calls.filter(([url]) => String(url).includes('/games?'))).toHaveLength(listings)
 })
 
 it('sends one immediate launch for repeated Play clicks and recovers from failure', async () => {

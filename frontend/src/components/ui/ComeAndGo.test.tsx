@@ -44,7 +44,7 @@ it('shows the next one, and only the latest asked, once the last is gone', () =>
 it('draws a spring that passes its end and comes back to it', () => {
   const points = spring(400, 30, 500).slice(7, -1).split(', ').map(Number)
   expect(points[0]).toBe(0)
-  expect(points.at(-1)).toBe(1)
+  expect(points[points.length - 1]).toBe(1)
   expect(Math.max(...points)).toBeGreaterThan(1)
-  expect(points.at(-2)).toBeCloseTo(1, 2)
+  expect(points[points.length - 2]).toBeCloseTo(1, 2)
 })

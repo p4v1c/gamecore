@@ -43,6 +43,7 @@ beforeEach(() => {
   localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(typeof input === 'string' ? input : (input as Request).url ?? input)
+    const games = url.match(/\/systems\/([^/]+)\/games$/)
     const one = url.match(/\/systems\/([^/]+)$/)
     // Mario Kart 7 has a 3D box on this box; nothing else does.
     const media = url.match(/\/media\/[^/]+\/([^/]+)$/)
@@ -52,6 +53,7 @@ beforeEach(() => {
       :
       url.includes('/playtime') ? PLAYTIME
         : url.endsWith('/games?systems=all') ? ALL_GAMES
+        : games ? (GAMES[decodeURIComponent(games[1])] ?? [])
           : one ? SYSTEMS.find(x => x.id === decodeURIComponent(one[1]))
           : url.endsWith('/systems') ? SYSTEMS
             : url.includes('/metadata') ? { found: false }

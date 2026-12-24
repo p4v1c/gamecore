@@ -49,8 +49,9 @@ beforeEach(() => {
   }))
 })
 
-const draw = () => {
+const draw = (platform = 'windows') => {
   const sdk = buildSdk('', { selectTheme: vi.fn(async () => {}) })
+  sdk.system.platform = platform
   const Page = createWifiPage(sdk, createUseSlow(sdk)) as View
   return render(<Page active={true} onLeave={() => {}} />).container
 }
@@ -59,6 +60,13 @@ const radioRow = (c: HTMLElement) => c.querySelector('[role="switch"]') as HTMLE
 const posts = () => calls.filter(c => c.method === 'POST' && c.url.endsWith('/wifi/radio'))
 
 describe('an application on somebody\'s PC', () => {
+  it('names what joins the networks on this system', async () => {
+    box.scan = false
+    const c = draw('linux')
+    await waitFor(() => expect(c.textContent).toContain('joins its networks from the desktop'))
+    expect(c.textContent).not.toContain('Windows')
+  })
+
   it('leaves the networks to Windows, and never says that none is in range', async () => {
     box.scan = false
     const c = draw()

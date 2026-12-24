@@ -10,7 +10,7 @@
  * (see the theme README); here the focused control is set, and every button
  * press goes through the real gp:* handlers.
  */
-import { render, act, cleanup } from '@testing-library/react'
+import { render, act, cleanup, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import React, { createElement } from 'react'
 import { buildSdk } from '../lib/themeSdk'
@@ -232,7 +232,7 @@ describe('the settings', () => {
     const { createJellySettings } = await import(/* @vite-ignore */ `${THEME}/views/settings.js`)
     const Settings = createJellySettings(sdk)
     const r = render(createElement(Settings, { onClose: vi.fn() }))
-    await settle()
+    await waitFor(() => expect(r.container.querySelector('.gcs-set.jelly-settings')).toBeTruthy())
     const screen = r.container.querySelector('.gcs-set.jelly-settings') as HTMLElement
     expect(screen.dataset.pager).toBe('1')
     expect(r.container.querySelectorAll('.gcs-set-row')).toHaveLength(11)

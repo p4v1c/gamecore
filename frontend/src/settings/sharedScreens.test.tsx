@@ -55,12 +55,12 @@ describe('the seam themes reach the shared screens through', () => {
     expect((s.defaults as Record<string, unknown>).createPowerView).toBe(defaults.createPowerView)
   })
 
-  it('gives a surface no extra class when it asks for no skin', () => {
+  it('gives a surface no extra class when it asks for no skin', async () => {
     // A theme passes no skin: its own stylesheet colours the screen from
     // `:root`, and an unasked-for class here could outrank it.
     const Screen = defaults.createSettings(sdk(), {}, {}) as React.ComponentType<{ onClose: () => void }>
     const { container } = render(<Screen onClose={() => {}} />)
-    expect(container.querySelector('.gcs-set')?.className).toBe('gcs-set')
+    await waitFor(() => expect(container.querySelector('.gcs-set')?.className).toBe('gcs-set'))
   })
 })
 

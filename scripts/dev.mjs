@@ -63,6 +63,10 @@ async function makeSandbox(system) {
     for (const name of ['data', 'home']) cpSync(join(SANDBOX, 'new', name), join(SANDBOX, name), { recursive: true })
   }
   for (const name of ['data', 'home']) mkdirSync(join(SANDBOX, name), { recursive: true })
+  copyThemes()
+}
+
+function copyThemes() {
   cpSync(join(ROOT, 'themes'), join(SANDBOX, 'data/config/themes'), { recursive: true })
 }
 
@@ -155,6 +159,15 @@ const emptyGrid = {
   },
 }
 
+/** The page is to be loaded again by hand: the interface keeps the theme it started with. */
+function followThemes() {
+  let timer = null
+  watch(join(ROOT, 'themes'), { recursive: true }, () => {
+    clearTimeout(timer)
+    timer = setTimeout(copyThemes, QUIET_MS)
+  })
+}
+
 async function startPage() {
   const require = createRequire(join(ROOT, 'frontend/package.json'))
   const { createServer } = await import(pathToFileURL(join(dirname(require.resolve('vite/package.json')), 'dist/node/index.js')))
@@ -201,6 +214,7 @@ async function main() {
 
   await server.start()
   followRust(server)
+  followThemes()
   page = await startPage()
   if (values.shell) shell = startShell()
   console.log(`\n  GameCore on a ${values.real ? 'REAL' : `fake ${system}`} PC: ${PAGE}\n`)

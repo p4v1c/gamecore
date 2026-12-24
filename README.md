@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Then open <http://localhost:5173>. This starts GameCore on an invented PC: no sound, network, screen or power setting of yours is touched, and it does not need a controller, a game or an emulator. The arrow keys, Enter and Escape stand for the pad.
+Then open <http://localhost:5173>. This starts GameCore on an invented PC: no sound, network, screen or power setting of yours is touched, and it does not need a controller, a game or an emulator. Without a pad, use the arrow keys, Enter and Escape.
 
 Needed once: [Rust](https://rustup.rs), [Node 22 or later](https://nodejs.org), and a C compiler (`base-devel` on Manjaro, the Visual Studio Build Tools on Windows).
 

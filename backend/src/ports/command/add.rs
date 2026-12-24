@@ -242,10 +242,20 @@ fn relative(path: &Path, from: &Path) -> PathBuf {
     up.chain(path.components().skip(shared)).collect()
 }
 
-#[cfg(all(test, target_os = "windows"))]
+#[cfg(test)]
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_folder_is_inside_another_by_its_whole_names() {
+        let data = Path::new("/data");
+        assert!(is_inside(Path::new("/data/ports/X"), data) && is_inside(data, data));
+        assert!(!is_inside(Path::new("/data2/X"), data) && !is_inside(Path::new("/"), data));
+        let way = relative(Path::new("/data/ports/X"), Path::new("/data/emu/snes9x"));
+        assert_eq!(way, Path::new("../../ports/X"));
+    }
+
+    #[cfg(target_os = "windows")]
     #[test]
     fn a_folder_typed_in_another_case_is_the_same_folder() {
         let (data, game) = (Path::new(r"D:\GameCore"), Path::new(r"d:\gamecore\ports\X"));

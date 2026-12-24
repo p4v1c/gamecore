@@ -5,6 +5,7 @@ use std::{fs, os::windows::process::CommandExt, path::Path};
 
 use anyhow::{Context, Result, bail};
 
+use super::desktop_trip::{Real, open_the_desktop};
 use crate::{
     command::command,
     windows::{
@@ -43,6 +44,9 @@ pub fn remove() -> Result<()> {
     if !done.success() {
         tell("GameCore was not removed completely. Uninstall it again from the settings of Windows.");
         bail!("the uninstall ended with {done}");
+    }
+    if let Err(error) = open_the_desktop(&Real) {
+        log::warn!("no desktop: {error:#}");
     }
     tell("GameCore was removed. Restart the PC to finish. Your games, saves and settings are still there.");
     Ok(())

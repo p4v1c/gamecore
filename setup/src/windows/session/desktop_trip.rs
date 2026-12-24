@@ -107,6 +107,18 @@ pub fn rearm(desktop: &dyn Desktop) -> Result<()> {
     Ok(())
 }
 
+/// A console that becomes an application, or that GameCore leaves, has no shell any more, and Windows starts
+/// Explorer at the next sign-in only: the screen stayed black, and the interface of an application takes the
+/// player's rights from the desktop.
+pub fn open_the_desktop(desktop: &dyn Desktop) -> Result<()> {
+    let is_explorers = desktop.shell()?.is_some_and(|shell| shell.eq_ignore_ascii_case(EXPLORER));
+    if is_explorers && !desktop.has_taskbar() && !desktop.is_ending() {
+        desktop.start(EXPLORER)?;
+        wait(EXPLORER_LIMIT, || desktop.has_taskbar());
+    }
+    Ok(())
+}
+
 pub struct Trip<'a> {
     desktop: &'a dyn Desktop,
     opening: Duration,
@@ -180,7 +192,7 @@ impl Trip<'_> {
 }
 
 #[cfg(test)]
-pub(super) mod tests {
+mod tests {
     use std::cell::{Cell, RefCell};
 
     use anyhow::bail;
@@ -190,20 +202,20 @@ pub(super) mod tests {
     const SHELL_OF_OURS: &str = r#""C:\G\bin\gamecore-session.exe" shell"#;
 
     /// A Windows that is not there.
-    pub struct Fake {
+    struct Fake {
         kiosk: bool,
         shell: RefCell<String>,
         /// What `Shell` named when Explorer started.
         seen: RefCell<Vec<String>>,
-        pub started: RefCell<Vec<String>>,
-        pub taskbar: Cell<bool>,
+        started: RefCell<Vec<String>>,
+        taskbar: Cell<bool>,
         ending: bool,
         has_our_shell: bool,
         explorer_works: bool,
     }
 
     impl Fake {
-        pub fn new() -> Self {
+        fn new() -> Self {
             Self {
                 kiosk: true,
                 shell: RefCell::new(SHELL_OF_OURS.to_owned()),
@@ -327,5 +339,19 @@ pub(super) mod tests {
         desktop.taskbar.set(true);
         assert!(desktop.trip().close().unwrap());
         assert!(desktop.taskbar.get() && desktop.started.borrow().is_empty());
+    }
+
+    #[test]
+    fn a_console_that_became_an_application_gets_its_desktop_at_once() {
+        let pc = |shell: &str, taskbar| {
+            let pc = Fake::new();
+            pc.set_shell(shell).unwrap();
+            pc.taskbar.set(taskbar);
+            open_the_desktop(&pc).unwrap();
+            pc.started.take()
+        };
+        assert_eq!(pc(EXPLORER, false), [EXPLORER]);
+        assert!(pc(EXPLORER, true).is_empty());
+        assert!(pc(r"C:\Other\shell.exe", false).is_empty(), "the shell of somebody else");
     }
 }

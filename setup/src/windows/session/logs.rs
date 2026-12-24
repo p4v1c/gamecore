@@ -33,7 +33,9 @@ impl log::Log for Log {
     fn log(&self, record: &log::Record) {
         if self.enabled(record.metadata()) {
             let mut file = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-            let _ = writeln!(file, "{} {} {}", now(), record.level(), record.args());
+            // In one go: the server writes in this file too.
+            let line = format!("{} {} {}\n", now(), record.level(), record.args());
+            let _ = file.write_all(line.as_bytes());
         }
     }
 

@@ -13,18 +13,15 @@ use ureq::Agent;
 
 use super::{
     POLL,
-    desktop_trip::{Desktop, EXPLORER_LIMIT, Real},
+    desktop_trip::{Real, open_the_desktop},
     environment::Environment,
     programs,
     supervisor::Supervisor,
 };
-use crate::{
-    server::wait,
-    windows::{
-        addon_tasks, running,
-        steps::{caddy, kiosk_shell::EXPLORER},
-        win32::{screen, services, signals::Signal},
-    },
+use crate::windows::{
+    addon_tasks, running,
+    steps::caddy,
+    win32::{screen, services, signals::Signal},
 };
 
 /// A game gets up to 25 s to close and to save.
@@ -54,17 +51,6 @@ fn is_gamecore(port: u16) -> bool {
 /// By another program. A server that outlived its session is ours.
 fn is_taken_by_another(port: u16) -> bool {
     TcpListener::bind((Ipv4Addr::LOCALHOST, port)).is_err() && !is_gamecore(port)
-}
-
-/// A console that becomes an application has no shell any more, and Windows starts Explorer at the next sign-in
-/// only: the screen stayed black, and the interface takes the player's rights from the desktop.
-fn open_the_desktop(desktop: &dyn Desktop) -> Result<()> {
-    let is_explorers = desktop.shell()?.is_some_and(|shell| shell.eq_ignore_ascii_case(EXPLORER));
-    if is_explorers && !desktop.has_taskbar() && !desktop.is_ending() {
-        desktop.start(EXPLORER)?;
-        wait(EXPLORER_LIMIT, || desktop.has_taskbar());
-    }
-    Ok(())
 }
 
 /// What the loop below needs of the PC.
@@ -149,10 +135,7 @@ mod tests {
     };
 
     use super::*;
-    use crate::windows::session::{
-        desktop_trip::tests::Fake as Pc,
-        supervisor::{Part, Program},
-    };
+    use crate::windows::session::supervisor::{Part, Program};
 
     struct Fake(u32);
 
@@ -167,20 +150,6 @@ mod tests {
         fn pid(&self) -> u32 {
             self.0
         }
-    }
-
-    #[test]
-    fn a_console_that_became_an_application_gets_its_desktop_at_once() {
-        let pc = |shell: &str, taskbar| {
-            let pc = Pc::new();
-            pc.set_shell(shell).unwrap();
-            pc.taskbar.set(taskbar);
-            open_the_desktop(&pc).unwrap();
-            pc.started.take()
-        };
-        assert_eq!(pc(EXPLORER, false), [EXPLORER]);
-        assert!(pc(EXPLORER, true).is_empty());
-        assert!(pc(r"C:\Other\shell.exe", false).is_empty(), "the shell of somebody else");
     }
 
     // spec 11 R73

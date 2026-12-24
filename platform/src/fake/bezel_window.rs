@@ -28,7 +28,7 @@ impl FakeBezelWindow {
     pub fn new(controls: &Arc<Controls>) -> Self {
         let news: Arc<Mutex<Option<Sender<News>>>> = Arc::default();
         let to_watch = news.clone();
-        let example = json!({"end": "gone, several or timeout", "active": false,
+        let example = json!({"end": "gone", "active": false,
             "drawn": {"x": 240, "y": 0, "w": 1440, "h": 1080}, "size": {"x": 0, "y": 0, "w": 1920, "h": 1080}});
         controls.on("bezel-window", example, move |body| {
             let rect = |name: &str| serde_json::from_value::<Rect>(body[name].clone()).ok();
@@ -41,11 +41,13 @@ impl FakeBezelWindow {
                     News::Event(BezelEvent::Sample(picture(size, drawn)))
                 }
                 (_, Some(is_active), _) => News::Event(BezelEvent::Focus(is_active)),
-                _ => return Err(Error::other("end, active or drawn")),
+                _ => return Err(Error::other("one of: end (gone, several, timeout), active, drawn")),
             };
-            let watch = lock(&to_watch);
-            let watch = watch.as_ref().ok_or_else(|| Error::other("no window is watched"))?;
-            watch.send(news).map_err(|_| Error::other("no window is watched"))
+            // Without a watch there is nobody to tell, as on a real PC.
+            if let Some(watch) = &*lock(&to_watch) {
+                let _ = watch.send(news);
+            }
+            Ok(())
         });
         Self { controls: controls.clone(), news }
     }

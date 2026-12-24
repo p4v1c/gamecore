@@ -14,7 +14,7 @@ use axum::{
     body::{Body, to_bytes},
     http::{HeaderMap, HeaderName, HeaderValue, Request},
 };
-use backend::{App, boot, foundation::config::Config, server};
+use backend::{App, boot, fake_setup, foundation::config::Config, server};
 use futures_util::StreamExt;
 use platform::{Os, fake::Controls, roots::Roots};
 use serde_json::{Value, json};
@@ -37,17 +37,17 @@ use crate::{
 const PORT: u16 = 18799;
 /// For the events of an answer, and for the steps of the start.
 const PATIENCE: Duration = Duration::from_secs(5);
+/// The server looks at the BIOS folder every five seconds, and the first look may come before the grid.
+const BIOS_PATIENCE: Duration = Duration::from_secs(20);
 /// After the last expected message: enough for one too many, or for the server to leave.
 const QUIET: Duration = Duration::from_millis(250);
+/// After the last expected event, for one nobody expects. A later one is told with the next request.
+const AFTERTHOUGHT: Duration = Duration::from_millis(50);
 /// The one group that asks for the pictures the server copies in the background.
 const PICTURES_GROUP: &str = "media";
+/// Those that start `gamecore-setup`.
+const INSTALLER_GROUPS: [&str; 2] = ["update", "web"];
 const LONG_TEXT: usize = 4096;
-
-pub enum Replayed {
-    /// Its package is not written yet.
-    NotReady,
-    Answered(Answer),
-}
 
 pub struct Answer {
     pub status: u16,
@@ -83,6 +83,7 @@ impl Server {
         let folder = tempfile::tempdir().unwrap();
         let work = folder.path().join("work");
         make_sandbox(contract, &work, system);
+        install(&work, first.group.as_deref().unwrap_or_default());
         let place = |name: &str| work.join(name);
         let data = place("data");
         for step in &first.prepare {
@@ -130,13 +131,12 @@ impl Server {
         Self { app, router, contract, group, pads, events, files, marks, saved, folder }
     }
 
-    pub async fn replay(&mut self, recording: &Recording) -> Replayed {
-        let answer = if recording.request.method == "WEBSOCKET" {
+    pub async fn replay(&mut self, recording: &Recording) -> Answer {
+        let (status, headers, body) = if recording.request.method == "WEBSOCKET" {
             self.listen(recording).await
         } else {
             self.ask(recording).await
         };
-        let Some((status, headers, body)) = answer else { return Replayed::NotReady };
         for (name, field) in &recording.save {
             let value = match field.as_str() {
                 "cookie" => headers["set-cookie"].split(';').next().unwrap().to_owned(),
@@ -147,16 +147,19 @@ impl Server {
         }
         let events = self.wait_for_events(recording).await;
         let files = self.wait_for_files(recording).await;
-        Replayed::Answered(Answer {
+        Answer {
             status,
-            headers: headers.into_iter().map(|(name, value)| (name, self.marks.text(&value))).collect(),
+            headers: headers
+                .into_iter()
+                .map(|(name, value)| (name, self.marks.text(&hide_cookie(&value))))
+                .collect(),
             body: self.marks.value(&body),
             events,
             files,
-        })
+        }
     }
 
-    async fn ask(&self, recording: &Recording) -> Option<(u16, BTreeMap<String, String>, Value)> {
+    async fn ask(&self, recording: &Recording) -> (u16, BTreeMap<String, String>, Value) {
         let asked = &recording.request;
         let mut request = Request::builder().method(asked.method.as_str()).uri(self.fill(&asked.path));
         let mut bytes = match &asked.body {
@@ -181,12 +184,11 @@ impl Server {
         let bytes = to_bytes(body, usize::MAX).await.unwrap();
         let headers = kept_headers(&parts.headers);
         let body = describe_body(&bytes, headers.get("content-type").map_or("", String::as_str));
-        let is_ready = !body["detail"].as_str().is_some_and(|text| text.contains("is not ready yet"));
-        is_ready.then_some((parts.status.as_u16(), headers, body))
+        (parts.status.as_u16(), headers, body)
     }
 
     /// Through a real connection: only that can be a websocket.
-    async fn listen(&self, recording: &Recording) -> Option<(u16, BTreeMap<String, String>, Value)> {
+    async fn listen(&self, recording: &Recording) -> (u16, BTreeMap<String, String>, Value) {
         let listener = server::listen(0).await.unwrap();
         let address = listener.local_addr().unwrap();
         tokio::spawn(server::serve(listener, self.app.clone()));
@@ -202,7 +204,7 @@ impl Server {
             Err(tokio_tungstenite::tungstenite::Error::Http(refused)) => {
                 let status = refused.status().as_u16();
                 let body = json!({"closed": 1006, "messages": []});
-                return (status != 503).then_some((status, BTreeMap::new(), body));
+                return (status, BTreeMap::new(), body);
             }
             Err(error) => panic!("{}: {error}", recording.file),
         };
@@ -225,7 +227,7 @@ impl Server {
             }
         };
         pc(&self.app).happen("pads-connected", &self.pads).unwrap();
-        Some((101, BTreeMap::new(), json!({"closed": closed, "messages": messages})))
+        (101, BTreeMap::new(), json!({"closed": closed, "messages": messages}))
     }
 
     /// `invent_capture` of `contract/python/serve.py`: A, then the left stick, then nothing more comes.
@@ -242,6 +244,13 @@ impl Server {
 
     /// Those sent since the last request. Waits for the recorded ones, no longer than they take.
     async fn wait_for_events(&mut self, recording: &Recording) -> Vec<Value> {
+        let ends = |event: &Value| event["event"].as_str().is_some_and(|name| name.ends_with(":done"));
+        if recording.events.iter().any(ends) {
+            let bin = self.app.paths.roots().root.join("bin");
+            if bin.is_dir() {
+                fs::write(bin.join(fake_setup::MAY_END), "").unwrap();
+            }
+        }
         let mut sent = Vec::new();
         let end = tokio::time::Instant::now() + PATIENCE;
         let is_shape_enough = recording.compare.is_some();
@@ -250,6 +259,12 @@ impl Server {
                 sent.push(self.marks.value(&serde_json::from_str(&frame).unwrap()));
             }
             if contains_in_order(&sent, &recording.events, is_shape_enough) {
+                if !recording.only_reads() {
+                    tokio::time::sleep(AFTERTHOUGHT).await;
+                    while let Ok(frame) = self.events.try_recv() {
+                        sent.push(self.marks.value(&serde_json::from_str(&frame).unwrap()));
+                    }
+                }
                 return sent;
             }
             match tokio::time::timeout_at(end, self.events.recv()).await {
@@ -261,7 +276,8 @@ impl Server {
 
     /// Those changed since the last request. Waits for the recorded ones: some are written after the answer.
     async fn wait_for_files(&mut self, recording: &Recording) -> BTreeMap<String, Value> {
-        let end = Instant::now() + PATIENCE;
+        let has_bios = recording.files.contains_key("config/bios-folder.json");
+        let end = Instant::now() + if has_bios { BIOS_PATIENCE } else { PATIENCE };
         loop {
             let now = read_files(&self.folder.path().join("work"));
             let changed = self.changed_files(&now);
@@ -350,6 +366,37 @@ fn make_sandbox(contract: &Path, work: &Path, system: Os) {
     }
 }
 
+/// What an installed GameCore has beside the folders of the sandbox: the packs of this version, already
+/// brought to the grid, and the program that installs.
+fn install(work: &Path, group: &str) {
+    let code = work.join("code");
+    copy_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../catalog"), &code.join("catalog"));
+    let version = fs::read_to_string(code.join("VERSION")).unwrap_or_default();
+    let delivered = json!({"version": Config::from(|_| None, &version).version});
+    let config = work.join("data/config");
+    fs::create_dir_all(&config).unwrap();
+    fs::write(config.join("update.json"), delivered.to_string()).unwrap();
+    if INSTALLER_GROUPS.contains(&group) {
+        let program = Path::new(env!("CARGO_BIN_EXE_gamecore"));
+        let installer = code.join("bin").join(format!("gamecore-setup{}", std::env::consts::EXE_SUFFIX));
+        fs::create_dir_all(installer.parent().unwrap()).unwrap();
+        // It plays the installer under that name. A copy only when the folders are on two disks.
+        fs::hard_link(program, &installer).or_else(|_| fs::copy(program, &installer).map(drop)).unwrap();
+    }
+}
+
+fn copy_folder(from: &Path, to: &Path) {
+    fs::create_dir_all(to).unwrap();
+    for entry in fs::read_dir(from).unwrap().flatten() {
+        let to = to.join(entry.file_name());
+        if entry.path().is_dir() {
+            copy_folder(&entry.path(), &to);
+        } else {
+            fs::copy(entry.path(), to).unwrap();
+        }
+    }
+}
+
 fn prepare(step: &Preparation, contract: &Path, data: &Path) {
     match step {
         Preparation::Remove { remove } => {
@@ -382,6 +429,8 @@ fn read_files(work: &Path) -> BTreeMap<String, Vec<u8>> {
                 } else if kind.is_file()
                     && !name.starts_with("logs/")
                     && !name.ends_with(".db")
+                    // Being written at this very moment.
+                    && !name.ends_with(".gamecore-tmp")
                     && !name.ends_with(".db-journal")
                     && !name.ends_with("gamecontrollerdb.txt")
                 {
@@ -416,20 +465,24 @@ fn describe_body(bytes: &[u8], kind: &str) -> Value {
 }
 
 fn kept_headers(headers: &HeaderMap) -> BTreeMap<String, String> {
-    let secret = regex::Regex::new(r#"=[^;"]{20,};"#).unwrap();
-    let date = regex::Regex::new("(?i)expires=[^;]*").unwrap();
     let keep = |(name, value): (&HeaderName, &HeaderValue)| {
         let value = value.to_str().unwrap();
         let value = match name.as_str() {
             "etag" => "<ETAG>".to_owned(),
             // Axum writes `GET,HEAD`, which says the same.
             "allow" => value.replace(", ", ",").replace(',', ", "),
-            "set-cookie" => date.replace(&secret.replace(value, "=<COOKIE>;"), "expires=<DATE>").into_owned(),
             _ => value.to_owned(),
         };
         (name.as_str().to_owned(), value)
     };
     headers.iter().map(keep).collect()
+}
+
+/// Only once the answer was read: the next request sends the cookie back.
+fn hide_cookie(value: &str) -> String {
+    let secret = regex::Regex::new(r#"^(gc_session=)[^;"]{20,};"#).unwrap();
+    let date = regex::Regex::new("(?i)expires=[^;]*").unwrap();
+    date.replace(&secret.replace(value, "${1}<COOKIE>;"), "expires=<DATE>").into_owned()
 }
 
 /// As `record.mjs` sends it.

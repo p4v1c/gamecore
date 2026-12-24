@@ -49,6 +49,8 @@ pub struct State {
     capture: capture::Capture,
     /// Cancelled when the first events of the pads can come. Never, when no pad can be read.
     reader_started: CancellationToken,
+    /// Cancelled when the first look has given the pads their places, or when nobody will ever look.
+    first_look: CancellationToken,
     /// A pad came or left, or every one must be set up again.
     is_changed: Notify,
     /// One gesture is answered at a time.
@@ -64,6 +66,7 @@ impl State {
             sdl: sdl_answers::SdlAnswers::default(),
             capture: capture::Capture::default(),
             reader_started: CancellationToken::new(),
+            first_look: CancellationToken::new(),
             is_changed: Notify::new(),
             answering: tokio::sync::Mutex::default(),
         }

@@ -39,13 +39,17 @@ pub async fn watch(app: App) {
     let mut refused = None;
     let mut is_first = true;
     loop {
-        tokio::time::sleep(SETTLE).await;
+        // Those that are there at the start have been for long.
+        if !is_first {
+            tokio::time::sleep(SETTLE).await;
+        }
         tell_refused(&app, &mut refused).await;
         let gone = controllers.roster().look(app.machine.pad_reader.pads());
         if let Some(gone) = gone {
             reconcile(&app, gone, is_first).await;
         }
         controllers.roster().watch = Watch::On;
+        controllers.first_look.cancel();
         is_first = false;
         let _ = tokio::time::timeout(LOOK_EVERY, controllers.is_changed.notified()).await;
     }
@@ -59,6 +63,7 @@ async fn reconcile(app: &App, gone: Vec<(u8, String)>, is_first: bool) {
     let sessions = launch::session(app);
     let is_game_there = sessions.front.is_some() || !sessions.background.is_empty();
     let arrived = app.controllers.roster().seat(!is_game_there);
+    app.controllers.first_look.cancel();
     let present: Vec<PadInfo> =
         app.controllers.roster().pads().iter().map(|pad| pad.device.clone()).collect();
     let names = resolve(app, present).await;
@@ -192,10 +197,27 @@ async fn tell_refused(app: &App, told: &mut Option<usize>) {
     let counted =
         app.workers.run(FAMILY, LIMIT, move || Ok::<_, crate::foundation::Error>(facts.refused_devices()));
     let Ok(Some((refused, of))) = counted.await else { return };
-    if told.replace(refused).unwrap_or(0) != refused && refused > 0 {
+    if is_news(told, refused) {
         log::warn!(
             "{refused} of {of} input devices cannot be read: a controller among them does nothing. The \
              account of GameCore must be in the group `input`"
         );
+    }
+}
+
+fn is_news(told: &mut Option<usize>, refused: usize) -> bool {
+    told.replace(refused).unwrap_or(0) != refused && refused > 0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // spec 06 R21
+    #[test]
+    fn refused_devices_are_said_once_per_change() {
+        let mut told = None;
+        let said = [0, 2, 2, 3, 0, 0, 2].map(|refused| is_news(&mut told, refused));
+        assert_eq!(said, [false, true, false, true, false, false, true]);
     }
 }

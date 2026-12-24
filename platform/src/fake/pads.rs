@@ -1,6 +1,7 @@
 //! Two pads: a Bluetooth DualSense, and a USB one nothing knows. `/api/dev/*`, `n` from 1:
 //! `pad-plugged` and `pad-gone` take `{"pad": n}`; `pad-button` `{"pad": n, "button": "south", "down": true}`;
-//! `pad-axis` `{"pad": n, "axis": "leftx", "value": 30000}`; `pad-raw` what the mapping wizard reads.
+//! `pad-axis` `{"pad": n, "axis": "leftx", "value": 30000}`; `pad-input` the same before any mapping, for the
+//! wizard. `pads-connected` changes all the pads at once, to a list written as `contract/fake-pc.json` writes it.
 
 use std::{
     path::{Path, PathBuf},
@@ -10,6 +11,7 @@ use std::{
     },
 };
 
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use super::controls::{Controls, lock};
@@ -17,6 +19,9 @@ use crate::{
     Battery, Bus, Counts, DeviceId, Error, Os, PadAxis, PadButton, PadEvent, PadFacts, PadInfo, PadReader,
     RawInput, Result, SdlPad, SdlQuestion, SdlVersion,
 };
+
+/// What `contract/python/invented_windows.py` gives every pad with a battery, in percent.
+const MIDDLE_LEVEL: u8 = 60;
 
 #[derive(Default)]
 struct State {
@@ -66,7 +71,7 @@ fn pad(system: Os, number: u64) -> PadInfo {
         xinput_slot: None,
         battery: Some(match system {
             Os::Linux => Battery { percent: 70, charging: Some(false) },
-            Os::Windows => Battery { percent: 60, charging: None },
+            Os::Windows => Battery { percent: MIDDLE_LEVEL, charging: None },
         }),
         device,
     };
@@ -84,6 +89,54 @@ fn pad(system: Os, number: u64) -> PadInfo {
         rest: vec![0; 6],
         battery: None,
         ..usual
+    }
+}
+
+/// A pad of `contract/fake-pc.json`.
+#[derive(Deserialize)]
+struct PadFact {
+    name: String,
+    vendor: String,
+    product: String,
+    /// As the kernel numbers it: 3 is USB, 5 is Bluetooth.
+    bus: u8,
+    /// Empty without one.
+    mac: String,
+    guide: bool,
+    battery: Option<u8>,
+    charging: bool,
+}
+
+fn pad_fact_example() -> Value {
+    json!({"name": "Invented USB Pad", "vendor": "f00d", "product": "0001", "bus": 3, "mac": "",
+        "guide": false, "battery": null, "charging": false})
+}
+
+impl PadFact {
+    fn into_pad(self, system: Os, number: u64) -> PadInfo {
+        let id = |hex: &str| u16::from_str_radix(hex, 16).unwrap_or_default();
+        let (vendor, product) = (id(&self.vendor), id(&self.product));
+        let (first, second) = (vendor.swap_bytes(), product.swap_bytes());
+        PadInfo {
+            name: self.name,
+            vendor,
+            product,
+            address: (!self.mac.is_empty()).then_some(self.mac),
+            bus: match self.bus {
+                3 => Bus::Usb,
+                5 => Bus::Bluetooth,
+                _ => Bus::Other,
+            },
+            has_guide: self.guide,
+            guid: format!("{:02x}000000{first:04x}0000{second:04x}000000000000", self.bus),
+            rest: vec![0; 6],
+            battery: self.battery.map(|percent| match system {
+                Os::Linux => Battery { percent, charging: Some(self.charging) },
+                // One of four levels, not a figure.
+                Os::Windows => Battery { percent: MIDDLE_LEVEL, charging: None },
+            }),
+            ..pad(system, number)
+        }
     }
 }
 
@@ -142,12 +195,15 @@ impl FakePads {
             state.pads.retain(|pad| pad.device != device);
             state.send(device, PadEvent::Gone)
         });
-        // Before the server looks: the pads that are there at its start, by their names.
-        fake.on("pads-present", json!({"names": ["Invented USB Pad"]}), move |state, body| {
-            let names: Vec<String> = read_event(&body["names"])?;
-            state.pads.retain(|pad| names.contains(&pad.name));
-            for (number, pad) in (1..).zip(&mut state.pads) {
-                pad.device = device(system, number);
+        fake.on("pads-connected", json!({"pads": [pad_fact_example()]}), move |state, body| {
+            let facts: Vec<PadFact> = read_event(&body["pads"])?;
+            let pads = (1..).zip(facts).map(|(number, fact)| fact.into_pad(system, number)).collect();
+            let before = std::mem::replace(&mut state.pads, pads);
+            for gone in before.iter().filter(|pad| !state.pads.contains(pad)) {
+                state.send(gone.device.clone(), PadEvent::Gone)?;
+            }
+            for added in state.pads.iter().filter(|pad| !before.contains(pad)) {
+                state.send(added.device.clone(), PadEvent::Added)?;
             }
             Ok(())
         });
@@ -162,7 +218,7 @@ impl FakePads {
             state.send(device(system, number_of(body)), PadEvent::Axis { axis, value })
         });
         fake.on(
-            "pad-raw",
+            "pad-input",
             json!({"pad": 1, "kind": "button", "index": 0, "value": 1}),
             move |state, body| {
                 let index = small(&body["index"]);
@@ -265,5 +321,28 @@ impl PadFacts for FakePadFacts {
     fn refused_devices(&self) -> Option<(usize, usize)> {
         // `refuse input-devices`: the account is not in the group that reads them.
         Some((usize::from(self.controls.check("input-devices").is_err()), 1))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_pads_of_the_contract_connect_press_and_leave() {
+        let controls = Arc::new(Controls::new(Path::new("."), Os::Linux));
+        let pads = FakePads::new(&controls);
+        controls.happen("pads-connected", &json!({"pads": []})).unwrap();
+        let events = pads.start(Arc::new(FakePadFacts::new(&controls))).unwrap();
+
+        controls.happen("pads-connected", &json!({"pads": [pad_fact_example()]})).unwrap();
+        assert_eq!(pads.pads()[0].guid, "030000000df000000100000000000000");
+        let press = json!({"pad": 1, "kind": "button", "index": 0, "value": 1});
+        controls.happen("pad-input", &press).unwrap();
+        controls.happen("pads-connected", &json!({"pads": []})).unwrap();
+
+        let sent: Vec<_> = events.try_iter().map(|(_, event)| event).collect();
+        let pressed = PadEvent::Raw(RawInput::Button { index: 0, is_down: true });
+        assert_eq!(sent, [PadEvent::Added, pressed, PadEvent::Gone]);
     }
 }

@@ -1,8 +1,13 @@
 //! The pads of a fake PC, from their arrival to what the page and the bus say.
 
+use futures_util::StreamExt;
 use platform::Os;
 use serde_json::{Value, json};
 use tokio::sync::broadcast::Receiver;
+use tokio_tungstenite::{
+    connect_async,
+    tungstenite::{Error as SocketError, Message},
+};
 
 use super::*;
 use crate::server::testing::TestServer;
@@ -196,8 +201,7 @@ async fn the_switch_refuses_an_emulator_it_does_not_know() {
 
 #[tokio::test]
 async fn a_mapping_is_saved_listed_and_forgotten() {
-    let server = TestServer::on(Os::Windows);
-    server.pc().happen("pads-present", &json!({"names": ["Invented USB Pad"]})).unwrap();
+    let server = capture::tests::with_one_pad(Os::Windows);
     let started = server.post("/api/controllers/mapping/start", Value::Null).await.json();
     let known =
         json!([started["ok"], started["controller"], started["vendor"], started["guids"], started["nodes"]]);
@@ -227,4 +231,55 @@ async fn a_mapping_is_saved_listed_and_forgotten() {
     let forget = async || server.post("/api/controllers/mapping/forget", json!({"guid": guid})).await.json();
     assert_eq!(forget().await["forgotten"], true);
     assert_eq!(forget().await["forgotten"], false);
+}
+
+/// Reads the wizard's socket until it closes. Gives the events, and the code of the end.
+async fn hear_all(
+    socket: &mut (impl futures_util::Stream<Item = Result<Message, SocketError>> + Unpin),
+) -> (Vec<Value>, u16) {
+    let mut said = Vec::new();
+    while let Some(message) = socket.next().await {
+        match message.unwrap() {
+            Message::Text(text) => said.push(serde_json::from_str(&text).unwrap()),
+            Message::Close(frame) => return (said, frame.map_or(0, |frame| frame.code.into())),
+            _ => {}
+        }
+    }
+    (said, 0)
+}
+
+#[tokio::test]
+async fn the_socket_tells_the_presses_and_ends_when_the_wizard_is_left() {
+    let server = capture::tests::with_one_pad(Os::Linux);
+    tokio::spawn(watch::watch(server.app.clone()));
+    server.app.controllers.reader_started.cancelled().await;
+    let listener = crate::server::listen(0).await.unwrap();
+    let address = listener.local_addr().unwrap();
+    tokio::spawn(crate::server::serve(listener, server.app.clone()));
+    let url = format!("ws://{address}/api/ws/controllers/mapping");
+
+    let (mut socket, _) = connect_async(&url).await.unwrap();
+    let (said, code) = hear_all(&mut socket).await;
+    assert_eq!((said, code), (vec![json!({"event": "error", "data": {"error": capture::ENDED}})], 1000));
+
+    server.post("/api/controllers/mapping/start", Value::Null).await;
+    let (mut socket, _) = connect_async(&url).await.unwrap();
+    let ready: Value =
+        serde_json::from_str(socket.next().await.unwrap().unwrap().to_text().unwrap()).unwrap();
+    assert_eq!((&ready["event"], &ready["data"]["nodes"]), (&json!("ready"), &json!(["/dev/input/event90"])));
+    server.pc().happen("pad-input", &json!({"pad": 1, "kind": "button", "index": 4, "value": 1})).unwrap();
+    let press: Value =
+        serde_json::from_str(socket.next().await.unwrap().unwrap().to_text().unwrap()).unwrap();
+    assert_eq!(
+        press,
+        json!({"event": "input", "data": {"binding": "b4", "pressed": true, "kind": "button",
+        "signed": "b4", "code": 4, "value": 1, "node": "/dev/input/event90"}})
+    );
+    // The page of a cancelled mapping must not go on reading the pad.
+    assert_eq!(server.post("/api/controllers/mapping/cancel", Value::Null).await.json()["closed"], true);
+    let (said, code) = hear_all(&mut socket).await;
+    assert_eq!(
+        (said, code),
+        (vec![json!({"event": "ended", "data": {"reason": "the mapping has ended"}})], 1000)
+    );
 }

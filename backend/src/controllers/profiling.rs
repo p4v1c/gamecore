@@ -168,19 +168,30 @@ pub fn release(
     deadline: &Deadline,
 ) -> Result<Vec<String>> {
     let switch = app.controllers.autoconfig.read();
+    let release_one = |pack: &Pack| packs::pads::release(app, pack, player, occupied, deadline);
+    Ok(release_in(&pad_packs(app)?, &switch, player, only, release_one))
+}
+
+fn release_in(
+    packs: &[PadPack],
+    switch: &Switch,
+    player: u8,
+    only: Option<&PackId>,
+    release_one: impl Fn(&Pack) -> Result<Vec<String>>,
+) -> Vec<String> {
     let mut done = Vec::new();
-    for chosen in pad_packs(app)? {
+    for chosen in packs {
         let is_wanted = only.is_none_or(|only| *only == chosen.pack.id);
-        let is_ours = switch.is_on() && chosen.is_on(&switch) && !chosen.is_retired && chosen.can_release();
+        let is_ours = switch.is_on() && chosen.is_on(switch) && !chosen.is_retired && chosen.can_release();
         if !(is_wanted && is_ours && chosen.takes(player)) {
             continue;
         }
-        match packs::pads::release(app, &chosen.pack, player, occupied, deadline) {
+        match release_one(&chosen.pack) {
             Ok(changed) => done.extend(changed),
             Err(error) => log::warn!("{}: player {player} is not freed: {}", chosen.pack.id, error.words()),
         }
     }
-    Ok(done)
+    done
 }
 
 /// Turns the automatic setup on or off, for the console or for one emulator. Gives what was taken out of
@@ -304,5 +315,21 @@ mod tests {
         let done = run(1, json!({"enabled": false, "packs": {"nes": true}}));
         assert_eq!((done.written.len(), done.given_up.len(), done.left_to_owner.len()), (0, 0, 5));
         assert_eq!(run(5, json!({})), SetUp::default());
+    }
+    #[test]
+    fn a_place_is_freed_only_where_gamecore_wrote_it() {
+        let packs = choose(emulators(), None);
+        let free = |player: u8, switch: Value, only: Option<&str>| {
+            let only = only.map(|id| PackId::parse(id).unwrap());
+            release_in(&packs, &switch_of(switch), player, only.as_ref(), |pack| match pack.id.as_str() {
+                "gamecube" => Err(Error::bad_request("broken")),
+                id => Ok(vec![id.to_owned()]),
+            })
+        };
+        assert_eq!(free(1, json!({}), None), ["nes", "dolphin", "zeta"], "mGBA has nothing to take out");
+        assert_eq!(free(3, json!({}), None), ["dolphin", "zeta"]);
+        assert_eq!(free(2, json!({}), Some("nes")), ["nes"]);
+        assert_eq!(free(1, json!({"packs": {"nes": false}}), Some("nes")), [""; 0]);
+        assert_eq!(free(1, json!({"enabled": false}), None), [""; 0]);
     }
 }

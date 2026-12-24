@@ -1,12 +1,14 @@
+use serde_json::json;
+
 use super::*;
 use crate::server::testing::TestServer;
 
-const PAD: &str = "Invented USB Pad";
-
-/// A PC with that one pad only.
-fn with_one_pad(system: Os) -> TestServer {
+/// A PC with one pad, which nothing knows.
+pub fn with_one_pad(system: Os) -> TestServer {
     let server = TestServer::on(system);
-    server.pc().happen("pads-present", &serde_json::json!({"names": [PAD]})).unwrap();
+    let pad = json!({"name": "Invented USB Pad", "vendor": "f00d", "product": "0001", "bus": 3, "mac": "",
+        "guide": false, "battery": null, "charging": false});
+    server.pc().happen("pads-connected", &json!({"pads": [pad]})).unwrap();
     server
 }
 
@@ -62,11 +64,11 @@ fn the_wizard_wants_one_pad_it_can_name() {
     let server = TestServer::start();
     let start = || start(&server.app).map(|session| session.name);
     assert_eq!(start().unwrap_err(), "2 controllers are connected. Leave only the one you want to map.");
-    server.pc().happen("pads-present", &serde_json::json!({"names": []})).unwrap();
+    server.pc().happen("pads-connected", &json!({"pads": []})).unwrap();
     assert_eq!(start().unwrap_err(), "Connect the controller you want to map.");
 
     let server = with_one_pad(Os::Linux);
-    server.pc().happen("sdl-answers", &serde_json::json!({"version": "sdl2", "pads": []})).unwrap();
+    server.pc().happen("sdl-answers", &json!({"version": "sdl2", "pads": []})).unwrap();
     let refusal = super::start(&server.app).unwrap_err();
     assert_eq!(refusal, "GameCore cannot identify this controller, so it cannot be mapped.");
     assert!(server.app.controllers.capture.present().is_none());

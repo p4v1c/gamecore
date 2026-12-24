@@ -23,6 +23,7 @@ pub async fn watch(app: App) {
         Err(error) => {
             let why = error.words();
             log::error!("no controller can be read, so there are no players and no way out of a game: {why}");
+            app.controllers.first_look.cancel();
             return;
         }
     };

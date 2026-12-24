@@ -7,7 +7,7 @@ use axum::{
     Json, Router,
     extract::{
         State,
-        ws::{Message, WebSocket, WebSocketUpgrade},
+        ws::{CloseFrame, Message, Utf8Bytes, WebSocket, WebSocketUpgrade, close_code},
     },
     response::Response,
     routing::{any, get, post},
@@ -36,6 +36,8 @@ const FILES: Duration = Duration::from_secs(10);
 const SWITCH: Duration = Duration::from_secs(20);
 /// Both SDL are asked once.
 const SDL: Duration = Duration::from_secs(2 * sdl_answers::ASK.as_secs() + 4);
+/// SDL needs a second to find what is there, more on a slow PC.
+const FIRST_LOOK: Duration = Duration::from_secs(3);
 /// A page that takes nothing for this long is closed.
 const SEND: Duration = Duration::from_secs(2);
 /// The page has nothing to say here.
@@ -157,6 +159,8 @@ fn device_rows(app: &App) -> Result<Vec<Value>> {
 }
 
 async fn list_pads(State(app): State<App>) -> Result<Json<Value>> {
+    // A page opened as the console starts would read that nothing is connected.
+    let _ = timeout(FIRST_LOOK, app.controllers.first_look.cancelled()).await;
     let of_work = app.clone();
     let rows = app.workers.run(FAMILY, SDL, move || Ok::<_, Error>(screen::rows(&of_work))).await?;
     Ok(Json(json!({"pads": rows})))
@@ -240,6 +244,8 @@ async fn forget(State(app): State<App>, JsonBody(body): JsonBody<ForgetBody>) ->
     Ok(Json(json!({"ok": true, "forgotten": is_forgotten})))
 }
 
+const DONE: CloseFrame = CloseFrame { code: close_code::NORMAL, reason: Utf8Bytes::from_static("") };
+
 /// Every press of the pad being mapped. The guard of the server has refused the pages of others.
 async fn listen(State(app): State<App>, upgrade: WebSocketUpgrade) -> Response {
     upgrade.max_message_size(LONGEST_MESSAGE).on_upgrade(async move |mut socket| {
@@ -252,7 +258,7 @@ async fn listen(State(app): State<App>, upgrade: WebSocketUpgrade) -> Response {
                 let _ = follow(&app, capture, &session, &mut socket).await;
             }
         }
-        let _ = timeout(SEND, socket.send(Message::Close(None))).await;
+        let _ = timeout(SEND, socket.send(Message::Close(Some(DONE)))).await;
     })
 }
 

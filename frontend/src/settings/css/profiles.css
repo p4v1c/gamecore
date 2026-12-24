@@ -52,6 +52,16 @@
 
 .gcs-who-hint { font-size: 16px; color: var(--set-ink-2); }
 
+/* A 720p TV: at full size a third profile pushed the question off the top. */
+@media (max-width: 1500px) {
+  .gcs-who { gap: 26px; }
+  .gcs-who-tiles { gap: 20px; }
+  .gcs-who-tile { width: 190px; padding: 18px 0 20px; gap: 12px; }
+  .gcs-who-avatar { width: 112px; height: 112px; font-size: 48px; }
+  .gcs-who-tile b { font-size: 24px; }
+  .gcs-who-sub { margin-top: -6px; }
+}
+
 /* The keyboard for a new profile: a scrim over the tiles, the panel centred. Its
    keys' colours are in wifi.css. */
 .gcs-who-kb {

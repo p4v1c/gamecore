@@ -9,6 +9,7 @@ use super::controls::{Controls, lock};
 use crate::{AccessPoint, Adapter, AdapterKind, JoinError, RadioError, Result, Wifi};
 
 const GATEWAY: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 1));
+const OWN_ADDRESS: IpAddr = IpAddr::V4(Ipv4Addr::new(192, 0, 2, 10));
 
 struct State {
     is_radio_on: bool,
@@ -97,6 +98,10 @@ impl Wifi for FakeWifi {
             adapter("eth0", AdapterKind::Wired, true, 10, None),
             adapter("wlan0", AdapterKind::Wifi, ssid.is_some(), 11, ssid),
         ])
+    }
+
+    fn route_address(&self) -> Option<IpAddr> {
+        Some(OWN_ADDRESS)
     }
 
     fn trust_network(&self, ssid: &str) -> Result<Option<String>> {

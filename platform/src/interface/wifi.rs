@@ -1,6 +1,6 @@
 //! Wi-Fi, and the network adapters of the PC. Spec 08 §1.11; 01 F16, §2.4, §2.8.
 
-use std::net::IpAddr;
+use std::net::{IpAddr, SocketAddr, UdpSocket};
 
 use crate::Result;
 
@@ -69,6 +69,13 @@ pub trait Wifi: Send + Sync {
     /// Gives the state read back.
     fn set_radio(&self, on: bool) -> std::result::Result<Option<bool>, RadioError>;
     fn adapters(&self) -> Result<Vec<Adapter>>;
+    /// The address the system would send from to the internet, a VPN's included. `None`: no network. Nothing
+    /// is sent, and the question is the same on both systems.
+    fn route_address(&self) -> Option<IpAddr> {
+        let socket = UdpSocket::bind("0.0.0.0:0").ok()?;
+        socket.connect(SocketAddr::from(([8, 8, 8, 8], 80))).ok()?;
+        socket.local_addr().ok().map(|address| address.ip())
+    }
     /// Windows: makes the joined network private. Gives its former category, `None` when nothing changed.
     fn trust_network(&self, ssid: &str) -> Result<Option<String>>;
 }

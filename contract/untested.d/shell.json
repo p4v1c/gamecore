@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "09 R26": "the shell never clears a cache; that a page is asked for again after an update is in the headers of the server (foundation, frontend)",
+    "09 R56": "until setup-linux: its uninstaller, and the one of setup-windows, remove the six profile folders named in docs/architecture/shell.md",
+    "09 R57": "until web: the sign-in page of the addons is a page of the server",
+    "09 R86": "until settings: whether a network is a portal is found by the server; the window's part is watchPortal in browser/main.js, tried on Electron",
+    "09 R87": "until settings: a route of the server opens the sign-in page",
+    "09 R89": "only a real Windows desktop shows it, list of the virtual machines: platform/src/windows/processes.rs, compiled only",
+    "09 R90": "only a real Windows desktop shows it, list of the virtual machines: platform/src/windows/game_windows/front.rs, compiled only",
+    "09 R91": "only a real Windows desktop shows it, list of the virtual machines: platform/src/windows/game_windows.rs, compiled only"
+  }
+}

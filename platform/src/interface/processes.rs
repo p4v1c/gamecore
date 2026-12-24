@@ -7,6 +7,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::Result;
 
+/// The variable that names a session in the environment of its processes: `Local\GameCore-<32 hex>`.
+///
+/// The name is chosen and written in `session.json` before the start. If the server is cut before it could
+/// write more, `reopen` finds the game by the name alone. On Windows it is also the name of the job.
+pub const SESSION_VARIABLE: &str = "GAMECORE_JOB";
+
 /// Changes to the server's own environment for a child.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct EnvChange {
@@ -48,7 +54,7 @@ pub struct SavedTree {
     /// Linux: the process group.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pgid: Option<i32>,
-    /// Windows: the name of the job, `Local\GameCore-<32 hex>`.
+    /// The value of `SESSION_VARIABLE`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub job: Option<String>,
     /// Windows: the present leader of the job.
@@ -85,7 +91,8 @@ pub trait Tree: Send + Sync {
 pub trait Processes: Send + Sync {
     /// The child outlives the server: it is nobody's child on Linux, in a job without kill-on-close on Windows.
     fn spawn(&self, launch: Launch) -> std::result::Result<Box<dyn Tree>, SpawnError>;
-    /// Finds a saved tree again, only if boot and leader are the same. `command` is the program and its
+    /// Finds a saved tree again, only if boot and leader are the same. A tree saved before its start holds
+    /// `job` alone, which no other tree can have. `command` is the program and its
     /// arguments as the session kept them: Linux reads the Flatpak id in it.
     fn reopen(&self, saved: &SavedTree, command: &[OsString]) -> Option<Box<dyn Tree>>;
     /// Installed memory, in bytes.

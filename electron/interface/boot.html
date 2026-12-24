@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>GameCore</title>
+<!--
+  What covers the TV until the server answers. It loads nothing, runs nothing and
+  paints no ground of its own: the window's colour, the active theme's, shows through.
+  No name either: the theme's own start comes next, and has it.
+-->
+<style>
+  html, body {
+    margin: 0; height: 100%;
+    background: transparent;
+    overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap {
+    height: 100%;
+    display: flex; align-items: flex-end; justify-content: center;
+    padding-bottom: 8vh; box-sizing: border-box;
+  }
+  /* After eight seconds, so that a PC stuck here looks stuck. Grey: it is read on a
+     light ground as on a dark one. */
+  .note {
+    font-size: 14px; opacity: 0;
+    color: rgba(128, 128, 128, 0.9);
+    animation: show 600ms ease 8s forwards;
+  }
+  @keyframes show { to { opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) {
+    .note { animation: none; opacity: 1 }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap"><div class="note">Starting…</div></div>
+</body>
+</html>

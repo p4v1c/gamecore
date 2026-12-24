@@ -27,7 +27,7 @@ pub fn id(text: &str) -> PackId {
 pub fn write_local(server: &TestServer, name: &str, pack: &Value) -> PathBuf {
     let folder = server.app.paths.local_packs().join(name);
     fs::create_dir_all(&folder).unwrap();
-    fs::write(folder.join("pack.json"), pack.to_string()).unwrap();
+    platform::files::write_atomically(&folder.join("pack.json"), pack.to_string().as_bytes()).unwrap();
     folder
 }
 

@@ -14,7 +14,6 @@ mod tile;
 
 use std::{
     collections::BTreeSet,
-    path::Path,
     process::ExitCode,
     sync::{Arc, Mutex},
 };
@@ -23,7 +22,7 @@ use platform::Places;
 
 use crate::{
     App,
-    foundation::{Error, PackId, errors::Result, json_store::JsonStore, paths::Paths, worker::Deadline},
+    foundation::{PackId, errors::Result, json_store::JsonStore, paths::Paths, worker::Deadline},
     server::Task,
 };
 
@@ -32,7 +31,7 @@ pub use catalogue::{
 };
 use catalogue::{Rows, launcher_here};
 pub use pack::*;
-pub use plan::{LaunchPlan, PlanKind, PortScript};
+pub use plan::{LaunchPlan, PlanKind, PortScript, launch_plan};
 pub use routes::routes;
 pub use seed::{check_place, config_folder, seed_files_present, write_seed};
 pub use tile::{Tile, TileConsole, TileFullscreen, TileUsb};
@@ -90,20 +89,18 @@ pub fn owner(app: &App, id: &PackId) -> Option<Arc<Pack>> {
     }
 }
 
-/// How the emulator of a tile starts this game, or the program itself for an application. A refusal says
-/// what is not installed. Blocks.
-pub fn launch_plan(_app: &App, _tile: &Tile, _rom: Option<&Path>) -> Result<LaunchPlan> {
-    Err(Error::not_ready())
-}
-
 /// Why this game cannot start: a check of `launch.requires` failed. Blocks.
+///
+/// No pack of this version has one: they are refused as they are loaded.
 pub fn unmet_requirement(_app: &App, _plan: &LaunchPlan) -> Option<String> {
     None
 }
 
 /// Runs `launch.prepare`. Gives a remark for the player. Blocks.
+///
+/// No pack of this version has any: they are refused as they are loaded.
 pub fn prepare(_app: &App, _plan: &LaunchPlan, _deadline: &Deadline) -> Result<Option<String>> {
-    Err(Error::not_ready())
+    Ok(None)
 }
 
 /// `gamecore check-packs [folder]`.

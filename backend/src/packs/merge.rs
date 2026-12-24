@@ -50,7 +50,11 @@ impl Merge<'_> {
         let mut merged = Merged::default();
         for row in rows {
             let mut row = row.clone();
-            let pack = row["id"].as_str().and_then(|id| self.pack(id)).filter(|pack| pack.kind == self.kind);
+            let pack = row
+                .get("id")
+                .and_then(Value::as_str)
+                .and_then(|id| self.pack(id))
+                .filter(|pack| pack.kind == self.kind);
             // A tile made by hand has no pack, and is not ours to touch.
             if let (Some(pack), Some(fields)) = (pack, row.as_object_mut()) {
                 let changes = self.update(fields, pack);
@@ -102,7 +106,9 @@ impl Merge<'_> {
             } else {
                 let mut gained = Vec::new();
                 for row in row.get_mut("consoles").and_then(Value::as_array_mut).into_iter().flatten() {
-                    let known = consoles.iter().find(|console| row["id"] == console.id.as_str());
+                    let known = consoles
+                        .iter()
+                        .find(|console| row.get("id").and_then(Value::as_str) == Some(console.id.as_str()));
                     if let (Some(ratio), Some(fields)) =
                         (known.and_then(|known| known.ratio.as_ref()), row.as_object_mut())
                         && !fields.contains_key("ratio")
@@ -175,8 +181,12 @@ impl Merge<'_> {
     }
 
     fn add_newcomers(&self, merged: &mut Merged) {
-        let on_grid: BTreeSet<String> =
-            merged.rows.iter().filter_map(|row| row["id"].as_str()).map(str::to_owned).collect();
+        let on_grid: BTreeSet<String> = merged
+            .rows
+            .iter()
+            .filter_map(|row| row.get("id").and_then(Value::as_str))
+            .map(str::to_owned)
+            .collect();
         // The tile of an old pack still holds the games: its successors come when these are moved.
         let mut held = BTreeMap::new();
         let mut declined = self.removed.clone();

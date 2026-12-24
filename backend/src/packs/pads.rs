@@ -1,14 +1,34 @@
-//! Pads written in the settings of an emulator, by the behaviour its pack names. Spec 06; 07 §1.15.
+//! Pads written in the settings of an emulator, by the behaviour its pack names. Spec 06; 07 §1.8, §1.15.
 //!
 //! Every function blocks, and writes only through the `Deadline`: a late one must never touch the files of
-//! a game that has started.
+//! a game that has started. Only the lines of a player's pad are ever changed: every other byte stays.
+//! The caller asks for nothing here while the automatic setup is off.
 
-use super::{LaunchPlan, Pack};
+mod kept;
+mod retroarch;
+#[cfg(test)]
+mod tests;
+
+use std::{io, path::PathBuf, sync::Arc};
+
+use platform::{Os, files};
+
+use super::{
+    LaunchPlan, Pack, PadBehaviour, backup,
+    merge::in_order,
+    seed::{check_place, config_folder},
+    tiles,
+};
 use crate::{
     App,
     controllers::ConnectedPad,
-    foundation::{Error, errors::Result, worker::Deadline},
+    foundation::{PackId, errors::Result, worker::Deadline},
 };
+
+pub use kept::{KeptSettings, keep_settings};
+
+/// The copy of an emulator's settings from before GameCore wrote a pad in them.
+const BACKUP: &str = "bak-ctrlmodel";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PadOutcome {
@@ -16,48 +36,146 @@ pub enum PadOutcome {
     Written(String),
     /// The player's own settings were left alone, and why.
     Skipped(String),
-    /// This emulator reads pads by itself.
+    /// This emulator reads pads by itself, is not installed, or has these lines already.
     Nothing,
+}
+
+/// The packs whose emulator is told about the pads, in the order they are set up.
+///
+/// An old pack that others took over is there only while its tile is.
+pub fn profiled(app: &App) -> Vec<Arc<Pack>> {
+    let packs = app.packs.loader.packs(&app.paths, app.machine.capabilities.system);
+    // A grid that cannot be read leaves nobody out.
+    let on_grid = tiles(app).ok();
+    let has_tile = |id: &PackId| {
+        on_grid.as_ref().is_none_or(|tiles| tiles.iter().any(|tile| tile.id.as_str() == id.as_str()))
+    };
+    let mut profiled: Vec<Arc<Pack>> = in_order(&packs)
+        .into_iter()
+        .filter(|pack| behaviour(pack).is_some() && (pack.superseded_by.is_empty() || has_tile(&pack.id)))
+        .filter_map(|pack| packs.get(&pack.id).map(|found| found.pack.clone()))
+        .collect();
+    let order = |pack: &Pack| pack.controllers.as_ref().and_then(|pads| pads.order).unwrap_or(u32::MAX);
+    profiled.sort_by(|a, b| (order(a), &a.id).cmp(&(order(b), &b.id)));
+    profiled
 }
 
 /// Sets one player's pad up.
 pub fn generate(
-    _app: &App,
-    _pack: &Pack,
-    _player: u8,
-    _pad: &ConnectedPad,
-    _deadline: &Deadline,
+    app: &App,
+    pack: &Pack,
+    player: u8,
+    pad: &ConnectedPad,
+    deadline: &Deadline,
 ) -> Result<PadOutcome> {
-    Err(Error::not_ready())
+    let Some(settings) = Settings::of(app, pack, player)? else { return Ok(PadOutcome::Nothing) };
+    // ponytail: a pad SDL has no mapping for gets the lines of a mapped one until its owner names its buttons.
+    // Skip it here once `PadInfo` tells one from the other.
+    if !pad.device.is_pad {
+        return Ok(PadOutcome::Nothing);
+    }
+    let new = retroarch::set_up(&settings.text, player)?;
+    Ok(match settings.write(app, &new, deadline)? {
+        Write::Same => PadOutcome::Nothing,
+        Write::Done => PadOutcome::Written(format!("{}: configured P{player}", pack.id)),
+        Write::TooLate => PadOutcome::Skipped(format!("{}: no time left for P{player}", pack.id)),
+    })
 }
 
 /// Frees one player's place. `occupied`: the players who still hold a pad. Gives what was changed.
 pub fn release(
-    _app: &App,
-    _pack: &Pack,
-    _player: u8,
+    app: &App,
+    pack: &Pack,
+    player: u8,
+    // A line of RetroArch says nothing of the other players; those of other emulators will.
     _occupied: &[u8],
-    _deadline: &Deadline,
+    deadline: &Deadline,
 ) -> Result<Vec<String>> {
-    Err(Error::not_ready())
+    let Some(settings) = Settings::of(app, pack, player)? else { return Ok(Vec::new()) };
+    let new = retroarch::without(&settings.text, player)?;
+    let is_done = matches!(settings.write(app, &new, deadline)?, Write::Done);
+    Ok(is_done.then(|| format!("{}: released P{player}", pack.id)).into_iter().collect())
 }
 
-/// The block the player changed by hand in the emulator, to give it back later.
-pub fn capture(_app: &App, _pack: &Pack, _player: u8) -> Result<Option<String>> {
-    Err(Error::not_ready())
+/// The block the player changed by hand in the emulator, to give it back later. Written as player 1's.
+pub fn capture(app: &App, pack: &Pack, player: u8) -> Result<Option<String>> {
+    let Some(settings) = Settings::of(app, pack, player)? else { return Ok(None) };
+    let block = retroarch::block_of(&settings.text, player)?;
+    Ok((!block.is_empty()).then_some(block))
 }
 
-pub fn restore(_app: &App, _pack: &Pack, _player: u8, _block: &str, _deadline: &Deadline) -> Result<()> {
-    Err(Error::not_ready())
+/// Gives a block of player 1 to this player.
+pub fn restore(app: &App, pack: &Pack, player: u8, block: &str, deadline: &Deadline) -> Result<()> {
+    let Some(settings) = Settings::of(app, pack, player)? else { return Ok(()) };
+    let new = retroarch::with_block(&settings.text, player, block)?;
+    settings.write(app, &new, deadline).map(drop)
 }
 
 /// Writes the numbers the emulator's own SDL gives to the pads, just before the start. May change the
 /// command of `plan`.
-pub fn renumber(
-    _app: &App,
-    _plan: &mut LaunchPlan,
-    _pads: &[ConnectedPad],
-    _deadline: &Deadline,
-) -> Result<()> {
-    Err(Error::not_ready())
+pub fn renumber(app: &App, plan: &mut LaunchPlan, pads: &[ConnectedPad], deadline: &Deadline) -> Result<()> {
+    // On Linux every SDL gives them in the order they came, which is the one of the players.
+    let is_numbered_otherwise = app.machine.capabilities.system == Os::Windows;
+    let Some(pack) = plan.pack.as_ref().filter(|_| is_numbered_otherwise) else { return Ok(()) };
+    let Some(settings) = Settings::of(app, pack, 1)? else { return Ok(()) };
+    let new = retroarch::renumber(&settings.text, &retroarch::numbers(pads, &retroarch::usual_order(pads)))?;
+    settings.write(app, &new, deadline).map(drop)
+}
+
+/// `None`: this emulator is told nothing about pads.
+fn behaviour(pack: &Pack) -> Option<PadBehaviour> {
+    let pads = pack.controllers.as_ref().filter(|pads| pads.max_players > 0)?;
+    (pads.strategy != PadBehaviour::None).then_some(pads.strategy)
+}
+
+/// The file of the pack's emulator that names the pads.
+struct Settings {
+    path: PathBuf,
+    text: String,
+}
+
+enum Write {
+    Done,
+    Same,
+    TooLate,
+}
+
+impl Settings {
+    /// `None`: nothing to do for this player: another emulator, more players than it has, or not installed.
+    fn of(app: &App, pack: &Pack, player: u8) -> Result<Option<Self>> {
+        let players = behaviour(pack).and(pack.controllers.as_ref()).map_or(0, |pads| pads.max_players);
+        let Some(path) = target(app, pack).filter(|_| (1..=players).contains(&player)) else {
+            return Ok(None);
+        };
+        let bytes = match files::read_shared(&path) {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(anyhow::anyhow!("{}: {error}", path.display()).into()),
+        };
+        let text = String::from_utf8(bytes).map_err(|_| anyhow::anyhow!("{}: not text", path.display()))?;
+        Ok(Some(Self { path, text }))
+    }
+
+    fn write(&self, app: &App, new: &str, deadline: &Deadline) -> Result<Write> {
+        if new == self.text {
+            return Ok(Write::Same);
+        }
+        if let Some(folder) = self.path.parent() {
+            check_place(app, folder)?;
+        }
+        let written = deadline.commit(|| -> Result<()> {
+            backup::keep_first(&self.path, BACKUP, self.text.as_bytes())?;
+            Ok(files::write_atomically(&self.path, new.as_bytes())?)
+        });
+        Ok(match written.transpose()? {
+            Some(()) => Write::Done,
+            None => Write::TooLate,
+        })
+    }
+}
+
+/// The first of `controllers.target`.
+fn target(app: &App, pack: &Pack) -> Option<PathBuf> {
+    let name = pack.controllers.as_ref()?.target.first()?;
+    Some(config_folder(app, pack)?.join(name))
 }

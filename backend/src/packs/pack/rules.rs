@@ -3,7 +3,7 @@
 use platform::Os;
 use regex::Regex;
 
-use super::{Install, LaunchKind, Pack, PackKind, ProfileSaves, Roms};
+use super::{Install, Instances, LaunchKind, Pack, PackKind, PadBehaviour, ProfileSaves, Roms};
 
 /// Folders of the player's where a program may keep its settings.
 const SETTINGS_OF_HOME: [&str; 2] = ["@HOME@/.config/", "@HOME@/.local/share/"];
@@ -33,6 +33,7 @@ impl Pack {
         self.check_places(system, &mut faults);
         self.check_pads(&mut faults);
         self.check_game_settings(&mut faults);
+        self.check_behaviours(&mut faults);
         faults.0
     }
 
@@ -193,6 +194,23 @@ impl Pack {
         }
     }
 
+    /// Names the format has a place for, and no code yet: said when the pack is loaded, never at a launch.
+    fn check_behaviours(&self, faults: &mut Faults) {
+        let strategy = self.controllers.as_ref().map(|pads| pads.strategy);
+        let is_written = matches!(strategy, None | Some(PadBehaviour::None | PadBehaviour::Retroarch));
+        faults.check(is_written, "controllers.strategy: not in this version");
+        if let Some(launch) = &self.launch {
+            faults.check(launch.prepare.is_empty(), "launch.prepare: not in this version");
+            faults.check(launch.requires.is_empty(), "launch.requires: not in this version");
+            faults.check(launch.session.is_none(), "launch.session: not in this version");
+            faults.check(launch.instances == Instances::One, "launch.instances: not in this version");
+        }
+        let library = self.roms.as_ref().and_then(|roms| roms.source);
+        faults.check(library.is_none(), "roms.source: not in this version");
+        let firmware = self.bios.as_ref().and_then(|bios| bios.firmware.as_ref()).and_then(|it| it.kind);
+        faults.check(firmware.is_none(), "bios.firmware.kind: not in this version");
+    }
+
     fn check_game_settings(&self, faults: &mut Faults) {
         if let Some(ProfileSaves::Shared(saves)) = &self.profile_saves {
             faults.check(
@@ -341,6 +359,14 @@ mod tests {
                 json!({"maxPlayers": 1, "strategy": "none", "target": "../x"}),
                 "outside config.dest",
             ),
+            ("controllers", json!({"maxPlayers": 1, "strategy": "dolphin"}), "not in this version"),
+            (
+                "launch",
+                json!({"path": "x", "requires": [{"check": "firmware", "message": "x"}]}),
+                "not in this version",
+            ),
+            ("launch", json!({"path": "x", "session": "steam"}), "not in this version"),
+            ("roms", json!({"source": "lutris"}), "not in this version"),
             ("usb", json!([{"vidPid": "054C:0268", "class": "adapter", "note": "x"}]), "usb.vidPid"),
             ("install", json!({"provider": "flatpak", "appIds": ["--user"]}), "install.appIds"),
             (

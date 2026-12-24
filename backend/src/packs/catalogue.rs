@@ -148,7 +148,9 @@ pub fn add_tiles(app: &App, asked: &[PackId]) -> Result<Vec<String>> {
     let packs = app.packs.loader.packs(&app.paths, app.machine.capabilities.system);
     let mut on_grid = BTreeSet::new();
     for (store, _) in files_of(app) {
-        on_grid.extend(rows(store)?.iter().filter_map(|row| row["id"].as_str()).map(str::to_owned));
+        on_grid.extend(
+            rows(store)?.iter().filter_map(|row| row.get("id").and_then(Value::as_str)).map(str::to_owned),
+        );
     }
     let owner = |pack: &Pack| pack.shares_emulator.clone().unwrap_or_else(|| pack.id.clone());
     let programs: BTreeSet<PackId> =
@@ -176,8 +178,9 @@ pub fn add_tiles(app: &App, asked: &[PackId]) -> Result<Vec<String>> {
 /// whose emulator came with another one. Games and saves stay. Blocks.
 pub fn remove_tiles(app: &App, packs: &[PackId]) -> Result<()> {
     let _alone = app.packs.grid.lock().unwrap_or_else(PoisonError::into_inner);
-    let is_named =
-        |row: &Value| row["id"].as_str().is_some_and(|id| packs.iter().any(|pack| pack.as_str() == id));
+    let is_named = |row: &Value| {
+        row.get("id").and_then(Value::as_str).is_some_and(|id| packs.iter().any(|pack| pack.as_str() == id))
+    };
     let mut kept = Vec::new();
     for (store, _) in files_of(app) {
         kept.push((store, rows(store)?));

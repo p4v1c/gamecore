@@ -175,6 +175,11 @@ fn each_fault_of_a_pack_is_told() {
             &[("seed/a.ini", "[Pad]\nDevice = x")],
             "seed/a.ini: \"Device =\" matches seedMustNotContain",
         ),
+        (
+            json!({"controllers": {"maxPlayers": 1, "strategy": "none", "seedMustNotContain": ["a(?!b)"]}}),
+            &[],
+            "controllers.seedMustNotContain: regex",
+        ),
         (json!({}), &[("seed/a.ini", "BIOS = scph1001.bin\n")], "scph1001.bin is not in bios.files"),
     ];
     for (more, files, expected) in cases {

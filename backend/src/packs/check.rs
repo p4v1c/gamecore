@@ -248,7 +248,7 @@ pattern!(NOT_ON_WINDOWS, r"@HOME@|@FLATPAK_[A-Z]+@|@APPID@|(?:^|\W)/(?:usr|home)
 pattern!(QUOTED, r#""[^"]*""#);
 pattern!(PATH_TOKEN, "@(?:EMULATORS|GAMECORE_DATA|GAMECORE_PATH)@");
 // Bus, checksum, maker, 0, model, 0, version, driver.
-pattern!(PAD_GUID, "(?i)0[0-9a-f]00[0-9a-f]{4}([0-9a-f]{4})0000[0-9a-f]{4}0000[0-9a-f]{8}");
+pattern!(PAD_GUID, "(?i)0[1-9a-f]00[0-9a-f]{4}([0-9a-f]{4})0000[0-9a-f]{4}0000[0-9a-f]{8}");
 pattern!(HOME_FOLDER, "/home/[a-z][a-z0-9_-]*/");
 pattern!(NAMED_BIOS, r"(?im)^[ \t]*BIOS[ \t]*=[ \t]*([^\s=]+\.(?:bin|rom))[ \t]*\r?$");
 
@@ -318,9 +318,13 @@ fn check_seed(found: &Found, system: Os, problems: &mut Problems) -> anyhow::Res
     let pack = &*found.pack;
     let files = files_of(&found.folder, system).map_err(|error| anyhow::anyhow!(error.words()))?;
     problems.check(files.is_empty() || pack.config.is_some(), pack, "seed: without config.dest");
-    let refused = pack.controllers.iter().flat_map(|pads| &pads.seed_must_not_contain);
-    let refused: Vec<Regex> =
-        refused.filter_map(|pattern| Regex::new(&format!("(?m){pattern}")).ok()).collect();
+    let mut refused = Vec::new();
+    for pattern in pack.controllers.iter().flat_map(|pads| &pads.seed_must_not_contain) {
+        match Regex::new(&format!("(?m){pattern}")) {
+            Ok(pattern) => refused.push(pattern),
+            Err(error) => problems.add(&pack.id, format!("controllers.seedMustNotContain: {error}")),
+        }
+    }
     for file in files {
         let suffix = file.source.extension().unwrap_or_default().to_string_lossy().to_lowercase();
         if BINARY.contains(&suffix.as_str()) {

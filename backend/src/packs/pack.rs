@@ -100,6 +100,10 @@ impl Pack {
             (None, _) if system == Os::Windows => return Ok(None),
             (None, _) => {}
         }
+        let is_retroarch = fields.get("launch").and_then(retroarch_of_the_script);
+        if let Some(launch) = is_retroarch {
+            fields.insert("launch".to_owned(), launch);
+        }
         serde_json::from_value(json).map(Some).map_err(|error| error.to_string())
     }
 
@@ -107,6 +111,25 @@ impl Pack {
     pub fn program_name(&self) -> &str {
         self.emulator_name.as_deref().unwrap_or(&self.label)
     }
+}
+
+/// The present editions start RetroArch through a Python script, which is not there any more. `None`: another
+/// launcher.
+fn retroarch_of_the_script(launch: &Value) -> Option<Value> {
+    let words = platform::split_words(launch.get("args")?.as_str()?, false)?;
+    if !words.iter().any(|word| word.ends_with("/gamecore-retroarch-launch.py")) {
+        return None;
+    }
+    let after = |option: &str| words.iter().skip_while(|word| *word != option).nth(1);
+    let config = after("--config")?.rsplit('/').next()?;
+    let mut launch = launch.clone();
+    let fields = launch.as_object_mut()?;
+    fields.shift_remove("path");
+    fields.shift_remove("args");
+    fields.insert("kind".to_owned(), "retroarch".into());
+    fields.insert("config".to_owned(), config.into());
+    fields.insert("core".to_owned(), after("--core")?.as_str().into());
+    Some(launch)
 }
 
 /// Objects are merged, anything else is replaced.
@@ -190,6 +213,38 @@ mod tests {
         assert_eq!(read.controllers.unwrap().strategy, PadBehaviour::None);
         assert!(Pack::read(old, Os::Windows).unwrap().is_none());
         assert!(Pack::read(pack(json!({"windows": true})), Os::Windows).unwrap().is_some());
+    }
+
+    /// The files of the present editions, which a player may have copied to `config/catalog.d` and changed.
+    #[test]
+    fn the_packs_of_the_present_editions_are_read() {
+        for (system, texts) in [
+            (
+                Os::Linux,
+                [include_str!("pack/present/nes-lin.json"), include_str!("pack/present/ppsspp-lin.json")],
+            ),
+            (
+                Os::Windows,
+                [include_str!("pack/present/nes-win.json"), include_str!("pack/present/ppsspp-win.json")],
+            ),
+        ] {
+            for text in texts {
+                let pack = Pack::read(serde_json::from_str(text).unwrap(), system).unwrap().unwrap();
+                assert_eq!(pack.faults(system), Vec::<String>::new());
+                assert_eq!(pack.controllers.unwrap().strategy, PadBehaviour::None);
+                assert!(pack.install.is_some() && pack.config.is_some());
+                let launch = pack.launch.unwrap();
+                if pack.id.as_str() == "nes" {
+                    assert_eq!(
+                        (launch.kind, launch.config.as_deref()),
+                        (LaunchKind::Retroarch, Some("nes.cfg"))
+                    );
+                    assert!(launch.core.unwrap().contains("mesen_libretro."));
+                } else {
+                    assert!(launch.path.is_some());
+                }
+            }
+        }
     }
 
     #[test]

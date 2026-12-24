@@ -149,7 +149,8 @@ impl Pack {
                 faults.check(is_folder, "install.dir: not the name of a folder");
                 let kept = program.keep.iter().chain(&program.portable).chain([&program.entry]);
                 faults.check(
-                    kept.into_iter().all(|name| is_inside(name)),
+                    // `user/` is a folder.
+                    kept.into_iter().all(|name| is_inside(name.strip_suffix('/').unwrap_or(name))),
                     "install: a file outside install.dir",
                 );
             }
@@ -189,9 +190,6 @@ impl Pack {
             .check(pads.target.is_empty() || self.config.is_some(), "controllers.target: needs config.dest");
         let first = pads.multitap.as_ref().map_or(2, |multitap| multitap.from_player);
         faults.check((2..=4).contains(&first), "controllers.multitap.fromPlayer: 2 to 4");
-        for pattern in &pads.seed_must_not_contain {
-            faults.pattern("controllers.seedMustNotContain", Some(pattern));
-        }
     }
 
     /// Names the format has a place for, and no code yet: said when the pack is loaded, never at a launch.
@@ -332,6 +330,13 @@ mod tests {
     }
 
     #[test]
+    fn a_folder_the_player_keeps_may_end_with_a_slash() {
+        let install = json!({"provider": "github", "repo": "a/b", "asset": "x", "version": "latest",
+            "dir": "x", "entry": "x.exe", "portable": "user/", "keep": ["user/", "a.ini"]});
+        assert_eq!(faults(|pack| pack["install"] = install, Os::Windows), Vec::<String>::new());
+    }
+
+    #[test]
     fn each_rule_of_the_fields_is_held() {
         let cases: Vec<(&str, Value, &str)> = vec![
             ("color", json!("red"), "color"),
@@ -374,6 +379,12 @@ mod tests {
                 json!({"provider": "github", "repo": "a/b", "asset": "x", "version": "latest",
                 "dir": "../..", "entry": "x.exe"}),
                 "install.dir",
+            ),
+            (
+                "install",
+                json!({"provider": "github", "repo": "a/b", "asset": "x", "version": "latest",
+                "dir": "x", "entry": "x.exe", "portable": "../user/"}),
+                "outside install.dir",
             ),
             ("profileSaves", json!({"supported": true, "why": "x"}), "profileSaves"),
         ];

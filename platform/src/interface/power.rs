@@ -8,4 +8,6 @@ pub trait Power: Send + Sync {
     fn restart(&self, force: bool) -> Result<()>;
     /// Whether the desktop is another session: leaving the console for it then ends every program of this one.
     fn is_desktop_apart(&self) -> bool;
+    /// Asks whoever opened the desktop for GameCore again. `Unavailable` where the desktop is another session.
+    fn leave_desktop(&self) -> Result<()>;
 }

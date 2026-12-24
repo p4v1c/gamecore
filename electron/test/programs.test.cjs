@@ -143,7 +143,8 @@ test('the folder carries all it loads', () => {
 
 test('the installer has a window of its own, keeps nothing and shows no other site', async () => {
   const address = 'http://127.0.0.1:40123/?token=ab12'
-  const { windows: [win], kept, web } = await opened('wizard/main.js', [address])
+  const { windows: [win], kept, web, awake } = await opened('wizard/main.js', [address])
+  assert.deepEqual(awake, ['prevent-display-sleep'], 'the desktop would lock over a long install')
   assert.equal(win.shown, address)
   assert.deepEqual(kept, [win])
   assert.ok(win.options.fullscreen && !win.options.webPreferences.partition.startsWith('persist:'))

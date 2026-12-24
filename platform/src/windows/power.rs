@@ -1,6 +1,6 @@
 //! Windows: its own `shutdown.exe`; the account of the console holds the right.
 
-use std::{os::windows::process::CommandExt, process::Command, time::Duration};
+use std::{env, os::windows::process::CommandExt, process::Command, time::Duration};
 
 use windows::Win32::System::Threading::CREATE_NO_WINDOW;
 
@@ -22,6 +22,13 @@ impl Power for WindowsPower {
 
     fn is_desktop_apart(&self) -> bool {
         false
+    }
+
+    /// The session of GameCore runs on under the desktop. A second one wakes it and ends: what the shortcut does.
+    fn leave_desktop(&self) -> Result<()> {
+        let session = env::current_exe()?.with_file_name("gamecore-session.exe");
+        let answer = ask(&mut Command::new(session), LIMIT)?;
+        if answer.is_success() { Ok(()) } else { Err(Error::other(answer.complaint())) }
     }
 }
 

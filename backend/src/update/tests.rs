@@ -127,6 +127,10 @@ async fn a_version_put_back_is_told_and_another_story_is_not() {
 
 /// Answers once with this body, as GitHub.
 fn github(body: String) -> Url {
+    github_with("200 OK", body)
+}
+
+fn github_with(status: &'static str, body: String) -> Url {
     let listener = TcpListener::bind("127.0.0.1:0").unwrap();
     let address = format!("http://{}/latest", listener.local_addr().unwrap());
     thread::spawn(move || {
@@ -134,7 +138,7 @@ fn github(body: String) -> Url {
         let _ = client.read(&mut [0; 2048]);
         let _ = write!(
             client,
-            "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+            "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
             body.len()
         );
     });
@@ -174,6 +178,8 @@ async fn an_answer_that_is_not_a_release_is_an_unreachable_github() {
         let error = check::newest(&server.app, url).await.unwrap_err().words();
         assert!(error.starts_with("GitHub unreachable: "), "{error}");
     }
+    let none = check::newest(&server.app, github_with("404 Not Found", "{}".to_owned())).await;
+    assert_eq!(none.unwrap_err().words(), "GitHub has no release of GameCore yet.");
 }
 
 fn theme(folder: &Path, name: &str, version: &str, content: &str) {

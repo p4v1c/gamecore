@@ -213,6 +213,7 @@ function packs(name, title, kind, key, words) {
       const offered = state.pc.packs.filter(pack => pack.kind === kind)
       const text = h('p', {}, state.pc.is_again ? 'Choose what you want to add. Taking one off this list removes nothing.' : words)
       if (offered.length) return [text, ...picks(key, offered)]
+      if (state.pc.packs.length) return [h('p', {}, 'This version of GameCore has none yet.')]
       return [
         h('p', {}, 'The list cannot be shown now. You can choose one by one later, in Settings, Emulators & apps.'),
         choice('radio', value(key) !== 'none', 'All of them', '', () => { state.values[key] = 'all'; redraw() }),
@@ -244,7 +245,7 @@ const addons = {
     const isPicked = name => value('ADDONS') === 'all' || chosen.includes(name)
     const all = addonList.addons
     return [
-      h('p', {}, 'Web pages for the phones and PCs of your home. You can add one later in Settings.'),
+      h('p', {}, 'Web pages for the phones and PCs of your home. To add one later, open this installer again.'),
       addonList.warning && h('p', {}, `${addonList.warning} These are the known ones.`),
       ...all.map(({ name, label, description }) => choice('checkbox', isPicked(name), label, description, () => {
         state.values.ADDONS = all.map(one => one.name).filter(one => (one === name ? !isPicked(name) : isPicked(one))).join(' ') || 'none'
@@ -317,8 +318,6 @@ const summary = {
 }
 
 async function start() {
-  // A PC that goes to sleep in the middle of a download never finishes it.
-  navigator.wakeLock?.request('screen').catch(() => {})
   state.run = null
   await ask('install', answers())
 }

@@ -115,6 +115,9 @@ fn run(command: &mut Command) -> Result<String> {
     if answer.is_success() && !did_nothing(&answer.stdout) && !did_nothing(&answer.stderr) {
         return Ok(answer.stdout);
     }
+    if answer.complaint().contains("unable to open display") {
+        return Err(Error::NoDisplay);
+    }
     let first_line = answer.complaint().lines().next().unwrap_or_default().to_owned();
     Err(Error::other(format!("{}: {first_line}", command.get_program().display())))
 }
@@ -144,6 +147,8 @@ mod tests {
         assert!(shell(&format!("printf '%s' '{refusal}'")).is_err());
         assert_eq!(shell("true"), Ok(String::new()));
         assert!(shell("exit 1").is_err());
+        let early = "echo 'xset:  unable to open display \":0\"' >&2; exit 1";
+        assert_eq!(shell(early), Err(Error::NoDisplay));
     }
 
     // spec 08 R10

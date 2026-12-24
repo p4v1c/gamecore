@@ -32,7 +32,7 @@ The supervisor starts the server with every right and the interface with those o
 | What ends | What follows |
 |---|---|
 | the interface, code 0 | the player left: the desktop of a console, the end of an application |
-| the interface, another code; the server, any code | a start after 5 s, after 60 s from the fifth crash in two minutes. Never given up |
+| the interface, another code; the server, any code | a start at once the first time, after 5 s for the next ones, after 60 s from the fifth crash in two minutes. Never given up |
 | the server runs and `/api/ready` fails three times, 10 s apart | the server alone is ended and started again; games live in their own jobs, and it takes them back |
 
 Three minutes are left to a server that has never answered: it may be bringing a database up to date. A sleep of the PC is no silence.
@@ -40,6 +40,8 @@ Three minutes are left to a server that has never answered: it may be bringing a
 ## The shell of a console
 
 `Winlogon\Shell` names `gamecore-session shell`. Explorer is the desktop only when that value names it **while it starts**, so a trip to the desktop points it at Explorer for that time and puts ours back, whatever happens. Every start of the session puts it back too, but only when the record says that GameCore is the shell of this PC. When Explorer shows no taskbar, Task Manager opens: a player never faces a black screen without a way out. A sign-out ends the interface like a player who leaves: `screen::is_ending` tells them apart.
+
+The way back is the shortcut, or the pad: the server still hears it, and Guide twice (or Start+Select held) starts `gamecore-session`, which wakes the one that runs. On Linux the desktop is another session and GameCore's is over: a restart of the PC leads back.
 
 `Shell` set by another program is left alone, and an uninstall always leaves one that exists.
 

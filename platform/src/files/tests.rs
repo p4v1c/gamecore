@@ -141,6 +141,10 @@ fn a_folder_link_is_made_read_and_removed_without_touching_what_it_holds() {
     unlink_dir(&link).unwrap();
     assert!(!link.exists());
     assert_eq!(fs::read(target.join("game.srm")).unwrap(), b"save");
+
+    // Windows gives it with a prefix that a junction does not understand.
+    link_dir(&link, &target.canonicalize().unwrap()).unwrap();
+    assert_eq!(fs::read(link.join("game.srm")).unwrap(), b"save");
 }
 
 #[test]

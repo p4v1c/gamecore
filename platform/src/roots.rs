@@ -4,8 +4,11 @@
 use std::{
     env,
     ffi::OsString,
+    fs,
     path::{Path, PathBuf},
 };
+
+use serde_json::Value;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Roots {
@@ -28,15 +31,30 @@ impl Roots {
         // An empty variable is one an addon passed on without having it.
         let folder = |name| variable(name).filter(|value| !value.is_empty()).map(PathBuf::from);
         let root = folder("GAMECORE_PATH").unwrap_or_else(|| folder_with_version(program));
-        // Old Linux installs keep their data in the program folder.
-        let data = folder("GAMECORE_DATA").unwrap_or_else(|| root.clone());
         let state = if cfg!(windows) {
             folder("ProgramData").unwrap_or_else(|| PathBuf::from(r"C:\ProgramData")).join("GameCore")
         } else {
             PathBuf::from("/var/lib/gamecore")
         };
+        let data = folder("GAMECORE_DATA")
+            .or_else(|| installed_data(&state.join("install-manifest.json"), &root))
+            // Old Linux installs keep their data in the program folder.
+            .unwrap_or_else(|| root.clone());
         Self { root, data, state, home }
     }
+}
+
+/// The player's folder by the installer's record, for a command typed in a terminal: only the services are
+/// given the variables. `None`: the record is of another folder than `root`, as for a checkout.
+fn installed_data(record: &Path, root: &Path) -> Option<PathBuf> {
+    let bytes = fs::read(record).ok()?;
+    // The PowerShell installer began its files with a mark.
+    let bytes = bytes.strip_prefix(b"\xef\xbb\xbf").unwrap_or(&bytes);
+    let record: Value = serde_json::from_slice(bytes).ok()?;
+    let settings = record.get("settings")?;
+    let folder = |name| settings.get(name)?.as_str().filter(|path| !path.is_empty()).map(Path::new);
+    let is_this_one = folder("CodeRoot")?.canonicalize().ok()? == root.canonicalize().ok()?;
+    folder("DataRoot").filter(|_| is_this_one).map(Path::to_owned)
 }
 
 /// The nearest folder above the program that holds `VERSION`: the installed folder, or the checkout.
@@ -48,8 +66,6 @@ fn folder_with_version(program: &Path) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use std::fs;
-
     use super::*;
 
     fn roots(variables: &[(&str, &str)], program: &Path) -> Roots {
@@ -81,5 +97,21 @@ mod tests {
         fs::create_dir(folder.path().join("bin")).unwrap();
         let program = folder.path().join("bin").join("gamecore");
         assert_eq!(roots(&[], &program).root, folder.path());
+    }
+
+    #[test]
+    fn a_command_typed_by_hand_finds_the_player_s_folder_in_the_record() {
+        let folder = tempfile::tempdir().unwrap();
+        let (root, record) = (folder.path().join("code"), folder.path().join("install-manifest.json"));
+        fs::create_dir(&root).unwrap();
+        assert_eq!(installed_data(&record, &root), None);
+        let write = |code: &Path| {
+            let settings = serde_json::json!({"settings": {"CodeRoot": code, "DataRoot": "/userdata"}});
+            fs::write(&record, format!("\u{feff}{settings}")).unwrap();
+        };
+        write(&root);
+        assert_eq!(installed_data(&record, &root), Some("/userdata".into()));
+        write(folder.path());
+        assert_eq!(installed_data(&record, &root), None);
     }
 }

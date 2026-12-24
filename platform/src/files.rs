@@ -73,12 +73,11 @@ pub fn write_atomically_as(
     write_beside(path, &mut &*bytes, Some(finish)).map(drop)
 }
 
+/// What is still done to the new file before it takes its place.
+type Finish<'a> = dyn Fn(&File) -> io::Result<()> + 'a;
+
 /// `finish`: private from its first byte, then this. `None`: the rights of the file already there.
-fn write_beside(
-    path: &Path,
-    from: &mut dyn Read,
-    finish: Option<&dyn Fn(&File) -> io::Result<()>>,
-) -> io::Result<u64> {
+fn write_beside(path: &Path, from: &mut dyn Read, finish: Option<&Finish<'_>>) -> io::Result<u64> {
     // Not named after the target, whose name may already be as long as the disk allows.
     static LAST: AtomicU64 = AtomicU64::new(0);
     let number = LAST.fetch_add(1, Ordering::Relaxed);

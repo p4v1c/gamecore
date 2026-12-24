@@ -40,7 +40,7 @@ impl Note {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 mod tests {
     use platform::{IdleTimers, Os};
     use serde_json::json;
@@ -49,7 +49,6 @@ mod tests {
     use crate::power::{idle_timers, saving};
 
     /// It may hold the only copy of the owner's values: unreadable is not empty.
-    #[cfg(unix)]
     #[test]
     fn a_note_that_cannot_be_read_is_neither_deleted_nor_written_over() {
         use std::{fs, os::unix::fs::PermissionsExt};

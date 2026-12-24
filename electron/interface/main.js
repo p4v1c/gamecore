@@ -58,8 +58,9 @@ function createWindow() {
       ...screen.getPrimaryDisplay().bounds, fullscreen: true, kiosk: true, frame: false, roundedCorners: false,
     }),
     // Windows paints a hidden fullscreen window white when it is shown: there it is
-    // shown at once. On Linux it waits for its first picture.
+    // shown at once, and seen from its first picture on. Linux shows it then.
     show: IS_WINDOWS && !sessionOwnsScreen,
+    ...(IS_WINDOWS ? { opacity: 0 } : {}),
     autoHideMenuBar: true,
     // The boot page is transparent: the colour is decided here only.
     backgroundColor: colour,
@@ -76,7 +77,14 @@ function createWindow() {
   const win = mainWindow
   // From disk, before anything is waited for: the desktop used to show meanwhile.
   win.loadFile(BOOT_PAGE)
-  if (!IS_WINDOWS) win.once('ready-to-show', () => { if (!sessionOwnsScreen && !win.isDestroyed()) win.show() })
+  const reveal = () => {
+    if (win.isDestroyed()) return
+    if (IS_WINDOWS) win.setOpacity(1)
+    else if (!sessionOwnsScreen) win.show()
+  }
+  win.once('ready-to-show', reveal)
+  // Never a window that is there and cannot be seen.
+  if (IS_WINDOWS) win.webContents.once('did-finish-load', reveal)
   if (!IS_DEV) keepFullscreen({ win, screen, platform })
 
   // A page that died leaves its last picture on the TV.

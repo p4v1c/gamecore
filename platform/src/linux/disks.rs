@@ -51,8 +51,8 @@ impl Disks for LinuxDisks {
 }
 
 fn udisks(action: &str, device: &str) -> std::result::Result<String, DiskError> {
-    let mut command = session::command("udisksctl");
-    command.args([action, "--no-user-interaction", "-b", device]);
+    let mut command = session::command("systemd-run");
+    command.args(in_the_session(action, device));
     let answer = ask(&mut command, UDISKS_LIMIT).map_err(|error| match error {
         Error::TimedOut => DiskError::TimedOut,
         other => DiskError::Refused(format!("udisksctl: {other}")),
@@ -65,6 +65,24 @@ fn udisks(action: &str, device: &str) -> std::result::Result<String, DiskError> 
         Some(line) => line.chars().take(LONGEST_COMPLAINT).collect(),
         None => format!("udisksctl {action} failed ({})", answer.code.unwrap_or(-1)),
     }))
+}
+
+/// The server is a system unit, which polkit takes for nobody at the PC: it would want a password to mount.
+/// A unit of the player's own manager is taken for the player in front of the screen.
+fn in_the_session<'a>(action: &'a str, device: &'a str) -> [&'a str; 11] {
+    [
+        "--user",
+        "--pipe",
+        "--wait",
+        "--collect",
+        "--quiet",
+        "--setenv=LC_ALL=C.UTF-8",
+        "udisksctl",
+        action,
+        "--no-user-interaction",
+        "-b",
+        device,
+    ]
 }
 
 /// Only what can be unplugged: the disk of the system has a label and a mount point too, and the page has an
@@ -128,6 +146,13 @@ mod tests {
         assert_eq!(shown, [("/dev/sda1", "ROMS"), ("/dev/sdb", "")]);
         assert_eq!(disks[0].mountpoint.as_deref(), Some("/run/media/player/ROMS".as_ref()));
         assert_eq!((&disks[1].mountpoint, disks[1].size.as_str()), (&None, ""));
+    }
+
+    #[test]
+    fn a_mount_is_asked_by_the_player_s_session_and_not_by_the_server_s() {
+        let words = in_the_session("mount", "/dev/sda1").join(" ");
+        assert!(words.starts_with("--user "), "{words}");
+        assert!(words.ends_with(" udisksctl mount --no-user-interaction -b /dev/sda1"), "{words}");
     }
 
     // spec 02 R41

@@ -10,6 +10,8 @@ pub enum Error {
     Unavailable,
     Denied,
     TimedOut,
+    /// Nobody has opened a session on the TV yet.
+    NoDisplay,
     /// The system's own words, for the log or to be quoted.
     Other(String),
 }
@@ -26,6 +28,7 @@ impl fmt::Display for Error {
             Self::Unavailable => f.write_str("not available on this system"),
             Self::Denied => f.write_str("the system refused"),
             Self::TimedOut => f.write_str("the system did not answer in time"),
+            Self::NoDisplay => f.write_str("no session shows anything yet"),
             Self::Other(words) => f.write_str(words),
         }
     }

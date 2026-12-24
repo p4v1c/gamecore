@@ -7,9 +7,10 @@ use windows::{
     Win32::{
         Foundation::{HANDLE, LUID},
         Security::{
-            AdjustTokenPrivileges, DuplicateTokenEx, LUID_AND_ATTRIBUTES, LookupPrivilegeValueW,
-            SE_PRIVILEGE_ENABLED, SecurityImpersonation, SetTokenInformation, TOKEN_ACCESS_MASK,
-            TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES, TOKEN_QUERY, TokenPrimary, TokenSessionId,
+            AdjustTokenPrivileges, DuplicateTokenEx, GetTokenInformation, LUID_AND_ATTRIBUTES,
+            LookupPrivilegeValueW, SE_PRIVILEGE_ENABLED, SecurityImpersonation, SetTokenInformation,
+            TOKEN_ACCESS_MASK, TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES, TOKEN_QUERY, TOKEN_USER,
+            TokenPrimary, TokenSessionId, TokenUser,
         },
         System::Threading::{GetCurrentProcess, OpenProcessToken},
         UI::Shell::IsUserAnAdmin,
@@ -17,7 +18,7 @@ use windows::{
     core::{HSTRING, PCWSTR},
 };
 
-use super::{own, raw};
+use super::{accounts, own, raw};
 
 const MAXIMUM_ALLOWED: TOKEN_ACCESS_MASK = TOKEN_ACCESS_MASK(0x0200_0000);
 
@@ -34,6 +35,21 @@ fn own_token(rights: TOKEN_ACCESS_MASK) -> Result<OwnedHandle> {
     unsafe { OpenProcessToken(this, rights, &raw mut token) }?;
     // SAFETY: the call gave this handle to us alone.
     Ok(unsafe { own(token) })
+}
+
+/// `S-1-5-21-...` of the account this program runs as. The variables of the environment do not say it: over SSH
+/// they name the workgroup.
+pub fn own_sid() -> Result<String> {
+    let token = own_token(TOKEN_QUERY)?;
+    // In whole pointers: the answer begins with one.
+    let mut answer = [0_usize; 32];
+    let (size, mut needed) = (size_of_val(&answer) as u32, 0);
+    let place = answer.as_mut_ptr().cast();
+    // SAFETY: the place has the size that is given.
+    unsafe { GetTokenInformation(raw(&token), TokenUser, Some(place), size, &raw mut needed) }?;
+    // SAFETY: this question is answered with this structure, whose pointer is into `answer`.
+    let user = unsafe { answer.as_ptr().cast::<TOKEN_USER>().read() };
+    accounts::sid_text(user.User.Sid)
 }
 
 /// An administrator has it, switched off.

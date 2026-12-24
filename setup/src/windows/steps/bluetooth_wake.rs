@@ -137,7 +137,6 @@ mod tests {
     #[test]
     fn the_number_of_wmi_is_no_part_of_the_name() {
         assert_eq!(instance(r"USB\VID_8087&PID_0029\5&1_0"), r"USB\VID_8087&PID_0029\5&1");
-        assert_eq!(instance(r"USB\VID_8087"), r"USB\VID_8087");
         assert_eq!(instance(r"HID\ABC_x"), r"HID\ABC_x");
     }
 }

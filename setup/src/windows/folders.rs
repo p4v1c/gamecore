@@ -7,7 +7,7 @@ use anyhow::{Context, Result, bail};
 use super::{
     access,
     steps::tool,
-    win32::{accounts, rights},
+    win32::{accounts, rights, token},
 };
 
 /// What everybody may read, and administrators alone may write.
@@ -46,7 +46,7 @@ pub fn protect(folder: &Path, is_hidden: bool) -> Result<()> {
 pub fn prepare_state(folder: &Path) -> Result<()> {
     if folder.exists() {
         let owner = rights::owner(folder)?;
-        let me = accounts::sid_of(&whoami())?;
+        let me = token::own_sid()?;
         let is_ours = access::is_for_administrators("", &owner) || owner == me;
         if !is_ours && fs::read_dir(folder)?.next().is_some() {
             bail!(
@@ -63,11 +63,6 @@ pub fn prepare_state(folder: &Path) -> Result<()> {
         fs::File::create(&lock)?;
     }
     rights::set(&lock, "D:PAI(A;;FA;;;SY)(A;;FA;;;BA)")
-}
-
-fn whoami() -> String {
-    let variable = |name| std::env::var(name).unwrap_or_default();
-    format!(r"{}\{}", variable("USERDOMAIN"), variable("USERNAME"))
 }
 
 /// The player may change and delete what is in it, now and later.
@@ -95,7 +90,7 @@ mod tests {
     fn our_folder_is_ours_alone_and_the_lock_is_not_even_read() {
         let place = tempfile::tempdir().unwrap();
         // Without its rights a test that is no administrator could not delete it.
-        if !crate::windows::win32::token::is_administrator() {
+        if !token::is_administrator() {
             return;
         }
         let state = place.path().join("state");
@@ -115,8 +110,8 @@ mod tests {
     fn the_folder_of_the_games_is_the_players() {
         let place = tempfile::tempdir().unwrap();
         let folder = place.path().join("data");
-        give(&folder, &whoami()).unwrap();
-        let sid = accounts::sid_of(&whoami()).unwrap();
+        let sid = token::own_sid().unwrap();
+        give(&folder, &accounts::name_of(&sid).unwrap()).unwrap();
         assert!(access::may_modify(&rights::access(&folder).unwrap(), &sid));
     }
 }

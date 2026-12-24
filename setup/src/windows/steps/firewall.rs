@@ -65,7 +65,9 @@ impl Step for Firewall {
         if settings.mode == Mode::Console {
             for profile in PROFILES {
                 if firewall::asks(profile)? {
-                    changes.push(format!("no question of the firewall over a game ({profile} networks)"));
+                    changes.push(format!(
+                        "keep the questions of the firewall off the games ({profile} networks)"
+                    ));
                 }
             }
         }

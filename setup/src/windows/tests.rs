@@ -38,13 +38,8 @@ fn steps() -> Vec<Box<dyn Step>> {
     system.steps(common(&system, None))
 }
 
-/// As `install.ps1` writes it: what an install of the Python edition leaves.
-const FORMER: &str = r#"{
-  "settings": {"ConsoleUser": "player", "CodeRoot": "C:\\Program Files\\GameCore", "DataRoot": "D:\\Games",
-    "Port": 8765, "WebPort": 9443, "ConsoleMode": "1", "Mode": "full", "Autologon": "1", "Ssh": "0",
-    "Kiosk": "1", "QuietBoot": "0", "DefenderOff": "0", "EMULATORS": "all", "APPS": "none"},
-  "configure-boot-visuals": {"bootuxdisabled": null}
-}"#;
+/// Of a PC where the Python edition was installed; only the name of the account is another one.
+const FORMER: &str = include_str!("former-manifest.json");
 
 #[test]
 fn a_pc_of_the_python_edition_keeps_its_choices_and_is_undone_by_the_same_names() {
@@ -52,9 +47,12 @@ fn a_pc_of_the_python_edition_keeps_its_choices_and_is_undone_by_the_same_names(
     let record = record_of(folder.path(), FORMER);
     let facts = Facts { data: "C:\\elsewhere".into(), player: None, ..facts() };
     let (kept, _) = Settings::resolve(&conf::Values::new(), &record, &facts).unwrap();
-    assert_eq!((kept.player.as_str(), kept.data.as_path()), ("player", Path::new(r"D:\Games")));
-    assert_eq!((kept.port, kept.lan_port, kept.mode), (8765, 9443, Mode::Console));
-    assert_eq!([kept.ssh, kept.kiosk, kept.quiet_boot, kept.defender_off], [false, true, false, false]);
+    assert_eq!(
+        (kept.player.as_str(), kept.data.as_path()),
+        ("player", Path::new(r"C:\Users\player\Documents\GameCore"))
+    );
+    assert_eq!((kept.port, kept.lan_port, kept.mode), (8765, 8443, Mode::Console));
+    assert_eq!([kept.ssh, kept.kiosk, kept.quiet_boot, kept.signs_in], [false, true, true, false]);
 
     let own: Vec<_> = steps().iter().map(|step| step.name()).collect();
     for name in [

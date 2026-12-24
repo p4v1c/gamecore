@@ -33,8 +33,8 @@ pub fn run(environment: &Environment, show: &Signal) -> Result<ExitCode> {
     if let Err(error) = desktop_trip::rearm(&desktop_trip::Real) {
         log::error!("the shell of the console was not put back: {error:#}");
     }
-    let mut supervisor = programs::supervisor(environment);
     programs::log_when_ready(environment.port);
+    let mut supervisor = programs::supervisor(environment);
     programs::keep_web_access();
     loop {
         if show.heard(POLL) && supervisor.show(Instant::now()) {

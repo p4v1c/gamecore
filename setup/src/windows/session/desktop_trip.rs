@@ -180,7 +180,7 @@ impl Trip<'_> {
 }
 
 #[cfg(test)]
-mod tests {
+pub(super) mod tests {
     use std::cell::{Cell, RefCell};
 
     use anyhow::bail;
@@ -190,20 +190,20 @@ mod tests {
     const SHELL_OF_OURS: &str = r#""C:\G\bin\gamecore-session.exe" shell"#;
 
     /// A Windows that is not there.
-    struct Fake {
+    pub struct Fake {
         kiosk: bool,
         shell: RefCell<String>,
         /// What `Shell` named when Explorer started.
         seen: RefCell<Vec<String>>,
-        started: RefCell<Vec<String>>,
-        taskbar: Cell<bool>,
+        pub started: RefCell<Vec<String>>,
+        pub taskbar: Cell<bool>,
         ending: bool,
         has_our_shell: bool,
         explorer_works: bool,
     }
 
     impl Fake {
-        fn new() -> Self {
+        pub fn new() -> Self {
             Self {
                 kiosk: true,
                 shell: RefCell::new(SHELL_OF_OURS.to_owned()),

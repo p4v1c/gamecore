@@ -136,7 +136,10 @@ impl Step for PowerPlan {
         let mut texts: Vec<_> = changes(super::unless_refused(stored(), vec![])?)
             .iter()
             .map(|change| {
-                format!("{} ({}, plan {})", change.setting.name, change.place.source, change.place.plan)
+                format!(
+                    "set in the power settings: {} ({}, plan {})",
+                    change.setting.name, change.place.source, change.place.plan
+                )
             })
             .collect();
         if !values::plan(&FAST_STARTUP)?.is_empty() {

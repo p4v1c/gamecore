@@ -4,12 +4,14 @@
 //! under the same name. The backend holds one `Machine` and never asks which system it runs on: what differs
 //! is data, in `Capabilities`.
 
+mod command;
 mod crash;
 mod error;
 pub mod files;
 mod interface;
 pub mod roots;
 pub mod sdl;
+pub mod supervisor;
 
 #[cfg(feature = "fake")]
 pub mod fake;
@@ -22,6 +24,7 @@ use std::sync::Arc;
 
 use serde::Serialize;
 
+pub use command::{Answer, ask};
 pub use crash::crash_point;
 pub use error::{Error, Result};
 pub use interface::*;

@@ -2,6 +2,7 @@
 
 mod audio;
 mod bluetooth;
+mod com;
 mod desktop_access;
 mod disks;
 mod display_modes;

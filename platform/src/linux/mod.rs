@@ -15,6 +15,7 @@ mod power;
 mod processes;
 mod programs;
 mod screen;
+mod session;
 mod sleep;
 mod sound_capture;
 mod usb;

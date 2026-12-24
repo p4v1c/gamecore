@@ -202,7 +202,10 @@ impl Deadline {
 
 #[cfg(test)]
 mod tests {
-    use std::{sync::mpsc, thread};
+    use std::{
+        sync::{atomic::AtomicUsize, mpsc},
+        thread,
+    };
 
     use super::*;
 
@@ -222,10 +225,14 @@ mod tests {
     async fn a_family_that_hangs_answers_busy_and_leaves_the_others_alone() {
         let workers = Workers::default();
         let mut releases = Vec::new();
-        for _ in 0..FAMILY_THREADS {
+        let hanging = Arc::new(AtomicUsize::new(0));
+        // On a busy PC the limit may pass before the work begins: it is given up, and asked again.
+        while hanging.load(Ordering::SeqCst) < FAMILY_THREADS {
             let (release, wait) = mpsc::channel::<()>();
             releases.push(release);
+            let begun = hanging.clone();
             let hung = workers.run("wifi", SHORT, move || {
+                begun.fetch_add(1, Ordering::SeqCst);
                 let _ = wait.recv();
                 fine()
             });

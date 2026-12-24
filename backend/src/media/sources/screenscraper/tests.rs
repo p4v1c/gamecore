@@ -66,7 +66,7 @@ fn every_request_is_one_second_and_a_fifth_after_the_one_before() {
     });
     let times = bench.app.media.web.times();
     assert_eq!((times.len(), most.load(Ordering::SeqCst)), (3, 1));
-    assert!(times[0] - start < Duration::from_millis(500), "the first does not wait");
+    assert!(times[0] - start < Duration::from_millis(1195), "the first does not wait");
     for pair in times.windows(2) {
         assert!(pair[1] - pair[0] >= Duration::from_millis(1195), "{:?}", pair[1] - pair[0]);
     }

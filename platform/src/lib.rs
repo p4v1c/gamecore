@@ -12,6 +12,7 @@ mod interface;
 pub mod roots;
 pub mod sdl;
 pub mod supervisor;
+mod terminal;
 
 #[cfg(feature = "fake")]
 pub mod fake;
@@ -28,6 +29,7 @@ pub use command::{Answer, ask};
 pub use crash::crash_point;
 pub use error::{Error, Result};
 pub use interface::*;
+pub use terminal::{HiddenTyping, hide_typing};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]

@@ -22,6 +22,7 @@ use crate::{
     server::Task,
 };
 
+pub use programs::install_cpp_runtime;
 pub use routes::routes;
 
 #[derive(Default)]

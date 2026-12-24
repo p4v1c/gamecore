@@ -3,8 +3,8 @@
 //! Only files the archive brought are replaced or deleted: the receipt names them. The rest is the player's. A
 //! run that is cut leaves a receipt without a hash, so the next one does it all again.
 //
-// ponytail: `emulators` has a store with a journal that undoes a cut install; call it when it can be called
-// from here. A person runs this command and runs it again.
+// ponytail: the store of `emulators` would undo a cut install. Its receipts are not those of the present
+// `gamecore-port`, and a person runs this command and runs it again.
 
 use std::{
     collections::HashSet,
@@ -23,6 +23,7 @@ use zip::ZipArchive;
 
 use super::{Desk, recipes::Recipe, refused};
 use crate::{
+    emulators,
     foundation::{download::Fetch, errors::Result, text::size_text, url::Url},
     ports::permission::hex,
 };
@@ -36,8 +37,6 @@ const HOSTS: [&str; 3] =
 /// The largest of them, on a slow line.
 const LIMIT: Duration = Duration::from_secs(2 * 3600);
 const LARGEST: u64 = 4 << 30;
-/// Each file is held in memory while it is written.
-const LARGEST_FILE: u64 = 1 << 30;
 /// A PC misbehaves on a full disk.
 const SPARE_ROOM: u64 = 200 << 20;
 
@@ -85,10 +84,13 @@ impl Desk<'_> {
             fs::remove_file(&archive)?;
         }
         if !recipe.runtimes.is_empty() {
-            self.say(
-                "If it does not start, install Microsoft's Visual C++ runtime: \
-                 https://aka.ms/vc14/vc_redist.x64.exe",
-            )?;
+            let app = self.app;
+            let mut say = |line: &str| drop(self.say(line));
+            // The game may start without it, and only an administrator can install it.
+            if let Err(error) = emulators::install_cpp_runtime(app, &root.join(DOWNLOADS), &mut say) {
+                let why = error.words();
+                self.say(format!("{why}. Get it yourself: https://aka.ms/vc14/vc_redist.x64.exe"))?;
+            }
         }
         // At once: a second profile can only follow a save folder that exists.
         for save in &recipe.saves {
@@ -214,11 +216,9 @@ fn install(
     for entry in &put {
         let path = files::long_path(&folder.join(&entry.path));
         fs::create_dir_all(path.parent().unwrap_or(folder))?;
-        let mut bytes = Vec::new();
         let mut file = zip.by_index(entry.index).map_err(|error| unpacked(&error))?;
         // Its checksum is looked at when it ends.
-        file.read_to_end(&mut bytes).map_err(|error| unpacked(&error))?;
-        files::write_atomically(&path, &bytes)?;
+        files::copy_atomically(&mut file, &path).map_err(|error| unpacked(&error))?;
     }
     // A name of a receipt that leads out of the folder is not ours.
     for path in gone.into_iter().filter(|path| is_inside(path)) {
@@ -253,7 +253,7 @@ fn entries(zip: &mut ZipArchive<File>) -> Result<Vec<Entry>> {
         if file.is_dir() || path.ends_with('/') {
             continue;
         }
-        if !is_inside(&path) || file.is_symlink() || file.size() > LARGEST_FILE {
+        if !is_inside(&path) || file.is_symlink() {
             return Err(refused(format!("the archive holds a file that is refused: {path:?}")));
         }
         entries.push(Entry { index, path, size: file.size() });

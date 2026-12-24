@@ -193,6 +193,34 @@ describe('buttons', () => {
   })
 })
 
+describe('behind a game', () => {
+  it('reads the pad ten times a second once the window is hidden, and at each frame after', () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+    const asked = () => vi.mocked(navigator.getGamepads).mock.calls.length
+    const view = start(pad({ index: 0 }))
+    expect(box.running()).toBe(true)                 // hidden, but no game: a wake must not wait
+    useStore.setState({ sessionGameKey: 'zelda.iso', sessionSystemId: 'dolphin' })
+    box.frame()
+    expect(box.running()).toBe(false)
+    const before = asked()
+    vi.advanceTimersByTime(1000)
+    expect(asked() - before).toBe(10)
+
+    hidden.mockReturnValue(false)
+    vi.advanceTimersByTime(100)
+    expect(box.running()).toBe(true)
+
+    hidden.mockReturnValue(true)
+    box.frame()
+    view.unmount()
+    const last = asked()
+    vi.advanceTimersByTime(1000)
+    expect(asked()).toBe(last)
+    vi.useRealTimers()
+  })
+})
+
 describe('the frame a move is drawn in', () => {
   it('commits what a handler set before the poll frame ends', () => {
     // A setState from a rAF callback renders in a later task, after this

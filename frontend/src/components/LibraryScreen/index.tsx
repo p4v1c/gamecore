@@ -130,11 +130,8 @@ export default function LibraryScreen({ view: View = DefaultLibraryView, omit }:
     setLoading(true)
     setLoadError(false)
     const request: Promise<[SystemEntry, GameEntry[], PlaytimeEntry[]]> = systemId === ALL_SYSTEMS
-      ? Promise.all([api.systems.list(), api.playtime.all()]).then(async ([systems, rows]) => {
-          const lists = await Promise.all(systems.filter(s => s.kind === 'emulator' || s.type === 'emulator')
-            .map(async system => (await api.games.list(system.id)).map(game => ({...game, system_id: system.id}))))
-          return [{id: ALL_SYSTEMS, kind: 'emulator', label: 'All games'}, lists.flat(), rows]
-        })
+      ? Promise.all([api.games.all(), api.playtime.all()])
+          .then(([all, rows]) => [{id: ALL_SYSTEMS, kind: 'emulator', label: 'All games'}, all, rows])
       : Promise.all([api.systems.get(systemId), api.games.list(systemId), api.playtime.forSystem(systemId)])
     request.then(([sys, gameList, rows]) => {
       if (loadToken.current !== token) return

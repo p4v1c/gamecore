@@ -24,13 +24,8 @@ export const createScreensaver = (sdk, Box3D) => {
       let cancelled = false
       ;(async () => {
         try {
-          const systems = await sdk.api.systems.list()
-          const emus = systems.filter(s => s.kind === 'emulator')
-          const lists = await Promise.all(emus.map(s =>
-            sdk.api.games.list(s.id)
-              .then(g => g.map(x => ({ systemId: s.id, filename: x.filename, name: x.display_name })))
-              .catch(() => [])))
-          const all = lists.flat()
+          const all = (await sdk.api.games.all())
+            .map(g => ({ systemId: g.system_id, filename: g.filename, name: g.display_name }))
           // Shuffled, so an evening of standby is not the same five games in
           // the same order every time.
           for (let i = all.length - 1; i > 0; i--) {

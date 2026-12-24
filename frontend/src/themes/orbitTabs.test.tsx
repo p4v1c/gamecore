@@ -39,8 +39,9 @@ beforeEach(() => {
     const url = String(typeof input === 'string' ? input : (input as Request).url ?? input)
     const body: unknown =
       url.includes('/playtime') ? PLAYTIME
-        : url.endsWith('/systems/rpcs3/games') ? [{filename: 'Journey.iso', display_name: 'Journey', path: '/test/Journey.iso'}]
-          : url.endsWith('/systems/dolphin/games') ? [{filename: 'Zelda_(USA).iso', display_name: 'Zelda', path: '/test/Zelda.iso'}]
+        : url.endsWith('/games?systems=all') ? [
+          {system_id: 'rpcs3', filename: 'Journey.iso', display_name: 'Journey', path: '/test/Journey.iso'},
+          {system_id: 'dolphin', filename: 'Zelda_(USA).iso', display_name: 'Zelda', path: '/test/Zelda.iso'}]
           : url.endsWith('/systems') ? SYSTEMS
           : url.includes('/metadata') ? { found: false }
             : []

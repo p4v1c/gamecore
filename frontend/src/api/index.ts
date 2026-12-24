@@ -37,6 +37,8 @@ export interface SystemEntry {
   portsOnly?: boolean
   path?: string
   args?: string
+  /** How many games it lists. Absent on an application. */
+  gameCount?: number
 }
 
 /**
@@ -71,7 +73,7 @@ export interface SessionState {
 }
 
 export interface GameEntry {
-  /** Present on the SDK 6 aggregate library; identifies the source console. */
+  /** The console it belongs to, on every game of `games.all()`. */
   system_id?: string
   filename: string
   display_name: string
@@ -296,6 +298,8 @@ export const api = {
   },
   games: {
     list: (systemId: string) => get<GameEntry[]>(`/systems/${encodeURIComponent(systemId)}/games`),
+    /** The games of every console, each with its `system_id`, in one answer. */
+    all: () => get<Required<GameEntry>[]>('/games?systems=all'),
     launch: (systemId: string, romPath = '', gameKey = '') =>
       post('/games/launch', { system_id: systemId, rom_path: romPath, game_key: gameKey }),
     /** Ends a run — the one on screen unless another is named. */

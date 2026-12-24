@@ -32,13 +32,13 @@ const GAMES: Record<string, unknown[]> = {
   gopher64: [{ filename: 'Super Mario 64.z64', display_name: 'Super Mario 64', path: '/r/sm64.z64' }],
   snes9x: [{ filename: 'Chrono Trigger.sfc', display_name: 'Chrono Trigger', path: '/r/ct.sfc' }],
 }
+const ALL_GAMES = Object.entries(GAMES).flatMap(([system_id, games]) => games.map(game => ({ ...(game as object), system_id })))
 
 beforeEach(() => {
   localStorage.clear()
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => {
     const url = String(typeof input === 'string' ? input : (input as Request).url ?? input)
-    const games = url.match(/\/systems\/([^/]+)\/games/)
-    const body: unknown = games ? (GAMES[decodeURIComponent(games[1])] ?? [])
+    const body: unknown = url.endsWith('/games?systems=all') ? ALL_GAMES
       : url.endsWith('/systems') ? SYSTEMS
         : url.includes('/metadata') ? { found: false }
           : url.includes('/sysinfo') ? { controllers: [] } : []

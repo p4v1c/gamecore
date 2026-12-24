@@ -37,15 +37,10 @@ export default function Screensaver() {
     let cancelled = false
     ;(async () => {
       try {
-        const systems = await api.systems.list()
-        const emus = systems.filter(s => s.kind === 'emulator')
-        const lists = await Promise.all(emus.map(s =>
-          api.games.list(s.id).then(g => g.map(x => ({
-            url: `/api/covers/${s.id}/${encodeURIComponent(x.filename)}`,
-            name: x.display_name,
-          }))).catch(() => [])
-        ))
-        const all = lists.flat()
+        const all = (await api.games.all()).map(g => ({
+          url: `/api/covers/${g.system_id}/${encodeURIComponent(g.filename)}`,
+          name: g.display_name,
+        }))
         for (let i = all.length - 1; i > 0; i--) {  // shuffle
           const j = Math.floor(Math.random() * (i + 1))
           ;[all[i], all[j]] = [all[j], all[i]]

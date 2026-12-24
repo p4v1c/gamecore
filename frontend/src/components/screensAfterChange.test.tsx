@@ -49,7 +49,6 @@ describe('the dashboard after a pack is installed', () => {
   it('shows the system that has just been installed', async () => {
     const list = vi.spyOn(api.systems, 'list').mockResolvedValue([alpha])
     vi.spyOn(api.playtime, 'all').mockResolvedValue([])
-    vi.spyOn(api.games, 'list').mockResolvedValue([])
     useStore.setState({ screen: 'home', gridFocusIdx: 0, gridPage: 0, modalDepth: 0, sessionGameKey: null })
 
     const r = render(<HomeScreen view={Probe} onLaunchApp={() => {}} />); await flush()
@@ -67,7 +66,6 @@ describe('the dashboard after a pack is installed', () => {
     const gamma = { id: 'pcsx2', kind: 'emulator' as const, label: 'PS2' }
     vi.spyOn(api.systems, 'list').mockResolvedValue([alpha, beta, gamma])
     vi.spyOn(api.playtime, 'all').mockResolvedValue([])
-    vi.spyOn(api.games, 'list').mockResolvedValue([])
     useStore.setState({ screen: 'home', gridFocusIdx: 0, gridPage: 0, modalDepth: 0, sessionGameKey: null })
 
     render(<HomeScreen view={Probe} onLaunchApp={() => {}} />); await flush()
@@ -81,7 +79,6 @@ describe('the dashboard after a pack is installed', () => {
   it('asks again after a failure too: it can have left a tile', async () => {
     const list = vi.spyOn(api.systems, 'list').mockResolvedValue([alpha])
     vi.spyOn(api.playtime, 'all').mockResolvedValue([])
-    vi.spyOn(api.games, 'list').mockResolvedValue([])
     useStore.setState({ screen: 'home', gridFocusIdx: 0, gridPage: 0, modalDepth: 0, sessionGameKey: null })
 
     const r = render(<HomeScreen view={Probe} onLaunchApp={() => {}} />); await flush()

@@ -12,12 +12,11 @@ name = "gamecore-helper"
 path = "src/main.rs"
 
 [target.'cfg(target_os = "linux")'.dependencies]
-ed25519-dalek.workspace = true
-flate2.workspace = true
-rustix = { version = "1.1", features = ["fs", "process", "system"] }
+rustix = { version = "1.1", features = ["process"] }
 serde_json.workspace = true
-sha2.workspace = true
-tar.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

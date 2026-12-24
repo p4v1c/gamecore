@@ -2,9 +2,7 @@
 
 use std::process::ExitCode;
 
-use crate::{
-    auth, boot, controllers, discord, emulators, foundation::Error, library, media, packs, ports, power,
-};
+use crate::{auth, boot, controllers, discord, emulators, library, media, packs, ports, power};
 
 /// One line per command, for the help.
 const HELP: &str = "usage: gamecore [command]
@@ -46,10 +44,4 @@ pub fn run(args: Vec<String>) -> ExitCode {
             ExitCode::from(2)
         }
     }
-}
-
-/// What a command answers until its package has written it.
-pub(crate) fn not_ready() -> ExitCode {
-    eprintln!("gamecore: {}", Error::not_ready().words());
-    ExitCode::FAILURE
 }

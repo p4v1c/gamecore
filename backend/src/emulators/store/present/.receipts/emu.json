@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "dir": "emu",
+  "version": "1",
+  "source_id": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+  "url": "https://dl.example.org/emu-1.zip",
+  "installed_at": "2026-12-24T05:17:43+01:00",
+  "files": [
+    "a.exe",
+    "b.dll",
+    "old/z"
+  ]
+}

@@ -6,6 +6,8 @@
 
 mod games;
 mod install;
+mod places;
+mod rules;
 mod settings;
 mod start;
 
@@ -19,6 +21,13 @@ pub use games::*;
 pub use install::*;
 pub use settings::*;
 pub use start::*;
+
+pub(super) use places::is_run_by_the_system;
+
+/// DuckStation's pack of the present Windows edition: sector 63 is written at every start and holds no save.
+/// These patterns may not look ahead, so the numbers are spelled out.
+const FORMER_HELD: &str = r"Writing memory card sector (?!63\b)";
+const HELD: &str = r"Writing memory card sector (?:[0-57-9]\d*|6(?:[0-24-9]\d*|3\d+)?)\b";
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -77,8 +86,7 @@ pub struct Pack {
 impl Pack {
     /// The pack as `system` sees it. `Ok(None)`: it does not exist there.
     ///
-    /// Older packs, still in the owner's folder, have no blocks: their fields are those of the system they
-    /// were written on, and `windows: true` says that it was Windows.
+    /// Older packs, still in the owner's folder, have no blocks: their fields are those of the running system.
     pub fn read(mut json: Value, system: Os) -> Result<Option<Self>, String> {
         let fields = json.as_object_mut().ok_or("not an object")?;
         let linux = fields.shift_remove("linux");
@@ -89,15 +97,18 @@ impl Pack {
         };
         match (own, other) {
             (Some(Value::Object(block)), _) => lay_over(fields, block),
-            (Some(Value::Bool(is_offered)), _) if system == Os::Windows => {
-                if !is_offered {
-                    return Ok(None);
-                }
-            }
+            (Some(Value::Bool(false)), _) if system == Os::Windows => return Ok(None),
+            (Some(Value::Bool(true)), _) if system == Os::Windows => {}
             (Some(_), _) => return Err("the block of this system is not an object".to_owned()),
             (None, Some(Value::Object(_))) => return Ok(None),
-            (None, _) if system == Os::Windows => return Ok(None),
             (None, _) => {}
+        }
+        let is_retroarch = fields.get("launch").and_then(retroarch_of_the_script);
+        if let Some(launch) = is_retroarch {
+            fields.insert("launch".to_owned(), launch);
+        }
+        if let Some(held) = json.pointer_mut("/launch/lateSave/held").filter(|held| *held == FORMER_HELD) {
+            *held = HELD.into();
         }
         serde_json::from_value(json).map(Some).map_err(|error| error.to_string())
     }
@@ -106,6 +117,25 @@ impl Pack {
     pub fn program_name(&self) -> &str {
         self.emulator_name.as_deref().unwrap_or(&self.label)
     }
+}
+
+/// The present editions start RetroArch through a Python script, which is not there any more. `None`: another
+/// launcher.
+fn retroarch_of_the_script(launch: &Value) -> Option<Value> {
+    let words = platform::split_words(launch.get("args")?.as_str()?, false)?;
+    if !words.iter().any(|word| word.ends_with("/gamecore-retroarch-launch.py")) {
+        return None;
+    }
+    let after = |option: &str| words.iter().skip_while(|word| *word != option).nth(1);
+    let config = after("--config")?.rsplit('/').next()?;
+    let mut launch = launch.clone();
+    let fields = launch.as_object_mut()?;
+    fields.shift_remove("path");
+    fields.shift_remove("args");
+    fields.insert("kind".to_owned(), "retroarch".into());
+    fields.insert("config".to_owned(), config.into());
+    fields.insert("core".to_owned(), after("--core")?.as_str().into());
+    Some(launch)
 }
 
 /// Objects are merged, anything else is replaced.
@@ -183,12 +213,60 @@ mod tests {
     }
 
     #[test]
-    fn an_old_flat_pack_is_the_one_of_its_system() {
+    fn an_old_flat_pack_is_the_one_of_the_running_system() {
         let old = pack(json!({"controllers": {"maxPlayers": 1, "strategy": "snapshot-restore"}}));
         let read = Pack::read(old.clone(), Os::Linux).unwrap().unwrap();
         assert_eq!(read.controllers.unwrap().strategy, PadBehaviour::None);
-        assert!(Pack::read(old, Os::Windows).unwrap().is_none());
+        assert!(Pack::read(old, Os::Windows).unwrap().is_some());
+        assert!(Pack::read(pack(json!({"windows": false})), Os::Windows).unwrap().is_none());
         assert!(Pack::read(pack(json!({"windows": true})), Os::Windows).unwrap().is_some());
+    }
+
+    /// The files of the present editions, which a player may have copied to `config/catalog.d` and changed.
+    #[test]
+    fn the_packs_of_the_present_editions_are_read() {
+        for (system, texts) in [
+            (
+                Os::Linux,
+                [include_str!("pack/present/nes-lin.json"), include_str!("pack/present/ppsspp-lin.json")],
+            ),
+            (
+                Os::Windows,
+                [include_str!("pack/present/nes-win.json"), include_str!("pack/present/ppsspp-win.json")],
+            ),
+        ] {
+            for text in texts {
+                let pack = Pack::read(serde_json::from_str(text).unwrap(), system).unwrap().unwrap();
+                assert_eq!(pack.faults(system), Vec::<String>::new());
+                assert_eq!(pack.controllers.unwrap().strategy, PadBehaviour::None);
+                assert!(pack.install.is_some() && pack.config.is_some());
+                let launch = pack.launch.unwrap();
+                if pack.id.as_str() == "nes" {
+                    assert_eq!(
+                        (launch.kind, launch.config.as_deref()),
+                        (LaunchKind::Retroarch, Some("nes.cfg"))
+                    );
+                    assert!(launch.core.unwrap().contains("mesen_libretro."));
+                } else {
+                    assert!(launch.path.is_some());
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn the_late_save_of_an_old_duckstation_pack_is_understood() {
+        let late = json!({"log": "x", "held": FORMER_HELD, "written": "y"});
+        let old = pack(
+            json!({"launch": {"path": "x", "lateSave": late}, "perGame": {"supported": false, "why": "x"}}),
+        );
+        let read = Pack::read(old, Os::Windows).unwrap().unwrap();
+        assert_eq!(read.faults(Os::Windows), Vec::<String>::new());
+        let held = regex::Regex::new(&read.launch.unwrap().late_save.unwrap().held).unwrap();
+        for sector in 0..1024 {
+            let line = format!("Writing memory card sector {sector} of 1024");
+            assert_eq!(held.is_match(&line), sector != 63, "{line}");
+        }
     }
 
     #[test]

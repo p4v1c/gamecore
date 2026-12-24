@@ -1,5 +1,6 @@
 //! Installing the program. Spec 07 §1.6.
 
+use platform::Os;
 use serde::Deserialize;
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -55,6 +56,19 @@ pub enum Install {
         core: String,
     },
     Stremio {},
+}
+
+impl Install {
+    pub fn is_for(&self, system: Os) -> bool {
+        let is_of_linux = matches!(
+            self,
+            Self::Flatpak { .. }
+                | Self::Pacman { .. }
+                | Self::GithubAsset { .. }
+                | Self::GithubArchive { .. }
+        );
+        is_of_linux == (system == Os::Linux)
+    }
 }
 
 /// Where an archive goes under `emulators/`, and what of it stays the player's.

@@ -1,0 +1,131 @@
+[
+  {
+    "recording": "linux/0401-systems",
+    "at": [
+      "body[1].art.console"
+    ],
+    "why": "The sandbox of the contract has no catalog/, where the picture of the pack is.",
+    "spec": "02 §1.3",
+    "until": "integration"
+  },
+  {
+    "recording": "linux/0408-games-folders",
+    "at": [
+      "body[0].size",
+      "body[1].size"
+    ],
+    "why": "The size of a folder's own entry depends on the disk and says nothing of the game: 0 on both systems.",
+    "spec": "02 §1.2"
+  },
+  {
+    "recording": "linux/0414-logo-pack",
+    "at": [
+      "status"
+    ],
+    "why": "The sandbox of the contract has no catalog/, where the logos of the packs are.",
+    "spec": "02 §1.3",
+    "until": "integration"
+  },
+  {
+    "recording": "linux/0415-logo-by-tile-name",
+    "at": [
+      "status"
+    ],
+    "why": "The sandbox of the contract has no catalog/, where the logos of the packs are.",
+    "spec": "02 §1.3",
+    "until": "integration"
+  },
+  {
+    "recording": "linux/0421-art-pack",
+    "at": [
+      "status"
+    ],
+    "why": "The sandbox of the contract has no catalog/, where the picture of the pack is.",
+    "spec": "02 §1.3",
+    "until": "integration"
+  },
+  {
+    "recording": "linux/0701-volumes",
+    "at": [
+      "body.volumes[0].mountpoint"
+    ],
+    "why": "The disks of the fake PC are folders of the sandbox, so that a link to them leads somewhere.",
+    "spec": "02 §1.6"
+  },
+  {
+    "recording": "linux/0702-mount",
+    "at": [
+      "body.detail"
+    ],
+    "why": "The disks of the fake PC are folders of the sandbox, so that a link to them leads somewhere.",
+    "spec": "02 §1.6"
+  },
+  {
+    "recording": "linux/0703-mount-already",
+    "at": [
+      "body.detail"
+    ],
+    "why": "The disks of the fake PC are folders of the sandbox, so that a link to them leads somewhere.",
+    "spec": "02 §1.6"
+  },
+  {
+    "recording": "linux/0705-unmount-not-mounted",
+    "at": [
+      "body.detail"
+    ],
+    "why": "The fake PC remembers that 0702 mounted the disk; the recorded one answered each question from a file.",
+    "spec": "02 §1.6"
+  },
+  {
+    "recording": "windows/0401-systems",
+    "at": [
+      "body[1].art.console"
+    ],
+    "why": "The sandbox of the contract has no catalog/, where the picture of the pack is.",
+    "spec": "02 §1.3",
+    "until": "integration"
+  },
+  {
+    "recording": "windows/0414-logo-pack",
+    "at": [
+      "status"
+    ],
+    "why": "The sandbox of the contract has no catalog/, where the logos of the packs are.",
+    "spec": "02 §1.3",
+    "until": "integration"
+  },
+  {
+    "recording": "windows/0415-logo-by-tile-name",
+    "at": [
+      "status"
+    ],
+    "why": "The sandbox of the contract has no catalog/, where the logos of the packs are.",
+    "spec": "02 §1.3",
+    "until": "integration"
+  },
+  {
+    "recording": "windows/0421-art-pack",
+    "at": [
+      "status"
+    ],
+    "why": "The sandbox of the contract has no catalog/, where the picture of the pack is.",
+    "spec": "02 §1.3",
+    "until": "integration"
+  },
+  {
+    "recording": "windows/0701-volumes",
+    "at": [
+      "body.volumes[0].mountpoint"
+    ],
+    "why": "The disks of the fake PC are folders of the sandbox, so that a link to them leads somewhere.",
+    "spec": "02 §1.6"
+  },
+  {
+    "recording": "windows/0706-mount-drive",
+    "at": [
+      "body.detail"
+    ],
+    "why": "The disks of the fake PC are folders of the sandbox, so that a link to them leads somewhere.",
+    "spec": "02 §1.6"
+  }
+]

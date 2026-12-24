@@ -110,11 +110,12 @@ struct Console {
 impl Console {
     fn new(wishes: &str) -> Self {
         let data = TempDir::new().unwrap();
-        let rom = data.path().join("emu/nes/a.nes");
+        let rom = data.path().join("emu/homebrew/a.nes");
         std::fs::create_dir_all(rom.parent().unwrap()).unwrap();
         std::fs::create_dir_all(data.path().join("config")).unwrap();
         std::fs::write(rom, "rom").unwrap();
-        let grid = json!([{"id": "nes", "type": "emulator", "label": "NES", "romsPath": "emu/nes/",
+        // No pack has this name: nothing but the test says how the game ends.
+        let grid = json!([{"id": "homebrew", "type": "emulator", "label": "Homebrew", "romsPath": "emu/homebrew/",
             "path": env!("CARGO_BIN_EXE_gamecore"), "args": "fake-game"}]);
         std::fs::write(data.path().join("config/systems.json"), grid.to_string()).unwrap();
         let wishes = format!("{wishes},beat={}", data.path().join("beat").display());
@@ -132,7 +133,7 @@ impl Console {
     }
 
     fn game(&self) -> Value {
-        json!({"system_id": "nes", "rom_path": self.data.path().join("emu/nes/a.nes")})
+        json!({"system_id": "homebrew", "rom_path": self.data.path().join("emu/homebrew/a.nes")})
     }
 
     fn beat(&self) -> String {

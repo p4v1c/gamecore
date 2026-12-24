@@ -2,6 +2,7 @@
 
 mod ending;
 mod found_again;
+mod pads;
 mod real_processes;
 mod refusals;
 mod switching;

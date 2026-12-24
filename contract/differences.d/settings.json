@@ -1,0 +1,20 @@
+[
+  {
+    "recording": "linux/1911-mode-unknown",
+    "at": ["body.detail"],
+    "why": "One sentence for both systems, in the words of a player and not of a tool.",
+    "spec": "08 R62"
+  },
+  {
+    "recording": "linux/2003-pair",
+    "at": ["body.message"],
+    "why": "One sentence for both systems. A device that is switched on connects by itself, once it is trusted.",
+    "spec": "08 R74"
+  },
+  {
+    "recording": "linux/2009-forget-unknown",
+    "at": ["body.message"],
+    "why": "One sentence for both systems.",
+    "spec": "08 R72"
+  }
+]

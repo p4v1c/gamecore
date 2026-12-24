@@ -173,7 +173,6 @@ async function startPage() {
 
 function startShell() {
   const folder = join(ROOT, 'electron')
-  if (!existsSync(join(folder, 'package.json'))) stop('--shell: the folder electron/ is not here yet.')
   const electron = createRequire(join(folder, 'package.json'))('electron')
   // The first: said later, Linux has taken Wayland already.
   const platform = IS_WINDOWS ? [] : ['--ozone-platform=x11']

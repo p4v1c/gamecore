@@ -42,7 +42,7 @@ The cookie is `<expiry>.<generation>.<hmac>`. A new password adds one to the gen
 ## What is surprising
 
 - **The check, the question before it and the count after it are one piece of work, one at a time** (`Slow::Passwords`). Twenty guesses sent together all passed the question once, with 64 MB each.
-- An address that never failed is never held back by the failures of others: anybody could otherwise lock the owner out.
+- An address that never failed is never held back by the failures of others: anybody could otherwise lock the owner out. It holds for IPv6 too, where a device can take any address of the house's network: to count the whole network as one would let a guest lock the owner out.
 - `X-Forwarded-For` is believed because this server listens on `127.0.0.1` only, and Caddy writes that header itself.
 - An address is ours when the system lets us take it (`UdpSocket::bind`). That covers every adapter, VPNs too, without a list of adapters for each system. Nothing is sent. Two exceptions. Of the addresses of this PC itself only `127.0.0.1` and `::1` are approved: Linux lets a program take any of the sixteen million of `127.0.0.0/8`. A local IPv6 address (`fe80::...`) is refused, because it cannot be taken without the name of its adapter; the Python edition on Linux approved it.
 - Names that must be looked up have their own family of work: without Internet they hang, and a phone that comes by address must not wait for them.

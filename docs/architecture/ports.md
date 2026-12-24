@@ -9,8 +9,10 @@ Code: `backend/src/ports/`, and `platform/src/{interface,linux,windows,fake}/por
 | | Linux | Windows |
 |---|---|---|
 | file | `.sh` | `.cmd`; a `.lnk` needs the same permission, but its pack starts it |
-| permission | any executable bit | its SHA-256 in `config/native-ports.json` |
+| permission | any executable bit; on a disk that keeps none, as on Windows | its SHA-256 in `config/native-ports.json` |
 | key | the file itself | `<its folder>/<its name>`, lower case: the player's folder can move |
+
+On exFAT and NTFS, which a disk of games often is, Linux shows every file as executable: the bit would allow whatever comes over the network. `linux/ports.rs` names the file systems whose bit is believed; on any other the list decides. There a script can still be changed between the check and the start, because Linux cannot forbid it.
 
 The list is read again at every question and a damaged one allows nothing. `gamecore port` is its only writer; a test reads the sources to keep it so.
 

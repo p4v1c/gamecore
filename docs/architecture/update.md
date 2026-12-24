@@ -76,7 +76,7 @@ The signature is checked twice, the second time on a copy the player cannot chan
 | `shell/GameCore` | with `.exe` on Windows |
 | `frontend/dist/`, `catalog/`, `themes/`, ... | what the program reads |
 
-`oldest_reader`: the oldest version that can read what this one writes in the player's folder. `gamecore-setup rollback` refuses to go below it.
+`oldest_reader`: the oldest version that can read what this one writes in the player's folder. `gamecore-setup rollback` refuses to go below it, and to go back to a Python edition: nothing would start it any more.
 
 ## Numbers
 

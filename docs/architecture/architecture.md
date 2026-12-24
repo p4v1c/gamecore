@@ -2,7 +2,7 @@
 
 Written before the code, corrected as the code proves it wrong. What was corrected, and why, is in [README.md](README.md).
 
-Words used here: **ROOT** is the program folder (`GAMECORE_PATH`), **DATA** the player's folder (`GAMECORE_DATA`), **L** Linux, **W** Windows, **present** the two Python editions this one replaces. "Spec 05 §1.3" is a chapter of the description of the present editions made before the port; its rules that were bugs once are in `contract/rules.json` under the same numbers (`05 R12`).
+Words used here: **ROOT** is the program folder (`GAMECORE_PATH`), **DATA** the player's folder (`GAMECORE_DATA`), **L** Linux, **W** Windows, **present** the two Python editions this one replaces. "Spec 05 §1.3" is a chapter of the description of those editions that was made before the port. **That description is not in this repository**: the number is a mark that joins a test, a rule and a recorded difference, and tells where a sentence comes from. What it said is here: the rules that were bugs once in `contract/rules.json`, under the same numbers (`05 R12`), the answers of every route in `contract/recordings/`, and how each part works in the document of its feature. The areas: 01 server, 02 library, 03 media, 04 profiles, 05 launch, 06 controllers, 07 packs, 08 system, 09 shell, 10 interface, 11 install.
 
 **Honesty.** Figures marked *target* are goals. What must be tried before it is relied on is in section 19, with what was found.
 
@@ -12,7 +12,7 @@ When two goals collide, the order is: a save, then the session (the player keeps
 
 | # | Decision | Why | Rejected |
 |---|---|---|---|
-| D1 | One repository, the present top-level names kept (`backend/ frontend/ electron/ catalog/ install/ docs/ scripts/`), plus `platform/ setup/ helper/ themes/ contract/` | The structure of the present editions is kept: people find things where they were | `crates/` with everything inside (B): hides the backend one level down for no gain |
+| D1 | One repository, the present top-level names kept (`backend/ frontend/ electron/ catalog/ install/ docs/ scripts/`), plus `platform/ setup/ helper/ themes/ contract/` | The structure of the Python editions is kept: people find things where they were | `crates/` with everything inside (B): hides the backend one level down for no gain |
 | D2 | Four Rust packages: `platform`, `backend`, `setup`, `helper` | Each has a reason to be apart (section 3). `setup` runs elevated and while the server is dead or replaced | installer inside `backend` (A): the elevated program would carry the whole server. One package per feature: features call each other all the time. `xtask`: Node is needed anyway |
 | D3 | OS code only in `platform/src/{linux,windows,fake}` and `setup/src/{linux,windows}`, same file names in each | One obvious place per system, held by the compiler and by a check | `cfg` spread in the features |
 | D4 | Traits for what acts on the PC, plain functions for files | Traits have three real implementations; file code is harmless in a temporary folder | one style for all; async traits |
@@ -103,7 +103,7 @@ Subcommands:
 | `gamecore-setup install, update, uninstall, mode, addon, wizard, guard` | one engine |
 | `gamecore-session run, curtain, desktop` (W) | supervisor, start-up curtain, trip to the desktop |
 
-The present names other programs call stay, with their exit codes: `gamecore-addon`, `gamecore-emu`, `gamecore-app`, `gamecore-session-select`, `gamecore-shell`, `gamecore-launcher`, `gamecore-port`. They are two-line scripts (`.cmd` on W).
+The present names other programs call stay, with their exit codes: `gamecore-addon`, `gamecore-emu`, `gamecore-app`, `gamecore-session-select`, `gamecore-shell`, `gamecore-port`. They are two-line scripts (`.cmd` on W).
 
 Arguments are read by hand from `std::env::args`: few subcommands, no need of `clap`.
 
@@ -196,28 +196,30 @@ pub fn real() -> Machine;
 pub fn fake(sandbox: &Path, as_system: Os) -> Machine;
 ```
 
-| File (in `interface/ linux/ windows/ fake/`) | Trait | Contract | Linux | Windows |
-|---|---|---|---|---|
-| `processes.rs` | `Processes`, `Tree` | spec 05 §5.3 | process group, `/proc`, Flatpak | Job Object, no kill on close |
-| `game_windows.rs` | `GameWindows` | spec 05 §5.3 (`Windows`) | X11, XComposite | Win32 |
-| `desktop_access.rs` | `DesktopAccess` | spec 05 §5.3 (`Desktop`) | finds the display and its rights | launch blocker |
-| `bezel_window.rs` | `BezelWindow` | spec 05 §1.12 | X11 | absent |
-| `ports.rs` | `Ports` | spec 02 §5 `platform/ports` | executable bit | hash list, file held open |
-| `disks.rs` | `Disks` | spec 02 §5 `platform/volumes` | `lsblk`, `udisksctl` | volume API |
-| `pads.rs` | `PadFacts`, `PadReader` | spec 06 §5.3: `battery_of, is_ignored, sdl_hints`; the reader gives `PadInfo` and `PadEvent` | sysfs, exact percent | SDL level |
-| `programs.rs` | `Programs` | spec 07 §5: `expand, launcher, launcher_resolves, is_being_written, safe_file_name` | Flatpak folders, `PATH` | `emulators` folder, 8.3 names |
-| `packages.rs` | `Packages` | spec 07 §5: `run_privileged, extra_steps`, Flatpak and pacman | helper | none |
-| `screen.rs` | `Screen` | spec 08 §5.3: screen, activity, saving, idle timers, `wait_display` | DPMS, screen saver | power plan, execution state |
-| `sleep.rs` | `Sleep` | spec 08 §5.3: suspend, whether it is announced (`announces_suspend`), model, events, wake rights and reason, `disconnect_pads`; a `WakePad` says if it `is_wired` | logind | S3 and Modern Standby |
-| `power.rs` | `Power` | shut down, restart; whether the desktop is another session (`is_desktop_apart`) | helper, `systemctl` | `shutdown.exe`, session supervisor |
-| `audio.rs` | `Audio` | spec 08 §5.3 | `wpctl` | Core Audio |
-| `display_modes.rs` | `DisplayModes` | spec 08 §5.3 | `xrandr`, `kscreen-doctor` | `ChangeDisplaySettingsEx` |
-| `bluetooth.rs` | `Bluetooth` | spec 08 §5.3 `bt_*` | BlueZ by D-Bus | Bluetooth API |
-| `wifi.rs` | `Wifi` | spec 08 §5.3 `wifi_*`, `adapters`, home network (spec 01 §1 F16) | `nmcli` kept | native Wi-Fi |
-| `usb.rs` | `Usb` | `usb_inventory` | sysfs | SetupAPI |
-| `sound_capture.rs` | `SoundCapture` | spec 09 §5 `record(own, out)` | PipeWire | process loopback |
+The contract of a trait is the comments of its file in `platform/src/interface/`.
 
-Plain functions of `platform/src/files.rs`: `write_atomically, replace_file, read_shared, copy_file, copy_atomically, make_private, link_dir, is_link, link_target, unlink_dir, same_disk, free_space, long_path, path_for_emulator, path_identity, names_another_place, lower_priority`. `platform/src/roots.rs` finds ROOT, DATA and the state folder, for `backend` and `setup`.
+| File (in `interface/ linux/ windows/ fake/`) | Trait | Holds | Linux | Windows |
+|---|---|---|---|---|
+| `processes.rs` | `Processes`, `Tree` | start, freeze, end and find again all the processes of a game | process group, `/proc`, Flatpak | Job Object, no kill on close |
+| `game_windows.rs` | `GameWindows` | the windows of a game: seen, raised, put aside | X11, XComposite | Win32 |
+| `desktop_access.rs` | `DesktopAccess` | whether a game could be seen, and what it needs in its environment | finds the display and its rights | launch blocker |
+| `bezel_window.rs` | `BezelWindow` | the picture around a game | X11 | absent |
+| `ports.rs` | `Ports` | which scripts the owner allowed, and how one is started | executable bit; hash list on a disk that keeps no permissions | hash list, file held open |
+| `disks.rs` | `Disks` | external disks: list, mount, eject | `lsblk`, `udisksctl` | volume API |
+| `pads.rs` | `PadFacts`, `PadReader` | `battery_of, is_ignored, sdl_hints`; the reader gives `PadInfo` and `PadEvent` | sysfs, exact percent | SDL level |
+| `programs.rs` | `Programs` | `expand, launcher, is_being_written, safe_file_name` | Flatpak folders, `PATH` | `emulators` folder, 8.3 names |
+| `packages.rs` | `Packages` | install, update and remove a program | helper | none |
+| `screen.rs` | `Screen` | screen, activity, saving, idle timers, `wait_until_lit` | DPMS, screen saver | power plan, execution state |
+| `sleep.rs` | `Sleep` | suspend, whether it is announced (`announces_suspend`), model, events, wake rights and reason, `disconnect_pads`; a `WakePad` says if it `is_wired` | logind | S3 and Modern Standby |
+| `power.rs` | `Power` | shut down, restart; whether the desktop is another session (`is_desktop_apart`) | helper, `systemctl` | `shutdown.exe`, session supervisor |
+| `audio.rs` | `Audio` | outputs and volume | `wpctl` | Core Audio |
+| `display_modes.rs` | `DisplayModes` | resolutions and rates | `xrandr`, `kscreen-doctor` | `ChangeDisplaySettingsEx` |
+| `bluetooth.rs` | `Bluetooth` | search, pair, connect, forget | BlueZ by D-Bus | Bluetooth API |
+| `wifi.rs` | `Wifi` | networks, join, radio, adapters, home network | `nmcli` kept | native Wi-Fi |
+| `usb.rs` | `Usb` | `inventory` | sysfs | SetupAPI |
+| `sound_capture.rs` | `SoundCapture` | `record(own, out)` | PipeWire | process loopback |
+
+Plain functions of `platform/src/files.rs`: `write_atomically, replace_file, read_shared, copy_file, copy_atomically, make_private, link_dir, is_link, link_target, unlink_dir, is_same_disk, disk_space, long_path, path_for_emulator, path_identity, names_another_place, lower_priority`. `platform/src/roots.rs` finds ROOT, DATA and the state folder, for `backend` and `setup`.
 
 Rules:
 
@@ -244,8 +246,8 @@ A call that passes its limit is abandoned, counted and logged, and one that had 
 
 | State | Owner | Shape |
 |---|---|---|
-| Sessions, launch gate, run numbers | `launch/sessions.rs` | one task, messages. Slow work runs outside and comes back with its `RunId`; an answer for a finished run is dropped |
-| Pads, slots, gestures, profiling footprints | `controllers/roster.rs` | one task, messages; readers get a snapshot |
+| Sessions, launch gate, run numbers | `launch/sessions.rs` | a short lock: every change is one call, of one piece. Slow work runs outside and comes back with its `RunId`; an answer for a finished run is dropped |
+| Pads, slots, gestures, profiling footprints | `controllers/roster.rs` | a short lock, never held over a call to the PC; readers get a snapshot |
 | Placement of saves | `profiles/placement.rs` | one async mutex held for the whole move |
 | Standby and rest mode | `power/standby.rs` | one task |
 | Installs | `emulators/queue.rs` | one queue, one at a time |
@@ -279,7 +281,7 @@ Any other lock is never held over an `await` (clippy `await_holding_lock`).
 
 ## 8. State on the player's disk
 
-**The files stay as they are**: names, folders, keys and formats of spec 01 §3, 02 §3, 03 §6, 04 §3, 05 §3, 06 §3, 07 §3, 08 §3, 10 §3, 11 §3.
+**The files stay as they are**: names, folders, keys and formats of the Python editions. The document of each feature lists its own.
 
 `JsonStore<T>`, one per file:
 - kept in memory as `Arc<T>`; a change is clone, change, write to disk, then publish. A failed write changes nothing in memory;
@@ -292,13 +294,13 @@ Any other lock is never held over an `await` (clippy `await_holding_lock`).
 
 `write_atomically`: temporary file in the same folder, flush, rename, flush of the folder (L); on W the rename is tried again after 0.1, 0.4 and 1.5 s. It is the only way to write player data: `check-tree` refuses `fs::write` and `File::create` in `backend/src` outside `foundation/`. What a cut leaves is named `.*.gamecore-tmp`: `files::remove_leftovers` deletes those older than an hour. The start does it for `config/`; a feature that writes elsewhere does it for its own folders.
 
-**Database** `playtime.db`: present tables and text dates (Python ISO form with `+00:00`), `rusqlite` bundled, one connection behind a mutex, present journal mode (**no WAL**: the present edition must still open it), `synchronous=FULL`, opened again after an error because its disk may be back. `PRAGMA user_version` and one file of migrations. The never written `sessions` table is not created, and left alone where it exists.
+**Database** `playtime.db`: present tables and text dates (Python ISO form with `+00:00`), `rusqlite` bundled, one connection behind a mutex, present journal mode (**no WAL**: the Python edition must still open it), `synchronous=FULL`, opened again after an error because its disk may be back. `PRAGMA user_version` and one file of migrations. The never written `sessions` table is not created, and left alone where it exists.
 
 **Media index** (LaunchBox, 234 MB): opened read only when first needed, closed after 60 s unused, small cache; rebuilt into a new file, then renamed.
 
 **Game lists**: one list per system in memory, valid while the dates of its folders and of its descriptors (`.m3u`, `.cue`) are the same; 10 s at most on exFAT and network disks. A launch always looks at the file itself. No other cache without a measure.
 
-**Must stay byte-compatible** (each has a test with a file made by the present edition): `auth.json`, `auth_secret` and the session cookie; `.primary.json`; the SHA-1 port folder names; both layouts of `session.json`; `theme.json` absent against `null`; `controller_map`, `pergame.json`; the first-value notes of the display and power plans, which are never overwritten; the Windows receipts and unfinished journals; both install records. Old pad files in `~/.local/share/gamecore` are still read.
+**Must stay byte-compatible** (each has a test with a file made by the Python edition): `auth.json`, `auth_secret` and the session cookie; `.primary.json`; the SHA-1 port folder names; both layouts of `session.json`; `theme.json` absent against `null`; `controller_map`, `pergame.json`; the first-value notes of the display and power plans, which are never overwritten; the Windows receipts and unfinished journals; both install records. Old pad files in `~/.local/share/gamecore` are still read.
 
 **Exact Python rules** live in `foundation/text.rs` and `media/matching/`: `stem`, double suffix, `normalize`, `SequenceMatcher.ratio` (written by hand; no string-distance crate gives the same number). Checked against a table of answers made by Python.
 
@@ -320,20 +322,20 @@ Any other lock is never held over an `await` (clippy `await_holding_lock`).
 | Pad browser and Start+Select | the browser gets 10 s to close itself |
 | Stays different on purpose | order of a suspend (W raises the interface first, L freezes first); battery detail; sleep models; rights |
 
-**Faults of the present code are corrected, not copied**: lists in spec 01 §7, 03 §10, 04 §7, 06 §7, 07 §8, 08 §7, 10 §6.1, 11 §7. Each gets a test and a line in `contract/differences.d/`.
+**Faults of the present code are corrected, not copied**. Each gets a test and a line in `contract/differences.d/`.
 
 ## 10. The launch and the saves
 
-One pipeline, `launch/pipeline.rs`, with the steps and budgets of spec 05 §1.1 in the same order; facts that do not depend on each other are read side by side.
+One pipeline, `launch/pipeline.rs`, with the steps of the Python editions in the same order ([launch.md](launch.md)); facts that do not depend on each other are read side by side.
 
 1. Claim the gate and a `RunId` in one step.
-2. Refusals (spec 05 §1.2).
+2. Refusals: `launch/preparation.rs`, `check`.
 3. Place the profile's saves. A ledger on disk names the placement **before** the first file moves. A failure refuses the launch.
 4. Per-game settings, pads (wait, then profiling), behaviours of the pack. Changed files are written as a set: if one fails, the others go back.
 5. Write the intent in `session.json`, spawn, complete it.
 6. Watch the tree and the windows; cover; `game:presented`.
 
-**Ending**, `launch/ending.rs`, the only one: thaw, ask to close (`savesOnClose`, 3 s), wait for `lateSave` (15 s), end the tree, read the play time, release the saves, forget the session. Called by close, by sleep, power off, update, uninstall and leaving the console.
+**Ending**, `launch/ending.rs`, the only one: thaw, ask to close (`savesOnClose`, 6 s), wait for `lateSave` (15 s), end the tree, read the play time, release the saves, forget the session. Called by close, by sleep, power off, update, uninstall and leaving the console.
 
 Not promised, and never to be written in a manual: a save still in an emulator's memory at a power cut or at a sleep GameCore did not ask for.
 
@@ -392,7 +394,7 @@ The look does not change in this project: that work comes last, apart.
 
 The two traits, `Step` and `SystemSetup`, are in `setup/src/system.rs`. Every step is asked first whether it can work at all (`check`), then what it would change (`plan`, where `--dry-run` stops), then changes it (`apply`, which records the first value before). `undo` works from the record only.
 
-What is not in the record is not undone. Player data is never deleted. The records of the present editions (`/var/lib/gamecore/manifest.env`, `install-manifest.json`) are read, so that a PC they installed can be repaired or uninstalled.
+What is not in the record is not undone. Player data is never deleted. The records of the Python editions (`/var/lib/gamecore/manifest.env`, `install-manifest.json`) are read, so that a PC they installed can be repaired or uninstalled.
 
 **Modes**: console (default) and application, as today. **Entry**: L a short bash script (distribution, download, check, `sudo gamecore-setup install`); W `GameCore-Setup.exe`, which holds the release. Both can show the wizard: `gamecore-setup wizard` serves its pages on a loopback port with a one-time token, the shipped shell shows them without rights.
 
@@ -456,7 +458,7 @@ Needed once: Rust by `rustup`, Node 22 or later, a C compiler (`base-devel`, or 
 
 | Option | Effect |
 |---|---|
-| `--shell` | also Electron, once `electron/` is here |
+| `--shell` | also Electron |
 | `--as linux`, `--as windows` | the fake shows that system's capabilities |
 | `--real` | the real PC with sandbox data; asks first |
 
@@ -493,12 +495,12 @@ Ports 8765 (an installed GameCore) and 8770 to 8799 (addons) are never used. The
  "events": [], "files": {"config/theme.json": "<json, or its sha256 and size, or null when deleted>"}}
 ```
 
-4. `backend/tests/contract/` replays them on a copy of the sandbox, on a fake PC of that system. Dates, ports, paths and random ids are replaced by marks first, by the rules of `contract/marks.mjs`. Keys may be added; none may be missing or changed. `GAMECORE_CONTRACT_DIR` names another `contract/` folder, for recordings that are not merged yet.
+4. `backend/tests/contract/` replays them on a copy of the sandbox, on a fake PC of that system. Dates, ports, paths and random ids are replaced by marks first, by the rules of `contract/marks.mjs`. A key more is named in `contract/added.json`, with its reason; none may be missing or changed. `GAMECORE_CONTRACT_DIR` names another `contract/` folder, for recordings that are not merged yet.
 5. `contract/differences.d/`, one file per package, lists every accepted difference with a sentence and the spec's number. An unlisted difference fails. A listed one that no longer happens fails, unless it says `until` which package. A request whose route answers "not ready yet" is counted, not failed. A route that answers and has no recording and no reason in `untested.d/` fails, as does a reason for a route that does not exist. `GAMECORE_CONTRACT=strict`, for the integration, also refuses routes that are not written, every `until`, and a system without recordings.
 
 ## 18. Budgets, files, names
 
-Targets, replaced by the present figure wherever the present edition is already better.
+Targets, replaced by the present figure wherever the Python edition is already better.
 
 | Budget | Target | Checked |
 |---|---|---|
@@ -532,7 +534,7 @@ P1: yes, on Linux; `platform` is checked for Windows from Linux. The Windows sid
 | # | Question | How | If not |
 |---|---|---|---|
 | P1 | Do the crates of section 15 compile together, and does `platform` check for the other system without its tools? | empty workspace | CI only for the other system |
-| P2 | Does `argon2` 0.6 accept a hash, and `hmac` a cookie, made by the present edition? | one test each | an older version |
+| P2 | Does `argon2` 0.6 accept a hash, and `hmac` a cookie, made by the Python edition? | one test each | an older version |
 | P3 | SDL2 as the reader on Manjaro: the five checks of spec 06 §5.4 | small program; a VM for 2, 3 and 5, a real pad for 1 and 4 | evdev, same types |
 | P4 | Job Object with adoption after the server dies; rename over an open file | small program, W VM | the present Python method, copied call by call |
 | P5 | Shell started by an elevated wizard | both VMs | questions in the terminal |
@@ -554,6 +556,6 @@ Other packs. Plugins or scripts in packs. Traits with one implementation, a laye
 |---|---|
 | Key that signs the releases | a development key, which a release build refuses |
 | Data inside the program folder on old Linux installs | accepted; a move is offered, never made alone |
-| Signed remote catalogue | off, as in the present editions |
+| Signed remote catalogue | off, as in the Python editions |
 | Code signing certificate for Windows | none |
 | SSH on Linux | a choice in the wizard, ticked in console mode as today |

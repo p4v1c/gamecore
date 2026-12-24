@@ -20,7 +20,7 @@ The first profile plays on the emulator's own places. Anybody else plays in `emu
 Order of a placement, each step on the disk before the next:
 
 1. The ledger `emu/profile-saves/.placed.json` names every option and folder, and the game that needs them.
-2. `.primary.json` keeps the owner's values of the options. Its keys are those of the present editions.
+2. `.primary.json` keeps the owner's values of the options. Its keys are those of the Python editions.
 3. The emulator's file is written.
 4. Each folder is renamed to `<name>.gamecore-primary`, and a link takes its place.
 

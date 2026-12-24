@@ -13,7 +13,7 @@ A pack is one folder that describes an emulator, a console or an application. It
 | `seed/` | the emulator's first settings; what differs is in `seed/linux/`, `seed/windows/` |
 | `tests/fixtures/<system>/<scenario>/` | the settings expected after pads came and went |
 
-`"linux": {}` and `"windows": {}` are laid over the other fields before anything is read, so a `Pack` is always the one of the running system. Without a block for a system, the pack does not exist there. A file of the present editions has no blocks: its fields are those of the running system, whatever PC it was written on, and an update makes no tile for an install the system does not know.
+`"linux": {}` and `"windows": {}` are laid over the other fields before anything is read, so a `Pack` is always the one of the running system. Without a block for a system, the pack does not exist there. A file of the Python editions has no blocks: its fields are those of the running system, whatever PC it was written on, and an update makes no tile for an install the system does not know.
 
 An unknown field, or a name no code answers to, refuses the pack **when it is loaded**, never at a launch.
 
@@ -52,7 +52,7 @@ A new family is a file in `pads/`, a name in `PadBehaviour` that `rules.rs` no l
 
 ## RetroArch
 
-`"launch": {"kind": "retroarch", "core": ..., "config": ...}`. The program is started by itself; the script of the present editions is gone, and both the tiles and the copied packs that name it are understood. On Windows a folder with an accent is given by its short name, and the ROM keeps its own: saves are called after it.
+`"launch": {"kind": "retroarch", "core": ..., "config": ...}`. The program is started by itself; the script of the Python editions is gone, and both the tiles and the copied packs that name it are understood. On Windows a folder with an accent is given by its short name, and the ROM keeps its own: saves are called after it.
 
 ## Write one
 
@@ -60,7 +60,7 @@ A new family is a file in `pads/`, a name in `PadBehaviour` that `rules.rs` no l
 
 reads the packs as the server does, for both systems, then looks for what only a review would find: a pad's GUID or somebody's home folder in a seed, two owners for one emulator, a Linux path in a Windows pack.
 
-## Different from the present editions
+## Different from the Python editions
 
 | Then | Now |
 |---|---|
@@ -77,4 +77,4 @@ reads the packs as the server does, for both systems, then looks for what only a
 
 - `platform/src/windows/programs.rs` is compiled, not run.
 - `renumber` asks the SDL2 beside the emulator for its order and falls back on a guess. The real `SDL2.dll` of RetroArch was never asked.
-- `catalog/ppsspp/logo.png` comes from the present editions; where it was taken from is not recorded.
+- `catalog/ppsspp/logo.png` comes from the Python editions; where it was taken from is not recorded.

@@ -54,7 +54,7 @@ A correction is kept only when two pictures of the window, 1 s and 3.5 s after i
 | the window is gone, even before its bezel came | looked for again: it may have been a start screen |
 | several windows, or none in time | nothing until the game leaves the front and comes back |
 
-When the pictures cannot be read in 4 s (a hard disk that wakes up), the game starts without a bezel and it is tried again every second. The present edition drew the declared bars instead, and kept them.
+When the pictures cannot be read in 4 s (a hard disk that wakes up), the game starts without a bezel and it is tried again every second. The Python edition drew the declared bars instead, and kept them.
 
 A correction that is written while the player leaves the game is kept, and shown at the return.
 

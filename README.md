@@ -2,7 +2,7 @@
 
 A PC under the TV that behaves like a console: games, emulators, streaming and settings, all with a controller. One program for Manjaro and Windows, with a backend in Rust and an interface in React.
 
-**Work in progress.** Most routes still answer "This part of GameCore is not ready yet." Do not install it on a PC you play on.
+**Not proven yet.** Every feature is written and tested on an invented PC, and the installers in virtual machines. No real pad, TV, Bluetooth or sleep was tried. Do not install it on a PC you play on.
 
 ```text
 npm install

@@ -1,0 +1,260 @@
+//! A server whose PC starts a Discord made of a thread. The line between them is real, because it is the
+//! part that can go wrong.
+
+use std::{
+    ffi::OsString,
+    io::{BufRead, BufReader, Write},
+    net::TcpStream,
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicBool, AtomicUsize, Ordering},
+    },
+    thread,
+    time::{Duration, Instant},
+};
+
+use axum::{
+    Router,
+    body::{Body, to_bytes},
+    http::{Request, StatusCode, header},
+};
+use platform::{
+    CloseHint, Launch, Os, Processes, Result as Answer, SavedTree, SpawnError, Tree, fake::Controls,
+    roots::Roots,
+};
+use serde_json::Value;
+use tempfile::TempDir;
+use tokio::sync::broadcast::Receiver;
+use tower::ServiceExt;
+
+use crate::{
+    App,
+    discord::under::Games,
+    foundation::{RunId, config::Config},
+    server,
+};
+
+/// How a Discord of a test behaves.
+#[derive(Debug, Clone)]
+pub struct Script {
+    /// Before it calls back. `None`: it never does.
+    pub calls_after: Option<Duration>,
+    /// What it answers to `show`.
+    pub says: Vec<&'static str>,
+    pub dies_when_shown: bool,
+    /// When its line is cut.
+    pub leaves: bool,
+}
+
+impl Default for Script {
+    fn default() -> Self {
+        Self { calls_after: Some(Duration::ZERO), says: vec!["shown"], dies_when_shown: false, leaves: true }
+    }
+}
+
+#[derive(Default)]
+pub struct Program {
+    is_alive: AtomicBool,
+    pub was_killed: AtomicBool,
+    pub port: AtomicUsize,
+}
+
+impl Program {
+    pub fn is_alive(&self) -> bool {
+        self.is_alive.load(Ordering::SeqCst)
+    }
+
+    pub fn crash(&self) {
+        self.is_alive.store(false, Ordering::SeqCst);
+    }
+}
+
+#[derive(Default)]
+struct Programs {
+    script: Mutex<Script>,
+    started: Mutex<Vec<Arc<Program>>>,
+    orders: Arc<Mutex<Vec<String>>>,
+    launches: Mutex<Vec<Launch>>,
+}
+
+struct OneTree(Arc<Program>);
+
+impl Processes for Programs {
+    fn spawn(&self, launch: Launch) -> Result<Box<dyn Tree>, SpawnError> {
+        let variable = |wanted: &str| -> String {
+            let found = launch.env.set.iter().find(|(name, _)| name == wanted);
+            found.unwrap().1.to_str().unwrap().to_owned()
+        };
+        let (port, token) = (variable("GAMECORE_DISCORD_PORT"), variable("GAMECORE_DISCORD_TOKEN"));
+        let program = Arc::new(Program::default());
+        program.is_alive.store(true, Ordering::SeqCst);
+        program.port.store(port.parse().unwrap(), Ordering::SeqCst);
+        self.started.lock().unwrap().push(program.clone());
+        self.launches.lock().unwrap().push(launch);
+        let (script, orders, alive) =
+            (self.script.lock().unwrap().clone(), self.orders.clone(), program.clone());
+        thread::spawn(move || run(&script, &alive, &orders, &format!("127.0.0.1:{port}"), &token));
+        Ok(Box::new(OneTree(program)))
+    }
+
+    fn reopen(&self, _saved: &SavedTree, _command: &[OsString]) -> Option<Box<dyn Tree>> {
+        None
+    }
+
+    fn installed_memory(&self) -> Option<u64> {
+        None
+    }
+}
+
+fn run(script: &Script, program: &Program, orders: &Mutex<Vec<String>>, port: &str, token: &str) {
+    let Some(wait) = script.calls_after else { return };
+    thread::sleep(wait);
+    let Ok(mut line) = TcpStream::connect(port) else { return };
+    let mut say = |word: &str| drop(line.write_all(format!("{word}\n").as_bytes()));
+    say(token);
+    let heard = line.try_clone().unwrap();
+    for order in BufReader::new(heard).lines() {
+        let Ok(order) = order else { break };
+        orders.lock().unwrap().push(order.clone());
+        if order == "show" {
+            if script.dies_when_shown {
+                return program.crash();
+            }
+            for word in &script.says {
+                drop(line.write_all(format!("{word}\n").as_bytes()));
+            }
+        }
+    }
+    if script.leaves {
+        program.crash();
+    }
+}
+
+impl Tree for OneTree {
+    fn saved(&self) -> SavedTree {
+        SavedTree::default()
+    }
+
+    fn is_alive(&self) -> Answer<bool> {
+        Ok(self.0.is_alive())
+    }
+
+    fn suspend(&self) -> Answer<()> {
+        panic!("a frozen Discord cuts the call")
+    }
+
+    fn resume(&self) -> Answer<()> {
+        Ok(())
+    }
+
+    fn terminate(&self) -> Answer<()> {
+        self.0.was_killed.store(true, Ordering::SeqCst);
+        self.0.crash();
+        Ok(())
+    }
+
+    fn ask_to_close(&self, _how: CloseHint) -> Answer<bool> {
+        Ok(false)
+    }
+
+    fn process_ids(&self) -> Vec<u32> {
+        vec![1]
+    }
+}
+
+pub struct Console {
+    pub app: App,
+    pub folder: TempDir,
+    programs: Arc<Programs>,
+    router: Router,
+    events: Mutex<Receiver<Arc<str>>>,
+}
+
+pub const ZELDA: RunId = RunId(7);
+
+impl Console {
+    /// Discord switched on, GameCore's browser installed, and a game on the screen.
+    pub async fn over_a_game() -> Self {
+        let console = Self::new();
+        console.app.discord.stand_in.set(Games { front: Some(ZELDA), ..Games::default() });
+        console.switch(true).await;
+        console.announced();
+        console
+    }
+
+    pub fn new() -> Self {
+        let folder = tempfile::tempdir().unwrap();
+        let place = |name: &str| folder.path().join(name);
+        let roots =
+            Roots { root: place("program"), data: place("data"), state: place("state"), home: place("home") };
+        for path in [&roots.root.join("shell"), &roots.data, &roots.state, &roots.home] {
+            std::fs::create_dir_all(path).unwrap();
+        }
+        std::fs::write(roots.root.join("shell/GameCore"), "").unwrap();
+        let mut machine = platform::fake(&roots.data, Os::Linux);
+        let programs = Arc::new(Programs::default());
+        machine.processes = programs.clone();
+        let app = App::new(roots, Config::from(|_| None, "v1.2.3"), machine);
+        app.paths.create_folders().unwrap();
+        let events = Mutex::new(app.events.subscribe());
+        Self { router: server::router(app.clone()), app, folder, programs, events }
+    }
+
+    pub async fn switch(&self, is_enabled: bool) -> Value {
+        super::super::screen::set_enabled(&self.app, is_enabled).await.unwrap()
+    }
+
+    pub fn script(&self, script: Script) {
+        *self.programs.script.lock().unwrap() = script;
+    }
+
+    pub fn games(&self) -> Games {
+        self.app.discord.stand_in.games()
+    }
+
+    pub fn pc(&self) -> Arc<Controls> {
+        self.app.machine.fake.clone().unwrap()
+    }
+
+    /// The orders it heard, whichever program did.
+    pub fn orders(&self) -> Vec<String> {
+        self.programs.orders.lock().unwrap().clone()
+    }
+
+    pub fn started(&self) -> Vec<Arc<Program>> {
+        self.programs.started.lock().unwrap().clone()
+    }
+
+    pub fn with_launch<T>(&self, look: impl FnOnce(&Launch) -> T) -> T {
+        look(&self.programs.launches.lock().unwrap()[0])
+    }
+
+    /// `open`, each time the interface was told since the last call.
+    pub fn announced(&self) -> Vec<bool> {
+        let mut events = self.events.lock().unwrap();
+        let mut said = Vec::new();
+        while let Ok(frame) = events.try_recv() {
+            let event: Value = serde_json::from_str(&frame).unwrap();
+            if event["event"] == "discord:state" {
+                said.push(event["data"]["open"].as_bool().unwrap());
+            }
+        }
+        said
+    }
+
+    pub async fn until(&self, what: &str, is_so: impl Fn(&Self) -> bool) {
+        let end = Instant::now() + Duration::from_secs(10);
+        while !is_so(self) {
+            assert!(Instant::now() < end, "never happened: {what}");
+            tokio::time::sleep(Duration::from_millis(5)).await;
+        }
+    }
+
+    pub async fn ask(&self, method: &str, path: &str, body: Value) -> (StatusCode, Value) {
+        let request = Request::builder().method(method).uri(path).header(header::HOST, "127.0.0.1:8765");
+        let request = request.body(Body::from(body.to_string())).unwrap();
+        let (parts, body) = self.router.clone().oneshot(request).await.unwrap().into_parts();
+        let body = to_bytes(body, usize::MAX).await.unwrap();
+        (parts.status, serde_json::from_slice(&body).unwrap())
+    }
+}

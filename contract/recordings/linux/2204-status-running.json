@@ -1,0 +1,20 @@
+{
+  "group": "update",
+  "name": "status-running",
+  "route": "GET /update/status",
+  "request": {
+    "method": "GET",
+    "path": "/api/update/status",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "running": true
+  },
+  "events": [],
+  "files": {}
+}

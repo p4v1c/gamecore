@@ -1,0 +1,63 @@
+{
+  "group": "launch",
+  "name": "game",
+  "route": "POST /games/launch",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/launch",
+    "headers": {},
+    "body": {
+      "system_id": "olddisc",
+      "rom_path": "{DATA}/emu/olddisc/Comet Run (USA).cue",
+      "game_key": "Comet Run (USA).cue"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "game_key": "Comet Run (USA).cue",
+    "resumed": false
+  },
+  "events": [
+    {
+      "event": "standby:exit",
+      "data": {}
+    },
+    {
+      "event": "game:started",
+      "data": {
+        "game_key": "Comet Run (USA).cue",
+        "system_id": "olddisc",
+        "session": 1
+      }
+    }
+  ],
+  "files": {
+    "config/session.json": {
+      "sessions": [
+        {
+          "job": "<RANDOM>",
+          "pid": "<RANDOM>",
+          "game_key": "Comet Run (USA).cue",
+          "system_id": "olddisc",
+          "exec_path": "<GAME>",
+          "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
+          "launch_args": [
+            "<CONTRACT>/python/fake_game.py",
+            "<DATA>/emu/olddisc/Comet Run (USA).cue"
+          ],
+          "started_at": "<TIME>",
+          "state": "foreground",
+          "bg_since": 0,
+          "bg_total": "<RANDOM>",
+          "boot_id": "<RANDOM>",
+          "leader_start": "<RANDOM>",
+          "port": false
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,174 @@
+{
+  "group": "library",
+  "name": "systems",
+  "route": "GET /systems",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "id": "nes",
+      "kind": "emulator",
+      "type": "emulator",
+      "label": "Nintendo Entertainment System",
+      "emulatorName": "RetroArch / mesen",
+      "platform": "NES",
+      "color": "#d32f2f",
+      "iconPath": "assets/logos/nes.png",
+      "path": "/usr/bin/python3",
+      "args": "'<CODE>/scripts/gamecore-retroarch-launch.py' --config '<HOME>/.config/gamecore-retroarch/nes.cfg' --core /usr/lib/libretro/mesen_libretro.so --",
+      "romsPath": "emu/nes/",
+      "extensions": [
+        "*.nes",
+        "*.unf",
+        "*.unif"
+      ],
+      "libretroSystems": [
+        "Nintendo - Nintendo Entertainment System"
+      ],
+      "ownersNote": "a key no version of GameCore knows",
+      "art": {
+        "console": "/api/systems/nes/art/console?v=<TIME>"
+      }
+    },
+    {
+      "id": "ppsspp",
+      "type": "emulator",
+      "label": "PlayStation Portable",
+      "platform": "PSP",
+      "color": "#1e64ff",
+      "iconPath": "assets/logos/psp.png",
+      "path": "flatpak",
+      "args": "run org.ppsspp.PPSSPP -f",
+      "romsPath": "emu/ppsspp/",
+      "extensions": [
+        "*.iso",
+        "*.cso",
+        "*.pbp",
+        "*.zip"
+      ],
+      "libretroSystems": [
+        "Sony - PlayStation Portable"
+      ],
+      "kind": "emulator",
+      "art": {
+        "console": "/api/systems/ppsspp/art/console?v=<TIME>"
+      }
+    },
+    {
+      "id": "demostation",
+      "type": "emulator",
+      "label": "Demo Station",
+      "platform": "DEMO",
+      "color": "#336699",
+      "iconPath": "assets/logos/demostation.png",
+      "path": "<GAME>",
+      "args": "<GAME_ARGS>",
+      "romsPath": "emu/demostation/",
+      "extensions": [],
+      "scanDirs": true,
+      "kind": "emulator",
+      "art": {}
+    },
+    {
+      "id": "olddisc",
+      "type": "emulator",
+      "label": "Old Disc Console",
+      "platform": "DISC",
+      "color": "#555555",
+      "iconPath": "assets/logos/olddisc.png",
+      "path": "<GAME>",
+      "args": "<GAME_ARGS>",
+      "romsPath": "emu/olddisc/",
+      "extensions": [
+        "*.cue",
+        "*.bin",
+        "*.chd",
+        "*.m3u"
+      ],
+      "consoles": [
+        {
+          "id": "disc-one",
+          "label": "Disc One",
+          "extensions": [
+            "*.cue"
+          ]
+        },
+        {
+          "id": "disc-two",
+          "label": "Disc Two",
+          "extensions": [
+            "*.chd"
+          ]
+        }
+      ],
+      "kind": "emulator",
+      "art": {}
+    },
+    {
+      "id": "nofolder",
+      "type": "emulator",
+      "label": "No Folder",
+      "platform": "NONE",
+      "color": "#000000",
+      "iconPath": "",
+      "path": "/nowhere/emulator",
+      "args": "",
+      "romsPath": "",
+      "extensions": [
+        "*.rom"
+      ],
+      "kind": "emulator",
+      "art": {}
+    },
+    {
+      "id": "gone",
+      "type": "emulator",
+      "label": "Uninstalled",
+      "platform": "GONE",
+      "color": "#111111",
+      "iconPath": "",
+      "path": "/nowhere/emulator",
+      "args": "",
+      "romsPath": "emu/gone/",
+      "extensions": [
+        "*.rom"
+      ],
+      "kind": "emulator",
+      "art": {}
+    },
+    {
+      "id": "demoapp",
+      "kind": "app",
+      "type": "application",
+      "label": "Demo App",
+      "platform": "App",
+      "color": "#1f6fb3",
+      "iconPath": "assets/logos/demoapp.png",
+      "path": "<GAME>",
+      "args": "<GAME_ARGS>",
+      "art": {}
+    },
+    {
+      "id": "missingapp",
+      "kind": "app",
+      "type": "application",
+      "label": "Missing App",
+      "platform": "App",
+      "color": "#800080",
+      "iconPath": "",
+      "path": "/nowhere/app",
+      "args": "",
+      "art": {}
+    }
+  ],
+  "events": [],
+  "files": {}
+}

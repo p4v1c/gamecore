@@ -1,0 +1,18 @@
+{
+  "group": "wifi",
+  "name": "demo-accept",
+  "route": "POST /settings/wifi/portal/demo",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/wifi/portal/demo",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Connected</title>\n<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#eef2f7;font:24px system-ui,sans-serif;color:#1d2533}</style>\n</head><body><main>You are connected to the Internet ✓</main></body></html>",
+  "events": [],
+  "files": {}
+}

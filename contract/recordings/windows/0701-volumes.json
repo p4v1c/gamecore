@@ -1,0 +1,36 @@
+{
+  "group": "storage",
+  "name": "volumes",
+  "route": "GET /storage/volumes",
+  "request": {
+    "method": "GET",
+    "path": "/api/storage/volumes",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "volumes": [
+      {
+        "name": "R:",
+        "device": "R:",
+        "label": "Roms Disk",
+        "uuid": "0A1B-2C3D",
+        "fstype": "exfat",
+        "size": "465.8G",
+        "mountpoint": "R:\\",
+        "mounted": true,
+        "slug": "roms-disk",
+        "stable_path": "<DATA>/volumes/roms-disk",
+        "keeps_permissions": false,
+        "saves_warning": "This disk is FAT32 or exFAT, which keeps no journal. ROMs are fine here: they are only ever read. A save being written when the cable is pulled or the power goes can be lost. Keep saves on an NTFS disk."
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

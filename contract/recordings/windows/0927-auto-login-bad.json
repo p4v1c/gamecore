@@ -1,0 +1,32 @@
+{
+  "group": "profiles",
+  "name": "auto-login-bad",
+  "route": "PUT /profiles/auto-login",
+  "request": {
+    "method": "PUT",
+    "path": "/api/profiles/auto-login",
+    "headers": {},
+    "body": {
+      "enabled": "perhaps"
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "bool_parsing",
+        "loc": [
+          "body",
+          "enabled"
+        ],
+        "msg": "Input should be a valid boolean, unable to interpret input",
+        "input": "perhaps"
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

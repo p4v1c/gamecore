@@ -1,0 +1,30 @@
+{
+  "group": "controllers",
+  "name": "forget-missing",
+  "route": "POST /controllers/mapping/forget",
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/mapping/forget",
+    "headers": {},
+    "body": {}
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "guid"
+        ],
+        "msg": "Field required",
+        "input": {}
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

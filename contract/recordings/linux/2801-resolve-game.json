@@ -1,0 +1,54 @@
+{
+  "group": "bezels",
+  "name": "resolve-game",
+  "route": "GET /overlays/resolve/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/overlays/resolve/nes?rom=Meadow%20Quest%20(USA).nes",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "system_id": "nes",
+    "source": "game",
+    "asset": "/assets/overlays/nes/Meadow%20Quest%20%28USA%29.png",
+    "console": null,
+    "hole": {
+      "x": 300,
+      "y": 60,
+      "w": 1320,
+      "h": 960
+    },
+    "frame": {
+      "w": 192,
+      "h": 108
+    },
+    "announced": {
+      "x": 300,
+      "y": 60,
+      "w": 1320,
+      "h": 960
+    },
+    "measure": false
+  },
+  "events": [],
+  "files": {
+    "config/bezel-holes.json": {
+      "<DATA>/assets/overlays/nes/Meadow Quest (USA).png": {
+        "sig": "1735787045000000000:376",
+        "hole": {
+          "x": 30,
+          "y": 6,
+          "w": 132,
+          "h": 96,
+          "frame_w": 192,
+          "frame_h": 108
+        }
+      }
+    }
+  }
+}

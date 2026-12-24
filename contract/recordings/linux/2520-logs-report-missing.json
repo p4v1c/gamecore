@@ -1,0 +1,30 @@
+{
+  "group": "web",
+  "name": "logs-report-missing",
+  "route": "POST /logs/ui",
+  "request": {
+    "method": "POST",
+    "path": "/api/logs/ui",
+    "headers": {},
+    "body": {}
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "message"
+        ],
+        "msg": "Field required",
+        "input": {}
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

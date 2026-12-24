@@ -1,0 +1,30 @@
+{
+  "group": "controllers",
+  "name": "autoconfig",
+  "route": "GET /controllers/autoconfig",
+  "request": {
+    "method": "GET",
+    "path": "/api/controllers/autoconfig",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "enabled": true,
+    "packs": [
+      {
+        "id": "nes",
+        "label": "Nintendo Entertainment System",
+        "enabled": true,
+        "effective": true,
+        "releasable": true
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

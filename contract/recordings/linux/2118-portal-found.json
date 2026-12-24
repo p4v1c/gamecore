@@ -1,0 +1,21 @@
+{
+  "group": "wifi",
+  "name": "portal-found",
+  "route": "GET /settings/wifi/portal",
+  "request": {
+    "method": "GET",
+    "path": "/api/settings/wifi/portal",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "state": "portal",
+    "url": "http://127.0.0.1:<PORT>/api/settings/wifi/portal/demo"
+  },
+  "events": [],
+  "files": {}
+}

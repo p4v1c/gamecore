@@ -1,0 +1,37 @@
+{
+  "group": "discord",
+  "name": "open-no-program",
+  "route": "POST /discord/open",
+  "request": {
+    "method": "POST",
+    "path": "/api/discord/open",
+    "headers": {},
+    "body": null
+  },
+  "status": 424,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "GameCore’s browser is missing from this install. Update GameCore."
+  },
+  "events": [
+    {
+      "event": "discord:state",
+      "data": {
+        "enabled": true,
+        "signed_in": false,
+        "open": true
+      }
+    },
+    {
+      "event": "discord:state",
+      "data": {
+        "enabled": true,
+        "signed_in": false,
+        "open": false
+      }
+    }
+  ],
+  "files": {}
+}

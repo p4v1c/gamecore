@@ -1,0 +1,31 @@
+{
+  "group": "controllers-capture",
+  "name": "forget",
+  "route": "POST /controllers/mapping/forget",
+  "pads": [
+    "Invented USB Pad"
+  ],
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/mapping/forget",
+    "headers": {},
+    "body": {
+      "guid": "030000000df000000100000000000000"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "forgotten": true
+  },
+  "events": [],
+  "files": {
+    "config/gamecontrollerdb_user.txt": {
+      "sha256": "a6e708d2958657cbda1ec6610163ef848c8f67911bf1e770cb1c339d63b895c5",
+      "bytes": 76
+    }
+  }
+}

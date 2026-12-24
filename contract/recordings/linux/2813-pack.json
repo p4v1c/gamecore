@@ -1,0 +1,29 @@
+{
+  "group": "bezels",
+  "name": "pack",
+  "route": "POST /overlays/packs/{system_id}",
+  "request": {
+    "method": "POST",
+    "path": "/api/overlays/packs/nes",
+    "headers": {},
+    "body": {
+      "source": "{DATA}/addons/demo-addon/bezels"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "system_id": "nes",
+    "installed": 1,
+    "skipped": 0
+  },
+  "events": [],
+  "files": {
+    "assets/overlays/nes/Pixel Harbour (Japan).png": {
+      "sha256": "802c5826cc2f5d04dd3d76a0e8f3302229577226441d66b5293f51c3eb3a3b9d",
+      "bytes": 386
+    }
+  }
+}

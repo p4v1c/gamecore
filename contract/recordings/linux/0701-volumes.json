@@ -1,0 +1,50 @@
+{
+  "group": "storage",
+  "name": "volumes",
+  "route": "GET /storage/volumes",
+  "request": {
+    "method": "GET",
+    "path": "/api/storage/volumes",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "volumes": [
+      {
+        "name": "sdx1",
+        "device": "/dev/sdx1",
+        "label": "Roms Disk",
+        "uuid": "0A1B-2C3D",
+        "fstype": "exfat",
+        "size": "465.8G",
+        "mountpoint": "/run/media/player/Roms Disk",
+        "mounted": true,
+        "slug": "roms-disk",
+        "stable_path": "<DATA>/volumes/roms-disk",
+        "keeps_permissions": false,
+        "saves_warning": "This disk has no POSIX permissions (exFAT/NTFS). ROMs are fine here — they are only ever read. Emulator saves are not: every file takes the mount's own uid and mode, so a Flatpak emulator cannot preserve permissions, cannot rely on a lock file, and has no atomic rename to fall back on if a write is interrupted. Keep saves on the internal disk."
+      },
+      {
+        "name": "sdy1",
+        "device": "/dev/sdy1",
+        "label": "",
+        "uuid": "11112222-3333",
+        "fstype": "ext4",
+        "size": "29.7G",
+        "mountpoint": "",
+        "mounted": false,
+        "slug": "disk-11112222-3333",
+        "stable_path": "<DATA>/volumes/disk-11112222-3333",
+        "keeps_permissions": true,
+        "saves_warning": ""
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

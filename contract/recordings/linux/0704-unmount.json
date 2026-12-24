@@ -1,0 +1,23 @@
+{
+  "group": "storage",
+  "name": "unmount",
+  "route": "POST /storage/unmount",
+  "request": {
+    "method": "POST",
+    "path": "/api/storage/unmount",
+    "headers": {},
+    "body": {
+      "device": "/dev/sdx1"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "detail": "Unmounted /dev/sdx1."
+  },
+  "events": [],
+  "files": {}
+}

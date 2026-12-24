@@ -1,0 +1,40 @@
+{
+  "group": "wifi",
+  "name": "details",
+  "route": "GET /settings/wifi/details",
+  "request": {
+    "method": "GET",
+    "path": "/api/settings/wifi/details",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "ssid": "Invented Home",
+      "security": "WPA2",
+      "channel": 36,
+      "band": "5 GHz",
+      "rate": ""
+    },
+    {
+      "ssid": "Cafe: Free",
+      "security": "Open",
+      "channel": 1,
+      "band": "2.4 GHz",
+      "rate": ""
+    },
+    {
+      "ssid": "Neighbour",
+      "security": "WPA3",
+      "channel": 1,
+      "band": "6 GHz",
+      "rate": ""
+    }
+  ],
+  "events": [],
+  "files": {}
+}

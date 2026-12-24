@@ -1,0 +1,22 @@
+{
+  "group": "web",
+  "name": "logs-usage",
+  "route": "GET /logs",
+  "compare": "shape",
+  "request": {
+    "method": "GET",
+    "path": "/api/logs",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "files": 6,
+    "bytes": 10425
+  },
+  "events": [],
+  "files": {}
+}

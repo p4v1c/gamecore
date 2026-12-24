@@ -1,0 +1,23 @@
+{
+  "group": "bluetooth",
+  "name": "disconnect",
+  "route": "POST /settings/bluetooth/disconnect",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/bluetooth/disconnect",
+    "headers": {},
+    "body": {
+      "mac": "02:00:00:00:00:01"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "message": "Disconnected"
+  },
+  "events": [],
+  "files": {}
+}

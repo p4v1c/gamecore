@@ -1,0 +1,59 @@
+{
+  "group": "bezels",
+  "name": "choices",
+  "route": "GET /overlays/choices/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/overlays/choices/nes?rom=Meadow%20Quest%20(USA).nes",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "system_id": "nes",
+    "rom": "Meadow Quest (USA).nes",
+    "current": null,
+    "resolved": {
+      "system_id": "nes",
+      "source": "game",
+      "asset": "/assets/overlays/nes/Meadow%20Quest%20%28USA%29.png",
+      "console": null,
+      "hole": {
+        "x": 300,
+        "y": 60,
+        "w": 1320,
+        "h": 960
+      },
+      "frame": {
+        "w": 192,
+        "h": 108
+      },
+      "announced": {
+        "x": 300,
+        "y": 60,
+        "w": 1320,
+        "h": 960
+      },
+      "measure": false
+    },
+    "options": [
+      {
+        "id": "Meadow Quest (USA).png",
+        "label": "Meadow Quest (USA)",
+        "level": "game",
+        "asset": "/assets/overlays/nes/Meadow%20Quest%20%28USA%29.png"
+      },
+      {
+        "id": "nes.png",
+        "label": "nes",
+        "level": "system",
+        "asset": "/assets/overlays/nes.png"
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

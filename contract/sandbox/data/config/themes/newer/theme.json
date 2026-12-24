@@ -1,0 +1,1 @@
+{ "id": "newer", "name": "From the future", "version": "9.0.0", "api": 99, "provides": ["splash", "shell"] }

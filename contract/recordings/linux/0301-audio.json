@@ -1,0 +1,21 @@
+{
+  "group": "audio",
+  "name": "audio",
+  "route": "GET /settings/audio",
+  "request": {
+    "method": "GET",
+    "path": "/api/settings/audio",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "volume": 40,
+    "muted": false
+  },
+  "events": [],
+  "files": {}
+}

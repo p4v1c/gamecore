@@ -1,0 +1,22 @@
+{
+  "group": "server",
+  "name": "guard-cross-site",
+  "route": "POST /games/kill",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/kill",
+    "headers": {
+      "sec-fetch-site": "cross-site"
+    },
+    "body": null
+  },
+  "status": 403,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "cross-origin request refused"
+  },
+  "events": [],
+  "files": {}
+}

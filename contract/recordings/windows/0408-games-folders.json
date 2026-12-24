@@ -1,0 +1,33 @@
+{
+  "group": "library",
+  "name": "games-folders",
+  "route": "GET /systems/{system_id}/games",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems/demostation/games",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "filename": "DEMO00001-Meadow Tales",
+      "display_name": "Meadow Tales",
+      "path": "<DATA>/emu/demostation/DEMO00001-Meadow Tales",
+      "size": 0,
+      "ext": "FOLDER"
+    },
+    {
+      "filename": "No Identity",
+      "display_name": "No Identity",
+      "path": "<DATA>/emu/demostation/No Identity",
+      "size": 0,
+      "ext": "FOLDER"
+    }
+  ],
+  "events": [],
+  "files": {}
+}

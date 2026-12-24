@@ -1,0 +1,55 @@
+{
+  "group": "profiles",
+  "name": "switch-same",
+  "route": "PUT /profiles/active",
+  "request": {
+    "method": "PUT",
+    "path": "/api/profiles/active",
+    "headers": {},
+    "body": {
+      "id": "00000000000000b2"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000000000b2",
+    "name": "Comet",
+    "color": "#2563a8",
+    "avatar": null,
+    "created": "2025-02-03T04:05:06+00:00",
+    "theme": "shelf",
+    "controllers": [
+      {
+        "id": "02:00:00:00:00:99",
+        "name": "Old Pad"
+      }
+    ],
+    "ownersNote": "kept"
+  },
+  "events": [
+    {
+      "event": "profiles:changed",
+      "data": {
+        "active": {
+          "id": "00000000000000b2",
+          "name": "Comet",
+          "color": "#2563a8",
+          "avatar": null,
+          "created": "2025-02-03T04:05:06+00:00",
+          "theme": "shelf",
+          "controllers": [
+            {
+              "id": "02:00:00:00:00:99",
+              "name": "Old Pad"
+            }
+          ],
+          "ownersNote": "kept"
+        }
+      }
+    }
+  ],
+  "files": {}
+}

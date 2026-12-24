@@ -1,0 +1,23 @@
+{
+  "group": "library",
+  "name": "art-own-first",
+  "route": "GET /systems/{system_id}/art/{name}",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems/nes/art/console",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "image/png",
+    "cache-control": "no-cache",
+    "etag": "<ETAG>"
+  },
+  "body": {
+    "sha256": "f76a0a2cdb6d64a2b2c89ef78c7be22eb8738e5860f82ee0cddaa2f9b10bc110",
+    "bytes": 84
+  },
+  "events": [],
+  "files": {}
+}

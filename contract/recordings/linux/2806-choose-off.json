@@ -1,0 +1,39 @@
+{
+  "group": "bezels",
+  "name": "choose-off",
+  "route": "PUT /overlays/choices/{system_id}",
+  "request": {
+    "method": "PUT",
+    "path": "/api/overlays/choices/nes",
+    "headers": {},
+    "body": {
+      "rom": "Meadow Quest (USA).nes",
+      "choice": "off"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "current": "off",
+    "resolved": {
+      "system_id": "nes",
+      "source": "off",
+      "asset": null,
+      "hole": null,
+      "frame": null,
+      "console": null,
+      "measure": false
+    }
+  },
+  "events": [],
+  "files": {
+    "config/bezel-choices.json": {
+      "nes": {
+        "meadowquest": "off"
+      }
+    }
+  }
+}

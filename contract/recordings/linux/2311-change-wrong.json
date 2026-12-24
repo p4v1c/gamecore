@@ -1,0 +1,26 @@
+{
+  "group": "auth",
+  "name": "change-wrong",
+  "route": "POST /auth/change-password",
+  "request": {
+    "method": "POST",
+    "path": "/api/auth/change-password",
+    "headers": {
+      "x-forwarded-for": "192.0.2.52"
+    },
+    "body": {
+      "current": "wrong",
+      "new": "another-password"
+    }
+  },
+  "status": 401,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "error": "bad_password"
+  },
+  "events": [],
+  "files": {}
+}

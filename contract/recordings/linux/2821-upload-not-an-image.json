@@ -1,0 +1,24 @@
+{
+  "group": "bezels",
+  "name": "upload-not-an-image",
+  "route": "POST /overlays/{system_id}",
+  "request": {
+    "method": "POST",
+    "path": "/api/overlays/ppsspp",
+    "headers": {},
+    "body": null,
+    "upload": {
+      "name": "text.png",
+      "type": "image/png"
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "File content is not a PNG/JPEG/WebP image"
+  },
+  "events": [],
+  "files": {}
+}

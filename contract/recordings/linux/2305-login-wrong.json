@@ -1,0 +1,25 @@
+{
+  "group": "auth",
+  "name": "login-wrong",
+  "route": "POST /auth/login",
+  "request": {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "headers": {
+      "x-forwarded-for": "192.0.2.50"
+    },
+    "body": {
+      "password": "wrong"
+    }
+  },
+  "status": 401,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "error": "bad_password"
+  },
+  "events": [],
+  "files": {}
+}

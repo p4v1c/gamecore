@@ -1,0 +1,22 @@
+{
+  "group": "bezels",
+  "name": "picture",
+  "route": "GET /overlays/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/overlays/nes",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "image/png",
+    "etag": "<ETAG>"
+  },
+  "body": {
+    "sha256": "40de6c8568ad5f3a95d7a00652217189c2e7768762adb709cc68ab5e5d34d12e",
+    "bytes": 384
+  },
+  "events": [],
+  "files": {}
+}

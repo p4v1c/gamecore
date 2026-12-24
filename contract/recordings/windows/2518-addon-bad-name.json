@@ -1,0 +1,20 @@
+{
+  "group": "web",
+  "name": "addon-bad-name",
+  "route": "POST /addons/{name}/install",
+  "request": {
+    "method": "POST",
+    "path": "/api/addons/Bad_Name/install",
+    "headers": {},
+    "body": null
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "invalid addon name"
+  },
+  "events": [],
+  "files": {}
+}

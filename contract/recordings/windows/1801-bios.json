@@ -1,0 +1,60 @@
+{
+  "group": "emulators",
+  "name": "bios",
+  "route": "GET /bios",
+  "request": {
+    "method": "GET",
+    "path": "/api/bios",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "id": "demostation",
+      "label": "Demo Station",
+      "platform": "DEMO",
+      "color": "#336699",
+      "dir": "<HOME>/demostation/bios",
+      "status": "ok",
+      "files": [
+        {
+          "file": "demo-boot.bin",
+          "path": "<HOME>/demostation/bios/demo-boot.bin",
+          "required": false,
+          "note": "Boot ROM of the invented console.",
+          "expected_md5": "9a0364b9e99bb480dd25e1f0284c8555",
+          "actual_md5": "",
+          "verified": true,
+          "status": "ok"
+        },
+        {
+          "file": "wrong.bin",
+          "path": "<HOME>/demostation/bios/wrong.bin",
+          "required": false,
+          "note": "Present, with another content.",
+          "expected_md5": "00000000000000000000000000000000",
+          "actual_md5": "ac0732f4f24cf868e8921524b3dcc644",
+          "verified": true,
+          "status": "mismatch"
+        },
+        {
+          "file": "absent.bin",
+          "path": "<HOME>/demostation/bios/absent.bin",
+          "required": false,
+          "note": "Never there.",
+          "expected_md5": "",
+          "actual_md5": "",
+          "verified": false,
+          "status": "absent"
+        }
+      ],
+      "installed": true
+    }
+  ],
+  "events": [],
+  "files": {}
+}

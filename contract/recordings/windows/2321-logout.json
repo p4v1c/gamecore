@@ -1,0 +1,21 @@
+{
+  "group": "auth",
+  "name": "logout",
+  "route": "POST /auth/logout",
+  "request": {
+    "method": "POST",
+    "path": "/api/auth/logout",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "set-cookie": "gc_session=\"\"; expires=<DATE>; Max-Age=0; Path=/; SameSite=lax"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [],
+  "files": {}
+}

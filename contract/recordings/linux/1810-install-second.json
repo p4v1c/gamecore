@@ -1,0 +1,35 @@
+{
+  "group": "emulators",
+  "name": "install-second",
+  "route": "POST /catalog/{pack_id}/install",
+  "request": {
+    "method": "POST",
+    "path": "/api/catalog/ppsspp/install",
+    "headers": {},
+    "body": null
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "another catalogue operation is running"
+  },
+  "events": [
+    {
+      "event": "catalog:log",
+      "data": {
+        "line": "[gamecore-emu] done"
+      }
+    },
+    {
+      "event": "catalog:done",
+      "data": {
+        "action": "install",
+        "id": "nes",
+        "success": true
+      }
+    }
+  ],
+  "files": {}
+}

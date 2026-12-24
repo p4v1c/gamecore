@@ -1,0 +1,30 @@
+{
+  "group": "storage",
+  "name": "unmount-missing",
+  "route": "POST /storage/unmount",
+  "request": {
+    "method": "POST",
+    "path": "/api/storage/unmount",
+    "headers": {},
+    "body": {}
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "device"
+        ],
+        "msg": "Field required",
+        "input": {}
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

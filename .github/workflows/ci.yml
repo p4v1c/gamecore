@@ -1,0 +1,84 @@
+name: CI
+
+# What every pull request and every push to main must pass, on both systems. No release here: release.yml calls
+# this first and publishes only when it is green.
+#
+# A step is never added with continue-on-error: a red step means red.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    strategy:
+      # The other system's answer is wanted too.
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # Git on Windows would otherwise write CRLF, and change the bytes the packs and the tests are compared by.
+      - name: Files as they are in the repository
+        run: git config --global core.autocrlf false
+
+      # All of the history: the themes are compared with the last release.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      # The one of rust-toolchain.toml.
+      - name: Rust
+        run: rustup toolchain install
+
+      - name: Libraries of the interface and of the shell
+        run: npm ci
+
+      - name: Everything a pull request must pass
+        run: npm run check
+
+      # `npm run check` builds with the features of the tests, where the public key of the source is accepted.
+      - name: A release refuses the development key
+        run: 'cargo test --locked -p setup --lib signature::'
+
+      # A release does this again, with its version.
+      - name: The release can be made
+        if: github.event_name != 'push'
+        run: npm run package
+
+  dependencies:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CARGO_DENY: https://github.com/EmbarkStudios/cargo-deny/releases/download/0.22.3/cargo-deny-0.22.3-x86_64-unknown-linux-musl.tar.gz
+      CARGO_DENY_SHA256: f035cdae94653ba549241b4ef9e442b35649e9f7f5c1ee462381571763a9ff8c
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: cargo-deny
+        run: |
+          curl --proto '=https' -sSfL "$CARGO_DENY" -o "$RUNNER_TEMP/cargo-deny.tar.gz"
+          echo "$CARGO_DENY_SHA256  $RUNNER_TEMP/cargo-deny.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/cargo-deny.tar.gz" -C "$RUNNER_TEMP" --strip-components 1
+
+      - name: Known faults, licences and sources of the crates
+        run: |
+          rustup toolchain install
+          "$RUNNER_TEMP/cargo-deny" --locked --config .github/deny.toml check

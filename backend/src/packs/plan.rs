@@ -173,7 +173,7 @@ mod tests {
         super::testing::{console, id, shipped, write_local},
         *,
     };
-    use crate::server::testing::TestServer;
+    use crate::{emulators::testing::pretend_installed, server::testing::TestServer};
 
     fn tile(server: &TestServer, id_: &str) -> Tile {
         let pack = pack(&server.app, &id(id_)).unwrap();
@@ -187,13 +187,6 @@ mod tests {
         }
     }
 
-    /// The program of the pack in the sandbox, which is where an emulator of Windows is.
-    fn install(server: &TestServer, path: &str) {
-        let path = server.app.paths.emulators().join(path);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        std::fs::write(path, "").unwrap();
-    }
-
     fn words(plan: &LaunchPlan) -> Vec<String> {
         plan.args.iter().map(|word| word.to_string_lossy().into_owned()).collect()
     }
@@ -201,6 +194,7 @@ mod tests {
     #[test]
     fn retroarch_is_started_by_itself_with_the_rom_last() {
         let server = shipped(Os::Linux);
+        pretend_installed(&server.app, &id("nes"));
         let home = server.app.paths.roots().home.display().to_string();
         let plan = launch_plan(&server.app, &tile(&server, "nes"), Some(Path::new("/roms/A b.nes"))).unwrap();
         assert_eq!(plan.program, Path::new("/usr/bin/retroarch"));
@@ -218,7 +212,7 @@ mod tests {
     #[test]
     fn retroarch_of_windows_has_its_own_environment() {
         let server = shipped(Os::Windows);
-        install(&server, "retroarch/retroarch.exe");
+        pretend_installed(&server.app, &id("nes"));
         let plan = launch_plan(&server.app, &tile(&server, "nes"), Some(Path::new("/roms/A b.nes"))).unwrap();
         assert_eq!(plan.program, server.app.paths.emulators().join("retroarch/retroarch.exe"));
         assert_eq!(plan.env.set, [("SDL_JOYSTICK_HIDAPI_PS4_RUMBLE".into(), "0".into())]);

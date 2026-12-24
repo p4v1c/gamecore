@@ -1,0 +1,22 @@
+{
+ "signature": "[\"v1.2.3\", [\"pcsx2\", \"switch\"], [[\"keys.txt\", 128, 1700000000123456789], [\"what.bin\", 9, 5]]]",
+ "rows": [
+  {
+   "file": "keys.txt",
+   "label": "Switch console keys",
+   "system": "switch",
+   "system_label": "Nintendo Switch",
+   "outcome": "filed",
+   "reason": "",
+   "dest": "/player/home/.var/app/app.ryujinx.Ryujinx/config/Ryujinx/system/prod.keys"
+  },
+  {
+   "file": "what.bin",
+   "outcome": "unknown",
+   "reason": "Not a BIOS, firmware or key file GameCore knows."
+  }
+ ],
+ "filed": {
+  "/player/home/.var/app/app.ryujinx.Ryujinx/config/Ryujinx/system/prod.keys": "391872b9f6667cb4b89c5fcef4027a4e"
+ }
+}

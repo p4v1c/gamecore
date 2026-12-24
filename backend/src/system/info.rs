@@ -110,7 +110,7 @@ mod tests {
         assert_eq!(body["web"], "");
         assert_eq!(body["ip"], "192.0.2.10");
         assert_eq!(body["controllers"], json!([]));
-        assert_eq!(body["bios"], json!({"ok": null, "systems": {}}));
+        assert_eq!(body["bios"], json!({"ok": true, "systems": {}}));
         assert_eq!(body["platform"], "windows");
         assert_eq!(body["capabilities"]["bezels"], false);
         assert!(body["storage_total_gb"].as_f64().unwrap() > 0.0);

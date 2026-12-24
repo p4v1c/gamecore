@@ -14,6 +14,7 @@ mod server;
 use std::{
     collections::BTreeMap,
     env, fs,
+    io::{self, Write},
     path::{Path, PathBuf},
 };
 
@@ -69,73 +70,106 @@ async fn replay(name: &str, system: Os) {
             }
         }
     }
-    println!("{name}: {same} the same, {listed} with a listed difference, {} not written yet", waiting.len());
+    // Past the test harness, which hides what a green test prints: nothing compared must not look like all well.
+    let _ = writeln!(
+        io::stderr(),
+        "contract, {name}: {same} the same, {listed} with a listed difference, {} not written yet",
+        waiting.len()
+    );
     if is_strict() {
+        if same + listed + waiting.len() == 0 {
+            faults.push(format!("no recording of {name}"));
+        }
         faults.extend(waiting.iter().map(|file| format!("{name}/{file}: not written yet")));
         faults.extend(accepted.temporary());
     }
     assert!(faults.is_empty(), "\n{}\n", faults.join("\n"));
 }
 
-/// Every route has a recording, or a sentence in `contract/untested.d/` that says why not.
+/// Every route that is written has a recording, or a sentence in `contract/untested.d/` that says why not.
+/// Strict: those that are not written too, and no sentence may still say "until".
 #[test]
 fn every_route_has_a_recording_or_a_reason() {
-    if !is_strict() {
-        return;
-    }
-    let mut known: Vec<String> = ["linux", "windows"]
+    let recorded: Vec<String> = ["linux", "windows"]
         .iter()
         .flat_map(|system| recording::groups(&contract().join("recordings").join(system)))
         .flatten()
-        .map(|recording| recording.route)
+        .map(|recording| shape_of(&recording.route))
         .collect();
-    known.extend(untested());
-    let missing: Vec<_> = routes().into_iter().filter(|route| !known.contains(route)).collect();
-    assert!(missing.is_empty(), "no recording and no reason: {missing:#?}");
+    let (routes, reasons) = (routes(), reasons());
+    let mut faults = Vec::new();
+    for Route { name, is_written } in &routes {
+        let is_known = |known: &String| *known == shape_of(name);
+        let has_reason = reasons.keys().map(|route| shape_of(route)).any(|route| is_known(&route));
+        if (*is_written || is_strict()) && !recorded.iter().any(is_known) && !has_reason {
+            faults.push(format!("{name}: no recording, and no reason in contract/untested.d/"));
+        }
+    }
+    for (name, why) in &reasons {
+        if !routes.iter().any(|route| shape_of(&route.name) == shape_of(name)) {
+            faults
+                .push(format!("{name}: in contract/untested.d/, but no such route (write it without /api)"));
+        }
+        if is_strict() && why.starts_with("until ") {
+            faults.push(format!("{name}: {why}"));
+        }
+    }
+    assert!(faults.is_empty(), "\n{}\n", faults.join("\n"));
 }
 
 /// `{"routes": {"GET /x": "why"}}` in each file of `untested.d/`.
-fn untested() -> Vec<String> {
+fn reasons() -> BTreeMap<String, String> {
     let files = fs::read_dir(contract().join("untested.d")).into_iter().flatten().flatten();
-    let mut routes = Vec::new();
+    let mut reasons = BTreeMap::new();
     for file in files.map(|entry| entry.path()).filter(|path| path.extension().is_some_and(|it| it == "json"))
     {
         let json: serde_json::Value = serde_json::from_slice(&fs::read(&file).unwrap()).unwrap();
-        let reasons: BTreeMap<String, String> =
+        let found: BTreeMap<String, String> =
             serde_json::from_value(json["routes"].clone()).unwrap_or_default();
-        routes.extend(reasons.into_iter().filter(|(_, why)| !why.is_empty()).map(|(route, _)| route));
+        reasons.extend(found.into_iter().filter(|(_, why)| !why.is_empty()));
     }
-    routes
+    reasons
 }
 
-/// Read from the source, written as the recordings write them: `GET /systems/{system_id}`.
-fn routes() -> Vec<String> {
+/// `GET /systems/{}`: the two sides do not give the parts of an address the same names.
+fn shape_of(route: &str) -> String {
+    regex::Regex::new(r"\{[^}]*\}").unwrap().replace_all(route, "{}").into_owned()
+}
+
+struct Route {
+    /// As the recordings write it: `GET /systems/{system_id}`.
+    name: String,
+    is_written: bool,
+}
+
+/// Read from the source.
+fn routes() -> Vec<Route> {
     let route = regex::Regex::new(r#"\.route\(\s*"([^"]+)",\s*((?:\w+\([^()]*\)\.?)+)"#).unwrap();
-    let method = regex::Regex::new(r"(\w+)\(").unwrap();
+    let method = regex::Regex::new(r"(\w+)\(([^()]*)\)").unwrap();
     let mut found = Vec::new();
     for file in source_files(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src")) {
         let text = fs::read_to_string(&file).unwrap();
         for route in route.captures_iter(&text) {
-            let path = route[1].strip_prefix("/api").unwrap_or(&route[1]).replace("{*", "{");
+            let path = route[1].strip_prefix("/api").unwrap_or(&route[1]);
             for method in method.captures_iter(&route[2]) {
-                let method =
+                let verb =
                     if &method[1] == "any" { "WEBSOCKET".to_owned() } else { method[1].to_uppercase() };
-                if !path.starts_with("/dev") {
-                    found.push(format!("{method} {path}"));
-                }
+                let is_written = !method[2].contains("not_ready");
+                found.push(Route { name: format!("{verb} {path}"), is_written });
             }
         }
     }
-    assert!(found.len() > 100, "the routes are not read any more: {found:?}");
+    assert!(found.len() > 100, "the routes are not read any more");
     found
 }
 
+/// All but the routes of the fake PC, which no release has.
 fn source_files(folder: &Path) -> Vec<PathBuf> {
     let mut files = Vec::new();
     for path in fs::read_dir(folder).unwrap().map(|entry| entry.unwrap().path()) {
         if path.is_dir() {
             files.extend(source_files(&path));
-        } else if path.file_name().is_some_and(|name| name == "routes.rs" || name == "pages.rs") {
+        } else if path.file_name().is_some_and(|name| name != "dev.rs" && name != "tests.rs") {
             files.push(path);
         }
     }

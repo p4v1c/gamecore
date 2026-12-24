@@ -31,6 +31,12 @@ test('axum and free writes have their places', () => {
   assert.equal(refused('backend/src/media/covers.rs', '// fs::write(x)\n#[cfg(test)]\nmod tests {\n fs::write(a, b);\n}'), 0)
 })
 
+test('a request is read by our own extractors', () => {
+  assert.equal(refused('backend/src/media/routes.rs', 'use axum::{\n    extract::{\n        Path, State,\n    },\n};'), 1)
+  assert.equal(refused('backend/src/media/routes.rs', 'use axum::extract::Query;'), 1)
+  assert.equal(refused('backend/src/media/routes.rs', 'use axum::extract::State;\nuse crate::server::Path;'), 0)
+})
+
 test('names that say nothing', () => {
   assert.equal(refused('backend/src/utils.rs', ''), 1)
   assert.equal(refused('backend/src/common/a.rs', ''), 1)

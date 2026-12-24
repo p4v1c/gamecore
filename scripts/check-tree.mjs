@@ -18,6 +18,8 @@ const TEST_FACTOR = 1.5
 const EMPTY_NAMES = /^(utils?|helpers?|common|misc)$/i
 const EMPTY_TYPES = /\b(?:struct|enum|trait|class|interface) (\w*(?:Manager|Impl|Helper|Utils?))\b/g
 const SYSTEM_CONDITION = /cfg!?\(.*\b(?:windows|unix|target_os|target_family)\b/
+/** Axum's own answer in plain text; those of `server` answer `{"detail": ...}`. */
+const PLAIN_EXTRACTOR = /\bextract::(?:(?:Path|Query|Json)\b|\{[^}]*\b(?:Path|Query|Json)\b)/
 /** What a feature may name of axum besides its `routes.rs`: a status, and the router it passes on. */
 const AXUM_ALLOWED = /axum::(?:http::StatusCode|Router)\b/
 const FREE_WRITE = /\b(?:fs::write|fs::copy|File::create|File::create_new|OpenOptions::new)\(/
@@ -58,6 +60,9 @@ function checkRust(path, text) {
   const inBackend = path.startsWith('backend/src/')
   const inServer = path.startsWith('backend/src/server/') || basename(path) === 'routes.rs'
   const inFoundation = path.startsWith('backend/src/foundation/')
+  if (inBackend && path !== 'backend/src/server/answers.rs' && PLAIN_EXTRACTOR.test(text)) {
+    found.push(`${path}: Path, Query and JsonBody come from crate::server, not from axum`)
+  }
   shippedLines(text).forEach((line, index) => {
     const at = `${path}:${index + 1}`
     if (path.startsWith('backend/') && SYSTEM_CONDITION.test(line)) found.push(`${at}: what a system does goes in platform/`)

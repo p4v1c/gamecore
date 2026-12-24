@@ -16,7 +16,8 @@ const STEPS = [
   ['tests', 'cargo test --workspace --features fake'],
   ['interface: build', 'npm run build', 'frontend'],
   // Some of them wait for a fixed time, which a busy PC does not keep.
-  ['interface: tests', 'npm run test:run -- --retry=2', 'frontend'],
+  // Silent: what the tests print on purpose hides a real warning. Without it: `npm run test:run` in frontend/.
+  ['interface: tests', 'npm run test:run -- --retry=2 --silent --reporter=dot', 'frontend'],
   ['shell: tests', 'npm test', 'electron'],
 ]
 

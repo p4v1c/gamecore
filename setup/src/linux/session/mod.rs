@@ -9,7 +9,7 @@ pub mod runtime;
 pub mod select;
 mod signals;
 pub mod user_units;
-mod window_manager;
+mod window_placer;
 
 use std::{process::ExitCode, sync::Arc};
 

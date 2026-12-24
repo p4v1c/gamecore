@@ -77,7 +77,7 @@ pub enum Look {
     None,
 }
 
-pub struct WindowManager {
+pub struct WindowPlacer {
     program: Option<PathBuf>,
     settings: PathBuf,
     child: Option<Child>,
@@ -85,7 +85,7 @@ pub struct WindowManager {
     failures: Vec<Instant>,
 }
 
-impl WindowManager {
+impl WindowPlacer {
     /// `settings`: a folder of the session. The player's own settings are never written: the same account may
     /// open a desktop too. Spec 11 R55.
     pub fn new(settings: PathBuf) -> Result<Self> {
@@ -154,7 +154,7 @@ fn is_running(child: &mut Option<Child>) -> bool {
 }
 
 /// It holds the screen: left behind, the next session would find its windows.
-impl Drop for WindowManager {
+impl Drop for WindowPlacer {
     fn drop(&mut self) {
         for child in [&mut self.child, &mut self.picom].into_iter().flatten() {
             let _ = child.kill();
@@ -183,18 +183,18 @@ mod tests {
 
     use super::*;
 
-    fn manager(folder: &Path, script: &str) -> WindowManager {
+    fn manager(folder: &Path, script: &str) -> WindowPlacer {
         let program = folder.join("wm");
         fs::write(&program, format!("#!/bin/sh\necho x >> '{}/starts'\n{script}\n", folder.display()))
             .unwrap();
         fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
         let settings = folder.join("settings");
         write_settings(&settings).unwrap();
-        WindowManager { program: Some(program), settings, child: None, picom: None, failures: vec![] }
+        WindowPlacer { program: Some(program), settings, child: None, picom: None, failures: vec![] }
     }
 
     /// Until it says something else than that it runs.
-    fn end(manager: &mut WindowManager) -> Look {
+    fn end(manager: &mut WindowPlacer) -> Look {
         for _ in 0..1000 {
             match manager.look().unwrap() {
                 Look::Runs => thread::sleep(Duration::from_millis(5)),

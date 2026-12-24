@@ -138,6 +138,20 @@ mod tests {
         }
     }
 
+    // spec 08 R32
+    #[test]
+    fn the_lines_are_the_words_the_server_says() {
+        let folder = tempfile::tempdir().unwrap();
+        let lines = commands(&settings(folder.path()), &[]);
+        for words in [
+            "/usr/lib/gamecore/gamecore-helper suspend",
+            "/usr/bin/cpupower frequency-set -g powersave",
+            "/usr/bin/udevadm trigger",
+        ] {
+            assert!(lines.iter().any(|line| line == words), "{words}");
+        }
+    }
+
     #[test]
     fn a_pack_is_named_for_what_it_needs() {
         let folder = tempfile::tempdir().unwrap();

@@ -252,6 +252,16 @@ mod tests {
         }
     }
 
+    // spec 11 R33
+    #[test]
+    fn only_the_account_of_caddy_reaches_what_changes_its_settings() {
+        // Its service makes this folder, for itself alone.
+        let folder = "/run/caddy/";
+        assert!(ADMIN.strip_prefix("unix/").is_some_and(|path| path.starts_with(folder)));
+        assert!(text!("caddy.conf").contains(&format!("GAMECORE_CADDY_ADMIN={ADMIN}\n")));
+        assert!(include_str!("../../../install/Caddyfile").contains("admin {$GAMECORE_CADDY_ADMIN:"));
+    }
+
     #[test]
     fn the_authority_goes_unless_the_owner_uses_it() {
         for (is_on, is_kept) in [(false, false), (true, true)] {

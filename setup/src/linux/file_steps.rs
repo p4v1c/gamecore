@@ -250,6 +250,15 @@ mod tests {
         assert!(!pc.file(KEYS).exists());
     }
 
+    // spec 11 R62
+    #[test]
+    fn what_falls_is_started_again_and_what_was_closed_is_not() {
+        let server = text!("gamecore-backend.service");
+        assert!(server.contains("\nRestart=always\n") && server.contains("\nStartLimitIntervalSec=0\n"));
+        let interface = text!("gamecore-ui.service");
+        assert!(interface.contains("\nRestart=on-failure\nRestartSec=3\n"));
+    }
+
     #[test]
     fn the_units_know_the_folders_the_port_and_the_mode() {
         let (folder, pc, fake) = pc();

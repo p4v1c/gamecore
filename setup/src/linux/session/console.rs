@@ -13,7 +13,7 @@ use super::{
     runtime::{LEAVE, Runtime, log, root_is_at_work},
     signals::Signals,
     user_units::{INTERFACE, TARGET, Units},
-    window_manager::{Look, WindowManager},
+    window_placer::{Look, WindowPlacer},
 };
 use crate::{command::command, linux::pc::Pc};
 
@@ -47,7 +47,7 @@ fn live(units: &Units, runtime: &Runtime, signals: &Signals) -> Result<()> {
     let known: Vec<_> = GIVEN.iter().copied().filter(|name| env::var_os(name).is_some()).collect();
     units.tell(&[&["import-environment"], known.as_slice()].concat())?;
     units.tell(&["set-environment", "XDG_SESSION_DESKTOP=gamecore", "XDG_CURRENT_DESKTOP=GameCore"])?;
-    let mut windows = WindowManager::new(runtime.path("wm"))?;
+    let mut windows = WindowPlacer::new(runtime.path("wm"))?;
     windows.look()?;
     let data = installed::find()?.data;
     let mut waits_for_screen = true;

@@ -1,0 +1,6 @@
+{
+  "rules": {
+    "11 R34": "on Linux Caddy is a package of the system: pacman downloads it once and checks it",
+    "11 R96": "nothing asks sudo what it would allow any more: the command itself is run with -n, and its refusal is told"
+  }
+}

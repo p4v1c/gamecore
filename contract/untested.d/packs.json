@@ -1,4 +1,8 @@
 {
+  "routes": {
+    "GET /catalog/ota/status": "until python-baseline: its recordings are merged",
+    "POST /catalog/ota/refresh": "until python-baseline: its recordings are merged"
+  },
   "rules": {
     "07 R12": "a rule on where a list may be written: colours, scraper ids and names are read from the packs by every feature, and no second list exists in backend/src/packs",
     "07 R49": "the snapshots are read and refused in backend/src/controllers/snapshots.rs, by the package controllers; the GUID inside a compound binding of a seed is seen by backend/src/packs/check/tests.rs",

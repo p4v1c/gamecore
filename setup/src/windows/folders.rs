@@ -132,12 +132,9 @@ mod tests {
 
     // spec 11 R30
     #[test]
+    #[ignore = "needs an administrator: without the rights it gives away, nobody else could delete the folder"]
     fn our_folder_is_ours_alone_and_the_lock_is_not_even_read() {
         let place = tempfile::tempdir().unwrap();
-        // Without its rights a test that is no administrator could not delete it.
-        if !token::is_administrator() {
-            return;
-        }
         let state = place.path().join("state");
         prepare_state(&state).unwrap();
         prepare_state(&state).unwrap();

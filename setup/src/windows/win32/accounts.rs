@@ -3,7 +3,7 @@
 use anyhow::{Context, Result, bail};
 use windows::{
     Win32::{
-        Foundation::{CloseHandle, HANDLE, HLOCAL, LocalFree, WIN32_ERROR},
+        Foundation::{CloseHandle, HANDLE, HLOCAL, LocalFree, STATUS_OBJECT_NAME_NOT_FOUND, WIN32_ERROR},
         Security::{
             Authentication::Identity::{
                 LSA_HANDLE, LSA_OBJECT_ATTRIBUTES, LSA_UNICODE_STRING, LsaClose, LsaNtStatusToWinError,
@@ -251,7 +251,11 @@ pub fn store_secret(name: &str, value: Option<&Secret>) -> Result<()> {
         (Ok(name), Ok(data)) => {
             let data = data.as_ref().map(std::ptr::from_ref);
             // SAFETY: the policy is open; both texts live through the call.
-            said(unsafe { LsaStorePrivateData(policy, &raw const name, data) })
+            match unsafe { LsaStorePrivateData(policy, &raw const name, data) } {
+                // Nothing to take away: an uninstall that is tried again has done it already.
+                STATUS_OBJECT_NAME_NOT_FOUND if data.is_none() => Ok(()),
+                status => said(status),
+            }
         }
         (Err(error), _) | (_, Err(error)) => Err(error),
     };
@@ -278,4 +282,15 @@ fn said(status: windows::Win32::Foundation::NTSTATUS) -> Result<()> {
     // SAFETY: a plain call.
     let code = unsafe { LsaNtStatusToWinError(status) };
     WIN32_ERROR(code).ok().context("the password of the automatic sign-in cannot be kept")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "needs an administrator"]
+    fn a_secret_that_is_gone_can_be_taken_away_again() {
+        store_secret("GameCoreTest-none", None).unwrap();
+    }
 }

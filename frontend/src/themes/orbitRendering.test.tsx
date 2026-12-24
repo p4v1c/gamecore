@@ -167,6 +167,18 @@ it('sends one immediate launch for repeated Play clicks and recovers from failur
   } finally { launch.mockRestore() }
 })
 
+it('forgets why a game did not start once the player moves on', async () => {
+  const r = await mountOrbit()
+  const { api } = await import('../api')
+  const launch = vi.spyOn(api.games, 'launch').mockRejectedValueOnce(new Error('Emulator unavailable'))
+  try {
+    await act(async () => fireEvent.click(r.getByText('Play', { selector: '.primary-button' })))
+    expect(r.getByRole('alert')).toBeTruthy()
+    await act(async () => { window.dispatchEvent(new CustomEvent('gp:dpad-right')) })
+    expect(r.queryByRole('alert')).toBeNull()
+  } finally { launch.mockRestore() }
+})
+
 it('opens the search keyboard from its visible button', async () => {
   const r = await mountOrbit()
   await openLibraryView(r)

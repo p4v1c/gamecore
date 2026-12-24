@@ -64,22 +64,6 @@ export function Toggle({ label, value, onChange }: { label: string; value: boole
   )
 }
 
-// ── Slider ────────────────────────────────────────────────────────────────────
-export function SliderRow({ label, value, onChange, color = 'var(--gc-accent, #b8501b)' }: {
-  label: string; value: number; onChange: (v: number) => void; color?: string
-}) {
-  return (
-    <div style={{ padding: '14px 0', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-        <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.75)' }}>{label}</span>
-        <span style={{ fontSize: 15, color: 'var(--gc-accent-soft, #f2a46a)' }}>{value}%</span>
-      </div>
-      <input type="range" min={0} max={100} value={value} onChange={e => onChange(+e.target.value)}
-        style={{ width: '100%', accentColor: color, cursor: 'pointer' }} />
-    </div>
-  )
-}
-
 // ── One icon set for the whole default UI ─────────────────────────────────────
 /**
  * Line-drawn paths on `currentColor`, at one weight and one size.
@@ -145,21 +129,6 @@ export function Glyph({ name, size = 19, width = 1.8 }: { name: string; size?: n
       strokeWidth={width} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
       <path d={d} />
     </svg>
-  )
-}
-
-// ── Signal bars (WiFi) ────────────────────────────────────────────────────────
-export function Bars({ signal }: { signal: number }) {
-  const filled = signal >= 80 ? 4 : signal >= 60 ? 3 : signal >= 40 ? 2 : signal >= 20 ? 1 : 0
-  return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2 }}>
-      {[1, 2, 3, 4].map(i => (
-        <div key={i} style={{
-          width: 3, height: 4 + i * 3, borderRadius: 1,
-          background: i <= filled ? 'var(--gc-accent-soft, #f2a46a)' : 'rgba(255,255,255,0.15)',
-        }} />
-      ))}
-    </div>
   )
 }
 

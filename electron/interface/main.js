@@ -145,7 +145,7 @@ async function boot() {
   else createWindow()
   if (!await waitForBackend(generation) || !mainWindow) return
   // A start is a return from the desktop as often as the start of the PC.
-  backend.announceDesktop(false)
+  backend.tell('/api/standby/desktop', { active: false })
   setBootState(BOOT.LOADING_UI)
   mainWindow.loadURL(PAGE)
 }
@@ -216,7 +216,7 @@ if (!IS_WINDOWS) {
 
 function quitToDesktop() {
   quitting = true
-  leaveToDesktop({ quit: () => app.quit(), announce: () => backend.announceDesktop(true), platform, env })
+  leaveToDesktop({ quit: () => app.quit(), backend, platform, env })
 }
 ipcMain.on('system:quit', quitToDesktop)
 

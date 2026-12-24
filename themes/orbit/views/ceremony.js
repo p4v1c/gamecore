@@ -13,7 +13,7 @@
  *
  * The host decides WHEN (`transition` in the store); this file only draws it.
  * TRAVEL_MS MUST equal `launch.ms` in theme.json: the host holds the launch
- * that long. backend/tests/test_theme_ceremony.py enforces it, and keeps the
+ * that long. frontend/src/themes/shippedThemes.test.ts enforces it, and keeps the
  * hold at 400 ms or less: Orbit launches in place and does not make the player
  * wait on an animation.
  */

@@ -9,9 +9,10 @@
  */
 const fs = require('fs')
 const path = require('path')
+const { serverDoes } = require('./backend.js')
 
-/** The player asked to leave: a silent server holds them no longer. */
-const LEAVE_LIMIT_MS = 5000
+/** The player asked to leave: a server that is silent for so long must show that it lives. */
+const PATIENCE_MS = 5000
 
 /** Set from several places, "gamecore" in one and "GameCore" in another. */
 function isConsoleSession(env) {
@@ -30,12 +31,11 @@ function askSession(env) {
   }
 }
 
-/** Tells the server (`announce`), then calls `quit` once, within the limit. */
-async function leaveToDesktop({ quit, announce, platform, env }) {
+/** Calls `quit` once the server has answered: on a Linux console it closes the games first, and
+ *  what still writes its save then ends with the session. The idle timers are the desktop's too. */
+async function leaveToDesktop({ quit, backend, platform, env, patience = PATIENCE_MS }) {
   if (platform === 'linux' && isConsoleSession(env)) askSession(env)
-  let limit
-  await Promise.race([announce(), new Promise((done) => { limit = setTimeout(done, LEAVE_LIMIT_MS) })])
-  clearTimeout(limit)
+  await serverDoes(backend, '/api/standby/desktop', { active: true }, patience)
   quit()
 }
 

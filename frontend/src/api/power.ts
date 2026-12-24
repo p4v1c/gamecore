@@ -1,6 +1,6 @@
 import { get, postDetailed } from './http'
 
-/** `resumes` grows by one per wake; see backend/services/resume.py. */
+/** `resumes` grows by one per wake; see backend/src/power/sleep.rs. */
 export interface PowerState {
   resting: boolean
   resumes: number

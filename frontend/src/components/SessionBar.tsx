@@ -88,8 +88,8 @@ export interface SessionBarProps {
 
 /**
  * `Zelda_(USA).iso` → `Zelda_`. Extension off, bracketed and parenthesised tags
- * out — the same two things `clean_name` does in
- * backend/services/rom_scanner.py, which is where a library entry's
+ * out — the same two things `describe` does in
+ * backend/src/library/games/list.rs, which is where a library entry's
  * `display_name` comes from. The point is that a suspended game is named the
  * way the library named it, not the way the disk did.
  */
@@ -409,7 +409,7 @@ export default function SessionBar(
    *
    * A session is identified by its ROM FILENAME — `Zelda_(USA).iso` — which is
    * not a title. Everywhere else the library has already been through the
-   * backend's `clean_name` and hands the UI a `display_name`; here there is no
+   * backend's `describe` and hands the UI a `display_name`; here there is no
    * library entry to ask, only the key. So the same two steps happen locally:
    * drop the extension and the bracketed tags, then the shared
    * `formatGameName`. Without it this bar would be the one place in the

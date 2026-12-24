@@ -69,7 +69,8 @@ export default function DefaultHomeView({
           >›</button>
         )}
 
-        <div style={{ overflow: 'hidden', width: '100%', willChange: 'transform' }}>
+        {/* The focused card is lifted and enlarged: the box that hides the other pages leaves it that room. */}
+        <div style={{ overflow: 'hidden', margin: -8, willChange: 'transform' }}>
           <div style={{
             display: 'flex', width: `${Math.max(pageCount, 1) * 100}%`,
             transform: page > 0 ? `translateX(${-(page / pageCount) * 100}%)` : 'none', transition: SLIDE,
@@ -79,6 +80,7 @@ export default function DefaultHomeView({
                 width: `${100 / Math.max(pageCount, 1)}%`, flexShrink: 0,
                 display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`,
                 gridTemplateRows: `repeat(${rows}, 1fr)`, alignContent: 'start', gap: 12,
+                padding: 8, boxSizing: 'border-box',
               }}>
                 {systems.slice(pi * perPage, (pi + 1) * perPage).map((system, i) => (
                   <SystemCard

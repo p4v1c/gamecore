@@ -7,7 +7,7 @@
  * this page missed. A backend restart resets it, which is not a wake.
  *
  * The backend counts a wake only once the TV shows a picture again
- * (backend/services/display_ready.py), so the splash replayed here plays whole.
+ * (backend/src/power/sleep.rs), so the splash replayed here plays whole.
  */
 import { api } from '../api'
 import { useStore } from '../store'

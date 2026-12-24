@@ -34,6 +34,9 @@ export function createGamesTab({sdk, tabs, sessions, backdrop, Details, Jacket, 
         accent: item?.system ? accent(sdk, item.system) : '#8dc0f5'})
     }, [item?.key, screen])
 
+    // It speaks of a press on this tile: the next move, or another page, makes it old.
+    useEffect(() => setLaunchError(''), [at, screen])
+
     useEffect(() => {
       reveal(rail.current?.querySelector('[data-active="true"]'),
              {block: 'nearest', inline: 'center', behavior: 'smooth'})

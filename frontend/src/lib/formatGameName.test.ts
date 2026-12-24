@@ -34,6 +34,12 @@ describe('what it removes', () => {
     expect(formatGameName('Some Game Europe EnFrDe')).toBe('Some Game')
   })
 
+  it('drops the id in front of the folder of a game, and keeps one that is all there is', () => {
+    expect(formatGameName('DEMO00001-Meadow Tales')).toBe('Meadow Tales')
+    expect(formatGameName('DEMO00001_Meadow_Tales')).toBe('Meadow Tales')
+    expect(formatGameName('DEMO00001')).toBe('DEMO00001')
+  })
+
   it('turns underscores back into spaces', () => {
     expect(formatGameName('Some_Game_Title')).toBe('Some Game Title')
   })

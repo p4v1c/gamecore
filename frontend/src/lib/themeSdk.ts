@@ -50,7 +50,7 @@ export const SDK_VERSION = 12
  * Game or application, from the identity the launcher gave the session.
  *
  * A tile with no ROM launches with `game_key === system_id` — see
- * backend/routers/games.py — and that is the only thing telling the two apart
+ * backend/src/launch/pipeline.rs — and that is the only thing telling the two apart
  * once the session exists. Themes need it to say "Close application" rather
  * than "Close game", and a theme getting that wrong is the interface talking
  * about a game the player never started.

@@ -4,7 +4,7 @@
  * Host-owned and drawn over whichever shell is up, like WhoIsPlaying: a theme
  * that forgot it would leave the box joined to a network that never reaches
  * the internet, with nothing saying why. Detection is the backend's
- * (services/captive_portal.py); it says `wifi:portal` after a join, and this
+ * (backend/src/settings/portal.rs); it says `wifi:portal` after a join, and this
  * also asks once when the interface is ready — the box may have woken up on a
  * saved hotel network with nobody joining anything.
  *

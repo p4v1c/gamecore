@@ -6,23 +6,9 @@
  * is here is the way out when it does not.
  */
 
-/** Then the server is asked whether it still lives: one that writes a last save is waited for. */
-const PATIENCE_MS = 8000
-/** The longest save (15 s), an emulator that will not leave, and the order itself. */
-const LONGEST_MS = 60000
+const { serverDoes } = require('./backend.js')
 
-/** @returns whether the server does it. `false`: it refused, or it hangs. */
-async function serverDoes(backend, route, patience) {
-  const answer = backend.tell(route, {}, LONGEST_MS)
-  for (;;) {
-    let timer
-    const late = new Promise((done) => { timer = setTimeout(done, patience, null) })
-    const done = await Promise.race([answer, late])
-    clearTimeout(timer)
-    if (done !== null) return done
-    if (!(await backend.isReady())) return false
-  }
-}
+const PATIENCE_MS = 8000
 
 /** `/f`: one program that will not close leaves the TV on a question no pad answers.
  *  An application asks without it: other programs may hold unsaved work. */
@@ -35,7 +21,7 @@ function command(what, platform, appMode) {
 function registerPowerIpc({ ipcMain, exec, backend, platform, appMode = false, isDev = false, patience = PATIENCE_MS }) {
   for (const what of ['reboot', 'shutdown']) {
     ipcMain.on(`system:${what}`, async () => {
-      if (await serverDoes(backend, `/api/power/${what}`, patience)) return
+      if (await serverDoes(backend, `/api/power/${what}`, {}, patience)) return
       // In development the server is on an invented PC, and this one is somebody's.
       if (isDev) return
       console.warn(`[power] ${what}: the server did not, it is done here`)

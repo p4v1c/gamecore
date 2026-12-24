@@ -6,7 +6,7 @@ type Loading = { game_key: string; system_id: string }
 /**
  * The launch cover, relayed from the backend to the shell.
  *
- * `game:loading` comes before the spawn (backend/services/launch_ready.py), so
+ * `game:loading` comes before the spawn (backend/src/launch/cover.rs), so
  * the cover is up before the emulator maps a window. It comes down on the
  * game's own signal, or when that launch fails or ends. An event about another
  * game leaves it alone: the cover belongs to the launch that raised it.

@@ -7,7 +7,7 @@
  * outline. Static strings from this file only, so setting them as innerHTML
  * never carries anything a player typed.
  *
- * The keys are what profiles.json stores; backend/services/profiles.py keeps
+ * The keys are what profiles.json stores; backend/src/profiles/profile.rs keeps
  * the same list to refuse anything else (a test holds the two together).
  */
 const INK = '#2a211c'

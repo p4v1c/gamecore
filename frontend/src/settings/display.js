@@ -2,7 +2,7 @@
  * Settings → Display: resolution, refresh rate, and Scale (a page zoom, no
  * confirmation needed).
  *
- * A mode change arms a revert timer in the backend (services/display.py); the
+ * A mode change arms a revert timer in the backend (backend/src/settings/display.rs); the
  * countdown here shows it and ✕ confirms. Confirmation is always a PRESS: a
  * screen confirming itself would confirm a picture nobody can see.
  *

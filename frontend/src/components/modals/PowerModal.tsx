@@ -65,9 +65,8 @@ const SESSIONS: PowerOption = {
 }
 
 // If the OS is still alive after this delay the power command failed: unfreeze
-// the UI instead of soft-locking.
-const DESKTOP_FAILSAFE_MS = 10000
-// The others wait first for every game to close, and a last save may take 15 s.
+// the UI instead of soft-locking. All of them wait first for every game to close,
+// and a last save may take 15 s.
 const POWER_FAILSAFE_MS = 35000
 const REST_REFUSED = 'Couldn’t sleep. Try again, or turn off.'
 
@@ -109,8 +108,7 @@ export default function PowerModal({ onClose, view }: Props) {
   // Failsafe: re-enable the UI if the system never actually powered off
   useEffect(() => {
     if (!powerPending) return
-    const t = setTimeout(() => setPowerPending(null),
-                         powerPending === 'desktop' ? DESKTOP_FAILSAFE_MS : POWER_FAILSAFE_MS)
+    const t = setTimeout(() => setPowerPending(null), POWER_FAILSAFE_MS)
     return () => clearTimeout(t)
   }, [powerPending, setPowerPending])
 
@@ -125,8 +123,9 @@ export default function PowerModal({ onClose, view }: Props) {
       // what gives the screen back instead of stranding the player on a menu
       // that has stopped accepting input. Identical to Settings → Desktop,
       // which stays for the sentence of explanation this row has no room for.
-      window.gamecore?.quit()
-      window.close()
+      // The window stays until the last save is written: closed here, the TV was black meanwhile.
+      if (window.gamecore) window.gamecore.quit()
+      else window.close()
       return
     }
     if (id === 'rest') {

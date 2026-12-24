@@ -304,7 +304,7 @@ export const api = {
     /** The games of every console, each with its `system_id`, in one answer. */
     all: () => get<Required<GameEntry>[]>('/games?systems=all'),
     launch: (systemId: string, romPath = '', gameKey = '') =>
-      post('/games/launch', { system_id: systemId, rom_path: romPath, game_key: gameKey }),
+      postDetailed('/games/launch', { system_id: systemId, rom_path: romPath, game_key: gameKey }),
     /** Ends a run — the one on screen unless another is named. */
     kill: (session?: number) =>
       post('/games/kill', session === undefined ? {} : { session }),

@@ -4,7 +4,7 @@
  * their timing. The durations here MUST agree with TRAVEL_MS / RETURN_MS in
  * that file, and TRAVEL_MS must agree with `launch.ms` in theme.json — the
  * host holds the call for exactly that long, so a longer animation is one the
- * emulator interrupts. test_theme_ceremony.py holds the three together.
+ * emulator interrupts. frontend/src/themes/shippedThemes.test.ts holds the three together.
  */
 .orbit-ceremony {
   position: fixed; inset: 0; pointer-events: none;

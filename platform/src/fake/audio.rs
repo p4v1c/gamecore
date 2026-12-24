@@ -3,7 +3,7 @@
 use std::sync::{Arc, Mutex};
 
 use super::controls::{Controls, lock};
-use crate::{Audio, AudioLevel, AudioOutput, Error, Result};
+use crate::{Audio, AudioLevel, AudioOutput, Error, Os, Result};
 
 const OUTPUTS: [(&str, &str); 2] = [("49", "Living Room TV (HDMI)"), ("52", "Invented Headset")];
 
@@ -52,7 +52,10 @@ impl Audio for FakeAudio {
     fn choose_output(&self, id: &str) -> Result<()> {
         self.controls.act("audio", format!("output {id}"))?;
         if !OUTPUTS.iter().any(|(known, _)| *known == id) {
-            return Err(Error::other(format!("Object '{id}' not found")));
+            return Err(Error::other(match self.controls.system {
+                Os::Linux => format!("Object '{id}' not found"),
+                Os::Windows => "There is no such output.".to_owned(),
+            }));
         }
         lock(&self.state).chosen = id.to_owned();
         Ok(())

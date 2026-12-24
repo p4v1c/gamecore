@@ -1,0 +1,21 @@
+{
+  "group": "display",
+  "name": "revert",
+  "route": "POST /settings/display/revert",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/display/revert",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "reverted": true
+  },
+  "events": [],
+  "files": {}
+}

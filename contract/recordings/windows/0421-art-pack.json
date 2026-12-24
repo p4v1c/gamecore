@@ -1,0 +1,23 @@
+{
+  "group": "library",
+  "name": "art-pack",
+  "route": "GET /systems/{system_id}/art/{name}",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems/ppsspp/art/console",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "image/webp",
+    "cache-control": "no-cache",
+    "etag": "<ETAG>"
+  },
+  "body": {
+    "sha256": "9056a7a0c634548565319addebf3d5eb1155b440424c821ca4ee7a18ce135f92",
+    "bytes": 8952
+  },
+  "events": [],
+  "files": {}
+}

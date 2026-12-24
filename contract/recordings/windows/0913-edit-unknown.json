@@ -1,0 +1,22 @@
+{
+  "group": "profiles",
+  "name": "edit-unknown",
+  "route": "PATCH /profiles/{profile_id}",
+  "request": {
+    "method": "PATCH",
+    "path": "/api/profiles/ffffffffffffffff",
+    "headers": {},
+    "body": {
+      "name": "Oak"
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "No such profile."
+  },
+  "events": [],
+  "files": {}
+}

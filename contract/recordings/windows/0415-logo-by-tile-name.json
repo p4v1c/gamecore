@@ -1,0 +1,23 @@
+{
+  "group": "library",
+  "name": "logo-by-tile-name",
+  "route": "GET /assets/logos/{filename}",
+  "request": {
+    "method": "GET",
+    "path": "/assets/logos/psp.png",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "image/png",
+    "cache-control": "no-cache",
+    "etag": "<ETAG>"
+  },
+  "body": {
+    "sha256": "216ca218cf7f83f6f6efa8b8f647bc499486a92a3cc356c2d2d77cfe80d2cccd",
+    "bytes": 21479
+  },
+  "events": [],
+  "files": {}
+}

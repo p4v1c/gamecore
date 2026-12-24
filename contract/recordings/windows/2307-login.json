@@ -1,0 +1,26 @@
+{
+  "group": "auth",
+  "name": "login",
+  "route": "POST /auth/login",
+  "save": {
+    "cookie": "cookie"
+  },
+  "request": {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "headers": {},
+    "body": {
+      "password": "sandbox-password"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json",
+    "set-cookie": "gc_session=<COOKIE>; HttpOnly; Max-Age=2592000; Path=/; SameSite=lax; Secure"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [],
+  "files": {}
+}

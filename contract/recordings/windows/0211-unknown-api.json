@@ -1,0 +1,20 @@
+{
+  "group": "server",
+  "name": "unknown-api",
+  "route": "GET /",
+  "request": {
+    "method": "GET",
+    "path": "/api/nothing",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Not Found"
+  },
+  "events": [],
+  "files": {}
+}

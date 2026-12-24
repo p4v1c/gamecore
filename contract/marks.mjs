@@ -27,7 +27,7 @@ export function marker(places) {
     let out = text
     for (const [real, mark] of known) out = out.replaceAll(real, mark)
     // A path is written with `/` whatever the system, and only where a mark says it is a path.
-    out = out.replace(/<(?:DATA|CODE|HOME|WORK|GAME)>[^"'\n]*/g, (path) => path.replaceAll('\\\\', '/').replaceAll('\\', '/'))
+    out = out.replace(/<(?:DATA|CODE|HOME|WORK|GAME|CONTRACT)>[^"'\n]*/g, (path) => path.replaceAll('\\\\', '/').replaceAll('\\', '/'))
     out = out.replace(PICTURE_DATE, '?v=<TIME>')
     out = out.replace(SECONDS, (seconds) => (isNow(seconds * 1000) ? '<TIME>' : seconds))
     out = out.replace(PASSWORD_HASH, '<HASH>')

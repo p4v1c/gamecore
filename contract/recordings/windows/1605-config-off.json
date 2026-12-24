@@ -1,0 +1,39 @@
+{
+  "group": "power",
+  "name": "config-off",
+  "route": "POST /standby/config",
+  "request": {
+    "method": "POST",
+    "path": "/api/standby/config",
+    "headers": {},
+    "body": {
+      "enabled": false
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "enabled": false,
+    "screensaver_mins": 1,
+    "sleep_mins": 100000,
+    "wake_settle_secs": 8
+  },
+  "events": [
+    {
+      "event": "standby:exit",
+      "data": {}
+    }
+  ],
+  "files": {
+    "config/display-timeout-handoff.json": null,
+    "config/standby.json": {
+      "enabled": false,
+      "screensaver_mins": 1,
+      "sleep_mins": 100000,
+      "wake_settle_secs": 8
+    }
+  }
+}

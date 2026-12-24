@@ -1,0 +1,20 @@
+{
+  "group": "launch",
+  "name": "interface",
+  "route": "POST /games/interface",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/interface",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false
+  },
+  "events": [],
+  "files": {}
+}

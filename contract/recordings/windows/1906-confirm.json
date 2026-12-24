@@ -1,0 +1,28 @@
+{
+  "group": "display",
+  "name": "confirm",
+  "route": "POST /settings/display/confirm",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/display/confirm",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "confirmed": true
+  },
+  "events": [],
+  "files": {
+    "config/display.json": {
+      "width": 1280,
+      "height": 720,
+      "rate": 60,
+      "output": "HDMI-1"
+    }
+  }
+}

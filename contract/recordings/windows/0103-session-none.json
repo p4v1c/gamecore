@@ -1,0 +1,18 @@
+{
+  "group": "start",
+  "name": "session-none",
+  "route": "GET /games/session",
+  "request": {
+    "method": "GET",
+    "path": "/api/games/session",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {},
+  "events": [],
+  "files": {}
+}

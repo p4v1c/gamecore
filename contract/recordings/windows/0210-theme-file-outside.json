@@ -1,0 +1,20 @@
+{
+  "group": "server",
+  "name": "theme-file-outside",
+  "route": "GET /",
+  "request": {
+    "method": "GET",
+    "path": "/themes/..%2f..%2fsystems.json",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Not Found"
+  },
+  "events": [],
+  "files": {}
+}

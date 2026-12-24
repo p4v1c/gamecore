@@ -1,4 +1,4 @@
-"""Start a present (Python) server on the invented PC of `fake-pc.json`, without network.
+"""Start a present (Python) server on the invented PC of `fake-pc.json`.
 
 Used by `record.mjs`, in a test VM. The server's own code runs unchanged; only what
 touches the machine answers from the invented facts, so a recording does not depend
@@ -11,30 +11,10 @@ import socket
 import sys
 from pathlib import Path
 
+import sitecustomize        # no_network/, which `record.mjs` puts on the PYTHONPATH
+
 HERE = Path(__file__).resolve().parent
 PC = json.loads((HERE.parent / "fake-pc.json").read_text(encoding="utf-8"))
-LOOPBACK = {"127.0.0.1", "::1", "localhost", "", None}
-
-
-def refuse_network() -> None:
-    """Every address but this machine's fails as on a PC with no network."""
-    real_connect, real_lookup = socket.socket.connect, socket.getaddrinfo
-
-    def connect(self, address):
-        if self.family in (socket.AF_INET, socket.AF_INET6) and address[0] not in LOOPBACK:
-            raise OSError(101, "Network is unreachable")
-        return real_connect(self, address)
-
-    def lookup(host, *args, **kwargs):
-        name = host.decode() if isinstance(host, bytes) else host
-        if name in LOOPBACK:
-            return real_lookup(host, *args, **kwargs)
-        if name == PC["hostname"]:
-            return real_lookup(PC["ip"], *args, **kwargs)
-        raise socket.gaierror(-2, "Name or service not known")
-
-    socket.socket.connect = connect
-    socket.getaddrinfo = lookup
 
 
 def choose_pads() -> None:
@@ -68,7 +48,7 @@ def invent_capture() -> None:
 
 def main() -> None:
     choose_pads()
-    refuse_network()
+    sitecustomize.own_names[PC["hostname"]] = PC["ip"]
     socket.gethostname = lambda: PC["hostname"]
     usage = PC["disk"]
     shutil.disk_usage = lambda _path: shutil._ntuple_diskusage(usage["total"], usage["used"], usage["free"])
@@ -82,7 +62,7 @@ def main() -> None:
 
     import uvicorn
     from backend import main as server
-    # asyncio's own loop: uvloop looks names up by itself, past `refuse_network`.
+    # asyncio's own loop: uvloop looks names up by itself, past `no_network`.
     # On Windows that loop is chosen by uvicorn, as in the installed edition.
     loop = "auto" if sys.platform == "win32" else "asyncio"
     uvicorn.run(server.app, host="127.0.0.1", port=int(os.environ["GAMECORE_BACKEND_PORT"]),

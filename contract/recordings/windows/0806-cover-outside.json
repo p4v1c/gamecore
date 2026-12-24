@@ -1,0 +1,20 @@
+{
+  "group": "media",
+  "name": "cover-outside",
+  "route": "GET /covers/{system_id}/{filename:path}",
+  "request": {
+    "method": "GET",
+    "path": "/api/covers/nes/..%2f..%2f..%2fconfig%2fauth.json",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Cover not found"
+  },
+  "events": [],
+  "files": {}
+}

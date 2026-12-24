@@ -1,0 +1,23 @@
+{
+  "group": "audio",
+  "name": "volume-too-high",
+  "route": "POST /settings/audio/volume",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/audio/volume",
+    "headers": {},
+    "body": {
+      "volume": 400
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "volume": 100
+  },
+  "events": [],
+  "files": {}
+}

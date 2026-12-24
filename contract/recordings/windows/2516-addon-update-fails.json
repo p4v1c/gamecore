@@ -1,0 +1,36 @@
+{
+  "group": "web",
+  "name": "addon-update-fails",
+  "route": "POST /addons/{name}/update",
+  "request": {
+    "method": "POST",
+    "path": "/api/addons/failing-addon/update",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "message": "update failing-addon started"
+  },
+  "events": [
+    {
+      "event": "addon:log",
+      "data": {
+        "line": "[gamecore-addon] update failing-addon"
+      }
+    },
+    {
+      "event": "addon:done",
+      "data": {
+        "action": "update",
+        "name": "failing-addon",
+        "success": false
+      }
+    }
+  ],
+  "files": {}
+}

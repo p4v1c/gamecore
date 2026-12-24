@@ -1,0 +1,96 @@
+{
+  "group": "media",
+  "name": "media-deferred-no-network",
+  "route": "GET /media/{system_id}/{filename:path}/media/{media_type}",
+  "request": {
+    "method": "GET",
+    "path": "/api/media/nes/Meadow%20Quest%20(USA).nes/media/box-3d",
+    "headers": {},
+    "body": null
+  },
+  "status": 502,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Could not fetch 'box-3d'"
+  },
+  "events": [],
+  "files": {
+    "emu/gamemedia/nes/meadow-quest-usa/game.json": {
+      "system": "nes",
+      "filename": "Meadow Quest (USA).nes",
+      "key": "meadow-quest-usa",
+      "found": true,
+      "source": "screenscraper",
+      "matched_by": "hash",
+      "game_id": "1234",
+      "scraped_at": "2025-01-02T03:04:05+00:00",
+      "lang": "en",
+      "parsed": {
+        "title": "Meadow Quest",
+        "region": "us"
+      },
+      "meta": {
+        "title": "Meadow Quest",
+        "description": "An invented adventure.",
+        "developer": "Nobody",
+        "publisher": "No One",
+        "released": "1990-05-06",
+        "genres": [
+          "Adventure"
+        ],
+        "players": "1-2",
+        "rating": 0.8,
+        "platform": "NES",
+        "year": "1990",
+        "rating_20": "16"
+      },
+      "notes": [],
+      "cached": false,
+      "media": {
+        "box-front": {
+          "file": "box-front.png",
+          "bytes": 105,
+          "url": "",
+          "region": "us",
+          "category": "box",
+          "kind": "image",
+          "ss_type": ""
+        },
+        "screenshot": {
+          "file": "screenshot.png",
+          "bytes": 103,
+          "url": "",
+          "region": "us",
+          "category": "screenshot",
+          "kind": "image",
+          "ss_type": ""
+        },
+        "video": {
+          "file": "video.mp4",
+          "bytes": 15,
+          "url": "",
+          "region": "us",
+          "category": "video",
+          "kind": "video",
+          "ss_type": ""
+        },
+        "box-3d": {
+          "deferred": true,
+          "url": "https://media.invalid/box-3d.png",
+          "region": "us",
+          "category": "box",
+          "kind": "image",
+          "ss_type": "box-3D",
+          "last_error": "empty or non-media response",
+          "at": "<DATE>"
+        },
+        "box-back": {
+          "blank": true,
+          "url": ""
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "group": "web",
+  "name": "addons-lan",
+  "route": "GET /gc/addons",
+  "request": {
+    "method": "GET",
+    "path": "/gc/addons",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "name": "demo-addon",
+      "description": "An invented addon",
+      "installed_at": "2025-03-04T05:06:07",
+      "label": "Demo Addon",
+      "path": "/demo",
+      "port": 18770,
+      "service": "user",
+      "type": "web",
+      "version": "1.0.0"
+    },
+    {
+      "name": "rom-manager",
+      "description": "Invented entry of the real name",
+      "installed_at": "2025-03-04T05:06:08",
+      "label": "ROM Manager",
+      "path": "/",
+      "port": 18771,
+      "service": "user",
+      "type": "web",
+      "version": "2.0.0"
+    }
+  ],
+  "events": [],
+  "files": {}
+}

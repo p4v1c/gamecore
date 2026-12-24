@@ -1,0 +1,60 @@
+{
+  "group": "controllers-capture",
+  "name": "commit",
+  "route": "POST /controllers/mapping/commit",
+  "pads": [
+    "Invented USB Pad"
+  ],
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/mapping/commit",
+    "headers": {},
+    "body": {
+      "bindings": {
+        "a": "b0",
+        "b": "b1",
+        "leftx": "a0",
+        "nonsense": "b9"
+      },
+      "name": "My Pad, blue"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "controller": "My Pad, blue",
+    "lines": [
+      "030000000df000000100000000000000,My Pad  blue,a:b0,b:b1,leftx:a0,platform:Windows,"
+    ],
+    "served": 1,
+    "bindings": 3,
+    "missing": [
+      "back",
+      "dpdown",
+      "dpleft",
+      "dpright",
+      "dpup",
+      "leftshoulder",
+      "lefty",
+      "rightshoulder",
+      "start",
+      "x",
+      "y"
+    ],
+    "database": "<DATA>/config/gamecontrollerdb_user.txt"
+  },
+  "events": [],
+  "files": {
+    "config/gamecontrollerdb.txt": {
+      "sha256": "48641728bfc85574388c308232bb51514b2cc5adc670b2cecd91b05d6f13ff33",
+      "bytes": 602270
+    },
+    "config/gamecontrollerdb_user.txt": {
+      "sha256": "2f3050ba4f3c693f93323e0be5b5e6c4e5eb9ef91119e1c46c9730878ffe28cf",
+      "bytes": 160
+    }
+  }
+}

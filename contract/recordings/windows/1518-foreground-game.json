@@ -1,0 +1,139 @@
+{
+  "group": "launch",
+  "name": "foreground-game",
+  "route": "POST /games/foreground",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/foreground",
+    "headers": {},
+    "body": {
+      "session": 1
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "game_key": "Comet Run (USA).cue",
+    "system_id": "olddisc",
+    "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
+    "session": 1,
+    "state": "foreground",
+    "kind": "game",
+    "background": [
+      {
+        "game_key": "demoapp",
+        "system_id": "demoapp",
+        "rom_path": "",
+        "session": 2,
+        "state": "background",
+        "kind": "app"
+      }
+    ]
+  },
+  "events": [
+    {
+      "event": "game:backgrounded",
+      "data": {
+        "game_key": "demoapp",
+        "system_id": "demoapp",
+        "rom_path": "",
+        "session": 2,
+        "state": "background",
+        "kind": "app",
+        "state_snapshot": {
+          "game_key": "Comet Run (USA).cue",
+          "system_id": "olddisc",
+          "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
+          "session": 1,
+          "state": "foreground",
+          "kind": "game",
+          "background": [
+            {
+              "game_key": "demoapp",
+              "system_id": "demoapp",
+              "rom_path": "",
+              "session": 2,
+              "state": "background",
+              "kind": "app"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "event": "game:foregrounded",
+      "data": {
+        "game_key": "Comet Run (USA).cue",
+        "system_id": "olddisc",
+        "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
+        "session": 1,
+        "state": "foreground",
+        "kind": "game",
+        "state_snapshot": {
+          "game_key": "Comet Run (USA).cue",
+          "system_id": "olddisc",
+          "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
+          "session": 1,
+          "state": "foreground",
+          "kind": "game",
+          "background": [
+            {
+              "game_key": "demoapp",
+              "system_id": "demoapp",
+              "rom_path": "",
+              "session": 2,
+              "state": "background",
+              "kind": "app"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "files": {
+    "config/session.json": {
+      "sessions": [
+        {
+          "job": "<RANDOM>",
+          "pid": "<RANDOM>",
+          "game_key": "Comet Run (USA).cue",
+          "system_id": "olddisc",
+          "exec_path": "<GAME>",
+          "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
+          "launch_args": [
+            "<CONTRACT>/python/fake_game.py",
+            "<DATA>/emu/olddisc/Comet Run (USA).cue"
+          ],
+          "started_at": "<TIME>",
+          "state": "foreground",
+          "bg_since": 0,
+          "bg_total": "<RANDOM>",
+          "boot_id": "<RANDOM>",
+          "leader_start": "<RANDOM>",
+          "port": false
+        },
+        {
+          "job": "<RANDOM>",
+          "pid": "<RANDOM>",
+          "game_key": "demoapp",
+          "system_id": "demoapp",
+          "exec_path": "<GAME>",
+          "rom_path": "",
+          "launch_args": [
+            "<CONTRACT>/python/fake_game.py"
+          ],
+          "started_at": "<TIME>",
+          "state": "background",
+          "bg_since": "<TIME>",
+          "bg_total": "<RANDOM>",
+          "boot_id": "<RANDOM>",
+          "leader_start": "<RANDOM>",
+          "port": false
+        }
+      ]
+    }
+  }
+}

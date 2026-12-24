@@ -1,0 +1,20 @@
+{
+  "group": "emulators",
+  "name": "install-unknown",
+  "route": "POST /catalog/{pack_id}/install",
+  "request": {
+    "method": "POST",
+    "path": "/api/catalog/nothing/install",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "no pack named 'nothing'"
+  },
+  "events": [],
+  "files": {}
+}

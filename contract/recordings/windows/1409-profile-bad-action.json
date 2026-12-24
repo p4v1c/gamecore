@@ -1,0 +1,23 @@
+{
+  "group": "pergame",
+  "name": "profile-bad-action",
+  "route": "POST /pergame/{system_id}/profile",
+  "request": {
+    "method": "POST",
+    "path": "/api/pergame/demostation/profile",
+    "headers": {},
+    "body": {
+      "rom": "DEMO00001-Meadow Tales",
+      "action": "explode"
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "action must be 'remove' or 'restore'"
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,20 @@
+{
+  "group": "discord",
+  "name": "open-off",
+  "route": "POST /discord/open",
+  "request": {
+    "method": "POST",
+    "path": "/api/discord/open",
+    "headers": {},
+    "body": null
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Discord is turned off in Settings"
+  },
+  "events": [],
+  "files": {}
+}

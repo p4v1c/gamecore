@@ -1,0 +1,29 @@
+{
+  "group": "wifi",
+  "name": "simulate",
+  "route": "POST /settings/wifi/portal/simulate",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/wifi/portal/simulate",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "state": "portal",
+    "url": "http://127.0.0.1:<PORT>/api/settings/wifi/portal/demo"
+  },
+  "events": [
+    {
+      "event": "wifi:portal",
+      "data": {
+        "ssid": "GameCore demo Wi-Fi",
+        "url": "http://127.0.0.1:<PORT>/api/settings/wifi/portal/demo"
+      }
+    }
+  ],
+  "files": {}
+}

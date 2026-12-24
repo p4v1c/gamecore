@@ -1,0 +1,46 @@
+{
+  "group": "playtime-old-table",
+  "name": "all-after-move",
+  "route": "GET /playtime",
+  "prepare": [
+    {
+      "copy": "old/playtime-by-file-only.db",
+      "to": "config/playtime.db"
+    }
+  ],
+  "request": {
+    "method": "GET",
+    "path": "/api/playtime",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "game_key": "Meadow Quest (USA).nes",
+      "system_id": "nes",
+      "total_secs": 3661,
+      "session_count": 4,
+      "last_played": "2025-05-06T07:08:09.123456+00:00"
+    },
+    {
+      "game_key": "Pixel Harbour (Japan).nes",
+      "system_id": "nes",
+      "total_secs": 59,
+      "session_count": 1,
+      "last_played": "2025-04-01T00:00:00+00:00"
+    },
+    {
+      "game_key": "Comet Run (USA).cue",
+      "system_id": "olddisc",
+      "total_secs": 7300,
+      "session_count": 10,
+      "last_played": "2025-03-01T10:00:00.500000+00:00"
+    }
+  ],
+  "events": [],
+  "files": {}
+}

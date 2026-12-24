@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const SYSTEMS = ['linux', 'windows']
 /** Routes that only one system has. */
-const ONLY = { linux: / \/overlays\//, windows: / \/(power\/close-games|standby\/desktop|games\/interface)$/ }
+const ONLY = { linux: / \/(overlays\/.*|power\/close)$/, windows: / \/(power\/close-games|standby\/desktop|games\/interface)$/ }
 
 /** Text that must not be there, and the invented values that may look like it. */
 const PRIVATE = [

@@ -5,6 +5,7 @@ import { spawn, spawnSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'
 import { request as httpRequest } from 'node:http'
+import { constants, setPriority } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { fileURLToPath } from 'node:url'
@@ -16,7 +17,7 @@ const HERE = dirname(fileURLToPath(import.meta.url))
 const WINDOWS = process.platform === 'win32'
 const SYSTEM = WINDOWS ? 'windows' : 'linux'
 const PORT = 18799 // neither GameCore's own port nor the addons' range
-const START_LIMIT_MS = 60000
+const START_LIMIT_MS = 180000
 const SETTLE_MS = 4000 // the first look for pads comes up to 3 s after the start
 /** Said again at regular times, whatever is asked: kept only where a request waits for it. */
 const PERIODIC_EVENT = 'gp:controllers'
@@ -209,7 +210,7 @@ function makeCodeRoot(folder, root, sandboxCode) {
 function serverEnvironment(work, places, options) {
   const env = {
     GAMECORE_PATH: places.code, GAMECORE_DATA: places.data, GAMECORE_BACKEND_PORT: String(PORT),
-    PYTHONUTF8: '1', PYTHONDONTWRITEBYTECODE: '1',
+    PYTHONUTF8: '1', PYTHONPATH: join(HERE, 'python/no_network'), PYTHONDONTWRITEBYTECODE: '1',
   }
   if (WINDOWS) {
     return { ...env, USERPROFILE: places.home, SystemRoot: process.env.SystemRoot, SystemDrive: process.env.SystemDrive, windir: process.env.windir,
@@ -222,7 +223,7 @@ function serverEnvironment(work, places, options) {
 }
 
 /** Bulk copies of pictures, made at the server's own pace after its start: only the media group asks for them. */
-const isBackgroundFile = (name, group) => name.startsWith('emu/covers/') && group.name !== 'media'
+const isBackgroundFile = (name, group) => name.startsWith('emu/covers/') && (group.name !== 'media' || name.endsWith('.miss'))
 
 async function startServer(env, options, log) {
   const server = spawn(options.python, [join(HERE, 'python/serve.py')], { env, cwd: env.GAMECORE_PATH, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -334,6 +335,8 @@ async function recordGroup(group, number, options) {
 }
 
 async function main() {
+  // A scheduled task starts below normal, and a VM that draws an interface leaves such a server nothing.
+  if (WINDOWS) setPriority(constants.priority.PRIORITY_NORMAL)
   const { values } = parseArgs({ options: { root: { type: 'string' }, python: { type: 'string' }, work: { type: 'string' }, only: { type: 'string' } } })
   if (!values.root || !values.python || !values.work) throw new Error('--root, --python and --work are needed: see the top of this file')
   const options = { root: resolve(values.root), python: resolve(values.python), work: resolve(values.work), out: join(HERE, 'recordings', SYSTEM) }

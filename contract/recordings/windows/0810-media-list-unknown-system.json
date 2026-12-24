@@ -1,0 +1,20 @@
+{
+  "group": "media",
+  "name": "media-list-unknown-system",
+  "route": "GET /media/{system_id}/{filename:path}",
+  "request": {
+    "method": "GET",
+    "path": "/api/media/nothing/x.nes",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "System not found"
+  },
+  "events": [],
+  "files": {}
+}

@@ -26,10 +26,12 @@ use windows::{
             },
         },
     },
-    core::{HSTRING, Interface, PCWSTR, w},
+    core::{BOOL, HSTRING, Interface, PCWSTR, w},
 };
 
 use super::{own, raw};
+
+windows::core::link!("kernel32.dll" "system" fn FreeConsole() -> BOOL);
 
 /// `C:\Windows\System32`.
 pub fn system_folder() -> PathBuf {
@@ -101,6 +103,12 @@ pub fn asks_yes(question: &str) -> bool {
     let kind = MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2;
     // SAFETY: both texts end with a zero and outlive the call.
     unsafe { MessageBoxW(None, &HSTRING::from(question), w!("GameCore"), kind) == IDYES }
+}
+
+/// The window of a console program. It closes when nobody else is in it.
+pub fn close_console() {
+    // SAFETY: a plain call.
+    let _ = unsafe { FreeConsole() };
 }
 
 /// Waits for the answer: somebody has just asked for this at the PC.

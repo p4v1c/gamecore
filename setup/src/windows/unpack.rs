@@ -3,23 +3,25 @@
 use std::{
     fs::{self, File},
     io::{Read, Seek, SeekFrom},
+    os::windows::process::CommandExt,
     path::Path,
     process::ExitCode,
     time::Duration,
 };
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 
 use super::{
     fetch::Workshop,
-    folders, state_dir,
+    folders, running, state_dir,
     win32::{
-        shell::{run_as_administrator, tell},
+        shell::{close_console, run_as_administrator, tell},
         token::is_administrator,
     },
 };
 use crate::{archive, command::command, server::wait};
 
+const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const MAX_BYTES: u64 = 4_000_000_000;
 /// A zip ends with this mark, then 18 bytes and a comment of 64 kB at most.
 const END_MARK: &[u8] = b"PK\x05\x06";
@@ -65,10 +67,18 @@ fn install_from(own: &Path) -> Result<u32> {
     archive::unpack(&archive, &release, 0, MAX_BYTES)?;
     fs::remove_file(&archive)?;
     let mut wizard = command(&release.join(r"bin\gamecore-setup.exe"))?;
-    let done = wizard.arg("wizard").current_dir(state_dir()).status()?;
-    // The window that showed it may take a moment to go.
-    wait(Duration::from_secs(10), || !release.exists() || fs::remove_dir_all(&release).is_ok());
-    Ok(done.code().unwrap_or(1).cast_unsigned())
+    // It stood over the wizard.
+    close_console();
+    let done = wizard.arg("wizard").current_dir(state_dir()).creation_flags(CREATE_NO_WINDOW).output()?;
+    // The window that showed it may take a moment to go. One that never answered stays over the whole screen,
+    // and over what is told below.
+    if !wait(Duration::from_secs(10), || !release.exists() || fs::remove_dir_all(&release).is_ok()) {
+        running::end_all(&release)?;
+    }
+    if !done.status.success() {
+        bail!("{}", String::from_utf8_lossy(&done.stderr).trim());
+    }
+    Ok(0)
 }
 
 #[cfg(test)]

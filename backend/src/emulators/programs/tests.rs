@@ -198,6 +198,36 @@ fn an_archive_without_the_program_leaves_the_old_version() {
     assert_eq!(pc.text("emu/emu.exe"), "1");
 }
 
+// spec 07 R34
+#[test]
+fn a_start_after_a_power_cut_gives_the_old_version_back() {
+    let mut pc = Pc::on(Os::Windows);
+    let root = pc.app().paths.emulators();
+    crate::emulators::recover(pc.app()).unwrap();
+    assert!(!root.exists(), "nothing to repair, nothing made");
+    pc.publish("1.0", &[("emu.exe", "1")]);
+    pc.install(&emu(json!({}))).unwrap();
+    // As a cut right after the first file was moved away leaves it.
+    let kept = root.join(".prev/emu/files");
+    fs::create_dir_all(&kept).unwrap();
+    fs::rename(root.join("emu/emu.exe"), kept.join("emu.exe")).unwrap();
+    let journal = json!({"dir": "emu", "moved": ["emu.exe"], "added": [],
+        "receipt": store::read_receipt(&root, "emu").unwrap()});
+    fs::write(root.join(".prev/emu/journal.json"), journal.to_string()).unwrap();
+
+    crate::emulators::recover(pc.app()).unwrap();
+    assert_eq!(pc.text("emu/emu.exe"), "1");
+    assert!(!store::is_unfinished(&root));
+}
+
+#[test]
+fn an_unplugged_disk_is_not_made_anew() {
+    let pc = Pc::on(Os::Windows);
+    fs::remove_dir_all(&pc.app().paths.roots().data).unwrap();
+    assert!(Store::open(&pc.app().paths.emulators()).is_err());
+    assert!(!pc.app().paths.roots().data.exists());
+}
+
 #[test]
 fn a_failure_is_a_sentence() {
     let mut pc = Pc::on(Os::Windows);

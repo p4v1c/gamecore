@@ -80,7 +80,11 @@ pub struct Store {
 impl Store {
     /// Undoes what an interrupted install left, or throws it away.
     pub fn open(root: &Path) -> Result<Self> {
-        fs::create_dir_all(root)?;
+        // Not the folders above it: with the player's disk unplugged, that would install on the system's.
+        if !root.is_dir() {
+            fs::create_dir(root)
+                .map_err(|error| Error::conflict(format!("{} cannot be made: {error}", root.display())))?;
+        }
         // Only its existence and its lock matter: nothing is written in it.
         let lock = File::options().append(true).create(true).open(root.join(LOCK))?;
         let mut tries = LOCK_TRIES;

@@ -1,38 +1,29 @@
 import { useEffect } from 'react'
 import { useStore } from '../store'
-import { syncSession } from './useWebSocket'
+import { onWsEvent } from './useWebSocket'
 
 /**
- * The bezel window, kept in step with the session on the screen.
+ * The bezel window: the server follows the game's window and says what to draw,
+ * this page hears it and passes it to the shell, which opens no socket.
  *
- * It follows `sessionGameKey`, null on suspend, rather than the raw events: one
- * subscription covers start, suspend, resume, swap and end, and cannot drift
- * from the input guard. Who owns the screen is told apart, for a game without a
- * bezel too: `useSessionScreen`.
+ * It also comes down when the session leaves the screen, without waiting for
+ * the server: closing it brings the interface back, and a frozen bezel would
+ * hide it.
  */
 export function useEmulatorOverlay(): void {
   useEffect(() => {
-    // `overlayStart` counts its calls: said on a change, not on a store write.
-    let shown: { key: string; system: string } | null = null
-
-    const sync = () => {
-      const { sessionGameKey, sessionSystemId } = useStore.getState()
-      const next = sessionGameKey && sessionSystemId
-        ? { key: sessionGameKey, system: sessionSystemId }
-        : null
-      if (shown?.key === next?.key && shown?.system === next?.system) return
-      // The old one first: a swap changes both at once.
-      if (shown) window.gamecore?.overlayStop?.(shown.system)
-      shown = next
-      // The key is the ROM's file name, which picks this game's bezel in a pack.
-      if (next) window.gamecore?.overlayStart?.(next.system, next.key)
-    }
-
-    sync()
-    const off = useStore.subscribe(sync)
-
-    // A hidden bezel is no proof that the game ended: the box is asked.
-    window.gamecore?.onOverlayHide?.(() => { void syncSession() })
-    return off
+    let onScreen = useStore.getState().sessionGameKey
+    const offs = [
+      onWsEvent('bezel:show', (data: OverlayData) => window.gamecore?.overlayShow?.(data)),
+      onWsEvent('bezel:focus', ({ active }: { active: boolean }) => window.gamecore?.overlayFocus?.(active)),
+      onWsEvent('bezel:stop', () => window.gamecore?.overlayStop?.()),
+      useStore.subscribe(({ sessionGameKey }) => {
+        // On a change only: the store is written far more often.
+        if (sessionGameKey === onScreen) return
+        if (onScreen) window.gamecore?.overlayStop?.()
+        onScreen = sessionGameKey
+      }),
+    ]
+    return () => offs.forEach((off) => off())
   }, [])
 }

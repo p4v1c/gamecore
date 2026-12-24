@@ -96,7 +96,9 @@ async function takeAll() {
     if (look === 'windows') await walkWindows(steps)
     else {
       await walkStarts(steps)
+      box.requests.length = 0
       await steps.load('/', 7500)
+      console.log(`${look}: ${box.requests.filter((address) => address.startsWith('/api/')).length} requests to the server for the first screen`)
       await walkInterface(steps)
     }
     page.window.destroy()

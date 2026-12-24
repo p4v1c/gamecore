@@ -125,9 +125,6 @@ export async function walkWindows({ load, take, wait, tell }) {
   await take('cover-left')
   await load('/overlay', 400)
   await take('overlay-hidden')
-  await tell('overlayWaiting')
-  await wait(300)
-  await take('overlay-waiting')
   const rect = { x: 300, y: 60, w: 1320, h: 960 }
   const space = { w: 1920, h: 1080 }
   await tell('overlayShow', { system_id: 'nes', asset: '/assets/overlays/nes.svg', rect, space })

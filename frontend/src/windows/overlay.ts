@@ -65,20 +65,7 @@ export function startOverlay(root: HTMLElement): void {
     else if (picture?.getAttribute('src') !== data.asset) picture = load(data.asset)
     shown = data
     if (!picture) bezel.replaceChildren()
-    bezel.querySelector('.gc-bezel-waiting')?.remove()
     root.append(bezel)
     draw()
-  })
-  window.gamecore?.onOverlayWaiting?.(() => {
-    picture = null
-    const waiting = div('gc-bezel-waiting')
-    waiting.textContent = 'Launching…'
-    bezel.replaceChildren(waiting)
-    root.append(bezel)
-  })
-  window.gamecore?.onOverlayHide?.(() => {
-    picture = null
-    bezel.remove()
-    bezel.replaceChildren()
   })
 }

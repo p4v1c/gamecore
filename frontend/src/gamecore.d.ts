@@ -38,13 +38,12 @@ interface GamecoreAPI {
    */
   sessionScreen?: (owned: boolean) => void
 
-  /** The bezel window. Absent where bezels are not drawn. */
-  overlayStart?: (system_id: string, game_key?: string) => void
-  overlayStop?:  (system_id: string) => void
-  /** The bezel page listens to all three, the interface to the last. */
-  onOverlayShow?:    (cb: (data: OverlayData) => void) => void
-  onOverlayWaiting?: (cb: (data: OverlayData) => void) => void
-  onOverlayHide?:    (cb: () => void) => void
+  /** The bezel window. Nothing listens where bezels are not drawn. */
+  overlayShow?: (data: OverlayData) => void
+  overlayFocus?: (active: boolean) => void
+  overlayStop?: () => void
+  /** For the bezel page. */
+  onOverlayShow?: (cb: (data: OverlayData) => void) => void
 
   batteryToast:    (data: { theme?: Record<string, string>; level: number; player?: number | null; who?: string }) => void
   /**

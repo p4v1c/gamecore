@@ -1,84 +1,56 @@
-/**
- * The bezel and the suspended game: `overlay:stop` also brings the interface
- * back, so an event that takes a game off the screen without it left a frozen
- * bezel over an invisible interface.
- */
-import { render, act, cleanup } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { useEmulatorOverlay } from './useEmulatorOverlay'
+import { act, cleanup, render } from '@testing-library/react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { useStore, type BackgroundSession } from '../store'
+import { useEmulatorOverlay } from './useEmulatorOverlay'
 
-const HELD: BackgroundSession = {
-  gameKey: 'Zelda.iso', systemId: 'dolphin', session: 1, kind: 'game' }
+const heard = vi.hoisted(() => new Map<string, (data: unknown) => void>())
+vi.mock('./useWebSocket', () => ({
+  onWsEvent: (name: string, act: (data: unknown) => void) => { heard.set(name, act); return () => heard.delete(name) },
+}))
+
+const HELD: BackgroundSession = { gameKey: 'Zelda.iso', systemId: 'dolphin', session: 1, kind: 'game' }
+const PLAYING = { sessionGameKey: 'Zelda.iso', sessionSystemId: 'dolphin' }
+const SUSPENDED = { sessionGameKey: null, sessionSystemId: null, backgroundSessions: [HELD] }
 
 const Host = () => { useEmulatorOverlay(); return null }
+const setState = (state: Parameters<typeof useStore.setState>[0]) => act(() => { useStore.setState(state) })
+const shell = { overlayShow: vi.fn(), overlayFocus: vi.fn(), overlayStop: vi.fn() }
 
-let start: ReturnType<typeof vi.fn>
-let stop: ReturnType<typeof vi.fn>
-
-function mount() {
-  start = vi.fn(); stop = vi.fn()
-  ;(window as unknown as { gamecore: unknown }).gamecore = {
-    overlayStart: start, overlayStop: stop, onOverlayHide: vi.fn(),
-  }
+beforeEach(() => {
+  ;(window as unknown as { gamecore: unknown }).gamecore = shell
   render(<Host />)
-}
-
-const setState = (s: Parameters<typeof useStore.setState>[0]) =>
-  act(() => { useStore.setState(s) })
-
+})
 afterEach(() => {
   cleanup()
   delete (window as unknown as { gamecore?: unknown }).gamecore
-  useStore.setState({ sessionGameKey: null, sessionSystemId: null,
-                      backgroundSessions: [] })
-  vi.restoreAllMocks()
+  useStore.setState({ sessionGameKey: null, sessionSystemId: null, backgroundSessions: [] })
+  vi.clearAllMocks()
 })
 
-describe('the bezel follows the session on the screen', () => {
-  it('appears with the game, named by its ROM', () => {
-    mount()
-    setState({ sessionGameKey: 'Zelda.iso', sessionSystemId: 'dolphin' })
-    expect(start).toHaveBeenCalledWith('dolphin', 'Zelda.iso')
-  })
+it('passes to the shell what the server says of the bezel', () => {
+  const data = { system_id: 'dolphin', asset: '/assets/overlays/dolphin/Zelda.png', source: 'game', rect: { x: 240, y: 0, w: 1440, h: 1080 }, space: { w: 1920, h: 1080 } }
+  heard.get('bezel:show')?.(data)
+  heard.get('bezel:focus')?.({ active: false })
+  expect(shell.overlayShow).toHaveBeenCalledWith(data)
+  expect(shell.overlayFocus).toHaveBeenCalledWith(false)
+  expect(shell.overlayStop).not.toHaveBeenCalled()
+  heard.get('bezel:stop')?.({})
+  expect(shell.overlayStop).toHaveBeenCalledTimes(1)
+})
 
-  it('is taken down when the game is suspended', () => {
-    mount()
-    setState({ sessionGameKey: 'Zelda.iso', sessionSystemId: 'dolphin' })
-    setState({ sessionGameKey: null, sessionSystemId: null,
-               backgroundSessions: [HELD] })
-    expect(stop).toHaveBeenCalledWith('dolphin')
-  })
+it('comes down when the game is suspended or replaced, whatever the server says', () => {
+  setState(PLAYING)
+  expect(shell.overlayStop).not.toHaveBeenCalled()
+  setState(SUSPENDED)
+  expect(shell.overlayStop).toHaveBeenCalledTimes(1)
+  setState(PLAYING)
+  setState({ sessionGameKey: 'stremio', sessionSystemId: 'stremio' })
+  expect(shell.overlayStop).toHaveBeenCalledTimes(2)
+})
 
-  it('comes back when the game is resumed', () => {
-    mount()
-    setState({ sessionGameKey: null, sessionSystemId: null,
-               backgroundSessions: [HELD] })
-    start.mockClear()
-    setState({ sessionGameKey: 'Zelda.iso', sessionSystemId: 'dolphin',
-               backgroundSessions: [] })
-    expect(start).toHaveBeenCalledWith('dolphin', 'Zelda.iso')
-  })
-
-  it('swaps cleanly, stopping the outgoing one before starting the new', () => {
-    mount()
-    setState({ sessionGameKey: 'stremio', sessionSystemId: 'stremio' })
-    start.mockClear()
-    setState({ sessionGameKey: 'Zelda.iso', sessionSystemId: 'dolphin',
-               backgroundSessions: [{ ...HELD, gameKey: 'stremio',
-                                      systemId: 'stremio', kind: 'app' }] })
-    expect(stop).toHaveBeenCalledWith('stremio')
-    expect(start).toHaveBeenCalledWith('dolphin', 'Zelda.iso')
-  })
-
-  // spec 10 R12
-  it('leaves the bezel alone when only the background list changes', () => {
-    // Closing a suspended game must not disturb the game being played.
-    mount()
-    setState({ sessionGameKey: 'Zelda.iso', sessionSystemId: 'dolphin',
-               backgroundSessions: [{ ...HELD, gameKey: 'other.iso', session: 2 }] })
-    stop.mockClear()
-    setState({ backgroundSessions: [] })
-    expect(stop).not.toHaveBeenCalled()
-  })
+// spec 10 R12
+it('is left alone when only the background list changes', () => {
+  setState({ ...PLAYING, backgroundSessions: [{ ...HELD, gameKey: 'other.iso', session: 2 }] })
+  setState({ backgroundSessions: [] })
+  expect(shell.overlayStop).not.toHaveBeenCalled()
 })

@@ -62,6 +62,7 @@ One socket on `/ws`, opened again every 3 s. After a reconnection the state is r
 | `game:loading`, `game:ready` | the launch cover goes up, and down |
 | `game:running` | the whole state, for a page that has just connected |
 | `game:backgrounded`, `game:foregrounded` | the run moves between the screen and the session bar |
+| `bezel:show`, `bezel:focus`, `bezel:stop` | passed to the shell, which draws the bezel; it also comes down when the session leaves the screen |
 | `game:finished`, `game:failed`, `game:notice` | the run ends; the reason is shown |
 | `discord:state` | pad and sounds stop while Discord is on the screen |
 | `standby:screensaver`, `standby:sleep`, `standby:exit` | the standby and its crossfade (`lib/standbyFade.ts`) |

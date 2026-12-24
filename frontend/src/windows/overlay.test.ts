@@ -26,9 +26,7 @@ const listeners: Record<string, ((d: OverlayData) => void) | undefined> = {}
 beforeEach(() => {
   for (const k of Object.keys(listeners)) delete listeners[k]
   ;(window as unknown as { gamecore: unknown }).gamecore = {
-    onOverlayShow:    (cb: (d: OverlayData) => void) => { listeners.show = cb },
-    onOverlayHide:    (cb: (d: OverlayData) => void) => { listeners.hide = cb },
-    onOverlayWaiting: (cb: (d: OverlayData) => void) => { listeners.waiting = cb },
+    onOverlayShow: (cb: (d: OverlayData) => void) => { listeners.show = cb },
   }
 })
 
@@ -133,22 +131,5 @@ describe('what happens when there is no bezel', () => {
     })
     container.querySelector('img')?.dispatchEvent(new Event('error'))
     expect(maskCount(container)).toBe(4)
-  })
-})
-
-describe('the launching state', () => {
-  it('shows the spinner while the emulator window is being waited for', () => {
-    open()
-    listeners.waiting?.({ system_id: 'duckstation' })
-    expect(document.body.textContent).toContain('Launching')
-  })
-
-  it('disappears when the game ends', () => {
-    const { container } = show({
-      system_id: 'duckstation', asset: '/assets/overlays/duckstation.png', rect: HOLE,
-    })
-    listeners.hide?.({ system_id: 'duckstation' })
-    expect(container.querySelector('img')).toBeNull()
-    expect(maskCount(container)).toBe(0)
   })
 })

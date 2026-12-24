@@ -18,7 +18,7 @@ pub struct Rect {
 #[derive(Debug, Clone)]
 pub struct BezelWatch {
     pub classes: Vec<String>,
-    /// Where the game's window is put, and kept. `None`: the whole screen.
+    /// Where the game's window is put, and kept. `None`: full screen.
     pub window: Option<Rect>,
     /// `false`: GameCore is an application on somebody's desktop. The window is asked to be full screen, and
     /// never moved.

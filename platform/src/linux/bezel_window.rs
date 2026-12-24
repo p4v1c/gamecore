@@ -15,8 +15,8 @@ const SETTLES: Duration = Duration::from_millis(500);
 /// For the window manager to do what it was asked.
 const OBEYS: Duration = Duration::from_millis(200);
 const TURN: Duration = Duration::from_millis(100);
-/// Counting the windows reads the whole list: once a second.
-const TURNS_TO_COUNT: u32 = 10;
+/// Counting the windows reads the whole list, and a window manager needs time to obey: once a second.
+const TURNS_A_SECOND: u32 = 10;
 /// Focus passes through other windows for a moment at a start or a resume.
 const TURNS_AWAY: u32 = 3;
 
@@ -71,12 +71,9 @@ fn follow(
     if desk.windows_of(&watch.classes)?.len() > 1 {
         return Ok(BezelEnd::SeveralWindows);
     }
-    // On a desktop the window stays full screen: out of it, the panel shows through the hole.
-    let kept_at = match (watch.is_console, watch.window) {
-        (false, _) => None,
-        (true, Some(at)) => Some(at),
-        (true, None) => Some(desk.screen()?),
-    };
+    // Full screen rather than put on the whole of it: a window manager keeps an ordinary window off its panel,
+    // and the panel would show through the hole.
+    let kept_at = watch.window.filter(|_| watch.is_console);
     match kept_at {
         Some(at) => desk.put(window, at)?,
         None => desk.ask_fullscreen(window)?,
@@ -96,12 +93,17 @@ fn follow(
             break;
         }
         let Some(place) = desk.place(window)? else { return Ok(BezelEnd::WindowGone) };
-        if turn.is_multiple_of(TURNS_TO_COUNT) && desk.windows_of(&watch.classes)?.len() > 1 {
+        let is_second = turn.is_multiple_of(TURNS_A_SECOND);
+        if is_second && desk.windows_of(&watch.classes)?.len() > 1 {
             return Ok(BezelEnd::SeveralWindows);
         }
         if let Some(at) = kept_at {
             if place != at {
                 desk.put(window, at)?;
+            }
+        } else if watch.is_console {
+            if is_second && place != desk.screen()? {
+                desk.ask_fullscreen(window)?;
             }
         } else if desk.is_active(&watch.classes)? {
             if turns_away >= TURNS_AWAY {

@@ -53,11 +53,6 @@ impl X11Desk {
         Ok(Self { connection, root, atoms })
     }
 
-    #[cfg(test)]
-    pub fn connection(&self) -> &RustConnection {
-        &self.connection
-    }
-
     /// `None`: the window or its property is not there.
     fn numbers(&self, window: Window, property: Atom) -> Result<Option<Vec<u32>>> {
         let asked = self.connection.get_property(false, window, property, AtomEnum::ANY, 0, LONGEST);

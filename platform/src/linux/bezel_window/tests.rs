@@ -74,6 +74,7 @@ impl Desk for InventedDesk {
 
     fn ask_fullscreen(&self, window: u32) -> Result<()> {
         self.note(format!("full screen {window}"));
+        self.place.set(SCREEN);
         Ok(())
     }
 
@@ -109,10 +110,18 @@ fn run(desk: &InventedDesk, watch: &BezelWatch) -> (BezelEnd, Vec<BezelEvent>) {
 }
 
 #[test]
-fn the_window_is_waited_for_put_on_the_whole_screen_and_followed_to_its_end() {
+fn the_window_is_waited_for_made_full_screen_and_followed_to_its_end() {
     let desk = InventedDesk::new(|now| usize::from((5000..9000).contains(&now)));
     assert_eq!(run(&desk, &watch()), (BezelEnd::WindowGone, vec![BezelEvent::Ready]));
-    assert_eq!(*desk.asked.borrow(), ["put 1 at 0,0 3840x2160"]);
+    assert_eq!(*desk.asked.borrow(), ["full screen 1"]);
+}
+
+#[test]
+fn a_console_brings_back_a_window_that_left_the_full_screen() {
+    let desk = InventedDesk::new(|now| usize::from(now < 5000));
+    let end = follow(&desk, &watch(), &Cancel::default(), &mut |_| desk.place.set(ELSEWHERE));
+    assert_eq!(end.unwrap(), BezelEnd::WindowGone);
+    assert_eq!(*desk.asked.borrow(), ["full screen 1"; 2]);
 }
 
 #[test]
@@ -309,7 +318,7 @@ fn on_a_real_display() {
     let screen = desk.screen().unwrap();
     let samples_at = vec![Duration::from_secs(1)];
 
-    // A console: the window is put on the whole screen, read under the bezel, and put back when it moves.
+    // A console: the window is full screen, read under the bezel, and brought back when it leaves.
     let game = start(GAME);
     let cover = start(COVER);
     let console = BezelWatch { classes: classes.clone(), samples_at, ..watch() };
@@ -317,7 +326,7 @@ fn on_a_real_display() {
     assert_eq!(next(&events, "the window was found"), BezelEvent::Ready);
     let window = desk.windows_of(&classes).unwrap()[0];
     let is_whole = || desk.place(window).unwrap() == Some(screen);
-    wait_until("the game has the whole screen, without decorations", is_whole);
+    wait_until("the game has the whole screen", is_whole);
     let BezelEvent::Sample(picture) = next(&events, "it was read under the bezel") else { panic!() };
     assert_eq!((picture.width, picture.height), (screen.w, screen.h));
     let (left, right) = drawn(&picture);
@@ -327,13 +336,9 @@ fn on_a_real_display() {
         "{left} {right}"
     );
     drop(cover);
-    desk.connection()
-        .configure_window(window, &ConfigureWindowAux::new().x(30).y(40).width(500).height(400))
-        .unwrap()
-        .check()
-        .unwrap();
-    wait_until("it moved", || !is_whole());
-    wait_until("it was put back", is_whole);
+    desk.put(window, ELSEWHERE).unwrap();
+    wait_until("it left the full screen", || !is_whole());
+    wait_until("it is full screen again", is_whole);
 
     // A second window of the game: the bezel leaves.
     let second = start(GAME);
@@ -353,6 +358,16 @@ fn on_a_real_display() {
     freeze("-CONT");
     drop(frozen);
     wait_until("one window is left again", || desk.windows_of(&classes).unwrap().len() == 1);
+
+    // A place of the player's own.
+    let own = BezelWatch { window: Some(ELSEWHERE), samples_at: Vec::new(), ..console.clone() };
+    let (thread, events, cancel) = begin(own);
+    assert_eq!(next(&events, "the window was found again"), BezelEvent::Ready);
+    wait_until("it is where the player wants it, without decorations", || {
+        desk.place(window).unwrap() == Some(ELSEWHERE)
+    });
+    cancel.cancel();
+    assert_eq!(thread.join().unwrap().unwrap(), BezelEnd::Cancelled);
 
     // An application: full screen, the focus is followed, and nothing is moved.
     let (thread, events, _) = begin(BezelWatch { is_console: false, samples_at: Vec::new(), ..console });

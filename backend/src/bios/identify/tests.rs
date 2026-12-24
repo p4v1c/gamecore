@@ -1,7 +1,7 @@
 use std::time::{Duration, Instant};
 
 use super::*;
-use crate::bios::testing::{ds_firmware, padded};
+use crate::bios::tests::{ds_firmware, padded};
 
 fn hit(name: &str, content: &[u8]) -> Option<Hit> {
     let folder = tempfile::tempdir().unwrap();

@@ -69,4 +69,4 @@ pub fn launch_blocker(app: &App, pack: &PackId) -> Option<String> {
 }
 
 #[cfg(test)]
-mod testing;
+mod tests;

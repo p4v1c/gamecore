@@ -5,7 +5,7 @@ use std::fs;
 use crate::{
     bios::{
         place::Outcome,
-        testing::{Console, of, prod_keys, ps1},
+        tests::{Console, of, prod_keys, ps1},
     },
     emulators::testing::zip_of,
 };

@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::{
-    bios::testing::{md5, pack},
+    bios::tests::{md5, pack},
     server::testing::TestServer,
 };
 

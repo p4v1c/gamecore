@@ -2,7 +2,7 @@ use std::fs;
 
 use crate::bios::{
     place::Outcome,
-    testing::{Console, ds_firmware, known_ps2, of, padded, pieces, prod_keys, ps1, zipped},
+    tests::{Console, ds_firmware, known_ps2, of, padded, pieces, prod_keys, ps1, zipped},
 };
 
 // spec 07 R61

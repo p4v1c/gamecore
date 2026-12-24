@@ -3,7 +3,7 @@ use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use serde_json::json;
 
 use super::*;
-use crate::bios::testing::{Console, pieces, prod_keys, zipped};
+use crate::bios::tests::{Console, pieces, prod_keys, zipped};
 
 const PUP: (&str, &[u8]) = ("PS3UPDAT.PUP", b"SCEUF.........");
 

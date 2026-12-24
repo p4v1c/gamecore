@@ -39,3 +39,49 @@ impl Note {
         Ok(files::remove_or_empty(&self.path)?)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use platform::{IdleTimers, Os};
+    use serde_json::json;
+
+    use super::*;
+    use crate::power::{idle_timers, saving};
+
+    /// It may hold the only copy of the owner's values: unreadable is not empty.
+    #[cfg(unix)]
+    #[test]
+    fn a_note_that_cannot_be_read_is_neither_deleted_nor_written_over() {
+        use std::{fs, os::unix::fs::PermissionsExt};
+        let folder = tempfile::tempdir().unwrap();
+        let note = |name: &str| Note::new(folder.path().join(name));
+        let (timers, plan) = (note("timers"), note("plan"));
+        let machine = platform::fake(folder.path(), Os::Windows);
+        let screen = &*machine.screen;
+        idle_timers::claim(screen, &timers).unwrap();
+        saving::save(screen, &plan).unwrap();
+        let noted = [&timers, &plan].map(|note| fs::read(&note.path).unwrap());
+        // Something else has changed them since: a claim has work to do.
+        let other = json!({"windows_timeouts":
+            {"display_ac": 60, "display_dc": 0, "sleep_ac": 0, "sleep_dc": 0}});
+        screen.set_idle_timers(&IdleTimers(other)).unwrap();
+        let allow = |mode| {
+            for note in [&timers, &plan] {
+                fs::set_permissions(&note.path, fs::Permissions::from_mode(mode)).unwrap();
+            }
+        };
+        allow(0o000);
+        if fs::read(&plan.path).is_ok() {
+            return; // Root reads everything.
+        }
+        let calls = || machine.fake.as_ref().unwrap().calls();
+        let before = calls();
+        assert!(idle_timers::claim(screen, &timers).is_err());
+        assert!(idle_timers::release(screen, &timers).is_err());
+        assert!(saving::save(screen, &plan).is_err());
+        assert!(saving::restore(screen, &plan, true).is_err());
+        assert_eq!(calls(), before, "nothing is changed that is not known");
+        allow(0o600);
+        assert_eq!([&timers, &plan].map(|note| fs::read(&note.path).unwrap()), noted);
+    }
+}

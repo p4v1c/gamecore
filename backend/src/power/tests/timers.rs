@@ -64,41 +64,6 @@ async fn a_claim_that_changed_nothing_leaves_no_note_and_a_failed_release_keeps_
     assert_eq!(console.file(TIMERS), Some(of_windows()));
 }
 
-/// It may hold the only copy of the owner's values: unreadable is not empty.
-#[cfg(unix)]
-#[tokio::test(flavor = "multi_thread")]
-async fn a_note_that_cannot_be_read_is_neither_deleted_nor_written_over() {
-    use std::{fs, os::unix::fs::PermissionsExt};
-    let console = Console::on(Os::Windows);
-    let allow = |name: &str, mode| {
-        fs::set_permissions(console.app().paths.config_file(name), fs::Permissions::from_mode(mode)).unwrap();
-    };
-    let (note, screen) = (console.app().power.plan_note.clone(), console.app().machine.screen.clone());
-    settle(console.app()).await.unwrap();
-    crate::power::saving::save(&*screen, &lock(&note)).unwrap();
-    allow(TIMERS, 0o000);
-    allow(PLAN, 0o000);
-    if fs::read(console.app().paths.config_file(PLAN)).is_ok() {
-        return; // Root reads everything.
-    }
-    let before = console.calls();
-
-    let other =
-        json!({"windows_timeouts": {"display_ac": 60, "display_dc": 0, "sleep_ac": 0, "sleep_dc": 0}});
-    console.happen("idle-timers", json!({"timers": other}));
-    assert!(settle(console.app()).await.is_err());
-    set_file(console.app(), "standby.json", &json!({"enabled": false}));
-    assert!(settle(console.app()).await.is_err());
-    assert!(crate::power::saving::save(&*screen, &lock(&note)).is_err());
-    assert!(crate::power::saving::restore(&*screen, &lock(&note), true).is_err());
-    assert_eq!(console.calls(), before, "nothing is changed that is not known");
-
-    allow(TIMERS, 0o600);
-    allow(PLAN, 0o600);
-    assert_eq!(console.file(TIMERS), Some(of_windows()));
-    assert_eq!(console.file(PLAN), Some(json!({"plan": "balanced"})));
-}
-
 /// A note that cannot be written: the values of the owner would be lost for good.
 #[tokio::test(flavor = "multi_thread")]
 async fn nothing_is_changed_that_could_not_be_noted() {

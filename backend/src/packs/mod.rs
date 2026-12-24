@@ -3,6 +3,7 @@
 
 mod backup;
 mod catalogue;
+mod check;
 mod loader;
 mod merge;
 mod ota;
@@ -15,7 +16,6 @@ mod tile;
 
 use std::{
     collections::BTreeSet,
-    process::ExitCode,
     sync::{Arc, Mutex},
 };
 
@@ -31,6 +31,7 @@ pub use catalogue::{
     ListedPack, PackOrigin, add_tiles, every_pack, logo_file, merge_grid, pictures, remove_tiles, tiles,
 };
 use catalogue::{Rows, launcher_here};
+pub use check::check_command;
 pub use pack::*;
 pub use plan::{LaunchPlan, PlanKind, PortScript, launch_plan};
 pub use routes::routes;
@@ -102,11 +103,6 @@ pub fn unmet_requirement(_app: &App, _plan: &LaunchPlan) -> Option<String> {
 /// No pack of this version has any: they are refused as they are loaded.
 pub fn prepare(_app: &App, _plan: &LaunchPlan, _deadline: &Deadline) -> Result<Option<String>> {
     Ok(None)
-}
-
-/// `gamecore check-packs [folder]`.
-pub fn check_command(_args: &[String]) -> ExitCode {
-    crate::cli::not_ready()
 }
 
 #[cfg(test)]

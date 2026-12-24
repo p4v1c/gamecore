@@ -164,7 +164,7 @@ fn the_repository_holds_no_private_key() {
 /// The same PC with an address.
 fn at(server: &TestServer, url: &str) -> App {
     let url = url.to_owned();
-    let config = Config::from(|name| (name == "GAMECORE_CATALOG_URL").then(|| url.clone().into()), "v1.2.3");
+    let config = Config::from(|name| (name == "GAMECORE_CATALOG_URL").then(|| url.clone()), "v1.2.3");
     App::new(server.app.paths.roots().clone(), config, server.app.machine.clone())
 }
 

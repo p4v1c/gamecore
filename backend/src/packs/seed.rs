@@ -19,7 +19,7 @@ const BACKUP: &str = "bak-preinstall";
 /// What an install by an older version left half written.
 const FORMER_STAGED: &str = "gamecore-staged";
 /// Copied as they are. A file that is no text is, too.
-const BINARY: [&str; 7] = ["bin", "dat", "db", "jpeg", "jpg", "png", "sqlite3"];
+pub(super) const BINARY: [&str; 7] = ["bin", "dat", "db", "jpeg", "jpg", "png", "sqlite3"];
 
 /// Which settings files of the pack's seed are already there, relative to the emulator's folder. Asked before
 /// the program is installed: those are the player's, and `write_seed` leaves them alone. Blocks.
@@ -100,14 +100,14 @@ fn seeded(app: &App, pack: &PackId) -> Result<Option<(Found, PathBuf)>> {
     Ok(config_folder(app, &owner).map(|folder| (found, folder)))
 }
 
-struct SeedFile {
+pub(super) struct SeedFile {
     /// Relative to the settings folder.
-    name: PathBuf,
-    source: PathBuf,
+    pub name: PathBuf,
+    pub source: PathBuf,
 }
 
 /// `seed/linux` and `seed/windows` hold what differs, and win over the rest of `seed/`.
-fn files_of(pack: &Path, system: Os) -> Result<Vec<SeedFile>> {
+pub(super) fn files_of(pack: &Path, system: Os) -> Result<Vec<SeedFile>> {
     let seed = pack.join("seed");
     let mut found = Vec::new();
     list(&seed.join(folder_of(system)), Path::new(""), &mut found)?;

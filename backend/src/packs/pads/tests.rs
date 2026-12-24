@@ -80,7 +80,7 @@ impl Nes {
     }
 }
 
-// spec 07 R48, R53
+// spec 07 R53
 #[test]
 fn the_twenty_scenarios_give_the_bytes_of_the_present_editions() {
     for (system, folder) in [(Os::Linux, "linux"), (Os::Windows, "windows")] {
@@ -156,6 +156,7 @@ fn a_captured_block_is_given_back_as_it_was_and_to_another_player() {
     }
 }
 
+// spec 07 R48
 #[test]
 fn the_lines_stand_before_the_first_include() {
     let text = "a = 1\n\n  #include \"x.cfg\"\nb = \"c:\\d\"\n#include \"y.cfg\"\n";
@@ -173,7 +174,6 @@ fn the_lines_stand_before_the_first_include() {
     assert!(retroarch::set_up("", 2).unwrap().starts_with("input_player2_joypad_index = \"1\"\n"));
 }
 
-// spec 07 R14
 #[test]
 fn a_settings_folder_that_leads_elsewhere_is_refused() {
     let nes = Nes::on(Os::Linux);
@@ -187,7 +187,6 @@ fn a_settings_folder_that_leads_elsewhere_is_refused() {
     assert_eq!(nes.text(), before);
 }
 
-// spec 07 R49
 #[test]
 fn only_packs_that_set_pads_up_are_asked_in_their_order() {
     let server = shipped(Os::Linux);
@@ -253,7 +252,6 @@ fn numbers(pads: &[ConnectedPad], order: &[retroarch::Numbered]) -> Vec<usize> {
 const XBOX: (u16, u16) = (0x045e, 0x0b13);
 const UNKNOWN: retroarch::Numbered = retroarch::Numbered { address: None, model: None };
 
-// spec 07 R53
 #[test]
 fn a_pad_has_the_number_of_the_emulator_s_own_sdl() {
     let sony = retroarch::Numbered { address: None, model: Some(DUALSENSE) };

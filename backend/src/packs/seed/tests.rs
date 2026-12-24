@@ -148,21 +148,18 @@ fn a_link_does_not_lead_the_settings_where_the_system_runs_files() {
     }
 }
 
-#[cfg(target_os = "linux")]
 #[test]
-fn the_copy_of_a_private_file_is_private() {
-    use std::os::unix::fs::PermissionsExt;
-    let (server, folder) = with_seed(Os::Linux, &[("a.ini", b"ours")]);
-    fs::create_dir_all(&folder).unwrap();
-    for (mode, name) in [(0o600, "a.ini"), (0o644, "b.ini")] {
-        let file = folder.join(name);
+fn the_copy_has_the_rights_of_the_original() {
+    let folder = tempfile::tempdir().unwrap();
+    for is_readonly in [true, false] {
+        let file = folder.path().join(format!("{is_readonly}.ini"));
         fs::write(&file, "Token = secret").unwrap();
-        fs::set_permissions(&file, fs::Permissions::from_mode(mode)).unwrap();
+        let mut rights = fs::metadata(&file).unwrap().permissions();
+        rights.set_readonly(is_readonly);
+        fs::set_permissions(&file, rights.clone()).unwrap();
         backup::keep_first(&file, BACKUP, b"Token = secret").unwrap();
-        let copy = fs::metadata(backup::beside(&file, BACKUP)).unwrap();
-        assert_eq!(copy.permissions().mode() & 0o777, mode);
+        assert_eq!(fs::metadata(backup::beside(&file, BACKUP)).unwrap().permissions(), rights);
     }
-    drop(server);
 }
 
 #[test]

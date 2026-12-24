@@ -1,9 +1,12 @@
 //! Installs in memory. Nothing is installed at the start.
 
-use std::sync::{Arc, Mutex};
+use std::{
+    path::Path,
+    sync::{Arc, Mutex},
+};
 
 use super::controls::{Controls, lock};
-use crate::{PackageSource, Packages, PrivilegedAction, Result};
+use crate::{PackageSource, Packages, Result};
 
 pub struct FakePackages {
     controls: Arc<Controls>,
@@ -26,27 +29,38 @@ impl Packages for FakePackages {
         self.is_installed(source)?.then(|| "1.0".to_owned())
     }
 
-    fn install_app(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()> {
+    fn install(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()> {
         self.controls.act("packages", format!("install {source:?}"))?;
         line("Installing a fake program");
         lock(&self.installed).push(source.clone());
         Ok(())
     }
 
-    fn remove_app(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()> {
+    fn update(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()> {
+        self.controls.act("packages", format!("update {source:?}"))?;
+        line("Nothing to do.");
+        Ok(())
+    }
+
+    fn remove(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()> {
         self.controls.act("packages", format!("remove {source:?}"))?;
         line("Removing a fake program");
         lock(&self.installed).retain(|installed| installed != source);
         Ok(())
     }
 
-    fn run_privileged(&self, action: PrivilegedAction, pack: &str, line: &mut dyn FnMut(&str)) -> Result<()> {
-        self.controls.act("packages", format!("{action:?} {pack}"))?;
+    fn write_usb_rules(&self, pack: &str, line: &mut dyn FnMut(&str)) -> Result<()> {
+        self.controls.act("packages", format!("usb rules {pack}"))?;
         line("Done by the fake helper");
         Ok(())
     }
 
-    fn start_services(&self, units: &[String]) -> Result<()> {
-        self.controls.act("packages", format!("start {}", units.join(" ")))
+    fn cpp_runtime(&self) -> Option<(u32, u32)> {
+        None
+    }
+
+    fn install_cpp_runtime(&self, _installer: &Path) -> Result<bool> {
+        self.controls.act("packages", "install the C++ runtime")?;
+        Ok(false)
     }
 }

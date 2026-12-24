@@ -1,36 +1,33 @@
-//! Programs installed by the system's own tools, and the few steps that need root. Spec 07 §1.6, §5.
-//! Windows has none: archives and receipts are common code of the backend.
+//! Programs installed by the system's own tools, and the few steps that need its administrator. Spec 07
+//! §1.6, §5. Archives and their receipts are common code of the backend.
+
+use std::path::Path;
 
 use crate::Result;
-
-/// The verbs of `gamecore-helper` a pack may ask for. The helper reads the pack in its own copy.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum PrivilegedAction {
-    InstallPackages,
-    RemovePackages,
-    WriteUdevRule,
-}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PackageSource {
     /// Any of these ids will do, in this order.
-    Flatpak {
-        app_ids: Vec<String>,
-        overrides: Vec<String>,
-    },
-    Pacman {
-        packages: Vec<String>,
-    },
+    Flatpak { app_ids: Vec<String>, overrides: Vec<String> },
+    /// Installed by `gamecore-helper`, which reads `pack` in its own copy: `packages` is only looked for.
+    Pacman { pack: String, packages: Vec<String> },
 }
 
 pub trait Packages: Send + Sync {
     /// `None`: the system could not tell, which is not "absent".
     fn is_installed(&self, source: &PackageSource) -> Option<bool>;
     fn version(&self, source: &PackageSource) -> Option<String>;
-    /// `line` gets the tool's output as it comes. Flatpak overrides are applied even when already installed.
-    fn install_app(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()>;
-    fn remove_app(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()>;
-    fn run_privileged(&self, action: PrivilegedAction, pack: &str, line: &mut dyn FnMut(&str)) -> Result<()>;
-    /// Starts the player's own service units, already written in their folder.
-    fn start_services(&self, units: &[String]) -> Result<()>;
+    /// `line` gets the tool's output as it comes. What is there already is left alone, and its Flatpak
+    /// overrides are written again.
+    fn install(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()>;
+    /// To the newest version the system offers. Nothing for a package: those go with the system.
+    fn update(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()>;
+    fn remove(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()>;
+    /// The rules for the USB devices of a pack, which `gamecore-helper` reads in its own copy.
+    fn write_usb_rules(&self, pack: &str, line: &mut dyn FnMut(&str)) -> Result<()>;
+    /// (major, minor) of Microsoft's C++ runtime, (0, 0) without it. `None`: this system needs none.
+    fn cpp_runtime(&self) -> Option<(u32, u32)>;
+    /// Runs Microsoft's installer. `Denied`: Windows would ask for permission in a window no pad can answer.
+    /// True: the PC wants a restart.
+    fn install_cpp_runtime(&self, installer: &Path) -> Result<bool>;
 }

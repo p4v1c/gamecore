@@ -1,6 +1,28 @@
-//! Windows: packages. Not written yet: every answer is "unavailable".
+//! Windows: no package manager. Only Microsoft's C++ runtime, which some emulators need. Spec 07 §5.
 
-use crate::{Error, PackageSource, Packages, PrivilegedAction, Result};
+use std::{path::Path, process::Command, time::Duration};
+
+use windows::{
+    Win32::{
+        Foundation::ERROR_SUCCESS,
+        System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_DWORD, RRF_SUBKEY_WOW6464KEY, RegGetValueW},
+        UI::Shell::IsUserAnAdmin,
+    },
+    core::{PCWSTR, w},
+};
+
+use crate::{Error, PackageSource, Packages, Result, ask};
+
+/// Microsoft documents the second one, its installer writes both.
+const RUNTIME_KEYS: [PCWSTR; 2] = [
+    w!(r"SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"),
+    w!(r"SOFTWARE\WOW6432Node\Microsoft\VisualStudio\14.0\VC\Runtimes\x64"),
+];
+const SETUP_LIMIT: Duration = Duration::from_secs(600);
+const DONE: i32 = 0;
+/// Another version is already there.
+const DONE_BEFORE: i32 = 1638;
+const DONE_AFTER_RESTART: [i32; 2] = [3010, 1641];
 
 #[derive(Default)]
 pub struct WindowsPackages;
@@ -14,24 +36,59 @@ impl Packages for WindowsPackages {
         None
     }
 
-    fn install_app(&self, _source: &PackageSource, _line: &mut dyn FnMut(&str)) -> Result<()> {
+    fn install(&self, _source: &PackageSource, _line: &mut dyn FnMut(&str)) -> Result<()> {
         Err(Error::Unavailable)
     }
 
-    fn remove_app(&self, _source: &PackageSource, _line: &mut dyn FnMut(&str)) -> Result<()> {
+    fn update(&self, _source: &PackageSource, _line: &mut dyn FnMut(&str)) -> Result<()> {
         Err(Error::Unavailable)
     }
 
-    fn run_privileged(
-        &self,
-        _action: PrivilegedAction,
-        _pack: &str,
-        _line: &mut dyn FnMut(&str),
-    ) -> Result<()> {
+    fn remove(&self, _source: &PackageSource, _line: &mut dyn FnMut(&str)) -> Result<()> {
         Err(Error::Unavailable)
     }
 
-    fn start_services(&self, _units: &[String]) -> Result<()> {
-        Err(Error::Unavailable)
+    fn write_usb_rules(&self, _pack: &str, _line: &mut dyn FnMut(&str)) -> Result<()> {
+        Ok(())
     }
+
+    fn cpp_runtime(&self) -> Option<(u32, u32)> {
+        let version = |key| {
+            let is_installed = number(key, w!("Installed"))? != 0;
+            is_installed.then_some((number(key, w!("Major"))?, number(key, w!("Minor"))?))
+        };
+        Some(RUNTIME_KEYS.into_iter().find_map(version).unwrap_or_default())
+    }
+
+    fn install_cpp_runtime(&self, installer: &Path) -> Result<bool> {
+        // SAFETY: takes nothing and only reads this process's own token.
+        if !unsafe { IsUserAnAdmin() }.as_bool() {
+            return Err(Error::Denied);
+        }
+        let answer = ask(Command::new(installer).args(["/install", "/quiet", "/norestart"]), SETUP_LIMIT)?;
+        match answer.code {
+            Some(DONE | DONE_BEFORE) => Ok(false),
+            Some(code) if DONE_AFTER_RESTART.contains(&code) => Ok(true),
+            code => Err(Error::other(format!("code {}", code.unwrap_or(-1)))),
+        }
+    }
+}
+
+fn number(key: PCWSTR, name: PCWSTR) -> Option<u32> {
+    let mut value = 0_u32;
+    let mut size = size_of::<u32>() as u32;
+    // SAFETY: both names are constant and end with a zero; the flags let only a DWORD be written, and `value`
+    // and `size` live until the call returns.
+    let answer = unsafe {
+        RegGetValueW(
+            HKEY_LOCAL_MACHINE,
+            key,
+            name,
+            RRF_RT_REG_DWORD | RRF_SUBKEY_WOW6464KEY,
+            None,
+            Some((&raw mut value).cast()),
+            Some(&raw mut size),
+        )
+    };
+    (answer == ERROR_SUCCESS).then_some(value)
 }

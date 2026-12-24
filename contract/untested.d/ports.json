@@ -1,0 +1,6 @@
+{
+  "routes": {},
+  "rules": {
+    "05 R51": "until launch: it holds the cover until what `ports::ready` declares"
+  }
+}

@@ -39,6 +39,7 @@ The architecture was written before a line was compiled. This is where it was wr
 | 2026-12-24 | 7 | The log is written by a thread of its own: a log file on a disk that hangs froze the server |
 | 2026-12-24 | 8 | A file that could not be read, unlike a broken one, is never replaced |
 | 2026-12-24 | 6 | Copying a file and opening a lock are functions of `files.rs`: neither knows a disk. Windows locks a file only for who may read or write it |
+| 2026-12-24 | 4 | `setup/src/windows/win32/` may have `unsafe`: the calls only an installer makes (registry, services, tasks, accounts), behind safe functions |
 | 2026-12-24 | 9 | The shell waits a minute, not 8 s, for a server that lives before it cuts the power: a last save may take 15 s |
 | 2026-12-24 | 14 | An update moves the entries of the release, not ROOT. The account of the player is checked before the first step |
 | 2026-12-24 | 5 | A pack brings its bezel (`bezel.png`): `overlays.json` is the player's and a fresh install has none |

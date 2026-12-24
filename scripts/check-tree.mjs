@@ -66,7 +66,8 @@ function checkRust(path, text) {
   shippedLines(text).forEach((line, index) => {
     const at = `${path}:${index + 1}`
     if (path.startsWith('backend/') && SYSTEM_CONDITION.test(line)) found.push(`${at}: what a system does goes in platform/`)
-    if (!path.startsWith('platform/') && /\bunsafe\b(?!_code)/.test(line)) found.push(`${at}: unsafe is for platform/ only`)
+    // The installer's own calls (registry, services, tasks, accounts) serve nobody else: one folder of it has them.
+    if (!/^(platform|setup\/src\/windows\/win32)\//.test(path) && /\bunsafe\b(?!_code)/.test(line)) found.push(`${at}: unsafe is for platform/ and setup/src/windows/win32/ only`)
     if (!inBackend || isTest(path)) return
     if (!inServer && /\baxum::/.test(line) && !AXUM_ALLOWED.test(line)) found.push(`${at}: axum stays in server/ and routes.rs`)
     if (!inFoundation && FREE_WRITE.test(line)) found.push(`${at}: files of the player are written by platform::files or a store`)

@@ -1,13 +1,5 @@
 {
   "routes": {
-    "GET /systems": "until python-baseline: its recordings are merged",
-    "GET /systems/{system_id}": "until python-baseline: its recordings are merged",
-    "GET /systems/{system_id}/games": "until python-baseline: its recordings are merged",
-    "GET /systems/{system_id}/art/{name}": "until python-baseline: its recordings are merged",
-    "GET /storage/volumes": "until python-baseline: its recordings are merged",
-    "POST /storage/mount": "until python-baseline: its recordings are merged",
-    "POST /storage/unmount": "until python-baseline: its recordings are merged",
-    "GET /assets/logos/{filename}": "until python-baseline: its recordings are merged",
     "GET /games": "new: every game of the PC in one answer, for the search; backend/src/library/grid.rs and games/list.rs test what it holds and its budget"
   },
   "rules": {

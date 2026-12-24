@@ -1,4 +1,4 @@
-import { get, postDetailed } from './http'
+import { get, post } from './http'
 
 /** `resumes` grows by one per wake; see backend/src/power/sleep.rs. */
 export interface PowerState {
@@ -10,6 +10,6 @@ export interface PowerState {
 
 export const power = {
   /** Closes every game and app, then suspends. Throws the backend's sentence. */
-  rest: () => postDetailed<{ ok: boolean; forced: number }>('/power/rest'),
+  rest: () => post<{ ok: boolean; forced: number }>('/power/rest'),
   state: () => get<PowerState>('/power/state'),
 }

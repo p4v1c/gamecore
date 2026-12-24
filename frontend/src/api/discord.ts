@@ -1,5 +1,5 @@
 /** Discord over the game: its switch and its window (backend/src/discord/). */
-import { get, post, postDetailed } from './http'
+import { get, post } from './http'
 
 export interface DiscordState { enabled: boolean; signed_in: boolean; open: boolean }
 
@@ -7,5 +7,5 @@ export const discord = {
   get: () => get<DiscordState>('/discord'),
   setConfig: (enabled: boolean) => post<DiscordState>('/discord/config', { enabled }),
   /** Throws the backend's own sentence: "a game is starting" is worth reading. */
-  open: () => postDetailed<DiscordState>('/discord/open'),
+  open: () => post<DiscordState>('/discord/open'),
 }

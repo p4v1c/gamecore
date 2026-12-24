@@ -110,9 +110,12 @@ mod tests {
         let server = TestServer::start();
         let (release, wait) = std::sync::mpsc::channel::<()>();
         let wait = std::sync::Arc::new(std::sync::Mutex::new(wait));
-        for _ in 0..3 {
-            let wait = wait.clone();
+        let hanging = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        // On a busy PC the limit may pass before the work begins: it is given up, and asked again.
+        while hanging.load(std::sync::atomic::Ordering::SeqCst) < 3 {
+            let (wait, begun) = (wait.clone(), hanging.clone());
             let hang = move || {
+                begun.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
                 let _ = wait.lock().map(|wait| wait.recv());
                 Ok::<_, crate::foundation::Error>(())
             };

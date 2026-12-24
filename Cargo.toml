@@ -59,11 +59,6 @@ futures-util = { version = "0.3", default-features = false }
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 
-# Every crate is declared from the start, so that no package edits a manifest. `integration` removes
-# this line and the crates nobody used.
-[workspace.lints.cargo]
-unused_dependencies = "allow"
-
 [workspace.lints.clippy]
 await_holding_lock = "deny"
 expect_used = "deny"
@@ -83,4 +78,3 @@ debug = false
 [profile.release]
 lto = "thin"
 codegen-units = 1
-split-debuginfo = "packed"

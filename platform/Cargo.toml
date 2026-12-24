@@ -13,8 +13,6 @@ libloading = "0.9"
 log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sha2.workspace = true
-regex.workspace = true
 tokio.workspace = true
 
 [target.'cfg(target_os = "linux")'.dependencies]
@@ -23,6 +21,8 @@ x11rb = { version = "0.14", features = ["composite", "dpms", "randr", "res", "sc
 zbus = "6.8"
 
 [target.'cfg(windows)'.dependencies]
+regex.workspace = true
+sha2.workspace = true
 # For the `interface` macro, which names this crate.
 windows-core = "0.101.0"
 windows = { version = "0.101", features = [

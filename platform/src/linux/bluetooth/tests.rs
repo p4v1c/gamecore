@@ -263,8 +263,12 @@ fn a_refusal_keeps_the_words_of_bluez() {
 fn a_pc_without_bluez_says_so() {
     let mut bus = Bus::start("RequestConfirmation");
     drop(bus.service.take());
-    let answer = zbus::block_on(Known::read(&bus.client())).err();
-    assert_eq!(answer, Some(Error::other("Bluetooth is not running on this PC.")));
+    // The bus learns by itself that BlueZ left, a moment later.
+    let is_gone = Some(Error::other("Bluetooth is not running on this PC."));
+    let end = std::time::Instant::now() + LIMIT;
+    while zbus::block_on(Known::read(&bus.client())).err() != is_gone {
+        assert!(std::time::Instant::now() < end);
+    }
 }
 
 // spec 08 R72

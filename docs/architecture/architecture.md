@@ -457,7 +457,7 @@ Newest stable versions on the crates.io index on 2026-12-24. They compile togeth
 | **`platform` only:** `windows`, `windows-core`, `zbus`, `x11rb`, `rustix`, `libloading` | 0.101, 0.101, 6.8, 0.14, 1.1, 0.9 | the systems; no C |
 | **Tests only:** `tempfile`, `tower`, `tokio-tungstenite`, `futures-util` | 3.27, 0.5, 0.29, 0.3 | temporary folders, routes asked without a port, a websocket client |
 
-By hand, because it is shorter than a dependency: arguments, MIME table, cookie parsing, systemd beat, INI and CFG line editors, `SequenceMatcher`. A new crate must say in its pull request what it replaces. `cargo deny` runs in CI. Release build: `lto = "thin"`, `codegen-units = 1`, symbols kept in a separate file.
+By hand, because it is shorter than a dependency: arguments, MIME table, cookie parsing, systemd beat, INI and CFG line editors, `SequenceMatcher`. A new crate must say in its pull request what it replaces. `cargo deny` runs in CI. Release build: `lto = "thin"`, `codegen-units = 1`, without debug information: a panic names its file and line all the same.
 
 ## 16. Working on it
 

@@ -56,6 +56,13 @@ fn is_frozen(tree: &dyn Tree) -> bool {
     !states.is_empty() && states.iter().all(|state| *state == 'T')
 }
 
+/// One that is not yet `sleep` is still on its way: `setsid`, or a copy of the shell.
+fn sleepers(tree: &dyn Tree) -> usize {
+    let is_sleep =
+        |pid: &&u32| fs::read_to_string(format!("/proc/{pid}/comm")).is_ok_and(|name| name == "sleep\n");
+    tree.process_ids().iter().filter(is_sleep).count()
+}
+
 /// A shell whose sandbox lives in a session, so a group, of its own.
 const WITH_A_SANDBOX: &str = "setsid sleep 60 & sleep 60";
 
@@ -63,7 +70,7 @@ const WITH_A_SANDBOX: &str = "setsid sleep 60 & sleep 60";
 #[test]
 fn freezing_reaches_what_left_the_group() {
     let game = start(WITH_A_SANDBOX, "freeze");
-    wait_until("the sandbox starts", || game.0.process_ids().len() == 3);
+    wait_until("the sandbox starts", || sleepers(&*game.0) == 2);
     game.0.suspend().unwrap();
     wait_until("all is frozen", || is_frozen(&*game.0));
     game.0.resume().unwrap();
@@ -75,7 +82,7 @@ fn freezing_reaches_what_left_the_group() {
 #[test]
 fn a_frozen_game_ends_with_all_it_started() {
     let game = start(WITH_A_SANDBOX, "end");
-    wait_until("the sandbox starts", || game.0.process_ids().len() == 3);
+    wait_until("the sandbox starts", || sleepers(&*game.0) == 2);
     let pids = game.0.process_ids();
     game.0.suspend().unwrap();
     game.0.terminate().unwrap();

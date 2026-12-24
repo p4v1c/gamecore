@@ -245,7 +245,8 @@ mod tests {
         let emulator = Emulator::with("saves = \"/sam\"\nstates = \"/sam\"\n");
         let (saves, states) = (emulator.option(None, "saves"), emulator.option(None, "states"));
         // As Python's json writes it.
-        let file = saves.file.display();
+        let file = serde_json::json!(saves.file).to_string();
+        let file = file.trim_matches('"');
         let kept =
             format!("{{\n  \"key:{file}::saves\": \"\\\"/é\\\"\",\n  \"key:{file}::states\": null\n}}");
         fs::write(emulator.store.path(), kept).unwrap();

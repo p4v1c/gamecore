@@ -84,6 +84,7 @@ fn an_addon_is_registered_after_its_hook_and_forgotten_after_the_other() {
 
 // spec 11 R108, R100
 #[test]
+#[cfg_attr(windows, ignore = "`/bin/bash` is a full path on Linux only")]
 fn a_hook_that_fails_leaves_no_entry_and_nothing_in_the_program_folder() {
     let pc = pc(Os::Linux);
     pc.addon("rom-manager", GOOD);
@@ -95,6 +96,7 @@ fn a_hook_that_fails_leaves_no_entry_and_nothing_in_the_program_folder() {
 
 // spec 11 R106
 #[test]
+#[cfg_attr(windows, ignore = "`/bin/bash` is a full path on Linux only")]
 fn an_addon_that_does_not_speak_this_api_is_refused_and_can_be_removed() {
     let pc = pc(Os::Linux);
     pc.addon("old", r#"{"name": "old"}"#);
@@ -119,6 +121,7 @@ fn a_system_service_needs_an_administrator() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "`/bin/bash` is a full path on Linux only")]
 fn a_hook_has_the_rights_of_the_player_unless_it_brings_a_system_service() {
     let pc = pc(Os::Linux);
     pc.fake.behave(|behaviour| behaviour.is_administrator = true);
@@ -183,6 +186,7 @@ fn update(pc: &Pc, address: &str) -> (Result<()>, String) {
 
 // spec 11 R107
 #[test]
+#[cfg_attr(windows, ignore = "`/bin/bash` is a full path on Linux only")]
 fn an_update_stops_every_addon_replaces_the_repository_and_starts_them_again() {
     let pc = pc(Os::Linux);
     pc.addon("rom-manager", GOOD);
@@ -208,6 +212,7 @@ fn an_update_stops_every_addon_replaces_the_repository_and_starts_them_again() {
 
 // spec 11 R107
 #[test]
+#[cfg_attr(windows, ignore = "`/bin/bash` is a full path on Linux only")]
 fn a_repository_that_cannot_be_fetched_leaves_the_present_one_running() {
     let pc = pc(Os::Linux);
     pc.addon("rom-manager", GOOD);
@@ -223,6 +228,7 @@ fn a_repository_that_cannot_be_fetched_leaves_the_present_one_running() {
 }
 
 #[test]
+#[cfg_attr(windows, ignore = "`/bin/bash` is a full path on Linux only")]
 fn the_list_is_for_a_program_or_for_a_person() {
     let pc = pc(Os::Linux);
     pc.addon("rom-manager", GOOD);

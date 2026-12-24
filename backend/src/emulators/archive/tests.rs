@@ -51,7 +51,7 @@ fn sevenz(folder: &TempDir, bytes: &[u8]) -> PathBuf {
 }
 
 fn tree(folder: &Path) -> BTreeMap<String, Vec<u8>> {
-    let name = |file: &Path| file.strip_prefix(folder).unwrap().to_str().unwrap().to_owned();
+    let name = |file: &Path| file.strip_prefix(folder).unwrap().to_str().unwrap().replace('\\', "/");
     files_of(folder).iter().map(|file| (name(file), fs::read(file).unwrap())).collect()
 }
 

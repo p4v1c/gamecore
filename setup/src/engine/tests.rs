@@ -259,6 +259,7 @@ fn a_system_too_old_is_refused_at_once_but_what_is_there_can_be_repaired() {
 
 // spec 11 R2, R28, R23, R95
 #[test]
+#[cfg_attr(windows, ignore = "The file of the former edition of Linux: a backslash escapes in it")]
 fn an_install_over_the_python_edition_replaces_its_program_and_keeps_every_file_of_the_player() {
     for layout in LAYOUTS {
         let folder = tempfile::tempdir().unwrap();

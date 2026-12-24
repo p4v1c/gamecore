@@ -42,7 +42,8 @@ fn a_wrong_file_is_not_a_missing_one_and_refuses_nothing() {
     let pack = one_required(json!([md5(GOOD), md5(b"the other region")]));
     let absent = console(&server, &pack);
     assert_eq!((absent.status, absent.files[0].status), (Status::Absent, Status::Absent));
-    let place = home(&server).join("boot.bin");
+    // As the pack writes it, on both systems.
+    let place = PathBuf::from(format!("{}/sys", server.app.paths.roots().home.display())).join("boot.bin");
     assert_eq!(absent.files[0].path, place.display().to_string());
     let sentence = missing_sentence(&server.app, &pack).unwrap();
     assert_eq!(
@@ -134,7 +135,8 @@ fn a_scanned_folder_counts_its_own_files_only_and_checking_writes_nothing() {
     let found = console(&server, &any);
     assert_eq!(found.status, Status::Absent);
     let sentence = missing_sentence(&server.app, &any).unwrap();
-    assert!(sentence.contains(&format!("there is no BIOS in {}. Any image.", home(&server).display())));
+    let shown = format!("{}/sys", server.app.paths.roots().home.display());
+    assert!(sentence.contains(&format!("there is no BIOS in {shown}. Any image.")), "{sentence}");
     let row = serde_json::to_value(&found).unwrap();
     assert_eq!((&row["files"][0]["file"], &row["files"][0]["any_file"]), (&json!(""), &json!(true)));
 

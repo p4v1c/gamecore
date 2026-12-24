@@ -202,6 +202,7 @@ fn a_copy_that_fails_is_fatal_and_names_its_file() {
 
 // spec 11 R47
 #[test]
+#[cfg_attr(windows, ignore = "`/x` is a full path on Linux only")]
 fn the_choice_noted_by_the_python_edition_for_windows_counts_too() {
     let mut pc = pc();
     let record = r#"{"settings": {"CodeRoot": "/x", "EMULATORS": "all", "APPS": "all"},

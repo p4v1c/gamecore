@@ -17,6 +17,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { TRIAL_WORDS, needed, placeOf, programFiles, programs, shellProgram } from './package/contents.mjs'
 import { becomeGameCore } from './package/exe-identity.mjs'
+import { SDL, download } from './package/sdl.mjs'
 import { readTag } from './next-version.mjs'
 import { ASSETS, developmentKey, releaseKey, seal } from './sign-release.mjs'
 
@@ -98,6 +99,15 @@ export function gather(root, tree, { system, version }) {
   writeFileSync(join(tree, 'release.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 }
 
+async function addSdl(tree) {
+  const archive = join(WORK, 'sdl.zip')
+  for (const library of SDL) {
+    writeFileSync(archive, await download(library))
+    run(TAR, ['-xf', archive, '-C', join(tree, 'bin'), library.file])
+  }
+  rmSync(archive)
+}
+
 const filesIn = (tree) => readdirSync(tree, { recursive: true }).map((name) => name.replaceAll('\\', '/'))
 
 /** What must not reach a player, one sentence each. */
@@ -167,6 +177,7 @@ async function main() {
   buildPrograms(system, isDevelopment)
   buildInterface()
   gather(ROOT, tree, { system, version })
+  if (system === 'windows') await addSdl(tree)
   const faults = faultsOf(tree, { system, isDevelopment })
   if (faults.length) throw new Error(`not a release:\n  ${faults.join('\n  ')}`)
   tryPrograms(tree, system)

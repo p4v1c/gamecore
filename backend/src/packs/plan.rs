@@ -205,8 +205,8 @@ mod tests {
             words(&plan),
             ["--config", &settings, "--libretro", core, "--fullscreen", "/roms/A b.nes"]
         );
-        let bios = format!("{home}/.config/gamecore-retroarch/system");
-        assert_eq!(plan.env.set, [("LIBRETRO_SYSTEM_DIRECTORY".into(), OsString::from(bios))]);
+        let bios = Path::new(&home).join(".config/gamecore-retroarch/system");
+        assert_eq!(plan.env.set, [("LIBRETRO_SYSTEM_DIRECTORY".into(), bios.into_os_string())]);
         assert_eq!((plan.game.game_key.as_str(), plan.label.as_str()), ("A b.nes", "RetroArch / mesen"));
     }
 

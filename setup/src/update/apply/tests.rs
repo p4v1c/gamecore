@@ -46,7 +46,7 @@ fn it_guards_then_stops_then_refreshes_then_starts() {
     let shown: Vec<&str> = asked.iter().map(|line| line.split(" --root").next().unwrap()).collect();
     let tail = &shown[shown.len() - 7..];
     assert_eq!(tail[..3], ["guard on", "notice on", "stop v1.0.0"]);
-    assert!(tail[3].ends_with("state/update/next/gamecore-setup refresh"), "{asked:?}");
+    assert!(tail[3].replace('\\', "/").ends_with("state/update/next/gamecore-setup refresh"), "{asked:?}");
     assert_eq!(tail[4..], ["start v2.0.0", "notice off", "guard off"]);
 }
 

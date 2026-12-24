@@ -12,6 +12,7 @@ npm run package -- --development         a trial: its programs accept the key of
 |---|---|
 | `scripts/package.mjs` | builds, gathers, checks, tries, archives, makes the installer |
 | `scripts/package/contents.mjs` | which file of the repository goes where, and what must be there |
+| `scripts/package/sdl.mjs` | the SDL2 and SDL3 of a Windows release: where they come from, and their sums |
 | `scripts/package/exe-identity.mjs` | gives Electron's Windows program our name and icon |
 | `scripts/package/installer-head.sh` | the start of the Linux installer |
 | `scripts/sign-release.mjs` | `.sha256`, `.sig`, and the owner's key |
@@ -42,6 +43,7 @@ bash gamecore-installer install --dry-run     what it would change
 | Refused | Why |
 |---|---|
 | a file the updater asks for is missing | every PC would refuse the release |
+| Windows: SDL cannot be downloaded, or is another file than the one we looked at | no pad would do anything |
 | a program holds a word of the trials (`TRIAL_WORDS`) | built with `fake` or `development-key`, it accepts what anybody signed |
 | Linux: a program names the home folder of whoever built it | it would tell a name to everybody |
 | a program does not start | the same trial as an update makes on the player's PC; Electron runs as Node, without a window |

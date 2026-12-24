@@ -108,7 +108,7 @@ mod tests {
 
     use super::*;
 
-    // spec 08 R42
+    // spec 08 R42, R49
     #[test]
     fn windows_waits_for_the_hold_and_no_longer_than_it_would() {
         let (sender, events) = sync_channel(1);

@@ -33,12 +33,8 @@ pub struct LinuxScreen {
 impl Screen for LinuxScreen {
     fn turn(&self, on: bool) -> Result<()> {
         let word = if on { "on" } else { "off" };
-        match self.turn_by_kscreen(word) {
-            None => {}
-            Some(Ok(())) => return Ok(()),
-            Some(Err(error)) => log::warn!("kscreen-doctor --dpms {word}: {error}; xset is asked"),
-        }
-        run(x_command("xset").args(["dpms", "force", word])).map(|_| ())
+        let xset = || run(x_command("xset").args(["dpms", "force", word])).map(|_| ());
+        first_that_works(self.turn_by_kscreen(word), xset)
     }
 
     fn signal_activity(&self) -> Result<()> {
@@ -99,6 +95,18 @@ impl LinuxScreen {
     }
 }
 
+/// `kscreen`: `None` where there is no such session.
+fn first_that_works(kscreen: Option<Result<()>>, xset: impl FnOnce() -> Result<()>) -> Result<()> {
+    match kscreen {
+        None => xset(),
+        Some(Ok(())) => Ok(()),
+        Some(Err(error)) => {
+            log::warn!("kscreen-doctor: {error}; xset is asked");
+            xset()
+        }
+    }
+}
+
 /// A program that talks to the X server of the TV, which the server's own unit knows nothing about.
 fn x_command(program: &str) -> Command {
     let mut command = session::command(program);
@@ -140,6 +148,23 @@ mod tests {
         assert!(shell(&format!("printf '%s' '{refusal}'")).is_err());
         assert_eq!(shell("true"), Ok(String::new()));
         assert!(shell("exit 1").is_err());
+    }
+
+    // spec 08 R10
+    #[test]
+    fn xset_is_asked_where_kscreen_is_absent_or_fails() {
+        let turned_by_xset = |kscreen| {
+            let mut is_asked = false;
+            let done = first_that_works(kscreen, || {
+                is_asked = true;
+                Ok(())
+            });
+            assert_eq!(done, Ok(()));
+            is_asked
+        };
+        assert!(turned_by_xset(None));
+        assert!(turned_by_xset(Some(Err(Error::TimedOut))));
+        assert!(!turned_by_xset(Some(Ok(()))));
     }
 
     // spec 08 R89

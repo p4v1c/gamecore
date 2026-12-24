@@ -26,7 +26,7 @@ const SCREEN_LIMIT: Duration = Duration::from_secs(12);
 const TIMERS_LIMIT: Duration = Duration::from_secs(30);
 const SETTINGS_LIMIT: Duration = Duration::from_secs(5);
 /// How long the interface gets to fade to black.
-const FADE: Duration = if cfg!(test) { Duration::from_millis(300) } else { Duration::from_secs(3) };
+const FADE: Duration = if cfg!(test) { Duration::from_secs(1) } else { Duration::from_secs(3) };
 
 pub async fn watch(app: App) {
     loop {

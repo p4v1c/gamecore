@@ -1,0 +1,12 @@
+{
+  "routes": {
+    "POST /power/shutdown": "it would stop the PC that records; backend/src/power/tests/going.rs asks the fake PC",
+    "POST /power/reboot": "it would stop the PC that records; backend/src/power/tests/going.rs asks the fake PC"
+  },
+  "rules": {
+    "08 R29": "how a frozen game ends is launch::end_all, tested by its package",
+    "08 R30": "until launch: the gate and the wait for a launch in flight are its own; power closes and opens the gate around every way out",
+    "08 R45": "until discord: power waits for the games and for discord::hide side by side, inside one budget",
+    "08 R86": "what Windows keeps after the call cannot be read back; platform/src/windows/screen/monitor.rs gives the two flags and never ES_CONTINUOUS"
+  }
+}

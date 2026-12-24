@@ -25,7 +25,7 @@ const INPUT_LIMIT: Duration = Duration::from_secs(2);
 /// The call may end after the wake, and the clock of Windows runs through the sleep.
 const LONGEST_SLEEP: Duration = Duration::from_secs(365 * 24 * 3600);
 /// Awake for so long after the PC accepted, nobody will say any more that it slept, or that it went off.
-const REOPEN_AFTER: Duration = if cfg!(test) { Duration::from_millis(400) } else { Duration::from_secs(60) };
+const REOPEN_AFTER: Duration = if cfg!(test) { Duration::from_secs(2) } else { Duration::from_secs(60) };
 /// The program of the system has its own limit inside this one.
 const OFF_LIMIT: Duration = Duration::from_secs(70);
 const LEAVING: &str = "GameCore is closing.";

@@ -19,6 +19,7 @@ struct State {
     /// Read, but not written.
     are_timers_locked: bool,
     plan: String,
+    is_plan_locked: bool,
 }
 
 pub struct FakeScreen {
@@ -31,7 +32,8 @@ impl FakeScreen {
         let of_windows = json!({WINDOWS_TIMERS:
             {"display_ac": 900, "display_dc": 300, "sleep_ac": 1800, "sleep_dc": 900}});
         let timers = (controls.system == Os::Windows).then_some(IdleTimers(of_windows));
-        let state = State { timers, are_timers_locked: false, plan: "balanced".to_owned() };
+        let state =
+            State { timers, are_timers_locked: false, plan: "balanced".to_owned(), is_plan_locked: false };
         let state = Arc::new(Mutex::new(state));
         let of_event = state.clone();
         let example = json!({"timers": {LINUX_TIMER: "900"}, "locked": false});
@@ -41,6 +43,11 @@ impl FakeScreen {
                 state.timers = (!timers.is_null()).then(|| IdleTimers(timers.clone()));
             }
             state.are_timers_locked = body["locked"] == true;
+            Ok(())
+        });
+        let of_event = state.clone();
+        controls.on("power-plan", json!({"locked": true}), move |body| {
+            lock(&of_event).is_plan_locked = body["locked"] == true;
             Ok(())
         });
         Self { controls: controls.clone(), state }
@@ -100,7 +107,11 @@ impl Screen for FakeScreen {
             PowerPlan::Named(name) => name,
         };
         self.controls.act("screen", format!("power plan {name}"))?;
-        lock(&self.state).plan = name.to_owned();
+        let mut state = lock(&self.state);
+        if state.is_plan_locked {
+            return Err(Error::Denied);
+        }
+        state.plan = name.to_owned();
         Ok(())
     }
 

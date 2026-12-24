@@ -130,9 +130,10 @@ struct Request {
 // SAFETY: a handle of the kernel is valid on every thread.
 unsafe impl Send for Request {}
 
+static REQUEST: Mutex<Option<Request>> = Mutex::new(None);
+
 /// Holds exactly these.
 fn hold(kinds: &[POWER_REQUEST_TYPE]) -> Result<()> {
-    static REQUEST: Mutex<Option<Request>> = Mutex::new(None);
     let mut request = REQUEST.lock().unwrap_or_else(PoisonError::into_inner);
     if request.is_none() && kinds.is_empty() {
         return Ok(());
@@ -167,4 +168,23 @@ fn create_request() -> Result<*mut c_void> {
     };
     // SAFETY: the flag says which member of the union is set; Windows copies the text and does not write it.
     unsafe { PowerCreateRequest(&raw const context) }.map(|handle| handle.0).map_err(refused)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // spec 08 R17
+    #[test]
+    fn holds_do_not_stack_and_lighting_drops_them_all() {
+        let held = || REQUEST.lock().unwrap().as_ref().map_or(0, |request| request.held.len());
+        for _ in 0..2 {
+            hold(&[PowerRequestDisplayRequired, PowerRequestSystemRequired]).unwrap();
+            assert_eq!(held(), 2);
+        }
+        hold(&[PowerRequestSystemRequired]).unwrap();
+        assert_eq!(held(), 1);
+        hold(&[]).unwrap();
+        assert_eq!(held(), 0);
+    }
 }

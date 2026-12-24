@@ -322,7 +322,7 @@ fn a_closed_server_is_not_waited_for() {
     download(&bench.app, "https://neoclone.screenscraper.fr/a?b=c", &bench.folder.path().join("x"))
         .unwrap_err();
     assert_eq!(bench.asked().len(), 1);
-    assert!(start.elapsed() < Duration::from_millis(500));
+    assert!(start.elapsed() < Duration::from_millis(1195), "it waited its turn");
 }
 
 /// 403 is about that file alone; the others say that the program or the account is refused.

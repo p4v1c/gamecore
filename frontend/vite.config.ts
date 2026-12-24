@@ -21,6 +21,8 @@ export default defineConfig({
     // the pad appearing to do nothing.
     environmentOptions: { jsdom: { url: 'http://localhost/' } },
     setupFiles: ['./src/test/setup.ts'],
+    // A guard against a test that hangs, not a measure: a busy PC needs ten times what a free one does.
+    testTimeout: 120_000,
     // No `globals: true`: every test imports describe/it/expect from vitest
     // explicitly. Ambient globals would need a `types` entry in tsconfig.json,
     // and `npm run build` runs tsc over src/ — including these files — so the

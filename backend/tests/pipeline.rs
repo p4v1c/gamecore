@@ -87,6 +87,27 @@ fn a_server_that_was_cut_starts_again_on_the_same_folder() {
     assert_eq!(server.get("/api/ready")["ready"], true);
 }
 
+/// Three times the budgets of `docs/architecture`, for a build without optimisation. One quick time is the
+/// proof: the others say how busy this PC is.
+#[test]
+fn two_thousand_games_are_there_at_once() {
+    let console = Console::new("");
+    for number in 0..2000 {
+        std::fs::write(console.data.path().join(format!("emu/homebrew/Game {number}.nes")), "rom").unwrap();
+    }
+    let is_quick = |limit: u64, work: &dyn Fn()| {
+        (0..30).any(|_| {
+            let start = Instant::now();
+            work();
+            start.elapsed() < Duration::from_millis(limit)
+        })
+    };
+    assert!(is_quick(900, &|| drop(console.server())), "start to ready");
+    let server = console.server();
+    assert!(is_quick(15, &|| assert_eq!(server.get("/api/systems")[0]["gameCount"], 2001)), "/systems");
+    assert!(is_quick(60, &|| drop(server.get("/api/games?systems=all"))), "every game");
+}
+
 #[test]
 fn a_folder_that_is_not_there_is_not_made() {
     let above = TempDir::new().unwrap();

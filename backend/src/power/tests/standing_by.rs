@@ -101,11 +101,11 @@ async fn a_press_while_the_timers_are_settled_is_not_followed_by_black() {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_wake_does_not_wait_for_the_system_to_hear_of_it() {
     let mut console = asleep(Os::Linux).await;
-    console.happen("activity-takes", json!({"ms": 2000}));
+    console.happen("activity-takes", json!({"ms": 6000}));
     let start = Instant::now();
     on_input(console.app());
     console.wait_for_event("standby:exit").await;
-    assert!(start.elapsed() < Duration::from_millis(1500));
+    assert!(start.elapsed() < Duration::from_secs(5));
     console.wait_for_call("screen: activity", 1).await;
 }
 

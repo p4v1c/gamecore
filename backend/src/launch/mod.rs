@@ -6,6 +6,7 @@ mod session_view;
 use crate::{
     App,
     foundation::{Error, RunId, errors::Result, paths::Paths},
+    packs::LaunchPlan,
     server::Task,
 };
 
@@ -46,6 +47,15 @@ pub fn session(_app: &App) -> SessionView {
 /// Whether a game has the screen, or is about to. Background work stops then.
 pub fn screen_taken(app: &App) -> bool {
     session(app).front.is_some()
+}
+
+/// Starts a program another feature asks for, by the same gate, saves and ending as a game: the settings
+/// window of an emulator (`PlanKind::Settings`), the sign-in page of a network (`PlanKind::App`).
+///
+/// # Errors
+/// The refusals of a launch, in the words a player reads. 409 when a game has the screen.
+pub async fn start(_app: &App, _plan: LaunchPlan) -> Result<RunId> {
+    Err(Error::not_ready())
 }
 
 /// Freezes the game in front and shows the interface.

@@ -7,7 +7,7 @@ use std::process::ExitCode;
 
 use crate::{
     App,
-    foundation::{Error, PackId, errors::Result, paths::Paths},
+    foundation::{PackId, errors::Result, paths::Paths},
     server::Task,
 };
 
@@ -44,7 +44,7 @@ pub fn program_state(_app: &App, _pack: &PackId) -> ProgramState {
 
 /// Finishes or undoes an install the power cut interrupted. Blocks; called once, beside the server.
 pub fn recover(_app: &App) -> Result<()> {
-    Err(Error::not_ready())
+    Ok(())
 }
 
 /// `gamecore emu <list, install, update, remove, configure, ...>`, called `gamecore-emu` by people.

@@ -1,6 +1,7 @@
 //! The catalogue: what a pack may say, the packs of this PC, the grid made from them, and the settings
 //! written for emulators. Spec 07 §1.1 to §1.5, §1.7 to §1.9, §1.13 to §1.16.
 
+mod catalogue;
 mod pack;
 pub mod pads;
 mod plan;
@@ -15,6 +16,9 @@ use crate::{
     server::Task,
 };
 
+pub use catalogue::{
+    ListedPack, PackOrigin, add_tiles, every_pack, merge_grid, remove_tiles, seed_files_present, write_seed,
+};
 pub use pack::*;
 pub use plan::{LaunchPlan, PlanKind, PortScript};
 pub use routes::routes;

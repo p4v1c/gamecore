@@ -61,6 +61,10 @@ pub fn batteries(_app: &App) -> Vec<PadBattery> {
     Vec::new()
 }
 
+/// Sets every connected pad up again in every emulator, at the next look at the pads: after a wake, or when an
+/// emulator got new settings. Does not block.
+pub fn request_reprofile(_app: &App) {}
+
 /// Waits until every connected pad is set up in the emulators. Gives the labels of those that were not in
 /// time.
 pub async fn await_profiled(_app: &App, _limit: Duration) -> Vec<String> {

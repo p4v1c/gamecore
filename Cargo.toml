@@ -1,0 +1,82 @@
+[workspace]
+resolver = "3"
+members = ["platform", "backend", "setup", "helper"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.100"
+license = "GPL-3.0-only"
+publish = false
+
+# One line per crate, versions here only. A new crate says in its pull request what it replaces.
+[workspace.dependencies]
+platform = { path = "platform" }
+
+tokio = { version = "1.55", features = ["rt-multi-thread", "macros", "net", "signal", "sync", "time"] }
+tokio-util = "0.7.20"
+axum = { version = "0.8.9", default-features = false, features = ["http1", "json", "multipart", "query", "tokio", "ws"] }
+tower-http = { version = "0.7.1", features = ["catch-panic", "fs"] }
+
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157", features = ["preserve_order"] }
+rusqlite = { version = "0.44", features = ["bundled"] }
+ureq = { version = "3.6", features = ["json"] }
+
+argon2 = "0.6"
+hmac = "0.13"
+sha2 = "0.11"
+sha1 = "0.11"
+md-5 = "0.11"
+crc32fast = "1.5"
+getrandom = "0.4"
+subtle = "2.6"
+ed25519-dalek = "3.0"
+
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+webp = { version = "0.3", default-features = false }
+zip = { version = "9.10", default-features = false, features = ["deflate"] }
+sevenz-rust2 = { version = "0.30", default-features = false }
+tar = { version = "0.4", default-features = false }
+flate2 = "1.1"
+quick-xml = "0.43"
+
+regex = "1.13"
+unicode-normalization = "0.1"
+unicode-properties = "0.1"
+jiff = "1.1"
+percent-encoding = "2.3"
+shlex = "2.0"
+anyhow = "1.0.105"
+log = { version = "0.4.35", features = ["std"] }
+
+tempfile = "3.27"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+# Every crate is declared from the start, so that no package edits a manifest. `integration` removes
+# this line and the crates nobody used.
+[workspace.lints.cargo]
+unused_dependencies = "allow"
+
+[workspace.lints.clippy]
+await_holding_lock = "deny"
+expect_used = "deny"
+indexing_slicing = "deny"
+multiple_unsafe_ops_per_block = "deny"
+undocumented_unsafe_blocks = "deny"
+unwrap_used = "deny"
+
+[profile.dev]
+debug = "line-tables-only"
+
+# Pictures, archives and password checks are unusable without optimisation.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+split-debuginfo = "packed"

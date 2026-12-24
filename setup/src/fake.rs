@@ -260,6 +260,14 @@ impl SystemSetup for FakeSystem {
         let _ = self.note(format!("open the services of {}", settings.player));
     }
 
+    fn leave(&self, root: &Path) -> Result<()> {
+        self.note(format!(
+            "leave {} ({})",
+            root.display(),
+            if root.join("bin").is_dir() { "whole" } else { "gone" }
+        ))
+    }
+
     fn addon_python(&self, _data: &Path, _refresh: bool) -> Result<Option<PathBuf>> {
         Ok((self.os == Os::Windows).then(|| self.folder.join("python.exe")))
     }

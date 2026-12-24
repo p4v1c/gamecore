@@ -139,6 +139,10 @@ pub trait SystemSetup: Send + Sync {
     /// Linux: with nobody signed in, as over the network, the services of the player's account do not run,
     /// and an addon can neither make its own nor take it away.
     fn open_player_services(&self, _settings: &Settings) {}
+    /// Before the program folder is deleted, by a program that may run from it.
+    fn leave(&self, _root: &Path) -> Result<()> {
+        Ok(())
+    }
     /// For the hooks of an addon. `None`: the one of the system is found by its name. `refresh`: nothing runs
     /// from the present one, which may be replaced.
     fn addon_python(&self, data: &Path, refresh: bool) -> Result<Option<PathBuf>>;

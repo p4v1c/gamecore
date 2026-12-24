@@ -55,6 +55,9 @@ fn ends_with_a_zip(program: &Path) -> std::io::Result<bool> {
 
 fn install_from(own: &Path) -> Result<u32> {
     if !is_administrator() {
+        // Empty, and it waits as long as the installer runs: it came in front of the wizard, which then heard
+        // no pad.
+        close_console();
         return run_as_administrator(own, "");
     }
     println!("GameCore is being unpacked. The installer opens in a moment.");

@@ -16,7 +16,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 
 use crate::{
     lock::Lock,
@@ -45,6 +45,8 @@ struct Wizard {
     last_seen: Mutex<Instant>,
     was_seen: AtomicBool,
     is_leaving: AtomicBool,
+    /// GameCore ran, and an install stopped it. Started at once, it would cover the last page.
+    must_start: Arc<AtomicBool>,
 }
 
 fn held<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -107,7 +109,16 @@ impl Wizard {
             last_seen: Mutex::new(Instant::now()),
             was_seen: AtomicBool::new(false),
             is_leaving: AtomicBool::new(false),
+            must_start: Arc::default(),
         }
+    }
+
+    /// At the end, however it came.
+    fn start_what_was_stopped(&self) -> Result<()> {
+        if !self.must_start.load(Ordering::SeqCst) {
+            return Ok(());
+        }
+        self.system.start_all(&fetch::installed(&*self.system)?.root).context("GameCore did not start again")
     }
 
     fn seen(&self) {

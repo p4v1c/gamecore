@@ -123,6 +123,7 @@ impl Wizard {
                 logon_password: answers.logon_password.map(Secret::new),
                 given: answers.given,
                 release: wizard.release.clone(),
+                starts_later: Some(wizard.must_start.clone()),
                 ..Request::default()
             };
             let say = |said| held(&wizard.run).hear(said);

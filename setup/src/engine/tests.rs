@@ -92,7 +92,10 @@ fn an_uninstall_puts_back_what_the_install_changed_and_leaves_the_games() {
     // A second run is no reason to forget what was there first.
     assert_eq!(run(&pc, request(&pc)).0.unwrap(), Outcome::Complete);
 
+    pc.fake.asked();
     assert_eq!(uninstall(&pc.system, Also::default(), false, &|_| {}).unwrap(), Outcome::Complete);
+    // Windows deletes no program that runs: this one may be in that folder.
+    assert!(pc.fake.asked().contains(&format!("leave {} (whole)", pc.fake.root().display())));
     assert_eq!(
         (of(&pc, "services").as_deref(), of(&pc, "extra"), of(&pc, "desktop")),
         (Some("before"), None, None)
@@ -295,12 +298,17 @@ fn an_install_over_the_python_edition_replaces_its_program_and_keeps_every_file_
 fn a_folder_full_of_somebody_else_s_files_is_refused() {
     let pc = pc(Os::Windows);
     fs::create_dir_all(pc.fake.root().join("docs")).unwrap();
+    fs::write(pc.fake.root().join("docs/a letter"), "theirs").unwrap();
     let error = run(&pc, request(&pc)).0.unwrap_err();
     assert!(error.to_string().contains("holds other files (docs)"), "{error:#}");
     assert!(!pc.fake.root().join("bin").exists());
     // Services without a program were what was left.
     assert_eq!(of(&pc, "services").as_deref(), Some("before"));
     assert!(Record::open(&pc.fake.state_dir()).unwrap().is_empty());
+    // What an uninstall left, with a terminal in it.
+    fs::remove_dir_all(pc.fake.root()).unwrap();
+    fs::create_dir_all(pc.fake.root().join("bin")).unwrap();
+    assert_eq!(run(&pc, request(&pc)).0.unwrap(), Outcome::Complete);
 }
 
 #[test]

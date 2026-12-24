@@ -78,9 +78,17 @@ impl Child {
         }
         self.crashes.retain(|crash| now.duration_since(*crash) < WINDOW);
         self.crashes.push(now);
-        let delay = if self.crashes.len() >= MANY { AFTER_MANY } else { AFTER_A_CRASH };
+        let delay = match self.crashes.len() {
+            // Under a game that goes on: the player should not notice.
+            1 => Duration::ZERO,
+            MANY.. => AFTER_MANY,
+            _ => AFTER_A_CRASH,
+        };
         self.next = Some(now + delay);
         log::warn!("{:?} ended with {code:#x}; it starts again in {} s", self.part, delay.as_secs());
+        if delay.is_zero() {
+            self.start(now, start);
+        }
         false
     }
 }

@@ -1,6 +1,12 @@
 //! Install, change of mode and uninstall: which steps, in which order, and what a failure means.
 
-use std::{path::PathBuf, sync::Arc};
+use std::{
+    path::PathBuf,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 use anyhow::{Context, Result, bail};
 
@@ -40,6 +46,9 @@ pub struct Request {
     /// Names of steps. Empty: all of them.
     pub only: Vec<String>,
     pub is_dry_run: bool,
+    /// Set when GameCore was stopped here, for somebody who starts it again later. `None`: it is started at the
+    /// end.
+    pub starts_later: Option<Arc<AtomicBool>>,
 }
 
 /// Also the change from console to application and back: the same steps, with another setting.
@@ -135,8 +144,12 @@ pub fn install(system: &Arc<dyn SystemSetup>, request: Request, say: Say) -> Res
             break;
         }
     }
-    if was_running && start_again().is_err() {
-        run.failed_core = true;
+    if was_running {
+        match &request.starts_later {
+            Some(must_start) => must_start.store(true, Ordering::SeqCst),
+            None if start_again().is_err() => run.failed_core = true,
+            None => {}
+        }
     }
     let outcome = match (run.failed_core, run.failed_extra) {
         (true, _) => Outcome::Failed,

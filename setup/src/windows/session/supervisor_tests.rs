@@ -78,7 +78,11 @@ fn a_crash_is_followed_by_a_start_and_many_by_a_slower_one() {
     let (pc, mut now) = (Pc::new(), Instant::now());
     let mut supervisor = pc.supervisor(now);
     assert_eq!((pc.count(Part::Server), pc.count(Part::Interface)), (1, 1));
-    for crash in 1..MANY {
+    // The first at once: a game may be running.
+    pc.ends(Part::Server, 1);
+    run(&mut supervisor, &mut now, 1);
+    assert_eq!(pc.count(Part::Server), 2);
+    for crash in 2..MANY {
         pc.ends(Part::Server, 1);
         run(&mut supervisor, &mut now, 5);
         assert_eq!(pc.count(Part::Server), crash, "too early");

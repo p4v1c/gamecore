@@ -67,7 +67,11 @@ fn an_update_says_nothing_of_the_one_before_it() {
         let archive = archive_of(folder.path(), Os::Linux, "v2.0.0");
         let words = RefCell::new(vec![]);
         apply(&system, &archive, &QUICK, &|_| words.borrow_mut().push(Last::read(&state).is_some())).unwrap();
-        assert_eq!(words.borrow().iter().position(|is_said| *is_said), Some(words.borrow().len() - 1), "{phase:?}");
+        assert_eq!(
+            words.borrow().iter().position(|is_said| *is_said),
+            Some(words.borrow().len() - 1),
+            "{phase:?}"
+        );
         assert_eq!(ending(&system), Some(Ending::Installed));
     }
 }

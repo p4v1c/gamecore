@@ -110,6 +110,7 @@ impl Step for ProgramFiles {
     fn undo(&self, record: &Record, _say: Say) -> Result<()> {
         let root =
             PathBuf::from(record.setting("CodeRoot").context("the record does not say where GameCore is")?);
+        self.system.leave(&root)?;
         plan::remove(&root.join(plan::WORK))?;
         let mut entries = release::entries_in(&root)?;
         // A swap that was cut may have lost the files that name them.
@@ -122,7 +123,8 @@ impl Step for ProgramFiles {
         let mut entries: Vec<_> = entries.into_iter().collect();
         // Last: without them, a second try would not know what to delete.
         entries.sort_by_key(|name| {
-            [release::MANIFEST, release::VERSION]
+            // `bin`: what the settings of Windows start to uninstall again.
+            ["bin", release::MANIFEST, release::VERSION]
                 .iter()
                 .position(|last| last == name)
                 .map(|at| at + 1)
@@ -132,8 +134,11 @@ impl Step for ProgramFiles {
             let path = root.join(name);
             if files::is_link(&path) || path.is_file() {
                 fs::remove_file(&path).with_context(|| path.display().to_string())?;
-            } else {
-                plan::remove(&path)?;
+            } else if let Err(error) = plan::remove(&path)
+                && !is_empty(&path)
+            {
+                // Windows keeps a folder a terminal stands in, once all that was in it is gone.
+                return Err(error);
             }
         }
         let _ = fs::remove_dir(&root);
@@ -156,6 +161,13 @@ fn size_of(folder: &Path) -> Result<u64> {
     Ok(total)
 }
 
+/// Folders in it at most. `false`: a file, or a folder nobody can read.
+fn is_empty(folder: &Path) -> bool {
+    let is_empty_too =
+        |entry: std::io::Result<fs::DirEntry>| entry.is_ok_and(|entry| is_empty(&entry.path()));
+    fs::read_dir(folder).is_ok_and(|mut entries| entries.all(is_empty_too))
+}
+
 /// `D:\Games` typed by mistake: its `docs` and its `bin` would be taken for ours.
 fn refuse_a_folder_of_others(root: &Path) -> Result<()> {
     if is_ours(root) || !root.exists() {
@@ -163,7 +175,7 @@ fn refuse_a_folder_of_others(root: &Path) -> Result<()> {
     }
     for entry in fs::read_dir(root).with_context(|| root.display().to_string())? {
         let name = entry?.file_name().to_string_lossy().into_owned();
-        if release::is_entry_name(&name) {
+        if release::is_entry_name(&name) && !is_empty(&root.join(&name)) {
             bail!("{} holds other files ({name}): choose an empty folder for the program", root.display());
         }
     }

@@ -1,0 +1,23 @@
+[package]
+name = "helper"
+description = "The short root helper of GameCore on Linux"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "gamecore-helper"
+path = "src/main.rs"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ed25519-dalek.workspace = true
+flate2.workspace = true
+rustix = { version = "1.1", features = ["fs", "process", "system"] }
+serde_json.workspace = true
+sha2.workspace = true
+tar.workspace = true
+
+[lints]
+workspace = true

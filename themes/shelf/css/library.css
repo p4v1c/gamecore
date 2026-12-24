@@ -1,0 +1,251 @@
+/* ===========================================================================
+   LIBRARY
+   =========================================================================== */
+.cz-lib {
+  flex: 1; min-height: 0;
+  display: flex; flex-direction: column;
+  font-family: var(--font-body); color: var(--ink);
+  padding: 0 30px 14px;
+}
+
+/* ── header: search, index, sort ──────────────────────────────────────── */
+.cz-head {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  gap: 16px; padding-top: 2px;
+}
+
+/* The bar shows the query and names the button that opens the host's
+   keyboard. The field is for a mouse, and calls the host's own onSearch. */
+.cz-search {
+  display: flex; align-items: center; gap: 8px; justify-self: start;
+  padding: 6px 8px 6px 12px; border-radius: var(--r-chip);
+  background: var(--paper);                 /* opaque: the wallpaper showed through */
+  border: 1px solid var(--rule);
+  color: var(--ink-2);
+  transition: border-color 200ms ease, background-color 200ms ease;
+}
+.cz-search[data-live="1"] {
+  background: #fff; border-color: var(--acc-deep); color: var(--ink);
+}
+.cz-search input {
+  width: 168px; border: 0; background: none; outline: none; padding: 0;
+  font-family: var(--font-body); font-size: 14px; color: var(--ink);
+}
+.cz-search input::placeholder { color: var(--ink-3); }
+.cz-search > kbd {
+  display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px;
+  border-radius: 6px; background: var(--ink); color: var(--paper);
+  font-family: var(--font-mono); font-size: 14px;
+}
+.cz-search-n { font-family: var(--font-body, inherit); font-variant-numeric: tabular-nums; font-size: 14px; color: var(--acc-deep); }
+.cz-search-x {
+  border: 0; background: none; cursor: pointer; padding: 0 4px;
+  font-size: 18px; line-height: 1; color: var(--ink-3);
+}
+.cz-search-x:hover { color: var(--ink); }
+
+.cz-sortchip {
+  justify-self: end; display: flex; align-items: center; gap: 6px;
+  font-family: var(--font-body, inherit); font-variant-numeric: tabular-nums; font-size: 14px; color: var(--ink-2);
+}
+.cz-sortchip > kbd {
+  display: inline-grid; place-items: center; min-width: 22px; height: 20px; padding: 0 6px;
+  border-radius: 6px; background: rgba(23, 22, 26, 0.1); color: var(--ink-2);
+  font-family: inherit; font-size: 14px;
+}
+
+.cz-rail-index {
+  display: flex; align-items: center; justify-content: center; gap: 2px;
+  justify-self: center;
+  padding: 4px 10px; border-radius: var(--r-chip);
+  background: var(--paper);                 /* opaque: the wallpaper showed through */
+  border: 1px solid var(--rule);
+  font-family: var(--font-body, inherit); font-variant-numeric: tabular-nums; font-size: 14px;
+}
+.cz-letter {
+  width: 22px; height: 22px; border: 0; border-radius: 50%;
+  background: transparent; color: rgba(23, 22, 26, 0.22);
+  font: inherit; cursor: default; padding: 0;
+  transition: color 200ms ease, background-color 200ms ease;
+}
+.cz-letter[data-has="1"] { color: var(--ink-2); cursor: pointer; }
+.cz-letter[data-has="1"]:hover { color: var(--ink); }
+.cz-letter[data-on="1"] { background: var(--ink); color: var(--paper); }
+.cz-sortnote { display: flex; align-items: center; gap: 10px; padding: 0 6px; color: var(--ink-2); }
+.cz-sortback {
+  border: 0; background: none; padding: 0; cursor: pointer;
+  font: inherit; color: var(--acc-deep); text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* ── the shelf ────────────────────────────────────────────────────────── */
+.cz-body { flex: 1; min-height: 0; display: flex; gap: 26px; padding-top: 10px; }
+
+.cz-stage { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+
+/* The line the boxes stand on. One hairline; the shadow does the rest. */
+.cz-shelfline {
+  position: absolute; left: -30px; right: -30px; bottom: 12%;
+  height: 1px; background: rgba(23, 22, 26, 0.16);
+  box-shadow: 0 -14px 26px -12px rgba(23, 22, 26, 0.22);
+}
+
+.cz-rail {
+  position: absolute; inset: 0;
+  transform: translate3d(calc(var(--i) * var(--pitch) * -1), 0, 0);
+  transition: transform 340ms cubic-bezier(0.22, 0.61, 0.36, 1);
+  will-change: transform;
+  --pitch: 40px;
+}
+
+.cz-slot {
+  position: absolute; left: 50%; top: 50%;
+  transform-origin: 50% 100%;
+  transform: translate(-50%, -50%) translateX(calc(var(--o) * var(--pitch))) rotate(var(--lean, 0deg));
+}
+/* A gap in the row is a gap because something left it, and for exactly as long
+   as that thing is out. Nothing else may hide a spine.
+
+   This used to be `[data-on="1"]` — hide whatever is selected, always. That is
+   true at rest and a lie during a swap: it left an empty column standing at the
+   centre for the whole time the previous jacket was being put away, so by the
+   time the next one came out its hole had been waiting for it. A shelf does not
+   work like that. The hole appears when the box does, because it IS the box
+   having left.
+
+   The view sets `data-gap` on two columns, and only ever while there is
+   movement:
+
+     the column being filled  — one pitch out, held open from the moment the
+                                jacket starts back until it has landed in it
+     the column being emptied — the centre, opened at the instant the arriving
+                                jacket takes over from its own spine
+
+   Hiding rather than removing keeps the rail's spacing exactly as it was, so
+   nothing shuffles when you move along the shelf. And the handoff needs no
+   crossfade in either direction: what appears and what disappears are the same
+   artwork, at the same size, in the same column, at the same depth — the solid
+   spends the ends of both animations being, precisely, a spine. */
+.cz-slot[data-gap="1"] { visibility: hidden; }
+
+/* `--face-w` / `--face-h`, NOT `--spine-w`/`--spine-h`: `--spine-h` is already
+   taken, and it is a HUE — views/box.js sets it per title and `.cz-spine-cap`
+   reads it as `hsl(var(--spine-h) 62% 52%)`. Writing a length into it here
+   would have painted every printed spine's marks with `hsl(320px …)`, which is
+   invalid and therefore silently transparent. */
+.cz-spine {
+  --face-w: 34px; --face-h: 320px;
+  position: relative;
+  display: block; width: var(--face-w); height: var(--face-h); padding: 0;
+  border: 0; border-radius: 2px; cursor: pointer;
+  background: var(--board);
+  box-shadow: 0 14px 26px -10px rgba(20, 18, 24, 0.5),
+              inset -6px 0 12px -8px rgba(0, 0, 0, 0.7),
+              inset 1px 0 0 rgba(255, 255, 255, 0.07);
+  overflow: hidden;
+}
+.cz-spine > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+/* No hover lift: the box's hidden X pointer stays parked over the row, so the
+   spine sliding under it rose on every d-pad step. */
+
+/* A LANDSCAPE spine scan, stood upright. See `data-wide` in views/box.js.
+   The band is laid out at the face's own size turned on its side, then rotated
+   into it, so `cover` crops across the band's short axis instead of taking a
+   1.8 % vertical slice out of its middle. */
+.cz-spine > img[data-wide="1"] {
+  position: absolute; left: 50%; top: 50%;
+  width: var(--face-h); height: var(--face-w);
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+/* No scan: a black field and a coloured wordmark, which is what the real
+   cardboard is. */
+.cz-spine-print {
+  display: flex; flex-direction: column; align-items: center; height: 100%;
+  padding: 8px 0;
+  background: linear-gradient(90deg, var(--board-dark), var(--board-lit) 55%, var(--board-dark));
+}
+.cz-spine-cap, .cz-spine-foot {
+  flex: 0 0 auto; width: 18px; height: 4px; border-radius: 1px;
+  background: hsl(var(--spine-h) 62% 52%);
+}
+.cz-spine-foot { opacity: 0.5; }
+.cz-spine-name {
+  flex: 1; min-height: 0; margin: 8px 0;
+  writing-mode: vertical-rl; text-orientation: mixed;
+  font-family: var(--font-display); font-size: 12.5px; font-weight: 600;
+  letter-spacing: 0.06em; color: #EDEAE3;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* ── the solid ────────────────────────────────────────────────────────── */
+/* The perspective sits here, one level above the solid, because it only ever
+   reaches direct children — and here rather than on .cz-stage because this is
+   also the element that fades, and `opacity` below 1 forces `preserve-3d` to
+   `flat` on the element carrying it. The solid keeps its depth; the fade is
+   applied to the finished scene. */
+.cz-hold {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%, -50%);
+  perspective: 1700px;
+  perspective-origin: 50% 46%;
+
+  /* Where the row is, in this stacking, and how far one step along it is.
+     Everything else about the swap is shared; these two numbers are all that
+     differ between a shelf, a pile and a gallery, and both fall out of the
+     geometry rather than being chosen:
+
+       --dive   the depth at which the solid draws the same size as a spine
+                = -perspective × (box length / spine length - 1)
+       --slide  one rail pitch, measured BEFORE the perspective divides it
+                = pitch × box length / spine length
+
+     shelf    1700 perspective, 400 box, 320 spine, 40 pitch  ->  -425 / 50
+     gallery  2600 perspective, 440 box, 320 spine, 40 pitch  ->  -975 / 55
+     stack    1400 perspective, 400 box, 380 spine, 46 pitch  ->   -74 / 48
+
+     If any of those six numbers is edited, the pair below is wrong and the
+     jacket stops landing flush — that is the whole contract of this block. */
+  --dive: -425px;
+  --slide: 50px;
+}
+
+/* The thing that carries the box about — and the reason the box stays a box.
+
+   .cz-hold is `transform-style: flat`, which is correct: it is the perspective
+   element and the element that fades. But that also means anything it holds is
+   rendered once and then composited as a picture into the holder's plane. A
+   rotation applied to .cz-hold therefore turns a photograph of a box, not a
+   box: the volume goes, which is exactly what an earlier version did.
+
+   So the travel lives here instead. `preserve-3d` extends the holder's 3D
+   context down to the solid, so translating this element moves the box THROUGH
+   the perspective — it recedes as it goes back into the row — while the box
+   itself keeps doing its own rotating one level below.
+
+   Nothing that groups (opacity, filter, clip) may ever be set here: any of them
+   silently forces this back to `flat` and the volume is lost again.
+
+   The origin is the bottom edge because that is where a box on a shelf pivots,
+   and because it is where `.cz-slot` pivots: the lean this element takes on at
+   the end of the journey has to be the same lean, about the same point, as the
+   spine standing in that column. A slot's origin is its own bottom, 40px above
+   the solid's — a 3° rotation about pivots 40px apart differs by two pixels,
+   which is close enough to hand off on. */
+.cz-carry {
+  display: block;
+  transform-style: preserve-3d;
+  transform-origin: 50% 100%;
+}
+/* Nothing here fades. The holder used to dip to 62 % while the artwork caught
+   up with the cursor, and an animated opacity on the element that owns the
+   perspective makes the browser re-flatten the 3D scene under it on every frame
+   of the fade; on the box's GPU that was one of the ways the board-black inside
+   faces showed through mid-swap. The jacket is now taken out by the cursor
+   itself (lib/swap.js), so there is no lag left to apologise for. */
+
+/* ── The jacket coming out, and the last one going back in ────────────────
+   Why three elements and which transform lives where is in views/library.js
+   (the markup) and lib/swap.js (the motion). The short version: the turn must
+   be the solid's own rotateY, never the flat holder's, or the thickness
+   disappears mid-gesture; and it goes all the way to 90°, because a solid at
+   90° is its spine, the same face the row is made of. */

@@ -1,0 +1,35 @@
+{
+  "id": "jelly",
+  "name": "Jelly",
+  "version": "1.6.5",
+  "api": 10,
+  "description": "A jelly playground: your games, consoles and settings, all round shapes and bright colours.",
+  "author": "GameCore Community",
+  "entry": "index.js",
+  "styles": "theme.css",
+  "preview": "preview.svg",
+  "provides": [
+    "splash",
+    "shell"
+  ],
+  "boot": {
+    "background": "#80deed"
+  },
+  "launch": {
+    "ms": 900
+  },
+  "settings": {
+    "pages": [
+      "wifi",
+      "audio",
+      "bluetooth",
+      "standby",
+      "catalog",
+      "bios",
+      "storage",
+      "themes",
+      "update",
+      "desktop"
+    ]
+  }
+}

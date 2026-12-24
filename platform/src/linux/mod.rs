@@ -1,0 +1,62 @@
+//! Linux's side of every trait of `interface/`, one file per concern.
+
+mod audio;
+mod bezel_window;
+mod bluetooth;
+mod desktop_access;
+mod disks;
+mod display_modes;
+pub mod files;
+mod game_windows;
+mod packages;
+mod pads;
+mod ports;
+mod power;
+mod processes;
+mod programs;
+mod screen;
+mod session;
+mod sleep;
+mod sound_capture;
+mod usb;
+mod wifi;
+
+use std::sync::Arc;
+
+use crate::{Capabilities, Machine, Os, sdl::SdlPads};
+
+pub fn machine() -> Machine {
+    Machine {
+        audio: Arc::<audio::LinuxAudio>::default(),
+        bezel_window: Some(Arc::<bezel_window::LinuxBezelWindow>::default()),
+        bluetooth: Arc::<bluetooth::LinuxBluetooth>::default(),
+        desktop_access: Arc::<desktop_access::LinuxDesktopAccess>::default(),
+        disks: Arc::<disks::LinuxDisks>::default(),
+        display_modes: Arc::<display_modes::LinuxDisplayModes>::default(),
+        game_windows: Arc::<game_windows::LinuxGameWindows>::default(),
+        packages: Arc::<packages::LinuxPackages>::default(),
+        pad_facts: Arc::<pads::LinuxPadFacts>::default(),
+        ports: Arc::<ports::LinuxPorts>::default(),
+        power: Arc::<power::LinuxPower>::default(),
+        processes: Arc::<processes::LinuxProcesses>::default(),
+        programs: Arc::<programs::LinuxPrograms>::default(),
+        screen: Arc::<screen::LinuxScreen>::default(),
+        sleep: Arc::<sleep::LinuxSleep>::default(),
+        sound_capture: Arc::<sound_capture::LinuxSoundCapture>::default(),
+        usb: Arc::<usb::LinuxUsb>::default(),
+        wifi: Arc::<wifi::LinuxWifi>::default(),
+        pad_reader: Arc::<SdlPads>::default(),
+        computer_name: std::fs::read_to_string("/proc/sys/kernel/hostname")
+            .map(|name| name.trim().to_owned())
+            .unwrap_or_default(),
+        capabilities: Capabilities {
+            system: Os::Linux,
+            bezels: true,
+            rest_mode: true,
+            wifi: true,
+            desktop: true,
+        },
+        #[cfg(feature = "fake")]
+        fake: None,
+    }
+}

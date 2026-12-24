@@ -1,0 +1,3 @@
+[env]
+# aws-lc-sys (the TLS of ureq) otherwise asks for NASM on Windows.
+AWS_LC_SYS_PREBUILT_NASM = "1"

@@ -1,0 +1,70 @@
+[package]
+name = "backend"
+description = "The GameCore server: every feature, no operating system code"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "backend"
+
+[[bin]]
+name = "gamecore"
+path = "src/main.rs"
+
+# Without the feature the program would be on the real PC.
+[[test]]
+name = "pipeline"
+required-features = ["fake"]
+
+[dependencies]
+platform.workspace = true
+
+anyhow.workspace = true
+argon2.workspace = true
+axum.workspace = true
+crc32fast.workspace = true
+ed25519-dalek.workspace = true
+flate2.workspace = true
+getrandom.workspace = true
+hmac.workspace = true
+image.workspace = true
+jiff.workspace = true
+log.workspace = true
+md-5.workspace = true
+percent-encoding.workspace = true
+quick-xml.workspace = true
+regex.workspace = true
+rusqlite.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sevenz-rust2.workspace = true
+sha1.workspace = true
+sha2.workspace = true
+shlex.workspace = true
+subtle.workspace = true
+tar.workspace = true
+tokio.workspace = true
+tokio-util.workspace = true
+tower-http.workspace = true
+unicode-normalization.workspace = true
+unicode-properties.workspace = true
+ureq.workspace = true
+webp.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+platform = { workspace = true, features = ["fake"] }
+futures-util.workspace = true
+tempfile.workspace = true
+tokio-tungstenite.workspace = true
+tower.workspace = true
+
+[features]
+# The fake PC, `/api/dev/*` and `gamecore fake-game`: development and tests only.
+fake = ["platform/fake"]
+
+[lints]
+workspace = true

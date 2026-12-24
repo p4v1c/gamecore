@@ -1,0 +1,15 @@
+/* The shared settings screen — split by concern under css/. Order below is the cascade order;
+ * keep it. Tests read the whole sheet through read_css(), which inlines
+ * these @imports. */
+@import url("css/layout.css");
+@import url("css/wifi.css");
+@import url("css/controls.css");
+@import url("css/bluetooth.css");
+@import url("css/catalog.css");
+@import url("css/bios.css");
+@import url("css/power.css");
+@import url("css/gamepad.css");
+@import url("css/themed.css");
+@import url("css/display.css");
+@import url("css/profiles.css");
+@import url("css/profile-page.css");

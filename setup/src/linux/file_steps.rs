@@ -311,7 +311,10 @@ mod tests {
     #[test]
     fn what_falls_is_started_again_and_what_was_closed_is_not() {
         let server = text!("gamecore-backend.service");
-        assert!(server.contains("\nRestart=always\n") && server.contains("\nStartLimitIntervalSec=0\n"));
+        assert!(
+            server.contains("\nRestart=always\nRestartSec=1\n")
+                && server.contains("\nStartLimitIntervalSec=0\n")
+        );
         let interface = text!("gamecore-ui.service");
         assert!(interface.contains("\nRestart=on-failure\nRestartSec=3\n"));
         // Told to end with its helpers, Electron dumps its memory and "failed" is what stays.

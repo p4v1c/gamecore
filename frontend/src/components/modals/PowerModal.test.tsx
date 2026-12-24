@@ -101,6 +101,20 @@ describe('the power menu', () => {
     expect(screen.getByText(/again, or/).textContent).toMatch(/to cancel$/)
   })
 
+  it('stays held while a game writes its last save, and comes back if the PC never goes off', () => {
+    vi.useFakeTimers()
+    vi.stubGlobal('gamecore', { shutdown: vi.fn() })
+    render(<PowerModal onClose={() => {}} />)
+    press('gp:dpad-down')
+    press('gp:confirm')
+    press('gp:confirm')
+    act(() => { vi.advanceTimersByTime(30_000) })
+    expect(useStore.getState().powerPending).toBe('shutdown')
+    act(() => { vi.advanceTimersByTime(5_000) })
+    expect(useStore.getState().powerPending).toBeNull()
+    vi.useRealTimers()
+  })
+
   it('asks twice, then hands Rest mode to the backend', async () => {
     const fetchMock = vi.fn(async () => ({ ok: true, status: 200, statusText: 'OK',
                                            json: async () => ({ ok: true, forced: 0 }) }))

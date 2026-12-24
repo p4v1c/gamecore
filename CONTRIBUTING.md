@@ -110,7 +110,7 @@ Steps 3, 5, 6 and 8: a function in a file of the feature (not in its `mod.rs`, w
 
 ## Rules a check enforces
 
-- No code for one system in `backend/`; no `unsafe` outside `platform/`.
+- No code for one system in `backend/`; no `unsafe` outside `platform/` and `setup/src/windows/win32/`.
 - Files of the player are written by a store (`foundation/json_store.rs`) or by `platform::files::write_atomically`: a power cut then leaves the old file or the new one.
 - No `unwrap`, `expect` or slice index outside tests: a file nobody expected must not stop the TV.
 - A file above 800 lines is refused, a test above 1200. From 600 and 900 on there is a warning: split it before adding.

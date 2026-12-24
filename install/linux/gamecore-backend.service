@@ -19,7 +19,7 @@ Environment=GAMECORE_CONSOLE_MODE=@CONSOLE_MODE@
 WorkingDirectory=@ROOT@
 ExecStart=@ROOT@/bin/gamecore serve
 Restart=always
-RestartSec=2
+RestartSec=1
 TimeoutStopSec=20
 # A game outlives the server, which finds it again.
 KillMode=process

@@ -44,9 +44,6 @@ const flush = (ms = 0) => act(async () => { await new Promise(r => setTimeout(r,
  */
 const settle = (ms = 600) => flush(ms)
 
-/** Heavy enough to need more than the 5 s default on a loaded runner. */
-const SLOW = 30_000
-
 /** A fresh module graph: the cache these tests are about is module state. */
 async function loadOrbit() {
   vi.resetModules()
@@ -191,7 +188,7 @@ describe('a library of two hundred games', () => {
     // media-index tier merely to appear in the grid.
     expect(mediaCalls.length).toBeLessThanOrEqual(1)
     expect(r.container.querySelectorAll('.library-grid .library-jacket > img').length).toBe(220)
-  }, SLOW)
+  })
 
   it('spends at most one lookup per settled game, however many are on screen', async () => {
     const r = await openLibrary()
@@ -200,7 +197,7 @@ describe('a library of two hundred games', () => {
     // One game is selected, so at most that one game may have been looked up.
     expect(settled.size).toBeLessThanOrEqual(1)
     expect(r.container.querySelectorAll('.library-card').length).toBe(220)
-  }, SLOW)
+  })
 
   it('does not turn a fast scroll into one request per game passed', async () => {
     // The reason the lookup is debounced rather than fired on selection. A
@@ -217,7 +214,7 @@ describe('a library of two hundred games', () => {
     await settle()
     expect(mediaCalls.length).toBeLessThanOrEqual(2)
     expect(r.container.querySelectorAll('.library-card').length).toBe(220)
-  }, SLOW)
+  })
 })
 
 // ── one cache, shared ────────────────────────────────────────────────────────

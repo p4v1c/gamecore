@@ -20,6 +20,8 @@ type Handler = (data: Record<string, unknown>) => void
 const handlers: Map<string, Set<Handler>> = new Map()
 
 let socket: WebSocket | null = null
+/** With the second systemd waits: a killed server is back on screen within 2 s. */
+const RECONNECT_MS = 500
 let reconnectTimer: ReturnType<typeof setTimeout> | null = null
 
 /**
@@ -204,7 +206,7 @@ function connect() {
 
   socket.onclose = () => {
     if (reconnectTimer) clearTimeout(reconnectTimer)
-    reconnectTimer = setTimeout(connect, 3000)
+    reconnectTimer = setTimeout(connect, RECONNECT_MS)
   }
 
   socket.onerror = () => {

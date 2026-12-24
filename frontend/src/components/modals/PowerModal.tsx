@@ -66,10 +66,9 @@ const SESSIONS: PowerOption = {
 
 // If the OS is still alive after this delay the power command failed: unfreeze
 // the UI instead of soft-locking.
-const POWER_FAILSAFE_MS = 10000
-// Rest mode first waits for every game to close (up to ~25 s in
-// backend/services/rest_mode.py) before it asks for sleep.
-const REST_FAILSAFE_MS = 35000
+const DESKTOP_FAILSAFE_MS = 10000
+// The others wait first for every game to close, and a last save may take 15 s.
+const POWER_FAILSAFE_MS = 35000
 const REST_REFUSED = 'Couldn’t sleep. Try again, or turn off.'
 
 export default function PowerModal({ onClose, view }: Props) {
@@ -111,7 +110,7 @@ export default function PowerModal({ onClose, view }: Props) {
   useEffect(() => {
     if (!powerPending) return
     const t = setTimeout(() => setPowerPending(null),
-                         powerPending === 'rest' ? REST_FAILSAFE_MS : POWER_FAILSAFE_MS)
+                         powerPending === 'desktop' ? DESKTOP_FAILSAFE_MS : POWER_FAILSAFE_MS)
     return () => clearTimeout(t)
   }, [powerPending, setPowerPending])
 

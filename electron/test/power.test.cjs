@@ -34,6 +34,25 @@ test('a server that does not answer does not keep the PC on', async () => {
   assert.deepEqual(await press('shutdown', { platform: 'linux', isDev: true }), ['/api/power/shutdown'])
 })
 
+test('a server that still writes a save is waited for, and one that hangs is not', async () => {
+  let isAlive = true, answers
+  const looks = []
+  const backend = { tell: () => new Promise((done) => { answers = done }),
+    isReady: async () => { looks.push(isAlive); if (looks.length === 3) answers(true); return isAlive } }
+  const press = async () => {
+    let run
+    const commands = []
+    registerPowerIpc({ ipcMain: { on: (channel, fn) => { if (channel === 'system:shutdown') run = fn } },
+      platform: 'linux', backend, exec: (command) => commands.push(command), patience: 5 })
+    await run()
+    return commands.length
+  }
+  assert.equal(await press(), 0)
+  assert.equal(looks.length, 3)
+  isAlive = false
+  assert.equal(await press(), 1)
+})
+
 test('a command that fails too is written down: the PC stays on', (t) => {
   const { mock } = t.mock.method(console, 'error', () => {})
   let run

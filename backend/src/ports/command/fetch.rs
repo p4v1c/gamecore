@@ -62,7 +62,7 @@ impl Desk<'_> {
         fs::create_dir_all(root.join(RECEIPTS))?;
         fs::create_dir_all(root.join(DOWNLOADS))?;
         // Let go by the system when this program ends.
-        let lock = File::options().append(true).create(true).open(root.join(LOCK))?;
+        let lock = files::open_lock(&root.join(LOCK))?;
         lock.try_lock().map_err(|_| refused("another install is running"))?;
 
         let receipt = root.join(RECEIPTS).join(format!("{id}.json"));

@@ -1,0 +1,500 @@
+{
+  "edition": "rust-linux-invented-pc",
+  "subject": "server",
+  "date": "2026-12-24",
+  "machine": {
+    "system": "linux 6.1.0-58-amd64",
+    "processor": "11th Gen Intel(R) Core(TM) i7-1165G7 @ 2.80GHz",
+    "threads": 8,
+    "memory_mib": 31796
+  },
+  "sample": {
+    "runs": 5,
+    "requests": 300,
+    "settle_s": 60,
+    "rest_s": 60
+  },
+  "rows": {
+    "small: start to ready": {
+      "unit": "ms",
+      "median": 10.44,
+      "min": 7.251,
+      "max": 20.74,
+      "runs": [
+        20.74,
+        10.44,
+        7.351,
+        7.251,
+        15.83
+      ]
+    },
+    "small: first list of games, folder read": {
+      "unit": "ms",
+      "median": 0.7456,
+      "min": 0.303,
+      "max": 1.245,
+      "runs": [
+        0.9785,
+        1.245,
+        0.3991,
+        0.303,
+        0.7456
+      ]
+    },
+    "small: /ready median": {
+      "unit": "ms",
+      "median": 0.06086,
+      "min": 0.04251,
+      "max": 0.178,
+      "runs": [
+        0.1311,
+        0.178,
+        0.054,
+        0.06086,
+        0.04251
+      ]
+    },
+    "small: /ready p95": {
+      "unit": "ms",
+      "median": 0.1487,
+      "min": 0.07961,
+      "max": 0.3311,
+      "runs": [
+        0.3311,
+        0.3096,
+        0.07963,
+        0.07961,
+        0.1487
+      ]
+    },
+    "small: /systems median": {
+      "unit": "ms",
+      "median": 0.4524,
+      "min": 0.2854,
+      "max": 0.7732,
+      "runs": [
+        0.7732,
+        0.6347,
+        0.3505,
+        0.4524,
+        0.2854
+      ]
+    },
+    "small: /systems p95": {
+      "unit": "ms",
+      "median": 0.6004,
+      "min": 0.3827,
+      "max": 1.216,
+      "runs": [
+        1.216,
+        0.83,
+        0.4988,
+        0.6004,
+        0.3827
+      ]
+    },
+    "small: /systems/nes/games median": {
+      "unit": "ms",
+      "median": 0.1942,
+      "min": 0.1144,
+      "max": 0.2738,
+      "runs": [
+        0.2606,
+        0.2738,
+        0.1577,
+        0.1942,
+        0.1144
+      ]
+    },
+    "small: /systems/nes/games p95": {
+      "unit": "ms",
+      "median": 0.2693,
+      "min": 0.1431,
+      "max": 0.5221,
+      "runs": [
+        0.4367,
+        0.5221,
+        0.2229,
+        0.2693,
+        0.1431
+      ]
+    },
+    "small: /playtime median": {
+      "unit": "ms",
+      "median": 0.1046,
+      "min": 0.08175,
+      "max": 0.1968,
+      "runs": [
+        0.1968,
+        0.182,
+        0.1019,
+        0.1046,
+        0.08175
+      ]
+    },
+    "small: /playtime p95": {
+      "unit": "ms",
+      "median": 0.1497,
+      "min": 0.123,
+      "max": 0.3714,
+      "runs": [
+        0.3714,
+        0.3356,
+        0.1481,
+        0.1497,
+        0.123
+      ]
+    },
+    "small: /profiles median": {
+      "unit": "ms",
+      "median": 0.1394,
+      "min": 0.1009,
+      "max": 0.2168,
+      "runs": [
+        0.2168,
+        0.2052,
+        0.1114,
+        0.1394,
+        0.1009
+      ]
+    },
+    "small: /profiles p95": {
+      "unit": "ms",
+      "median": 0.217,
+      "min": 0.1934,
+      "max": 0.4612,
+      "runs": [
+        0.4612,
+        0.2812,
+        0.1934,
+        0.217,
+        0.1949
+      ]
+    },
+    "small: /themes median": {
+      "unit": "ms",
+      "median": 0.6581,
+      "min": 0.5189,
+      "max": 0.8524,
+      "runs": [
+        0.8524,
+        0.7787,
+        0.5772,
+        0.6581,
+        0.5189
+      ]
+    },
+    "small: /themes p95": {
+      "unit": "ms",
+      "median": 1.026,
+      "min": 0.7022,
+      "max": 1.423,
+      "runs": [
+        1.423,
+        1.224,
+        0.8474,
+        1.026,
+        0.7022
+      ]
+    },
+    "small: /covers/nes/Meadow%20Quest%20(USA).nes median": {
+      "unit": "ms",
+      "median": 0.2432,
+      "min": 0.1693,
+      "max": 0.4104,
+      "runs": [
+        0.4104,
+        0.3432,
+        0.1693,
+        0.2432,
+        0.185
+      ]
+    },
+    "small: /covers/nes/Meadow%20Quest%20(USA).nes p95": {
+      "unit": "ms",
+      "median": 0.3327,
+      "min": 0.214,
+      "max": 1.123,
+      "runs": [
+        1.123,
+        0.4525,
+        0.214,
+        0.3327,
+        0.2631
+      ]
+    },
+    "small: memory at rest": {
+      "unit": "MiB",
+      "median": 18.83,
+      "min": 17.78,
+      "max": 23.75,
+      "runs": [
+        23.75,
+        18.83,
+        20.17,
+        18.52,
+        17.78
+      ]
+    },
+    "small: processor at rest": {
+      "unit": "% of one core",
+      "median": 0.01663,
+      "min": 0,
+      "max": 0.03327,
+      "runs": [
+        0,
+        0,
+        0.01663,
+        0.01664,
+        0.03327
+      ]
+    },
+    "launch to game started": {
+      "unit": "ms",
+      "median": 10.22,
+      "min": 8.323,
+      "max": 32.18,
+      "runs": [
+        32.18,
+        10.22,
+        8.323,
+        8.789,
+        19.7
+      ]
+    },
+    "large: start to ready": {
+      "unit": "ms",
+      "median": 8.151,
+      "min": 7.177,
+      "max": 16.39,
+      "runs": [
+        8.235,
+        8.151,
+        7.177,
+        7.64,
+        16.39
+      ]
+    },
+    "large: first list of games, folder read": {
+      "unit": "ms",
+      "median": 6.585,
+      "min": 6.076,
+      "max": 34.93,
+      "runs": [
+        6.585,
+        7.188,
+        6.441,
+        6.076,
+        34.93
+      ]
+    },
+    "large: /ready median": {
+      "unit": "ms",
+      "median": 0.04864,
+      "min": 0.04362,
+      "max": 0.07198,
+      "runs": [
+        0.04904,
+        0.04542,
+        0.04362,
+        0.04864,
+        0.07198
+      ]
+    },
+    "large: /ready p95": {
+      "unit": "ms",
+      "median": 0.08947,
+      "min": 0.06212,
+      "max": 0.1282,
+      "runs": [
+        0.1105,
+        0.08428,
+        0.06212,
+        0.08947,
+        0.1282
+      ]
+    },
+    "large: /systems median": {
+      "unit": "ms",
+      "median": 0.348,
+      "min": 0.3038,
+      "max": 4.82,
+      "runs": [
+        4.82,
+        0.3378,
+        0.3038,
+        0.348,
+        0.5211
+      ]
+    },
+    "large: /systems p95": {
+      "unit": "ms",
+      "median": 0.4863,
+      "min": 0.3617,
+      "max": 6.698,
+      "runs": [
+        6.698,
+        0.4863,
+        0.3617,
+        0.4346,
+        4.913
+      ]
+    },
+    "large: /systems/nes/games median": {
+      "unit": "ms",
+      "median": 1.342,
+      "min": 1.286,
+      "max": 1.859,
+      "runs": [
+        1.504,
+        1.34,
+        1.286,
+        1.342,
+        1.859
+      ]
+    },
+    "large: /systems/nes/games p95": {
+      "unit": "ms",
+      "median": 1.823,
+      "min": 1.706,
+      "max": 6.403,
+      "runs": [
+        6.403,
+        1.792,
+        1.706,
+        1.823,
+        2.687
+      ]
+    },
+    "large: /playtime median": {
+      "unit": "ms",
+      "median": 0.09014,
+      "min": 0.08029,
+      "max": 0.1133,
+      "runs": [
+        0.0872,
+        0.08029,
+        0.09752,
+        0.09014,
+        0.1133
+      ]
+    },
+    "large: /playtime p95": {
+      "unit": "ms",
+      "median": 0.1404,
+      "min": 0.1325,
+      "max": 0.17,
+      "runs": [
+        0.1404,
+        0.1325,
+        0.17,
+        0.1379,
+        0.1685
+      ]
+    },
+    "large: /profiles median": {
+      "unit": "ms",
+      "median": 0.1153,
+      "min": 0.09665,
+      "max": 0.1407,
+      "runs": [
+        0.1182,
+        0.09665,
+        0.1153,
+        0.103,
+        0.1407
+      ]
+    },
+    "large: /profiles p95": {
+      "unit": "ms",
+      "median": 0.1519,
+      "min": 0.1355,
+      "max": 0.186,
+      "runs": [
+        0.1519,
+        0.1355,
+        0.186,
+        0.1409,
+        0.1826
+      ]
+    },
+    "large: /themes median": {
+      "unit": "ms",
+      "median": 0.556,
+      "min": 0.5377,
+      "max": 0.6453,
+      "runs": [
+        0.556,
+        0.5439,
+        0.5732,
+        0.5377,
+        0.6453
+      ]
+    },
+    "large: /themes p95": {
+      "unit": "ms",
+      "median": 0.8527,
+      "min": 0.8069,
+      "max": 1.001,
+      "runs": [
+        0.8219,
+        0.8841,
+        0.8527,
+        0.8069,
+        1.001
+      ]
+    },
+    "large: /covers/nes/Meadow%20Quest%20(USA).nes median": {
+      "unit": "ms",
+      "median": 0.2019,
+      "min": 0.1609,
+      "max": 0.2421,
+      "runs": [
+        0.1748,
+        0.2054,
+        0.1609,
+        0.2019,
+        0.2421
+      ]
+    },
+    "large: /covers/nes/Meadow%20Quest%20(USA).nes p95": {
+      "unit": "ms",
+      "median": 0.2591,
+      "min": 0.2022,
+      "max": 0.3208,
+      "runs": [
+        0.2085,
+        0.2591,
+        0.2022,
+        0.26,
+        0.3208
+      ]
+    },
+    "large: memory at rest": {
+      "unit": "MiB",
+      "median": 28.33,
+      "min": 27.69,
+      "max": 34.91,
+      "runs": [
+        34.91,
+        27.69,
+        28.22,
+        28.33,
+        30.48
+      ]
+    },
+    "large: processor at rest": {
+      "unit": "% of one core",
+      "median": 0.03326,
+      "min": 0,
+      "max": 0.03327,
+      "runs": [
+        0.01664,
+        0.03326,
+        0.03327,
+        0,
+        0.03326
+      ]
+    }
+  }
+}

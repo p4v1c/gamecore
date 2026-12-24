@@ -19,6 +19,8 @@ test('what a system does stays in platform', () => {
   assert.equal(refused('platform/src/lib.rs', line), 0)
   assert.equal(refused('setup/src/lib.rs', line), 0)
   assert.equal(refused('setup/src/lib.rs', 'unsafe { a() }'), 1)
+  assert.equal(refused('setup/src/windows/steps.rs', 'unsafe { a() }'), 1)
+  assert.equal(refused('setup/src/windows/win32/registry.rs', 'unsafe { a() }'), 0)
   assert.equal(refused('backend/src/lib.rs', '#![forbid(unsafe_code)]'), 0)
 })
 

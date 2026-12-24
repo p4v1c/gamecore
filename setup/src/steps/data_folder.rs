@@ -20,7 +20,7 @@ impl DataFolder {
     /// write nothing in them.
     fn of_another(&self, settings: &Settings) -> Vec<PathBuf> {
         let is_apart = settings.data != settings.root;
-        let own = Some(settings.data.clone()).filter(|_| is_apart);
+        let own = is_apart.then(|| settings.data.clone());
         let inside = OF_THE_PLAYER.iter().map(|name| settings.data.join(name));
         let mut found: Vec<_> = own.into_iter().chain(inside).collect();
         found.retain(|folder| folder.is_dir() && !self.system.is_the_players(settings, folder));

@@ -5,7 +5,7 @@
  * `systems.list()` knows. The Studio home sets a console like a product page —
  * maker, year and kind above the name, a sentence under it — and none of that
  * exists on the box. Orbit already wrote it, keyed by pack id, in
- * `config/themes/orbit/lib/catalog.js`; the rows below are that table, reduced
+ * `themes/orbit/lib/catalog.js`; the rows below are that table, reduced
  * to what this screen prints.
  *
  * Copied rather than imported on purpose. A theme can be removed, renamed or
@@ -109,6 +109,14 @@ const APPS = {
   youtube: ['Google', 'Video', 'YouTube’s TV interface.'],
   twitch: ['Twitch', 'Live', 'Twitch’s TV interface.'],
   stremio: ['Stremio', 'Movies & series', 'Stremio with its TV interface.'],
+}
+
+/** The same tiles play other things on Linux; said once, when the theme loads. */
+export const describeLinux = () => {
+  CONSOLES.shadps4[3] = 'The current PlayStation generation. Runs in shadPS4; compatibility varies by game.'
+  CONSOLES.switch2[3] = 'The second Switch. Native ports first, Eglantine for the rest; needs keys.'
+  CONSOLES.lutris[3] = 'Your PC games, run through Lutris and Wine without leaving the couch.'
+  APPS.twitch[2] = 'Twitch through EmberTV, the TV interface from the GameCore pack.'
 }
 
 export const isApp = (s) => s?.kind === 'app' || s?.type === 'app' || s?.type === 'application'

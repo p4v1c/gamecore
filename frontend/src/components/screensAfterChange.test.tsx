@@ -46,10 +46,10 @@ describe('the dashboard after a pack is installed', () => {
     <div data-testid="systems">{p.systems.map(s => s.id).join(',')}</div>
   )
 
+  // spec 10 R28
   it('shows the system that has just been installed', async () => {
     const list = vi.spyOn(api.systems, 'list').mockResolvedValue([alpha])
     vi.spyOn(api.playtime, 'all').mockResolvedValue([])
-    vi.spyOn(api.games, 'list').mockResolvedValue([])
     useStore.setState({ screen: 'home', gridFocusIdx: 0, gridPage: 0, modalDepth: 0, sessionGameKey: null })
 
     const r = render(<HomeScreen view={Probe} onLaunchApp={() => {}} />); await flush()
@@ -63,11 +63,11 @@ describe('the dashboard after a pack is installed', () => {
     expect(r.getByTestId('systems').textContent).toBe('azahar,melonds')
   })
 
+  // spec 10 R28
   it('keeps the cursor on the console it was on, not on its old position', async () => {
     const gamma = { id: 'pcsx2', kind: 'emulator' as const, label: 'PS2' }
     vi.spyOn(api.systems, 'list').mockResolvedValue([alpha, beta, gamma])
     vi.spyOn(api.playtime, 'all').mockResolvedValue([])
-    vi.spyOn(api.games, 'list').mockResolvedValue([])
     useStore.setState({ screen: 'home', gridFocusIdx: 0, gridPage: 0, modalDepth: 0, sessionGameKey: null })
 
     render(<HomeScreen view={Probe} onLaunchApp={() => {}} />); await flush()
@@ -81,7 +81,6 @@ describe('the dashboard after a pack is installed', () => {
   it('asks again after a failure too: it can have left a tile', async () => {
     const list = vi.spyOn(api.systems, 'list').mockResolvedValue([alpha])
     vi.spyOn(api.playtime, 'all').mockResolvedValue([])
-    vi.spyOn(api.games, 'list').mockResolvedValue([])
     useStore.setState({ screen: 'home', gridFocusIdx: 0, gridPage: 0, modalDepth: 0, sessionGameKey: null })
 
     const r = render(<HomeScreen view={Probe} onLaunchApp={() => {}} />); await flush()
@@ -133,6 +132,7 @@ describe('Summer, when the selection goes away', () => {
   })
 })
 
+// spec 10 R29
 it('keeps the boot gate closed on systems failure, then accepts an empty successful retry', async () => {
   resetBootForTests()
   vi.spyOn(console, 'error').mockImplementation(() => {})

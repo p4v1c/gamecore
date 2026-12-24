@@ -20,6 +20,7 @@ describe('a theme whose files could not be downloaded', () => {
   beforeEach(() => { localStorage.clear(); sessionStorage.clear() })
   afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
+  // spec 10 R55
   it('is retried, not counted as a crash', async () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] })
     const reload = vi.fn()

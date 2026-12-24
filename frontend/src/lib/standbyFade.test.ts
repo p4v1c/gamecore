@@ -47,6 +47,7 @@ describe('fadeToStandby', () => {
     expect(vt.start).toHaveBeenCalledTimes(2)
   })
 
+  // spec 10 R50
   it('tells the backend the screen is dark only after the fade', async () => {
     const vt = fakeTransition()
     fadeToStandby('sleep')
@@ -57,6 +58,7 @@ describe('fadeToStandby', () => {
     expect(dark).toHaveBeenCalledOnce()
   })
 
+  // spec 10 R50
   it('keeps the screen on when a press wakes the box mid-fade', async () => {
     const vt = fakeTransition()
     fadeToStandby('sleep')
@@ -73,6 +75,7 @@ describe('fadeToStandby', () => {
     expect(dark).toHaveBeenCalledOnce()
   })
 
+  // spec 10 R50
   it('leaves the answer to the TV window, not a phone', async () => {
     delete win.gamecore
     fadeToStandby('sleep')

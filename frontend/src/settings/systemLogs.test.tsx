@@ -8,6 +8,7 @@ import { buildSdk } from '../lib/themeSdk'
 import { createSystemPage } from '../settings/system'
 import { createRows } from '../settings/rows'
 
+// spec 10 R62
 it('shows the logs size and purges only after a confirmation', async () => {
   const calls: string[] = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: { method?: string }) => {

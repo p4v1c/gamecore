@@ -1,11 +1,11 @@
-import React, { createContext, useContext } from 'react'
+import React, { createContext, Suspense, useContext } from 'react'
 import ErrorBoundary from './ErrorBoundary'
 import type { ThemeState } from '../hooks/useTheme'
 
 const ThemeCtx = createContext<ThemeState | null>(null)
 
 export function ThemeProvider({ value, children }: { value: ThemeState; children: React.ReactNode }) {
-  return <ThemeCtx.Provider value={value}>{children}</ThemeCtx.Provider>
+  return <ThemeCtx.Provider value={value}><Suspense fallback={null}>{children}</Suspense></ThemeCtx.Provider>
 }
 
 export function useThemeCtx(): ThemeState | null {

@@ -43,6 +43,7 @@ afterEach(() => {
 })
 
 describe('the launch handover', () => {
+  // spec 10 R18
   it('finishes the theme hold before sending the launch', async () => {
     const launch = vi.spyOn(api.games, 'launch').mockResolvedValue({ ok: true } as never)
     await mount()
@@ -58,6 +59,7 @@ describe('the launch handover', () => {
     expect(useStore.getState().transition).toBeNull()
   })
 
+  // spec 10 R18
   it('cancels the hold and clears the ceremony when the player goes back', async () => {
     const launch = vi.spyOn(api.games, 'launch').mockResolvedValue({ ok: true } as never)
     await mount()
@@ -69,6 +71,7 @@ describe('the launch handover', () => {
     expect(launch).not.toHaveBeenCalled()
   })
 
+  // spec 10 R18
   it('clears the ceremony when the launch request fails', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.spyOn(api.games, 'launch').mockRejectedValue(new Error('launch failed'))

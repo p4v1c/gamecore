@@ -43,6 +43,7 @@ beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }) })
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals() })
 
 describe('applying a theme', () => {
+  // spec 10 R59
   it('gives the button back and says so when the shell never swaps', async () => {
     // Resolves, like a successful selection — and then nothing happens,
     // because the theme threw while loading and the fallback shell has no key

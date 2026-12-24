@@ -59,6 +59,7 @@ function setup(games = [game('Alpha'), game('Beta')]) {
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 describe('the library and the requests it has stopped waiting for', () => {
+  // spec 10 R24
   it('never renders the previous console games under the next console id', async () => {
     setup()
     const next = deferred<ReturnType<typeof game>[]>()
@@ -81,6 +82,7 @@ describe('the library and the requests it has stopped waiting for', () => {
     expect(seen).toContain('ps2:empty')
   })
 
+  // spec 10 R24
   it('ignores a late reply from the console the player has left', async () => {
     setup()
     const old = deferred<ReturnType<typeof game>[]>()
@@ -96,6 +98,7 @@ describe('the library and the requests it has stopped waiting for', () => {
     expect(r.getByTestId('probe').textContent).toBe('ps2:PS2.rom')
   })
 
+  // spec 10 R24
   it('does not let a stale failure replace a library that loaded', async () => {
     setup()
     let rejectOld!: (e: Error) => void
@@ -113,6 +116,7 @@ describe('the library and the requests it has stopped waiting for', () => {
     expect(r.getByTestId('probe').textContent).toBe('ps2')
   })
 
+  // spec 10 R17
   it('launches the game the cursor is on, not the one the last render saw', async () => {
     setup(); render(<LibraryScreen view={Probe} />); await flush()
     act(() => {
@@ -124,6 +128,7 @@ describe('the library and the requests it has stopped waiting for', () => {
     expect(api.games.launch).toHaveBeenCalledWith('gc', '/roms/Beta.rom', 'Beta.rom')
   })
 
+  // spec 10 R16
   it('sends one launch for two ✕ in the same frame', async () => {
     setup(); render(<LibraryScreen view={Probe} />); await flush()
     act(() => {
@@ -146,6 +151,7 @@ describe('the library and the requests it has stopped waiting for', () => {
     expect(useStore.getState().sessionGameKey).toBeNull()
   })
 
+  // spec 10 R26
   it('formats no name at all when only the cursor moves', async () => {
     setup(Array.from({ length: 1000 }, (_, i) => game(`Game ${String(i).padStart(4, '0')}`)))
     const spy = vi.spyOn(names, 'formatGameName')
@@ -156,6 +162,7 @@ describe('the library and the requests it has stopped waiting for', () => {
     expect(r.getByTestId('probe').textContent).not.toBe(before)
   })
 
+  // spec 10 R27
   it('keeps the cursor on a real game when the library has shrunk', async () => {
     setup([game('Alpha')])
     useStore.setState({ selectedGameIdx: 7 })

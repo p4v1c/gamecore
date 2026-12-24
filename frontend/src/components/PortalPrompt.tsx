@@ -75,7 +75,7 @@ export default function PortalPrompt({ ready }: { ready: boolean }) {
 
   if (!open) return null
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 950 }}>
+    <div style={{ position: 'fixed', inset: 0, zIndex: 950, color: '#fff' }}>
       <Overlay onClose={() => setPortal(null)} width={560}>
         <div role="alertdialog" aria-labelledby="portal-title" aria-describedby="portal-description">
           <div style={{ fontSize: 14, opacity: 0.55, marginBottom: 16 }}>WI-FI SIGN-IN</div>

@@ -30,6 +30,7 @@ afterEach(() => {
   useStore.getState().setActiveProfile('', ''); useStore.getState().setPads([], {})
 })
 
+// spec 10 R71
 it('names a pad after the profile it is linked to, and nothing else', () => {
   const owners = padOwners([pad(DS4, 1), pad('045e:0b13', 2)],
     [profile('a', 'louis'), profile('b', 'jimmy', [DS4])])

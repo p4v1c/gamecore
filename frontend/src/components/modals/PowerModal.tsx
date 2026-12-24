@@ -98,7 +98,8 @@ export default function PowerModal({ onClose, view }: Props) {
 
   const [confirm, setConfirm] = useState<string | null>(null)
   const [focusIdx, setFocusIdx] = useState(() => Math.max(0, options.findIndex(o => o.id !== SESSIONS.id)))
-  const { powerPending, setPowerPending } = useStore()
+  const powerPending = useStore(s => s.powerPending)
+  const setPowerPending = useStore(s => s.setPowerPending)
 
   // Stable refs to avoid stale closure in confirm handler
   const focusIdxRef = useRef(focusIdx)

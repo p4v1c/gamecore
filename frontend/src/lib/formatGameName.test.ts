@@ -27,6 +27,7 @@ describe('what it removes', () => {
     expect(formatGameName('Some Game EnFrDe')).toBe('Some Game')
   })
 
+  // spec 10 R30
   it('drops a region and the language codes that follow it', () => {
     // They arrive in that order in real dump names, which is why the strip
     // runs twice.
@@ -59,6 +60,7 @@ describe('what it must never remove', () => {
       'Europe Racing Championship')
   })
 
+  // spec 10 R30
   it('never returns an empty label for a non-empty name', () => {
     for (const raw of ['USA', 'Europe', 'World', 'En', 'Rev 1', 'v1.0']) {
       expect(formatGameName(raw).length).toBeGreaterThan(0)

@@ -46,8 +46,8 @@ fn second_disk() -> Disk {
 impl FakeDisks {
     pub fn new(controls: &Arc<Controls>) -> Self {
         for folder in ["disk", "disk-2"] {
-            // A sandbox that cannot be written shows itself elsewhere.
-            let _ = fs::create_dir_all(controls.sandbox.join(folder));
+            // Never the sandbox itself: when it is not there, the server must say so.
+            let _ = fs::create_dir(controls.sandbox.join(folder));
         }
         let mut present = vec![first_disk(controls)];
         if controls.system == Os::Linux {

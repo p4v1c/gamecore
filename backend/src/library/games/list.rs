@@ -100,7 +100,7 @@ fn describe(shown: Shown, rules: &Rules, format: Option<LocalFormat>, shows_exte
         (_, true) => "FOLDER".to_owned(),
         _ => text::suffix(&entry.name).trim_start_matches('.').to_uppercase(),
     };
-    Game { filename: entry.name, display_name, path: entry.path, size, ext }
+    Game { filename: entry.name, display_name, path: entry.path, size: if is_folder { 0 } else { size }, ext }
 }
 
 /// The files of a disc the list does not show, in lower case, each with the one that stands for it: playtime

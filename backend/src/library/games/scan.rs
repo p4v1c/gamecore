@@ -48,7 +48,7 @@ pub enum PortAnswer {
 
 pub struct Shown {
     pub entry: Entry,
-    /// Of the file, links followed. Says nothing for a folder.
+    /// Of the file, links followed.
     pub size: u64,
     pub is_folder: bool,
     pub is_port: bool,

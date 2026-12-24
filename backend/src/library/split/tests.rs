@@ -33,7 +33,7 @@ fn disc(id: &str, (at, word): (usize, [u8; 4]), container: &[u8]) -> Vec<u8> {
     bytes
 }
 
-fn pack(id: &str, order: u32, extensions: &[&str], more: Value) -> (crate::foundation::PackId, Arc<Pack>) {
+fn pack(id: &str, order: u32, extensions: &[&str], more: Value) -> (PackId, Arc<Pack>) {
     let mut fields = json!({"id": id, "kind": "emulator", "label": id, "platform": id, "color": "#000000",
         "order": order, "roms": {"dir": format!("emu/{id}"), "extensions": extensions}});
     fields.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
@@ -151,7 +151,19 @@ impl Pc {
     fn apply(&self) -> Vec<String> {
         let grid = read_grid(&self.paths).unwrap();
         let mut splits = self.plan();
-        carry_out(&self.paths, &self.database, &self.packs, &self.removed, &grid, &mut splits).unwrap()
+        carry_out(&self.paths, &self.database, &self.packs, &self.removed, &grid, &mut splits, &|new| {
+            self.add_tiles(new)
+        })
+        .unwrap()
+    }
+
+    /// As `packs` does it: at the end, and not while an old tile holds the games.
+    fn add_tiles(&self, new: &[PackId]) -> Result<Vec<String>> {
+        let mut grid = read_grid(&self.paths)?;
+        assert!(!grid.iter().any(|row| ["dolphin", "mgba"].contains(&tiles::id_of(row))));
+        grid.extend(new.iter().map(|id| tile(id.as_str(), &[])));
+        apply::write_json(&self.paths.config_file("systems.json"), &grid.into())?;
+        Ok(Vec::new())
     }
 
     fn tiles(&self) -> Vec<String> {
@@ -360,4 +372,15 @@ fn a_tile_the_owner_took_off_does_not_come_back() {
     pc.removed.insert("gbc".to_owned());
     pc.apply();
     assert_eq!(pc.tiles(), ["azahar", "gamecube", "wii", "gb", "gba"]);
+}
+
+#[test]
+fn tiles_that_cannot_be_added_leave_the_grid_as_it_was() {
+    let pc = Pc::new();
+    let grid = read_grid(&pc.paths).unwrap();
+    let fail = |_: &[PackId]| Err(Error::not_ready());
+    carry_out(&pc.paths, &pc.database, &pc.packs, &pc.removed, &grid, &mut pc.plan(), &fail).unwrap_err();
+    assert_eq!(read_grid(&pc.paths).unwrap(), grid);
+    pc.apply();
+    assert_eq!(pc.tiles(), ["azahar", "gamecube", "wii", "gb", "gba", "gbc"]);
 }

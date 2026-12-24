@@ -2,63 +2,54 @@
 
 use std::collections::BTreeSet;
 
-use serde_json::{Value, json};
+use serde_json::Value;
 
 use super::plan::{Packs, Split};
-use crate::packs::Pack;
+use crate::{foundation::PackId, packs::Pack};
 
-/// Gives the rows and one line for each change. `removed`: taken off the grid by the owner.
-pub fn replace(
-    grid: &[Value],
-    splits: &[Split],
-    packs: &Packs,
-    removed: &BTreeSet<String>,
-) -> (Vec<Value>, Vec<String>) {
-    let id_of = |row: &Value| row.get("id").and_then(Value::as_str).unwrap_or_default().to_owned();
-    let on_grid: BTreeSet<String> = grid.iter().map(id_of).collect();
-    let (mut rows, mut said) = (Vec::new(), Vec::new());
+pub fn id_of(row: &Value) -> &str {
+    row.get("id").and_then(Value::as_str).unwrap_or_default()
+}
+
+fn split_of<'a>(row: &Value, splits: &'a [Split]) -> Option<&'a Split> {
+    splits.iter().find(|split| split.old.as_str() == id_of(row))
+}
+
+/// The tiles to add, in the order a new PC shows them. `removed`: taken off the grid by the owner.
+pub fn missing(grid: &[Value], splits: &[Split], packs: &Packs, removed: &BTreeSet<String>) -> Vec<PackId> {
+    let is_on_grid = |id: &PackId| grid.iter().any(|row| id_of(row) == id.as_str());
+    let new = splits.iter().flat_map(|split| &split.new).filter_map(|id| packs.get(id));
+    let mut new: Vec<&Pack> = new.map(AsRef::as_ref).collect();
+    new.sort_by_key(|pack| (pack.order.unwrap_or(u32::MAX), &pack.id));
+    let ids = new.into_iter().map(|pack| pack.id.clone());
+    ids.filter(|id| !is_on_grid(id) && !removed.contains(id.as_str())).collect()
+}
+
+/// The grid while the tiles are added: `packs` adds none whose games an old tile still holds.
+pub fn without_old(grid: &[Value], splits: &[Split]) -> Vec<Value> {
+    grid.iter().filter(|row| split_of(row, splits).is_none()).cloned().collect()
+}
+
+/// `full`: the grid with its new tiles, at the end. Puts them, and the old tiles that stay, in their place.
+pub fn in_place(grid: &[Value], mut full: Vec<Value>, splits: &[Split], added: &[PackId]) -> Vec<Value> {
+    let mut take = |id: &str| full.iter().position(|row| id_of(row) == id).map(|at| full.remove(at));
+    let mut rows = Vec::new();
     for row in grid {
-        let id = id_of(row);
-        let Some(split) = splits.iter().find(|split| split.old.as_str() == id) else {
-            rows.push(row.clone());
+        let Some(split) = split_of(row, splits) else {
+            rows.extend(take(id_of(row)));
             continue;
         };
-        let mut new: Vec<&Pack> =
-            split.new.iter().filter_map(|id| packs.get(id)).map(AsRef::as_ref).collect();
-        new.sort_by(|a, b| (order(a), &a.id).cmp(&(order(b), &b.id)));
-        for pack in new {
-            if !on_grid.contains(pack.id.as_str()) && !removed.contains(pack.id.as_str()) {
-                rows.push(first_row(pack));
-                said.push(format!("systems.json: {} tile added", pack.id));
-            }
-        }
-        if split.keeps_tile() {
-            rows.push(row.clone());
-            said.push(format!("systems.json: {id} tile kept, games are left in its folder"));
-        } else {
-            said.push(format!("systems.json: {id} tile removed"));
-        }
+        rows.extend(added.iter().filter(|id| split.new.contains(id)).filter_map(|id| take(id.as_str())));
+        rows.extend(split.keeps_tile().then(|| row.clone()));
     }
-    (rows, said)
+    rows.extend(full);
+    rows
 }
 
-fn order(pack: &Pack) -> u32 {
-    pack.order.unwrap_or(u32::MAX)
-}
-
-/// What makes it a tile of this pack. `packs::merge_grid` gives it its program and the rest, as it does for
-/// a tile written by an older version, now or at the next start.
-fn first_row(pack: &Pack) -> Value {
-    json!({
-        "id": pack.id,
-        "type": "emulator",
-        "label": pack.label,
-        "platform": pack.platform,
-        "color": pack.color,
-        "iconPath": format!("assets/logos/{}.png", pack.id),
-        "path": "",
-        "args": "",
-        "romsPath": format!("{}/", super::plan::written_folder(pack)),
-        "extensions": pack.roms.as_ref().map(|roms| roms.extensions.clone()).unwrap_or_default(),
-    })
+pub fn notes(splits: &[Split], added: &[PackId]) -> Vec<String> {
+    let old = |split: &Split| match split.keeps_tile() {
+        true => format!("systems.json: {} tile kept, games are left in its folder", split.old),
+        false => format!("systems.json: {} tile removed", split.old),
+    };
+    added.iter().map(|id| format!("systems.json: {id} tile added")).chain(splits.iter().map(old)).collect()
 }

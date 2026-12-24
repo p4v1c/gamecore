@@ -17,7 +17,7 @@ use serde_json::Value;
 use self::plan::{Packs, Split};
 use crate::{
     App,
-    foundation::{Error, config::Config, database::Database, errors::Result, paths::Paths},
+    foundation::{Error, PackId, config::Config, database::Database, errors::Result, paths::Paths},
     packs,
 };
 
@@ -80,12 +80,8 @@ fn run(app: &App, is_apply: bool) -> Result<Vec<String>> {
             open.join("\n  ")
         )));
     }
-    let mut said = carry_out(&app.paths, &app.db, &packs, &removed, &grid, &mut splits)?;
-    // The tiles have no program yet. The next start does the same, so this may fail.
-    match packs::merge_grid(app) {
-        Ok(notes) => said.extend(notes),
-        Err(error) => said.push(format!("the new tiles are completed at the next start: {}", error.words())),
-    }
+    let add = |ids: &[PackId]| packs::add_tiles(app, ids);
+    let mut said = carry_out(&app.paths, &app.db, &packs, &removed, &grid, &mut splits, &add)?;
     said.push("\nDone. Start GameCore again: it reads its grid anew.".to_owned());
     Ok(said)
 }
@@ -96,7 +92,7 @@ fn read_grid(paths: &Paths) -> Result<Vec<Value>> {
         .map_err(|error| Error::invalid(format!("systems.json is damaged: {error}")))
 }
 
-/// The grid last: cut short, the next run still finds the old tile and goes on.
+/// The grid last: cut short, the next run still finds the old tile and goes on. `add` puts tiles on the grid.
 fn carry_out(
     paths: &Paths,
     database: &Database,
@@ -104,6 +100,7 @@ fn carry_out(
     removed: &BTreeSet<String>,
     grid: &[Value],
     splits: &mut [Split],
+    add: &dyn Fn(&[PackId]) -> Result<Vec<String>>,
 ) -> Result<Vec<String>> {
     let mut said = Vec::new();
     for split in splits.iter_mut() {
@@ -111,9 +108,21 @@ fn carry_out(
         said.extend(apply::move_hours(database, split)?);
     }
     said.extend(apply::edit_settings(paths, splits, packs, true)?);
-    let (rows, notes) = tiles::replace(grid, splits, packs, removed);
-    apply::write_json(&paths.config_file("systems.json"), &Value::Array(rows))?;
-    said.extend(notes);
+
+    let file = paths.config_file("systems.json");
+    let write = |rows: Vec<Value>| apply::write_json(&file, &Value::Array(rows));
+    let new = tiles::missing(grid, splits, packs, removed);
+    // ponytail: three writes, and a power cut between them loses the old tile, not its games. One write when
+    // `packs` can replace a tile by others.
+    write(tiles::without_old(grid, splits))?;
+    match add(&new).and_then(|_| read_grid(paths)) {
+        Ok(full) => write(tiles::in_place(grid, full, splits, &new))?,
+        Err(error) => {
+            write(grid.to_vec())?;
+            return Err(error);
+        }
+    }
+    said.extend(tiles::notes(splits, &new));
     Ok(said)
 }
 
@@ -136,7 +145,7 @@ fn describe(
         lines.extend(split.kept.iter().map(|it| format!("  keep      {}  ({})", it.path.display(), it.why)));
     }
     let notes = apply::edit_settings(paths, splits, packs, false)?;
-    let (_, more) = tiles::replace(grid, splits, packs, removed);
+    let more = tiles::notes(splits, &tiles::missing(grid, splits, packs, removed));
     lines.extend(notes.iter().chain(&more).map(|note| format!("  {note}")));
     let count = |what| splits.iter().flat_map(|split| &split.moves).filter(|step| step.what == what).count();
     lines.push(format!("\n{} game(s) and {} .sav file(s) to move.", count("rom"), count("save")));

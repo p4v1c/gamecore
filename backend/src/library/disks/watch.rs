@@ -18,16 +18,15 @@ const EVERY: Duration = Duration::from_secs(3);
 pub type Seen = HashMap<String, Disk>;
 
 pub async fn watch(app: App) {
-    let mut seen = Seen::new();
-    let mut is_started = false;
+    let mut seen: Option<Seen> = None;
     loop {
         // "Could not tell" is no departure: the disks seen last stay known.
         match super::list(&app).await {
-            Ok(live) if is_started => seen = pass(&app, &seen, live).await,
             Ok(live) => {
-                seen = start(&app, live).await;
-                is_started = true;
-                continue;
+                seen = Some(match &seen {
+                    Some(seen) => pass(&app, seen, live).await,
+                    None => start(&app, live).await,
+                });
             }
             Err(error) => log::warn!("the disks cannot be listed: {}", error.words()),
         }

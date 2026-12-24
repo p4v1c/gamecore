@@ -272,6 +272,8 @@ impl PadReader for FakePads {
 
     fn ask_sdl(&self, question: &SdlQuestion) -> Result<Vec<SdlPad>> {
         self.controls.check("sdl")?;
+        // `refuse sdl-in-time`: it is ended when its time is over. The tests do not wait for that.
+        self.controls.check("sdl-in-time").map_err(|_| Error::TimedOut)?;
         let state = lock(&self.state);
         Ok(match (question.version, &state.sdl2) {
             (SdlVersion::Sdl3, _) => state.sdl3.clone(),

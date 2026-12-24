@@ -105,7 +105,7 @@ impl Reader {
         }
     }
 
-    /// Adds a mapping file to SDL's own, and maps the open pads it is news for.
+    /// Adds a mapping file to SDL's own, and gives the open pads what it says of them.
     fn read_mappings(&mut self, file: &std::path::Path) {
         let Ok(path) = CString::new(file.to_string_lossy().into_owned()) else { return };
         // SAFETY: both texts end with a zero and outlive the call.
@@ -114,6 +114,12 @@ impl Reader {
         if source.is_null() || unsafe { (self.sdl.add_mappings)(source, 1) } < 0 {
             log::warn!("pads: {} was not read: {}", file.display(), self.sdl.fault());
             return;
+        }
+        // The file may also replace the mapping of a pad that had one, its guide button with it: closed here,
+        // it is opened again with the new one. spec 06 R32
+        for controller in self.open.values_mut().filter_map(|pad| pad.controller.take()) {
+            // SAFETY: opened by this thread, and its owner has just let it go.
+            unsafe { (self.sdl.close_controller)(controller) };
         }
         self.open_new();
     }
@@ -331,5 +337,36 @@ mod tests {
         assert_eq!(battery_at(1).unwrap().percent, 20);
         assert_eq!(battery_at(4), None);
         assert_eq!(battery_at(-1), None);
+    }
+
+    // spec 06 R32
+    #[cfg(feature = "fake")]
+    #[test]
+    fn a_pad_mapped_again_has_its_new_guide_button_at_once() {
+        use super::super::library::invented;
+
+        let shared = Arc::new(Shared::default());
+        let (sender, events) = std::sync::mpsc::channel();
+        *lock(&shared.listener) = Some(sender);
+        let facts = crate::fake::machine(std::path::Path::new("."), crate::Os::Linux).pad_facts;
+        invented::map_guide_to(5);
+        let sdl = invented::sdl2();
+        let mut reader = Reader { sdl, facts, shared, open: HashMap::new(), ignored: HashSet::new() };
+        reader.open_new();
+
+        let guides_after = |reader: &mut Reader, index| {
+            let _ = events.try_iter().count();
+            reader.handle(SdlEvent::JoyButton { which: invented::PAD, index, is_down: true });
+            let guide = PadEvent::Button { button: PadButton::Guide, is_down: true };
+            events.try_iter().filter(|(_, event)| *event == guide).count()
+        };
+        assert_eq!([5, 10].map(|index| guides_after(&mut reader, index)), [1, 0]);
+
+        invented::map_guide_to(10);
+        let _ = events.try_iter().count();
+        reader.read_mappings(std::path::Path::new("mappings.txt"));
+        assert_eq!(events.try_iter().count(), 0, "it neither left nor came");
+        assert_eq!([5, 10].map(|index| guides_after(&mut reader, index)), [0, 1]);
+        assert_eq!(invented::handles(), 1);
     }
 }

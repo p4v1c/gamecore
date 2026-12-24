@@ -25,7 +25,7 @@ const FAMILY: &str = "the controllers";
 const LOOK_EVERY: Duration = Duration::from_secs(3);
 /// A pad that has just come is not there yet for the SDL of the questions.
 const SETTLE: Duration = Duration::from_millis(500);
-/// SDL is asked twice at most.
+/// SDL3 is asked once for all pads, and once more when one of them is not in the answer.
 const NAME_LIMIT: Duration = Duration::from_secs(2 * sdl_answers::ASK.as_secs() + 2);
 /// Every emulator, each with its questions to an SDL.
 const SET_UP_LIMIT: Duration = Duration::from_secs(120);
@@ -84,7 +84,7 @@ async fn reconcile(app: &App, gone: Vec<(u8, String)>, is_first: bool) {
     }
 }
 
-/// The names SDL3 gives. A question that hangs leaves the pads unnamed, and no longer than that.
+/// The names SDL3 gives. A question that hangs leaves the measured ones.
 async fn resolve(app: &App, pads: Vec<PadInfo>) -> Vec<(PadInfo, PadName)> {
     let (of_work, asked) = (app.clone(), pads.clone());
     let work = move || {
@@ -95,12 +95,12 @@ async fn resolve(app: &App, pads: Vec<PadInfo>) -> Vec<(PadInfo, PadName)> {
         Ok::<_, crate::foundation::Error>(asked.into_iter().map(named).collect())
     };
     app.workers.run(FAMILY, NAME_LIMIT, work).await.unwrap_or_else(|error| {
-        log::warn!("the controllers are not named: {}", error.words());
-        let unnamed = |pad: PadInfo| {
-            let name = PadName { text: pad.name.clone(), source: NameSource::Unknown };
+        log::warn!("SDL3 did not name the controllers: {}", error.words());
+        let measured = |pad: PadInfo| {
+            let name = names::without_sdl(app, &pad);
             (pad, name)
         };
-        pads.into_iter().map(unnamed).collect()
+        pads.into_iter().map(measured).collect()
     })
 }
 

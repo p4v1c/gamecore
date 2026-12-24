@@ -42,6 +42,11 @@ pub fn resolve(app: &App, pad: &PadInfo) -> PadName {
     if let Some(text) = live.map(|found| found.name).filter(|name| !name.is_empty()) {
         return PadName { text, source: NameSource::Sdl3 };
     }
+    without_sdl(app, pad)
+}
+
+/// The same when SDL3 has no answer.
+pub fn without_sdl(app: &App, pad: &PadInfo) -> PadName {
     match measured(app.machine.capabilities.system, pad.vendor, pad.product) {
         Some(text) => PadName { text: text.to_owned(), source: NameSource::Table },
         None => PadName { text: pad.name.clone(), source: NameSource::Unknown },

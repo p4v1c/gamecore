@@ -28,6 +28,8 @@ const PRESSED: f32 = 0.6;
 const RELEASED: f32 = 0.3;
 /// An axis that rests this far out is a trigger with an axis of its own.
 const RESTS_AT_AN_END: u16 = i16::MAX as u16 / 2;
+/// Of a pad that says none, and whose owner gives none: a line without a name is no line.
+const NO_NAME: &str = "Controller";
 /// Presses a slow page may be behind.
 const PLACES: usize = 1024;
 
@@ -228,7 +230,8 @@ pub fn commit(
     if fields.is_empty() {
         return Ok(Err("No button was captured.".to_owned()));
     }
-    let name = if name.trim().is_empty() { session.name.as_str() } else { name.trim() };
+    let is_name = |name: &&str| !as_field(name).trim().is_empty();
+    let name = [name.trim(), session.name.as_str()].into_iter().find(is_name).unwrap_or(NO_NAME);
     let system = app.machine.capabilities.system;
     let lines: Vec<String> =
         session.guids.iter().map(|guid| mapping_line(guid, name, &fields, system)).collect();
@@ -257,10 +260,14 @@ pub const ENDED: &str = "The mapping has ended. Start it again.";
 
 /// The fields in the order of the steps, so that a pad mapped twice gives the same line.
 fn mapping_line(guid: &str, name: &str, fields: &[(&str, &str)], system: Os) -> String {
-    let name: String =
-        name.chars().map(|letter| if letter == ',' || letter.is_control() { ' ' } else { letter }).collect();
+    let name = as_field(name);
     let fields: String = fields.iter().map(|(field, token)| format!("{field}:{token},")).collect();
     format!("{guid},{name},{fields}platform:{},", platform_name(system))
+}
+
+/// Without what ends a field or a line.
+fn as_field(name: &str) -> String {
+    name.chars().map(|letter| if letter == ',' || letter.is_control() { ' ' } else { letter }).collect()
 }
 
 /// One edge of a control, as the page reads it. It needs both: a press held long skips a step.

@@ -151,7 +151,11 @@ impl MappingBase {
     }
 
     fn join(&self, sources: &str) -> Result<()> {
-        let community = read_text(&self.community).unwrap_or_default();
+        let community = match read_text(&self.community) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => String::new(),
+            // Joined without it, the mark would say that nothing is missing, for good.
+            present => present.map_err(|error| fault(&self.community, &error))?,
+        };
         let captures = self.captures()?;
         let served: String =
             captures.iter().filter(|kept| kept.is_served).map(|kept| format!("{}\n", kept.line)).collect();
@@ -287,6 +291,24 @@ mod tests {
         fs::write(&base.community, COMMUNITY.replace("b5", "b7")).unwrap();
         fs::File::options().write(true).open(&base.community).unwrap().set_modified(old).unwrap();
         assert!(served(&base).contains("a:b7"));
+    }
+
+    /// It used to be taken for an empty one, and to stay so after it was readable again.
+    #[test]
+    fn a_community_file_that_cannot_be_read_costs_nothing() {
+        let (_folder, base) = base();
+        served(&base);
+        // The owner's file changes while the community's cannot be read.
+        let aside = base.community.with_extension("aside");
+        fs::rename(&base.community, &aside).unwrap();
+        fs::create_dir(&base.community).unwrap();
+        base.save(&[PLAIN.to_owned()]).unwrap();
+        assert!(served(&base).contains("a:b5"), "the former file stays");
+
+        fs::remove_dir(&base.community).unwrap();
+        fs::rename(&aside, &base.community).unwrap();
+        let text = served(&base);
+        assert!(text.contains("a:b5") && text.contains(PLAIN), "{text}");
     }
 
     #[test]

@@ -16,7 +16,12 @@ const KEEP: Duration = Duration::from_secs(5);
 /// A pad that is not in the answer may have come since. Not more often: each question is a program.
 const ASK_AGAIN: Duration = Duration::from_secs(1);
 
-type Kept = Mutex<Option<(Instant, Vec<SdlPad>)>>;
+/// An SDL that hung is left alone for this long: more than `ASK`, because the other SDL may be asked between
+/// two pads, and hang too.
+const REST: Duration = Duration::from_secs(10);
+
+/// `None` in the place of the pads: it was not in time.
+type Kept = Mutex<Option<(Instant, Option<Vec<SdlPad>>)>>;
 
 #[derive(Default)]
 pub struct SdlAnswers {
@@ -31,7 +36,8 @@ impl SdlAnswers {
     /// give the owner's capture back as its own knowledge.
     ///
     /// # Errors
-    /// SDL could not be asked, which says nothing of the pad, and is not remembered.
+    /// SDL could not be asked, which says nothing of the pad. Only a lack of time is remembered, so that one
+    /// SDL that hangs does not cost each pad its wait.
     pub fn find(&self, app: &App, version: SdlVersion, pad: &PadInfo) -> Result<Option<SdlPad>> {
         let kept = match version {
             SdlVersion::Sdl2 => &self.sdl2,
@@ -39,23 +45,29 @@ impl SdlAnswers {
         };
         // Held while SDL is asked: a second caller waits for the same answer.
         let mut kept = kept.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((date, pads)) = &*kept
-            && date.elapsed() < KEEP
-        {
-            let found = same_pad(pads, pad);
-            if found.is_some() || date.elapsed() < ASK_AGAIN {
-                return Ok(found);
+        match &*kept {
+            Some((date, None)) if date.elapsed() < REST => return Err(platform::Error::TimedOut.into()),
+            Some((date, Some(pads))) if date.elapsed() < KEEP => {
+                let found = same_pad(pads, pad);
+                if found.is_some() || date.elapsed() < ASK_AGAIN {
+                    return Ok(found);
+                }
             }
+            _ => {}
         }
         let mappings = match version {
             SdlVersion::Sdl2 => None,
             SdlVersion::Sdl3 => super::mapping_file(app),
         };
         let question = SdlQuestion { version, library: None, mappings, hidapi: None, limit: ASK };
-        let pads = app.machine.pad_reader.ask_sdl(&question)?;
+        let answer = app.machine.pad_reader.ask_sdl(&question);
+        if answer == Err(platform::Error::TimedOut) {
+            *kept = Some((Instant::now(), None));
+        }
+        let pads = answer?;
         let found = same_pad(&pads, pad);
         // An SDL that saw nothing at all may only have been too early.
-        *kept = (!pads.is_empty()).then(|| (Instant::now(), pads));
+        *kept = (!pads.is_empty()).then(|| (Instant::now(), Some(pads)));
         Ok(found)
     }
 
@@ -123,5 +135,20 @@ mod tests {
             "name": "DualSense", "path": "", "address": null, "axes": 0, "mapping": ""}]});
         server.pc().happen("sdl-answers", &named).unwrap();
         assert_eq!(find(SdlVersion::Sdl3).unwrap().unwrap().name, "DualSense", "an empty list was not kept");
+    }
+
+    /// Three pads and an SDL3 that hangs used to take the whole time of a pass, and every name with it.
+    #[test]
+    fn an_sdl_that_hangs_is_not_asked_again_for_the_next_pad() {
+        let server = TestServer::start();
+        let app = &server.app;
+        let pad = app.machine.pad_reader.pads().remove(0);
+        let find = || app.controllers.sdl.find(app, SdlVersion::Sdl2, &pad);
+        server.pc().refuse("sdl-in-time", true);
+        assert!(find().is_err());
+        server.pc().refuse("sdl-in-time", false);
+        assert!(find().is_err(), "the answer of a moment ago");
+        app.controllers.sdl.forget();
+        assert!(find().unwrap().is_some());
     }
 }

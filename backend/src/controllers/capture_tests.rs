@@ -109,6 +109,18 @@ fn nothing_but_tokens_reaches_the_file() {
     assert_eq!(server.app.controllers.mappings.captures().unwrap().len(), 1);
 }
 
+/// A line without a name is no line: the mapping was said to be saved, and was lost.
+#[test]
+fn a_name_with_nothing_in_it_is_the_one_of_the_pad() {
+    let server = with_one_pad(Os::Linux);
+    for name in ["", " , ", "\u{1},"] {
+        start(&server.app).unwrap();
+        let saved = commit(&server.app, &bindings(&[("a", "b0")]), name).unwrap().unwrap();
+        assert_eq!(saved.controller, "Invented USB Pad");
+        assert_eq!(server.app.controllers.mappings.captures().unwrap().len(), 1, "{name:?}");
+    }
+}
+
 // spec 06 R46
 #[test]
 fn a_session_that_is_replaced_cancelled_or_too_old_is_over() {

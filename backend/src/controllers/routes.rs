@@ -117,6 +117,10 @@ async fn set_switch(State(app): State<App>, JsonBody(body): JsonBody<SwitchBody>
     });
     let done = done.await;
     deadline.close();
+    if done.is_err() && !enabled {
+        // The switch may still be on, with the pads out of some emulators already.
+        super::request_reprofile(&app);
+    }
     let Some((released, view)) = done? else { return Ok(unknown(&pack.unwrap_or_default())) };
     if enabled {
         super::request_reprofile(&app);
@@ -244,6 +248,7 @@ async fn forget(State(app): State<App>, JsonBody(body): JsonBody<ForgetBody>) ->
     Ok(Json(json!({"ok": true, "forgotten": is_forgotten})))
 }
 
+const NO_INPUT: &str = "no input left";
 const DONE: CloseFrame = CloseFrame { code: close_code::NORMAL, reason: Utf8Bytes::from_static("") };
 
 /// Every press of the pad being mapped. The guard of the server has refused the pages of others.
@@ -267,20 +272,24 @@ async fn follow(app: &App, capture: &Capture, session: &Session, socket: &mut We
     let mut heard = capture.listen();
     let mut presses = Presses::new(&session.pad);
     say(socket, "ready", json!({"session": session.id, "nodes": [session.pad.device.0]})).await?;
+    // It may have left before anybody listened: nothing would ever say so.
+    if !app.machine.pad_reader.pads().iter().any(|pad| pad.device == session.pad.device) {
+        return say(socket, "ended", json!({"reason": NO_INPUT})).await;
+    }
     let end = tokio::time::sleep_until(session.end.into());
     tokio::pin!(end);
     let reason = loop {
         tokio::select! {
             () = app.stopping.cancelled() => return None,
             () = session.is_over.cancelled() => break "the mapping has ended",
-            () = &mut end => break "no input left",
+            () = &mut end => break NO_INPUT,
             // The page only listens: this is its end.
             said = socket.recv() => {
                 said?.ok()?;
             }
             event = heard.recv() => match event {
                 Ok((device, event)) if device == session.pad.device => match event {
-                    PadEvent::Gone => break "no input left",
+                    PadEvent::Gone => break NO_INPUT,
                     PadEvent::Raw(input) => {
                         let pads = app.machine.pad_reader.pads();
                         if let Some(pad) = pads.into_iter().find(|pad| pad.device == device) {

@@ -53,6 +53,9 @@ pub struct State {
     first_look: CancellationToken,
     /// A pad came or left, or every one must be set up again.
     is_changed: Notify,
+    /// Held while one emulator is written, and while the switch is turned: what is the owner's from now on is
+    /// not written any more.
+    writing: Mutex<()>,
     /// One gesture is answered at a time.
     answering: tokio::sync::Mutex<()>,
 }
@@ -68,6 +71,7 @@ impl State {
             reader_started: CancellationToken::new(),
             first_look: CancellationToken::new(),
             is_changed: Notify::new(),
+            writing: Mutex::default(),
             answering: tokio::sync::Mutex::default(),
         }
     }

@@ -131,8 +131,11 @@ fn bus_of(guid: [u8; 16]) -> Bus {
     }
 }
 
-/// SDL 2.26 and later put a checksum of the pad's name in bytes 2 and 3.
-fn without_checksum(guid: &str) -> String {
+/// A GUID, or a mapping line that begins with one, without the checksum of the pad's name in bytes 2 and 3.
+///
+/// SDL2 puts it there since 2.26; the SDL of RetroArch has none and SDL3 gives some pads another name. Both
+/// ignore a line that carries it, and every SDL takes one that does not.
+pub fn without_checksum(guid: &str) -> String {
     match (guid.get(..4), guid.get(8..)) {
         (Some(bus), Some(rest)) => format!("{bus}0000{rest}"),
         _ => guid.to_owned(),

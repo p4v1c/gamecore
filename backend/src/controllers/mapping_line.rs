@@ -1,6 +1,7 @@
 //! One line of an SDL mapping file: `<GUID>,<name>,a:b0,leftx:a0,platform:Linux,`. Spec 06 §1.8, §1.9.
 
 use platform::Os;
+pub use platform::sdl::without_checksum;
 
 /// 32 hex digits.
 const GUID_LENGTH: usize = 32;
@@ -41,17 +42,6 @@ pub fn platform_name(system: Os) -> &'static str {
     match system {
         Os::Linux => "Linux",
         Os::Windows => "Windows",
-    }
-}
-
-/// A GUID, or a line that begins with one, without the checksum of the pad's name in bytes 2 and 3.
-///
-/// SDL2 puts it there; the SDL of RetroArch has none and SDL3 gives some pads another name. Both ignore a
-/// line that carries it, and every SDL takes one that does not.
-pub fn without_checksum(guid: &str) -> String {
-    match (guid.get(..4), guid.get(8..)) {
-        (Some(bus), Some(rest)) => format!("{bus}0000{rest}"),
-        _ => guid.to_owned(),
     }
 }
 

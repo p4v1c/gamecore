@@ -212,12 +212,11 @@ async fn a_mapping_is_saved_listed_and_forgotten() {
         json!({"field": "lefttrigger", "kind": "axis", "label": "Left trigger (L2 / LT)"})
     );
     let optional = "guide leftstick lefttrigger righttrigger rightstick rightx righty";
-    let mut listed: Vec<&str> =
+    let listed: Vec<&str> =
         started["optional"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
     let mut wanted: Vec<&str> = optional.split(' ').collect();
     wanted.sort_unstable();
     assert_eq!(listed, wanted);
-    listed.clear();
 
     let body = json!({"bindings": {"a": "b0"}});
     let saved = server.post("/api/controllers/mapping/commit", body.clone()).await.json();
@@ -282,4 +281,31 @@ async fn the_socket_tells_the_presses_and_ends_when_the_wizard_is_left() {
         (said, code),
         (vec![json!({"event": "ended", "data": {"reason": "the mapping has ended"}})], 1000)
     );
+}
+
+/// The page used to stay as it was for ten minutes, with nothing a pad could do about it.
+#[tokio::test]
+async fn the_socket_ends_when_the_pad_left_before_it_opened() {
+    let server = capture::tests::with_one_pad(Os::Linux);
+    let listener = crate::server::listen(0).await.unwrap();
+    let url = format!("ws://{}/api/ws/controllers/mapping", listener.local_addr().unwrap());
+    tokio::spawn(crate::server::serve(listener, server.app.clone()));
+    server.post("/api/controllers/mapping/start", Value::Null).await;
+    server.pc().happen("pad-gone", &json!({"pad": 1})).unwrap();
+
+    let (mut socket, _) = connect_async(&url).await.unwrap();
+    let heard = tokio::time::timeout(Duration::from_secs(5), hear_all(&mut socket)).await;
+    let (said, _) = heard.expect("it must end");
+    assert_eq!(said[1], json!({"event": "ended", "data": {"reason": "no input left"}}));
+}
+
+/// The pads may be out of some emulators already, with the switch still on.
+#[tokio::test]
+async fn a_switch_that_cannot_be_turned_off_sets_the_pads_up_again() {
+    let server = TestServer::start();
+    std::fs::create_dir_all(server.app.controllers.autoconfig.path()).unwrap();
+    let answer = server.post("/api/controllers/autoconfig", json!({"enabled": false})).await;
+    assert!(answer.status.is_server_error(), "{}", answer.status);
+    let asked = tokio::time::timeout(Duration::from_secs(1), server.app.controllers.is_changed.notified());
+    assert!(asked.await.is_ok(), "nothing asked for a new setup");
 }

@@ -1,7 +1,10 @@
 //! Writes a pad in the settings of every emulator, and takes it out again. How a file is written is the
 //! business of `packs::pads`; here is which emulators, and what is reported. Spec 06 §1.12.
 
-use std::{collections::HashSet, sync::Arc};
+use std::{
+    collections::HashSet,
+    sync::{Arc, PoisonError},
+};
 
 use super::{
     ConnectedPad,
@@ -96,14 +99,24 @@ pub struct SetUp {
 pub fn set_up(app: &App, pad: &ConnectedPad, deadline: &Deadline) -> Result<SetUp> {
     let packs = pad_packs(app)?;
     let switch = app.controllers.autoconfig.read();
-    Ok(set_up_in(&packs, &switch, pad, |pack, player| set_up_one(app, pack, player, pad, deadline)))
+    Ok(set_up_in(&packs, &switch, pad, |chosen, player| {
+        let write = || set_up_one(app, &chosen.pack, player, pad, deadline);
+        if_still_ours(app, chosen, write).unwrap_or(Ok(PadOutcome::Nothing))
+    }))
+}
+
+/// Runs the write, unless the switch was turned off since the pass began. `None`: nothing was written.
+fn if_still_ours<T>(app: &App, chosen: &PadPack, write: impl FnOnce() -> T) -> Option<T> {
+    let _alone = app.controllers.writing.lock().unwrap_or_else(PoisonError::into_inner);
+    let switch = app.controllers.autoconfig.read();
+    (switch.is_on() && chosen.is_on(&switch)).then(write)
 }
 
 fn set_up_in(
     packs: &[PadPack],
     switch: &Switch,
     pad: &ConnectedPad,
-    set_up_one: impl Fn(&Pack, u8) -> Result<PadOutcome>,
+    set_up_one: impl Fn(&PadPack, u8) -> Result<PadOutcome>,
 ) -> SetUp {
     let mut done = SetUp::default();
     let Some(player) = pad.player.filter(|player| *player <= PLAYERS) else {
@@ -119,8 +132,9 @@ fn set_up_in(
         // The only trace of a pad that is connected and does nothing in a game.
         log::info!("player {player}: automatic setup is off for {}", done.left_to_owner.join(", "));
     }
-    for PadPack { pack, .. } in on.into_iter().filter(|chosen| chosen.takes(player)) {
-        match set_up_one(pack, player) {
+    for chosen in on.into_iter().filter(|chosen| chosen.takes(player)) {
+        let pack = &chosen.pack;
+        match set_up_one(chosen, player) {
             Ok(PadOutcome::Written(what)) => done.written.push(what),
             Ok(PadOutcome::Nothing) => {}
             Ok(PadOutcome::Skipped(why)) => {
@@ -168,7 +182,10 @@ pub fn release(
     deadline: &Deadline,
 ) -> Result<Vec<String>> {
     let switch = app.controllers.autoconfig.read();
-    let release_one = |pack: &Pack| packs::pads::release(app, pack, player, occupied, deadline);
+    let release_one = |chosen: &PadPack| {
+        let write = || packs::pads::release(app, &chosen.pack, player, occupied, deadline);
+        if_still_ours(app, chosen, write).unwrap_or(Ok(Vec::new()))
+    };
     Ok(release_in(&pad_packs(app)?, &switch, player, only, release_one))
 }
 
@@ -177,7 +194,7 @@ fn release_in(
     switch: &Switch,
     player: u8,
     only: Option<&PackId>,
-    release_one: impl Fn(&Pack) -> Result<Vec<String>>,
+    release_one: impl Fn(&PadPack) -> Result<Vec<String>>,
 ) -> Vec<String> {
     let mut done = Vec::new();
     for chosen in packs {
@@ -186,7 +203,7 @@ fn release_in(
         if !(is_wanted && is_ours && chosen.takes(player)) {
             continue;
         }
-        match release_one(&chosen.pack) {
+        match release_one(chosen) {
             Ok(changed) => done.extend(changed),
             Err(error) => log::warn!("{}: player {player} is not freed: {}", chosen.pack.id, error.words()),
         }
@@ -199,21 +216,42 @@ fn release_in(
 ///
 /// Going off, the pads are taken out first, while the switch still lets GameCore write.
 pub fn switch(app: &App, only: Option<&PackId>, is_on: bool, deadline: &Deadline) -> Result<Vec<String>> {
-    let packs = pad_packs(app);
-    let former_ids = match only {
-        None => Vec::new(),
+    // Turned on for the console, no pack has a say.
+    let packs = if only.is_none() && is_on { Vec::new() } else { pad_packs(app)? };
+    turn(app, &packs, only, is_on, deadline, |pack, player| {
+        packs::pads::release(app, pack, player, &[], deadline)
+    })
+}
+
+fn turn(
+    app: &App,
+    packs: &[PadPack],
+    only: Option<&PackId>,
+    is_on: bool,
+    deadline: &Deadline,
+    release_one: impl Fn(&Pack, u8) -> Result<Vec<String>>,
+) -> Result<Vec<String>> {
+    let pack = match only {
+        None => None,
         Some(id) => {
-            let known = packs?.into_iter().find(|chosen| chosen.pack.id == *id);
-            known.ok_or_else(|| Error::bad_request(format!("no such emulator: {id}")))?.former_ids
+            let known = packs.iter().find(|chosen| chosen.pack.id == *id);
+            let known = known.ok_or_else(|| Error::bad_request(format!("no such emulator: {id}")))?;
+            Some((id, known.former_ids.as_slice()))
         }
     };
+    // A setup in progress waits before its next emulator, and finds the switch off.
+    let _alone = app.controllers.writing.lock().unwrap_or_else(PoisonError::into_inner);
     let mut released = Vec::new();
     if !is_on {
+        let switch = app.controllers.autoconfig.read();
         for player in (1..=PLAYERS).rev() {
-            released.extend(release(app, player, &[], only, deadline)?);
+            let release_one = |chosen: &PadPack| release_one(&chosen.pack, player);
+            released.extend(release_in(packs, &switch, player, only, release_one));
         }
     }
-    autoconfig::set(&app.controllers.autoconfig, only.map(|id| (id, former_ids.as_slice())), is_on)?;
+    // Later the page has been told that it failed, and the pads are being set up again.
+    let saved = deadline.commit(|| autoconfig::set(&app.controllers.autoconfig, pack, is_on));
+    saved.ok_or_else(|| Error::unavailable("The emulators took too long. Try again."))??;
     Ok(released)
 }
 
@@ -292,9 +330,9 @@ mod tests {
         let asked = RefCell::new(Vec::new());
         let run = |player: u8, switch: Value| {
             asked.borrow_mut().clear();
-            set_up_in(&packs, &switch_of(switch), &pad(player), |pack, player| {
-                asked.borrow_mut().push(format!("{}{player}", pack.id));
-                match pack.id.as_str() {
+            set_up_in(&packs, &switch_of(switch), &pad(player), |chosen, player| {
+                asked.borrow_mut().push(format!("{}{player}", chosen.pack.id));
+                match chosen.pack.id.as_str() {
                     "nes" => Ok(PadOutcome::Skipped("no trustworthy name".into())),
                     "gamecube" => Err(Error::bad_request("broken")),
                     id => Ok(PadOutcome::Written(id.to_owned())),
@@ -316,14 +354,44 @@ mod tests {
         assert_eq!((done.written.len(), done.given_up.len(), done.left_to_owner.len()), (0, 0, 5));
         assert_eq!(run(5, json!({})), SetUp::default());
     }
+
+    /// A setup in progress used to write pads into the emulators just given back to the owner.
+    #[test]
+    fn an_emulator_given_back_during_a_setup_is_not_written() {
+        let server = TestServer::start();
+        let app = &server.app;
+        let packs = choose(emulators(), None);
+        let is_alone = || app.controllers.writing.try_lock().is_err();
+        let deadline = Deadline::after(std::time::Duration::from_secs(5));
+        let turn = |only: Option<&PackId>, is_on, deadline: &Deadline| {
+            turn(app, &packs, only, is_on, deadline, |pack, player| {
+                assert!(is_alone(), "a setup could write now");
+                Ok(vec![format!("{}{player}", pack.id)])
+            })
+        };
+        let nes = PackId::parse("nes").unwrap();
+        assert_eq!(if_still_ours(app, &packs[2], is_alone), Some(true));
+        assert_eq!(turn(Some(&nes), false, &deadline).unwrap(), ["nes2", "nes1"]);
+        assert_eq!(if_still_ours(app, &packs[2], || ()), None);
+        assert_eq!(if_still_ours(app, &packs[0], || ()), Some(()), "only that one");
+
+        let too_late = Deadline::after(std::time::Duration::ZERO);
+        assert!(turn(None, false, &too_late).is_err());
+        assert!(app.controllers.autoconfig.read().is_on(), "the page was told that it failed");
+        turn(None, false, &deadline).unwrap();
+        assert_eq!(if_still_ours(app, &packs[0], || ()), None);
+    }
+
     #[test]
     fn a_place_is_freed_only_where_gamecore_wrote_it() {
         let packs = choose(emulators(), None);
         let free = |player: u8, switch: Value, only: Option<&str>| {
             let only = only.map(|id| PackId::parse(id).unwrap());
-            release_in(&packs, &switch_of(switch), player, only.as_ref(), |pack| match pack.id.as_str() {
-                "gamecube" => Err(Error::bad_request("broken")),
-                id => Ok(vec![id.to_owned()]),
+            release_in(&packs, &switch_of(switch), player, only.as_ref(), |chosen| {
+                match chosen.pack.id.as_str() {
+                    "gamecube" => Err(Error::bad_request("broken")),
+                    id => Ok(vec![id.to_owned()]),
+                }
             })
         };
         assert_eq!(free(1, json!({}), None), ["nes", "dolphin", "zeta"], "mGBA has nothing to take out");

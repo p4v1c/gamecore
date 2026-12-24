@@ -10,6 +10,9 @@ use libloading::Library;
 
 use crate::{Error, Result};
 
+#[cfg(all(test, feature = "fake"))]
+pub mod invented;
+
 /// `SDL_JoystickGUID` and `SDL_GUID`.
 #[repr(C)]
 #[derive(Clone, Copy)]

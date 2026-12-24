@@ -41,7 +41,9 @@ pub enum SystemEvent {
 /// A pad as the wake permissions know it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WakePad {
+    /// `aa:bb:cc:dd:ee:ff`.
     pub address: Option<String>,
+    pub is_wired: bool,
     pub vendor: u16,
     pub product: u16,
 }
@@ -53,11 +55,14 @@ pub struct WakeMark(pub String);
 pub trait Sleep: Send + Sync {
     fn model(&self) -> SleepModel;
     fn sweep_budget(&self) -> SweepBudget;
+    /// Whether a sleep we asked for is announced too, and held back until we are done. If not, everything is
+    /// done before `suspend`.
+    fn announces_suspend(&self) -> bool;
     /// May end only after the wake. Refused: `Err`, and the PC is awake.
     fn suspend(&self) -> Result<()>;
-    /// Time since the last input the system saw. `None` on Linux.
+    /// Time since the last input the system saw. `None` on Linux, where none ends a sleep that begins.
     fn input_idle(&self) -> Option<Duration>;
-    /// Called once.
+    /// Called once, and again after a fault of the reader: the channel before is then dead.
     fn events(&self) -> Result<Receiver<SystemEvent>>;
     /// Pads may wake the PC; on Linux keyboards and mice may not. `Err`: ask again later.
     fn allow_wake(&self, pads: &[WakePad]) -> Result<()>;

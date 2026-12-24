@@ -34,7 +34,10 @@ async fn a_dead_game_holds_no_place_and_the_next_one_has_its_own_number() {
     let mut client = server.app.events.subscribe();
     assert_eq!(launch(&server, game(&server, "nes/two.nes")).await.0, 200);
     let (names, started) = events_until(&mut client, "game:started").await;
-    assert!(names.ends_with(&["game:finished".into(), "game:started".into()]), "{names:?}");
+    assert!(
+        names.ends_with(&["game:finished".into(), "standby:exit".into(), "game:started".into()]),
+        "{names:?}"
+    );
     assert_eq!(started["session"], 2);
     // Late news of the first one ends nothing.
     end(&server.app, RunId(1), Why::Closed).await.unwrap();

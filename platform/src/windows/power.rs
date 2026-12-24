@@ -1,20 +1,34 @@
-//! Windows: power. Not written yet: every answer is "unavailable".
+//! Windows: its own `shutdown.exe`; the account of the console holds the right.
 
-use crate::{Error, Power, Result};
+use std::{os::windows::process::CommandExt, process::Command, time::Duration};
+
+use windows::Win32::System::Threading::CREATE_NO_WINDOW;
+
+use crate::{Error, Power, Result, ask};
+
+const LIMIT: Duration = Duration::from_secs(10);
 
 #[derive(Default)]
 pub struct WindowsPower;
 
 impl Power for WindowsPower {
-    fn shut_down(&self, _force: bool) -> Result<()> {
-        Err(Error::Unavailable)
+    fn shut_down(&self, force: bool) -> Result<()> {
+        shutdown("/s", force)
     }
 
-    fn restart(&self, _force: bool) -> Result<()> {
-        Err(Error::Unavailable)
+    fn restart(&self, force: bool) -> Result<()> {
+        shutdown("/r", force)
     }
 
-    fn leave_to_desktop(&self) -> Result<()> {
-        Err(Error::Unavailable)
+    fn is_desktop_apart(&self) -> bool {
+        false
     }
+}
+
+/// `force`: without it a program with something to save stops everything behind a question no pad answers.
+fn shutdown(what: &str, force: bool) -> Result<()> {
+    let mut command = Command::new("shutdown.exe");
+    command.arg(what).args(force.then_some("/f")).args(["/t", "0"]).creation_flags(CREATE_NO_WINDOW.0);
+    let answer = ask(&mut command, LIMIT)?;
+    if answer.is_success() { Ok(()) } else { Err(Error::other(answer.complaint())) }
 }

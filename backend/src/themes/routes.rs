@@ -12,6 +12,7 @@ use super::{SDK_VERSION, active, choose, manifest};
 use crate::{
     App,
     foundation::{Error, errors::Result},
+    profiles,
     server::JsonBody,
 };
 
@@ -41,6 +42,11 @@ struct Chosen {
 
 async fn post_active(State(app): State<App>, JsonBody(chosen): JsonBody<Chosen>) -> Result<Json<Value>> {
     let (of_worker, id) = (app.clone(), chosen.id.clone());
-    app.workers.run("themes", LIMIT, move || choose(&of_worker, id.as_deref())).await?;
+    let put_on = move || {
+        choose(&of_worker, id.as_deref())?;
+        // Chosen by whoever plays: their profile wears it from now on.
+        profiles::remember_theme(&of_worker, id.as_deref())
+    };
+    app.workers.run("themes", LIMIT, put_on).await?;
     Ok(Json(json!({"ok": true, "active": chosen.id})))
 }

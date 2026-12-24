@@ -2,11 +2,11 @@
 
 use std::fs;
 
-use axum::http::StatusCode;
+use axum::http::{Method, StatusCode};
 use serde_json::{Value, json};
 
 use super::{SDK_VERSION, active, manifest, shipped};
-use crate::server::testing::TestServer;
+use crate::{profiles, server::testing::TestServer};
 
 fn add(server: &TestServer, folder: &str, change: Value) {
     let path = server.app.paths.themes().join(folder);
@@ -210,5 +210,21 @@ fn every_theme_we_ship_loads() {
     for theme in shipped {
         assert!(theme.compatible && theme.warnings.is_empty(), "{}: {:?}", theme.id, theme.warnings);
         assert!(theme.styles.is_some(), "{}", theme.id);
+    }
+}
+
+// spec 04 R12
+#[tokio::test]
+async fn the_active_profile_keeps_the_theme_it_put_on() {
+    let server = TestServer::start();
+    add(&server, "beach", json!({}));
+    let id = profiles::active(&server.app).unwrap().id;
+    let path = format!("/api/profiles/{id}");
+    let named = server.ask(Method::PATCH, &path, &[], br#"{"name": "Maple"}"#.into()).await;
+    assert_eq!(named.status, StatusCode::OK);
+    for theme in [json!("beach"), Value::Null] {
+        assert_eq!(put_on(&server, theme.clone()).await.0, StatusCode::OK);
+        let profile = serde_json::to_value(profiles::active(&server.app).unwrap()).unwrap();
+        assert_eq!(profile["theme"], theme);
     }
 }

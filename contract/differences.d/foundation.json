@@ -35,13 +35,6 @@
     "until": "bios"
   },
   {
-    "recording": "windows/0102-sysinfo",
-    "at": ["body.web"],
-    "why": "The addons are not looked for yet.",
-    "spec": "PLAN 3",
-    "until": "web"
-  },
-  {
     "recording": "windows/0203-overlay-page",
     "at": ["status"],
     "why": "One interface for both systems: the page of the bezels is there, and no window of Windows opens it.",

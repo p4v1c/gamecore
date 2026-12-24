@@ -5,7 +5,7 @@
 | Route | Does |
 |---|---|
 | `GET /api/themes` | every theme that can be read, the one that is on, the SDK number |
-| `POST /api/themes/active` | puts one on, `null` for the built-in look; sends `theme:changed` |
+| `POST /api/themes/active` | puts one on, `null` for the built-in look; sends `theme:changed`. The active profile wears it from now on |
 
 | File | Holds |
 |---|---|

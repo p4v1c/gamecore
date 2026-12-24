@@ -1,10 +1,6 @@
 [
   {"recording": "linux/2301-login-page", "at": ["headers.etag"], "why": "The sign-in page is never kept, so it has no mark to compare.", "spec": "01 §2.9"},
   {"recording": "windows/2301-login-page", "at": ["headers.etag"], "why": "The sign-in page is never kept, so it has no mark to compare.", "spec": "01 §2.9"},
-  {"recording": "linux/2502-theme-none", "at": ["files.config/profiles/profiles.json"], "why": "The theme is not kept on the profile yet.", "spec": "01 §2.6", "until": "profiles"},
-  {"recording": "windows/2502-theme-none", "at": ["files.config/profiles/profiles.json"], "why": "The theme is not kept on the profile yet.", "spec": "01 §2.6", "until": "profiles"},
-  {"recording": "linux/2503-theme-shelf", "at": ["files.config/profiles/profiles.json"], "why": "The theme is not kept on the profile yet.", "spec": "01 §2.6", "until": "profiles"},
-  {"recording": "windows/2503-theme-shelf", "at": ["files.config/profiles/profiles.json"], "why": "The theme is not kept on the profile yet.", "spec": "01 §2.6", "until": "profiles"},
   {"recording": "linux/2506-theme-newer", "at": ["body.detail"], "why": "The refusal says why the theme cannot be used.", "spec": "01 §2.6"},
   {"recording": "windows/2506-theme-newer", "at": ["body.detail"], "why": "The refusal says why the theme cannot be used.", "spec": "01 §2.6"},
   {"recording": "linux/2507-theme-incomplete", "at": ["body.detail"], "why": "The refusal says why the theme cannot be used.", "spec": "01 §2.6"},

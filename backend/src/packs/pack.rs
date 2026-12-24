@@ -6,6 +6,7 @@
 
 mod games;
 mod install;
+mod rules;
 mod settings;
 mod start;
 

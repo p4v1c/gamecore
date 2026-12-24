@@ -85,7 +85,7 @@ export const createScreensaver = (sdk, Box3D) => {
 
     useEffect(() => {
       if (stage !== 'screensaver') return
-      const tick = () => setClock(new Date().toLocaleTimeString('fr-FR',
+      const tick = () => setClock(new Date().toLocaleTimeString('en-GB',
         { hour: '2-digit', minute: '2-digit' }))
       tick()
       const c = setInterval(tick, 10000)

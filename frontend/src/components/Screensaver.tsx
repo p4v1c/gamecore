@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react'
 import { ComeAndGo, EASE_IN_OUT, Moving } from './ui/ComeAndGo'
 import { useStore } from '../store'
+import { fmtClock } from './ui'
 import { api } from '../api'
 import { useLocalWake } from '../hooks/useLocalWake'
 
@@ -54,7 +55,7 @@ export default function Screensaver() {
   // Rotate covers + tick the clock
   useEffect(() => {
     if (stage !== 'screensaver') return
-    const tick = () => setClock(new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }))
+    const tick = () => setClock(fmtClock(new Date()))
     tick()
     const clockT = setInterval(tick, 10000)
     const rotateT = setInterval(() => setIdx(i => i + 1), ROTATE_MS)

@@ -76,6 +76,15 @@ describe('an application on somebody\'s PC', () => {
   })
 })
 
+it('says why the network could not be left', async () => {
+  const c = draw()
+  await waitFor(() => expect(c.querySelectorAll('.gcs-wifi-row').length).toBe(2))
+  vi.stubGlobal('fetch', vi.fn(async () => (
+    { ok: false, status: 409, statusText: 'Conflict', json: async () => ({ detail: 'The network is managed elsewhere.' }) })))
+  fireEvent.click(c.querySelector('.gcs-wifi-row')!)
+  await waitFor(() => expect(c.textContent).toContain('The network is managed elsewhere.'))
+})
+
 describe('the Wi-Fi radio switch', () => {
   it('asks twice before cutting the only connection, then hides the list', async () => {
     const c = draw()

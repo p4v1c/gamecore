@@ -19,6 +19,9 @@ export function fmtTime(secs: number): string {
   return `${m}m`
 }
 
+/** "21:04", on every screen of the host. */
+export const fmtClock = (d: Date) => d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+
 export function fmtDate(iso: string | null): string {
   if (!iso) return 'Never'
   const d = new Date(iso)

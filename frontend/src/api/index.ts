@@ -16,7 +16,7 @@ export type { OverlayOption, OverlayChoices, ResolvedOverlay } from './overlays'
 export type { StandbyItem, StandbyPlaylist } from './standby'
 export type { Profile, ProfileController, ProfilesState, ProfileFields } from './profiles'
 
-import { BASE, get, post, postDetailed } from './http'
+import { BASE, get, post, postDetailed, sendDetailed } from './http'
 
 export interface SystemEntry {
   id: string
@@ -203,6 +203,8 @@ export interface CatalogEntry {
   installed: boolean
   /** Its program is on this PC; null when nobody can tell (Steam, a website). */
   present: boolean | null
+  /** Address of its picture, null when the pack has none. */
+  logo: string | null
   /** What GameCore installed, '' when that build numbers nothing. */
   version: string
   /** Blocks ignored because a local pack is data only (generator.py, services…). */
@@ -422,7 +424,7 @@ export const api = {
      */
     details: () => get<{ ssid: string; security: string; channel: number; band: string; rate: string }[]>('/settings/wifi/details'),
     connect: (ssid: string, password = '') => post<{ ok: boolean; wrong_password: boolean; error?: string }>('/settings/wifi/connect', { ssid, password }),
-    disconnect: () => fetch(BASE + '/settings/wifi/connect', { method: 'DELETE' }).then(r => r.json()) as Promise<{ ok: boolean; error?: string }>,
+    disconnect: () => sendDetailed<{ ok: boolean; error?: string }>('DELETE', '/settings/wifi/connect'),
     /** Rejects with the backend's sentence (Windows refused, hardware block). */
     setRadio: (enabled: boolean) => postDetailed<{ enabled: boolean | null }>('/settings/wifi/radio', { enabled }),
     /** Captive portal (hotel, train…): is a sign-in page standing in the way? */

@@ -99,7 +99,8 @@ const Nothing = () => null
  * A rule every theme must remember is a rule the host should enforce.
  */
 function ModalScope({ children }: { children: React.ReactNode }) {
-  const { openModal, closeModal } = useStore()
+  const openModal = useStore(s => s.openModal)
+  const closeModal = useStore(s => s.closeModal)
   useEffect(() => {
     openModal()
     return () => closeModal()

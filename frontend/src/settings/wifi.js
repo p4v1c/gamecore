@@ -186,7 +186,7 @@ export const createWifiPage = (sdk, useSlow, OwnDialog) => {
         sdk.api.wifi.disconnect()
           .then((r) => { setMsg(r.ok ? `Disconnected from ${n.ssid}.`
                                      : (r.error || 'Could not disconnect.')); load() })
-          .catch(() => setMsg('Could not reach the backend.'))
+          .catch((e) => setMsg(e instanceof TypeError ? 'Could not reach the backend.' : e.message))
           .finally(() => setBusy(false))
         return
       }

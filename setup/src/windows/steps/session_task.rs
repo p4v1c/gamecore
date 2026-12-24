@@ -15,9 +15,9 @@ use anyhow::{Context, Result};
 use crate::{
     record::Record,
     settings::{Mode, Settings},
-    system::{Say, Step},
+    system::{Said, Say, Step},
     windows::{
-        addon_tasks, running,
+        addon_tasks, folders, running,
         task_xml::{Account, TaskXml, Trigger},
         update,
         win32::{
@@ -161,6 +161,10 @@ impl Step for SessionTask {
         let sid = accounts::sid_of(&qualified(&settings.player))?;
         let program = session_program(&settings.root);
         let mut changes = Vec::new();
+        let release = std::env::current_exe().unwrap_or_default().ancestors().nth(2).map(Path::to_owned);
+        if [Some(settings.root.clone()), release].iter().flatten().any(|it| folders::has_download_mark(it)) {
+            changes.push(format!("remove the download mark from {}", settings.root.display()));
+        }
         for task in wanted(settings, &sid, &program) {
             if !is_there(&task)? {
                 let when = if task.xml.trigger.is_some() { "at the sign-in" } else { "on demand" };
@@ -183,9 +187,14 @@ impl Step for SessionTask {
         Ok(changes)
     }
 
-    fn apply(&self, settings: &Settings, record: &mut Record, _say: Say) -> Result<()> {
+    fn apply(&self, settings: &Settings, record: &mut Record, say: Say) -> Result<()> {
         let sid = accounts::sid_of(&qualified(&settings.player))?;
         let program = session_program(&settings.root);
+        if folders::has_download_mark(&settings.root)
+            && let Err(error) = folders::remove_download_mark(&settings.root)
+        {
+            say(Said::Warning(format!("Windows may question GameCore at its first start: {error:#}")));
+        }
         for task in wanted(settings, &sid, &program) {
             if !is_there(&task)? {
                 record.note(self.name(), task.noted_as, true)?;

@@ -1,6 +1,10 @@
 //! The folders only administrators write in, and those of the player.
 
-use std::{fs, path::Path, time::Duration};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 use anyhow::{Context, Result, bail};
 
@@ -9,6 +13,7 @@ use super::{
     steps::tool,
     win32::{accounts, rights, token},
 };
+use crate::release::VERSION;
 
 /// What everybody may read, and administrators alone may write.
 const READ_BY_ALL: &str = "(A;OICI;0x1200a9;;;BU)";
@@ -76,6 +81,46 @@ pub fn give(folder: &Path, player: &str) -> Result<()> {
     Ok(())
 }
 
+const DOWNLOAD_MARK: &str = ":Zone.Identifier";
+
+fn mark_of(file: &Path) -> PathBuf {
+    let mut mark = file.as_os_str().to_owned();
+    mark.push(DOWNLOAD_MARK);
+    mark.into()
+}
+
+/// Whether Explorer unpacked this release from a download: each file then carries the mark of the web, a copy
+/// keeps it, and SmartScreen questions GameCore.exe.
+pub fn has_download_mark(release: &Path) -> bool {
+    mark_of(&release.join(VERSION)).exists()
+}
+
+/// `VERSION` last: it says whether there is something left to do.
+pub fn remove_download_mark(folder: &Path) -> Result<()> {
+    let mut folders = vec![folder.to_owned()];
+    while let Some(folder) = folders.pop() {
+        for entry in fs::read_dir(&folder).with_context(|| folder.display().to_string())? {
+            let entry = entry?;
+            let kind = entry.file_type()?;
+            if kind.is_dir() {
+                folders.push(entry.path());
+            } else if kind.is_file() && entry.file_name() != VERSION {
+                remove_mark(&entry.path())?;
+            }
+        }
+    }
+    remove_mark(&folder.join(VERSION))
+}
+
+fn remove_mark(file: &Path) -> Result<()> {
+    match fs::remove_file(mark_of(file)) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+            Err(error).with_context(|| file.display().to_string())
+        }
+        _ => Ok(()),
+    }
+}
+
 /// `C:\` of `C:\GameCore`.
 pub fn root_of(folder: &Path) -> String {
     folder.ancestors().last().unwrap_or(folder).to_string_lossy().into_owned()
@@ -113,5 +158,24 @@ mod tests {
         let sid = token::own_sid().unwrap();
         give(&folder, &accounts::name_of(&sid).unwrap()).unwrap();
         assert!(access::may_modify(&rights::access(&folder).unwrap(), &sid));
+    }
+
+    #[test]
+    fn the_mark_of_a_download_leaves_every_file() {
+        let place = tempfile::tempdir().unwrap();
+        let folder = place.path();
+        fs::create_dir(folder.join("shell")).unwrap();
+        let files = [folder.join(VERSION), folder.join(r"shell\GameCore.exe"), folder.join("plain.txt")];
+        for file in &files {
+            fs::write(file, "content").unwrap();
+        }
+        assert!(!has_download_mark(folder));
+        for file in &files[..2] {
+            fs::write(mark_of(file), "[ZoneTransfer]\r\nZoneId=3\r\n").unwrap();
+        }
+        assert!(has_download_mark(folder));
+        remove_download_mark(folder).unwrap();
+        assert!(files.iter().all(|file| !mark_of(file).exists()));
+        assert!(files.iter().all(|file| fs::read_to_string(file).unwrap() == "content"));
     }
 }

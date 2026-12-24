@@ -1,0 +1,26 @@
+[
+  {
+    "recording": "linux/2801-resolve-game",
+    "at": ["files.config/bezel-holes.json"],
+    "why": "The holes are remembered in memory only: a picture is measured once per start of the server.",
+    "spec": "05 §3.2"
+  },
+  {
+    "recording": "linux/2802-resolve-system",
+    "at": ["files.config/bezel-holes.json"],
+    "why": "The holes are remembered in memory only: a picture is measured once per start of the server.",
+    "spec": "05 §3.2"
+  },
+  {
+    "recording": "linux/2821-upload-not-an-image",
+    "at": ["body.detail"],
+    "why": "The sentence no longer promises JPEG and WebP, which were always refused one check later.",
+    "spec": "05 §2.1"
+  },
+  {
+    "recording": "linux/2823-upload-wrong-type",
+    "at": ["body.detail"],
+    "why": "Only a PNG can be a bezel here: a JPEG was accepted by its type, then refused for having no hole.",
+    "spec": "05 §2.1"
+  }
+]

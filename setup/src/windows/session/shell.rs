@@ -26,7 +26,7 @@ use crate::{
         },
         win32::{
             blank_window::{self, Look, Place},
-            screen::{self, HELPERS},
+            screen::{self, ACCESSIBILITY_KEYS},
             signals::{self, Mutex, Signal},
             tasks,
             token::is_administrator,
@@ -86,9 +86,9 @@ fn without_shortcut(flags: u32) -> u32 {
 /// What a player sees without Explorer: black, no pointer, and nothing Windows may ask.
 fn make_a_console() {
     screen::make_plain();
-    for helper in &HELPERS {
-        if let Err(error) = helper.change(without_shortcut) {
-            log::warn!("{}: {error:#}", helper.key);
+    for aid in &ACCESSIBILITY_KEYS {
+        if let Err(error) = aid.change(without_shortcut) {
+            log::warn!("{}: {error:#}", aid.key);
         }
     }
 }
@@ -97,10 +97,10 @@ fn make_a_console() {
 fn give_the_desktop_back() {
     let read = |key: &str, name| text_of(key, name).ok().flatten();
     screen::set_wallpaper(&read(r"HKCU:\Control Panel\Desktop", "Wallpaper").unwrap_or_default());
-    for helper in &HELPERS {
-        let saved = read(&format!(r"HKCU:\Control Panel\Accessibility\{}", helper.key), "Flags");
+    for aid in &ACCESSIBILITY_KEYS {
+        let saved = read(&format!(r"HKCU:\Control Panel\Accessibility\{}", aid.key), "Flags");
         if let Some(saved) = saved.and_then(|flags| flags.parse().ok()) {
-            let _ = helper.change(|_| saved);
+            let _ = aid.change(|_| saved);
         }
     }
 }

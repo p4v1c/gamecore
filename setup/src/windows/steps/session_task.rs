@@ -19,6 +19,7 @@ use crate::{
     windows::{
         addon_tasks, running,
         task_xml::{Account, TaskXml, Trigger},
+        update,
         win32::{
             accounts,
             shell::{Shortcut, public_desktop, write_shortcut},
@@ -204,6 +205,7 @@ impl Step for SessionTask {
     }
 
     fn undo(&self, record: &Record, _say: Say) -> Result<()> {
+        update::let_winlogon_restart_the_shell()?;
         if let Some(noted) = super::noted(record, self.name()) {
             for path in shortcuts() {
                 if noted.contains_key(&*path.to_string_lossy()) && path.exists() {
@@ -212,7 +214,7 @@ impl Step for SessionTask {
             }
         }
         // The last one is of an update whose way back failed.
-        for path in [SHELL, SESSION, crate::windows::update::GUARD_TASK] {
+        for path in [SHELL, SESSION, update::GUARD_TASK] {
             tasks::delete(path)?;
         }
         addon_tasks::remove()?;

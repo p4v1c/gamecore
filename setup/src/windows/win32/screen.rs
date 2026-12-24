@@ -134,7 +134,7 @@ fn system_setting(
 }
 
 /// A help for the keyboard with a shortcut of its own: five times Shift asks a question over a game.
-pub struct Helper {
+pub struct AccessibilityKey {
     /// Under `Control Panel\Accessibility` in the profile.
     pub key: &'static str,
     /// `SPI_GET...`; to set it is the next number.
@@ -143,13 +143,13 @@ pub struct Helper {
     numbers: usize,
 }
 
-pub const HELPERS: [Helper; 3] = [
-    Helper { key: "StickyKeys", ask: 0x3A, numbers: 2 },
-    Helper { key: "ToggleKeys", ask: 0x34, numbers: 2 },
-    Helper { key: "Keyboard Response", ask: 0x32, numbers: 6 },
+pub const ACCESSIBILITY_KEYS: [AccessibilityKey; 3] = [
+    AccessibilityKey { key: "StickyKeys", ask: 0x3A, numbers: 2 },
+    AccessibilityKey { key: "ToggleKeys", ask: 0x34, numbers: 2 },
+    AccessibilityKey { key: "Keyboard Response", ask: 0x32, numbers: 6 },
 ];
 
-impl Helper {
+impl AccessibilityKey {
     /// Changes its flags until the end of this sign-in.
     pub fn change(&self, flags: impl FnOnce(u32) -> u32) -> Result<()> {
         let mut data = vec![0_u32; self.numbers];

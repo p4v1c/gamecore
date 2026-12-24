@@ -69,8 +69,9 @@ pub fn stop_all(root: &Path) -> Result<()> {
     running::end_all(root)
 }
 
-/// Also after a power cut in an update: Windows has no other value, and 0 would leave a console without a shell.
-fn let_winlogon_restart_the_shell() -> Result<()> {
+/// Also after a power cut in an update, and at the uninstall, which stops GameCore for good: Windows has no other
+/// value, and with 0 a desktop that crashed does not come back.
+pub fn let_winlogon_restart_the_shell() -> Result<()> {
     registry::write(WINLOGON, RESTARTS_SHELL, &1.into())
 }
 

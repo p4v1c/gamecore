@@ -57,6 +57,37 @@ fn two_writers_do_not_take_each_other_s_temporary() {
 }
 
 #[test]
+fn a_stream_that_breaks_leaves_the_old_file() {
+    struct Breaks(bool);
+    impl Read for Breaks {
+        fn read(&mut self, into: &mut [u8]) -> io::Result<usize> {
+            if std::mem::replace(&mut self.0, true) {
+                return Err(io::Error::other("the archive is damaged"));
+            }
+            into[0] = b'x';
+            Ok(1)
+        }
+    }
+    let folder = folder();
+    let path = folder.path().join("bios.bin");
+    assert_eq!(copy_atomically(&mut &b"whole"[..], &path).unwrap(), 5);
+    assert!(copy_atomically(&mut Breaks(false), &path).is_err());
+    assert_eq!(fs::read(&path).unwrap(), b"whole");
+    assert_eq!(names_in(folder.path()), ["bios.bin"]);
+}
+
+#[test]
+fn files_written_together_are_flushed_together() {
+    let folder = folder();
+    let files = ["a", "b"].map(|name| folder.path().join(name));
+    for file in &files {
+        write_unflushed(file, &mut &b"part"[..]).unwrap();
+    }
+    flush(&files).unwrap();
+    assert!(flush(&[folder.path().join("missing")]).is_err());
+}
+
+#[test]
 fn only_old_unfinished_files_are_swept_away() {
     let folder = folder();
     let old = std::time::SystemTime::now() - FORGOTTEN * 2;

@@ -1,0 +1,105 @@
+{
+  "*": {
+    "events.storage:mounted": "The invented PC finds its disk a moment after the start, at any request.",
+    "files.config/bios-folder.json": "The BIOS folder is read once the grid is there, beside the requests.",
+    "files.bios/README.txt": "Says to the player what goes in the one BIOS folder. Written beside the requests.",
+    "files.config/profiles/profiles.json.profiles[].primary": "Who keeps the saves made before profiles: the page says so before a removal.",
+    "files.config/session.json.bg_since": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.bg_total": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.boot_id": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.exec_path": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.game_key": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.job": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.launch_args": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.leader_start": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.pid": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.port": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.rom_path": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.session": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.started_at": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.state": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.system_id": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.sessions[].session": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.sessions[].job": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.sessions[].port": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.emu/gamemedia/nes/meadow-quest-usa/game.json": "The background search for pictures writes it when it gets there, beside any request."
+  },
+  "GET /catalog": {
+    "body[].present": "As on Windows: whether the program is there, for the button of the page.",
+    "body[].version": "As on Windows: the version of the program."
+  },
+  "GET /media/{system_id}/{filename:path}/media/{media_type}": {
+    "files.emu/gamemedia/nes/meadow-quest-usa/game.json.media.box-back.category": "What the scraper knows of the picture and of the game, for the settings page and the themes.",
+    "files.emu/gamemedia/nes/meadow-quest-usa/game.json.media.box-back.kind": "What the scraper knows of the picture and of the game, for the settings page and the themes.",
+    "files.emu/gamemedia/nes/meadow-quest-usa/game.json.media.box-back.region": "What the scraper knows of the picture and of the game, for the settings page and the themes.",
+    "files.emu/gamemedia/nes/meadow-quest-usa/game.json.media.box-back.ss_type": "What the scraper knows of the picture and of the game, for the settings page and the themes.",
+    "files.emu/gamemedia/nes/meadow-quest-usa/game.json.meta.classifications": "What the scraper knows of the picture and of the game, for the settings page and the themes.",
+    "files.emu/gamemedia/nes/meadow-quest-usa/game.json.meta.coop": "What the scraper knows of the picture and of the game, for the settings page and the themes.",
+    "files.emu/gamemedia/nes/meadow-quest-usa/game.json.meta.esrb": "What the scraper knows of the picture and of the game, for the settings page and the themes.",
+    "files.emu/gamemedia/nes/meadow-quest-usa/game.json.meta.rating_count": "What the scraper knows of the picture and of the game, for the settings page and the themes."
+  },
+  "GET /profiles": {
+    "body.profiles[].primary": "Who keeps the saves made before profiles: the page says so before a removal.",
+    "files.config/profiles/profiles.json.auto_login": "The book is written whole, with the values it starts from.",
+    "files.config/profiles/profiles.json.broken-*": "The damaged file, put aside under a readable date.",
+    "events.playtime:rekeyed": "The hours of a disc's track went to the file the library lists, at the start: the screens read them again."
+  },
+  "GET /ready": {
+    "events.playtime:rekeyed": "The hours of a disc's track went to the file the library lists, at the start: the screens read them again."
+  },
+  "GET /settings/wifi/status": {
+    "body.scan": "As on Windows: whether this PC can list the networks."
+  },
+  "GET /sysinfo": {
+    "body.capabilities": "What this PC can do: the interface no longer asks which system it is.",
+    "body.platform": "As on Windows, for the texts that name the system.",
+    "body.web": "As on Windows: the addresses for the phone."
+  },
+  "GET /systems": {
+    "body[].gameCount": "The home screen shows the number without reading each library."
+  },
+  "POST /catalog/{pack_id}/install": {
+    "events.catalog:log": "The lines of the real install, where the recording had a stand-in.",
+    "events.catalog:done": "The end of the real install, where the recording had a stand-in.",
+    "files.emulators/.lock": "One install at a time, also between the page and the command line.",
+    "files.config/systems.json": "The tile of the console that was installed.",
+    "files.config/systems.json.bak-merge": "The grid of before, kept.",
+    "files.~/.config/gamecore-retroarch/nes.cfg": "The settings GameCore gives to the program it installed."
+  },
+  "POST /catalog/{pack_id}/remove": {
+    "files.config/catalog-removed.json": "The tile that was taken off does not come back at the next update.",
+    "files.config/systems.json": "The grid without the tile.",
+    "files.config/systems.json.bak-merge": "The grid of before, kept."
+  },
+  "POST /controllers/mapping/commit": {
+    "files.config/gamecontrollerdb_user.txt": "The player's mappings are filed in DATA on Linux too."
+  },
+  "POST /controllers/mapping/forget": {
+    "files.config/gamecontrollerdb_user.txt": "The player's mappings are filed in DATA on Linux too."
+  },
+  "POST /games/launch": {
+    "events.game:presented": "The game's window is in front: the interface unlocks the pad then, and not after a guess."
+  },
+  "POST /pergame/{system_id}/open": {
+    "events.game:presented": "The window is in front: the interface unlocks the pad then, and not after a guess.",
+    "events.standby:exit": "Every launch wakes the box, this one too."
+  },
+  "POST /power/close-games": {
+    "body.forced": "As on Linux: how many games had to be ended by force."
+  },
+  "POST /power/close": {
+    "body.survivors": "As on Windows: the games that would not end."
+  },
+  "POST /settings/audio/sink": {
+    "events.audio:changed": "The volume shown on the TV follows the one set on a phone."
+  },
+  "POST /settings/audio/volume": {
+    "events.audio:changed": "The volume shown on the TV follows the one set on a phone."
+  },
+  "POST /settings/bluetooth/disconnect": {
+    "body.message": "As on Windows: a sentence for the page."
+  },
+  "PUT /profiles/active": {
+    "body.primary": "Who keeps the saves made before profiles: the page says so before a removal."
+  }
+}

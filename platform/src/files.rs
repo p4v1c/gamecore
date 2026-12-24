@@ -3,8 +3,9 @@
 //! What differs is in `linux/files.rs` and `windows/files.rs`.
 
 use std::{
+    collections::BTreeSet,
     fs::{self, File, OpenOptions},
-    io::{self, Write},
+    io::{self, Read},
     path::{Path, PathBuf},
     process,
     sync::atomic::{AtomicU64, Ordering},
@@ -33,21 +34,42 @@ pub struct DiskSpace {
 /// The folder must exist: creating it would write on the system disk when the player's own is unplugged.
 /// The rights of a file already there are kept.
 pub fn write_atomically(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    write_beside(path, bytes, false)
+    write_beside(path, &mut &*bytes, false).map(drop)
+}
+
+/// The same for what is too large to hold in memory. Gives its size. An error of `from` leaves no file.
+pub fn copy_atomically(from: &mut dyn Read, path: &Path) -> io::Result<u64> {
+    write_beside(path, from, false)
+}
+
+/// Fills a file of a folder nobody reads yet, without waiting for the disk, which takes minutes for thousands
+/// of small ones. Call `flush` before anything relies on them.
+pub fn write_unflushed(path: &Path, from: &mut dyn Read) -> io::Result<u64> {
+    io::copy(from, &mut File::create(path)?)
+}
+
+/// Waits until these files are on the disk itself, and their folders.
+pub fn flush(files: &[PathBuf]) -> io::Result<()> {
+    for file in files {
+        // Windows only flushes what was opened to be written.
+        OpenOptions::new().write(true).open(file)?.sync_all()?;
+    }
+    let folders: BTreeSet<_> = files.iter().filter_map(|file| file.parent()).collect();
+    folders.into_iter().try_for_each(system::flush_folder)
 }
 
 /// The same for a secret: only this account can read the file.
 pub fn write_private_atomically(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    write_beside(path, bytes, true)
+    write_beside(path, &mut &*bytes, true).map(drop)
 }
 
-fn write_beside(path: &Path, bytes: &[u8], is_private: bool) -> io::Result<()> {
+fn write_beside(path: &Path, from: &mut dyn Read, is_private: bool) -> io::Result<u64> {
     // Not named after the target, whose name may already be as long as the disk allows.
     static LAST: AtomicU64 = AtomicU64::new(0);
     let number = LAST.fetch_add(1, Ordering::Relaxed);
     let temporary = path.with_file_name(format!(".{}-{number}{UNFINISHED}", process::id()));
 
-    let written = (|| {
+    let written = (|| -> io::Result<u64> {
         let mut file = OpenOptions::new().write(true).create(true).truncate(true).open(&temporary)?;
         if is_private {
             make_private(&file)?;
@@ -55,20 +77,53 @@ fn write_beside(path: &Path, bytes: &[u8], is_private: bool) -> io::Result<()> {
             file.set_permissions(present.permissions())?;
         }
         crash_point("write:created");
-        file.write_all(bytes)?;
+        let size = io::copy(from, &mut file)?;
         crash_point("write:written");
         // The rename alone survives a power cut on NTFS and ext4, and leaves zeros or nothing in the file.
         file.sync_all()?;
         drop(file);
         crash_point("write:flushed");
-        replace_file(&temporary, path)
+        replace_file(&temporary, path)?;
+        Ok(size)
     })();
     if written.is_err() {
         let _ = fs::remove_file(&temporary);
     }
-    written?;
+    let size = written?;
     crash_point("write:renamed");
-    system::flush_folder(path.parent().unwrap_or(Path::new(".")))
+    system::flush_folder(path.parent().unwrap_or(Path::new(".")))?;
+    Ok(size)
+}
+
+/// Copies a file of any size to `to`, with its date and rights. Under another name until it is whole: a
+/// copy cut short is never taken for the file. Nothing is written over.
+pub fn copy_file(from: &Path, to: &Path) -> io::Result<()> {
+    let (from, to) = (long_path(from), long_path(to));
+    if to.symlink_metadata().is_ok() {
+        return Err(io::Error::new(io::ErrorKind::AlreadyExists, "a file of that name is already there"));
+    }
+    let mut unfinished = to.clone().into_os_string();
+    unfinished.push(".importing");
+    let copied = (|| {
+        let mut source = File::open(&from)?;
+        let about = source.metadata()?;
+        // One left by a run that was cut may be read-only.
+        let _ = fs::remove_file(&unfinished);
+        let mut copy = File::create_new(&unfinished)?;
+        let size = io::copy(&mut source, &mut copy)?;
+        if size != about.len() {
+            return Err(io::Error::other("it changed while it was read"));
+        }
+        copy.set_modified(about.modified()?)?;
+        copy.set_permissions(about.permissions())?;
+        copy.sync_all()?;
+        drop(copy);
+        replace_file(Path::new(&unfinished), &to)
+    })();
+    if copied.is_err() {
+        let _ = fs::remove_file(&unfinished);
+    }
+    copied
 }
 
 /// Deletes what a power cut left of `write_atomically` in this folder, not in those inside it.

@@ -2,9 +2,11 @@
   "rules": {
     "05 R2": "no test can see every wait: each of these calls goes to a worker with a limit, and scripts/check-tree.mjs keeps blocking calls out of the features",
     "05 R3": "the bound is in preparation.rs, and what the clean-up writes is tested by controllers (profiling.rs); no fake makes one emulator's file hang",
+    "05 R18": "only Windows gives a folder a short name: files::path_for_emulator, called by for_retroarch in backend/src/packs/plan.rs",
     "05 R54": "only a real desktop shows it: list of the virtual machines",
     "05 R55": "only a real desktop shows it: list of the virtual machines",
     "05 R58": "only a real desktop shows it: list of the virtual machines",
-    "05 R59": "only a real desktop shows it: list of the virtual machines"
+    "05 R59": "only a real desktop shows it: list of the virtual machines",
+    "05 R80": "only a real Windows desktop shows it: list of the virtual machines"
   }
 }

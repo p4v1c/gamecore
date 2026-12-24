@@ -2,7 +2,7 @@
 
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
-    fs,
+    fs::{self, File},
     path::{Component, Path, PathBuf},
     sync::Arc,
 };
@@ -307,13 +307,12 @@ impl Pass<'_> {
     }
 }
 
-// ponytail: held in memory whole, 240 MB for the largest; `platform::files` has no writer that takes a
-// stream yet.
 fn copy(from: &Path, to: &Path) -> Result<()> {
     if let Some(folder) = to.parent() {
         fs::create_dir_all(folder)?;
     }
-    Ok(files::write_atomically(to, &fs::read(from)?)?)
+    files::copy_atomically(&mut File::open(from)?, to)?;
+    Ok(())
 }
 
 /// Every link followed, also for a path that is not there yet.

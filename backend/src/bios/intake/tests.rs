@@ -82,16 +82,16 @@ fn a_hostile_or_damaged_archive_is_a_sentence_and_the_rest_goes_on() {
     assert!(!pc.dropped(".work").exists());
 }
 
-/// A game, or a bomb: a member is held in memory, and the server must live through it.
+/// A game, or a bomb. It goes through the disk, never whole through the memory.
 // spec 07 R65
 #[test]
-fn a_huge_member_is_left_in_its_zip() {
+fn a_huge_member_does_not_hide_what_is_beside_it() {
     let mut pc = Console::new();
-    pc.watcher.limits.member = 1000;
-    let zip = zip_of(&[("game.iso", "0".repeat(5000)), ("k", keys())]);
-    let rows = pc.drop(&[("a.zip", &zip), ("b.zip", &zip_of(&[("game.iso", "0".repeat(5000))]))]);
+    let game = "0".repeat(300_000).into_bytes();
+    let inner = zip_of(&[("game.iso", &*game), ("k", keys().as_bytes())]);
+    let zip = zip_of(&[("inner.zip", &inner), ("other.iso", &game)]);
+    let rows = pc.drop(&[("a.zip", &zip), ("b.zip", &zip_of(&[("game.iso", &game)]))]);
     assert_eq!(of(&rows, "a.zip").outcome, Outcome::Filed);
-    assert!(rows.iter().any(|row| row.reason == "1 other file in it: not known to GameCore."), "{rows:?}");
     let nothing = "Nothing in it is a BIOS, firmware or key file GameCore knows.";
     assert_eq!(of(&rows, "b.zip").reason, nothing);
 
@@ -102,7 +102,6 @@ fn a_huge_member_is_left_in_its_zip() {
         lying[head + at..head + at + 4].copy_from_slice(&10_u32.to_le_bytes());
     }
     assert_eq!(of(&pc.drop(&[("lying.zip", &lying)]), "lying.zip").outcome, Outcome::Unknown);
-    assert!(super::Limits::default().member <= 256 << 20);
 }
 
 #[test]

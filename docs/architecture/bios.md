@@ -21,7 +21,7 @@ Hashes are kept by path, size and time: `GET /sysinfo` is asked all the time.
 `<DATA>/bios`. The player copies files, folders or zips there. What was dropped is never changed: a console added later takes its files from it.
 
 1. `watch.rs` compares the folder every 5 s with the last look: the names, sizes and times, the consoles on the grid, the version of GameCore. Two comparisons that agree mean that the copy is over. On Windows the lock of the program that copies is asked too. Nothing happens while a game is on.
-2. `intake.rs` lists the files and opens the zips, within `Limits`. Links are not followed. `zip_file.rs` writes each member to a numbered file of `.work`, never to its own path. A member above 256 MB is left in its zip and counted as unknown: no BIOS file is that big, and each member is held in memory.
+2. `intake.rs` lists the files and opens the zips, within `Limits`. Links are not followed. `zip_file.rs` writes each member to a numbered file of `.work`, never to its own path.
 3. `identify.rs` says what each one is: by its hash, then by its content, then by its name **and** size.
 4. `place.rs` copies each to the place where its emulator reads it, and gives one row per dropped file.
 

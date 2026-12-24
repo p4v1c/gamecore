@@ -174,7 +174,7 @@ mod tests {
         install(&menu(&super::super::testing::pc().1), &application, &mut record);
     }
 
-    // spec 11 R105
+    // spec 11 R105; spec 09 R56
     #[test]
     fn only_our_profiles_go_and_the_players_settings_come_back() {
         let home = tempfile::tempdir().unwrap();

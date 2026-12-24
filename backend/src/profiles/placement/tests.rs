@@ -180,6 +180,39 @@ async fn a_release_waits_for_a_placement_that_is_late() {
     pc.check_given_back("the late one is undone");
 }
 
+// A pad that connects writes the same file: the second of two writers would bring back what the first read.
+#[test]
+fn the_emulator_s_file_is_not_touched_while_a_pad_is_written() {
+    let server = TestServer::start();
+    let pc = Pc::with_saves(&server);
+    let of_pad = packs::settings_alone(&pc.app);
+    std::thread::scope(|scope| {
+        let placing = scope.spawn(|| place(&pc.app, RunId(1), &pc.usual(), &robin()).map(drop));
+        std::thread::sleep(Duration::from_millis(200));
+        assert_eq!(pc.read("emu/emu.ini").as_deref(), Some(INI));
+        // What the pad writes meanwhile is kept.
+        fs::write(pc.home.join("emu/emu.ini"), format!("{INI}pad = 1\n")).unwrap();
+        drop(of_pad);
+        placing.join().unwrap().unwrap();
+    });
+    assert!(pc.read("emu/emu.ini").unwrap().ends_with("cards\npad = 1\n"));
+    release(&pc.app, RunId(1)).unwrap();
+    assert_eq!(pc.read("emu/emu.ini").unwrap(), format!("{INI}pad = 1\n"));
+}
+
+// spec 04 R31; the text of a pack is checked as it is read, and a link only shows here
+#[test]
+fn saves_are_not_placed_through_a_link_that_leaves_the_player_s_folders() {
+    let server = TestServer::start();
+    let pc = Pc::with_saves(&server);
+    let outside = tempfile::tempdir().unwrap();
+    fs::rename(pc.home.join("PSP"), outside.path().join("PSP")).unwrap();
+    files::link_dir(&pc.home.join("PSP"), &outside.path().join("PSP")).unwrap();
+    assert!(place(&pc.app, RunId(1), &pc.usual(), &robin()).is_err());
+    assert_eq!(fs::read_to_string(outside.path().join("PSP/SAVEDATA/save")).unwrap(), "owner");
+    assert!(known(&pc.app.profiles.placed).unwrap().is_empty());
+}
+
 // spec 04 R34
 #[test]
 fn an_optional_layout_is_skipped_but_one_must_apply() {

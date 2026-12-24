@@ -1,30 +1,24 @@
 //! One install, update or removal at a time, told on `/ws`. Spec 01 §2.7.
 
 use std::{
-    cell::Cell,
-    sync::{
-        Arc,
-        atomic::{AtomicBool, Ordering},
-    },
-    thread,
-    time::{Duration, Instant},
+    sync::atomic::{AtomicBool, Ordering},
+    time::Duration,
 };
 
-use super::command::{Ended, addon_command, follow};
+use super::command::addon_command;
 use crate::{
     App,
-    foundation::{Error, Event, errors::Result},
+    foundation::{
+        Error, Event,
+        child_lines::{Ended, follow},
+        errors::Result,
+    },
 };
 
 /// Downloads included.
 const LIMIT: Duration = Duration::from_secs(600);
 /// For the last words of the command, and its end.
 const MARGIN: Duration = Duration::from_secs(30);
-/// Lines sent before the screens are waited for. `/ws` closes a client that is 256 events behind.
-const LINES_AHEAD: usize = 64;
-/// `/ws` closes a client that takes nothing for two seconds: this one is behind it.
-const SLOWEST_SCREEN: Duration = Duration::from_secs(3);
-
 /// `[a-z0-9][a-z0-9-]*`: it becomes an argument and the name of a folder.
 fn is_name(name: &str) -> bool {
     let is_plain = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
@@ -50,50 +44,29 @@ async fn run(app: App, action: &'static str, name: String) {
         let (inside, of_worker) = (app.clone(), name.clone());
         let work = move || {
             let command = addon_command(&inside, &[action, &of_worker]);
-            let count = Cell::new(0_usize);
+            let screens = inside.events.flow();
             let on_line = |line| {
-                count.set(count.get() + 1);
-                if count.get().is_multiple_of(LINES_AHEAD) {
-                    tell_and_wait(&inside, line);
-                } else {
-                    tell(&inside, line);
-                }
+                log::info!("{line:?}");
+                screens.send(&Event::AddonLog { line });
             };
             Ok::<_, Error>(follow(command, LIMIT, &on_line))
         };
         let why = match app.workers.run("addon command", LIMIT + MARGIN, work).await {
-            Ok(Ended::Well) => None,
-            Ok(Ended::Badly) => Some(String::new()),
+            Ok(Ended::Code(0)) => None,
+            Ok(Ended::Code(_)) => Some(String::new()),
             Ok(Ended::TooLate) => Some(format!("{action} timed out.")),
             Ok(Ended::NotStarted(error)) => Some(format!("gamecore-addon CLI unavailable: {error}")),
             Err(error) => Some(error.words()),
         };
         if let Some(why) = why.as_deref().filter(|why| !why.is_empty()) {
-            tell(&app, format!("[ERROR] {why}"));
+            log::info!("{why:?}");
+            app.events.send(&Event::AddonLog { line: format!("[ERROR] {why}") });
         }
         log::info!("{action} {name}: {}", if why.is_none() { "done" } else { "failed" });
         why.is_none()
     };
     // Free again before the news: who hears it may ask for the next one at once.
     app.events.send(&Event::AddonDone { action, name, success });
-}
-
-fn tell(app: &App, line: String) {
-    log::info!("{line:?}");
-    app.events.send(&Event::AddonLog { line });
-}
-
-/// Until every screen has taken this line, and so all those before it: a command may say thousands at once.
-fn tell_and_wait(app: &App, line: String) {
-    let mut events = app.events.subscribe();
-    tell(app, line);
-    // The first event since, this line or one just before it. The bus lets go of it when all have taken it.
-    let Ok(frame) = events.try_recv() else { return };
-    drop(events);
-    let end = Instant::now() + SLOWEST_SCREEN;
-    while Arc::strong_count(&frame) > 1 && Instant::now() < end {
-        thread::sleep(Duration::from_millis(1));
-    }
 }
 
 /// Also when the work panics.

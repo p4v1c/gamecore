@@ -22,6 +22,7 @@ use crate::{
     server::Task,
 };
 
+pub use programs::install_cpp_runtime;
 pub use routes::routes;
 
 #[derive(Default)]
@@ -64,6 +65,13 @@ fn state_of(app: &App, pack: &std::sync::Arc<Pack>) -> ProgramState {
         Ok(program) => program.state(app),
         Err(_) => ProgramState::Unknown,
     }
+}
+
+/// The version of the program of this pack. `None`: there is none, or it tells none. Blocks.
+pub fn installed_version(app: &App, pack: &std::sync::Arc<Pack>) -> Option<String> {
+    let pack = commands::with_program_of(app, pack);
+    let version = programs::Program::of(app, &pack).ok()?.version(app);
+    (!version.is_empty()).then_some(version)
 }
 
 /// Finishes or undoes an install the power cut interrupted. Blocks; called once, beside the server.

@@ -19,7 +19,7 @@ use super::{
     settings_text::{Entry, read_file, write_file},
 };
 use crate::{
-    App,
+    App, emulators,
     foundation::{
         PackId, SystemId,
         errors::Result,
@@ -120,7 +120,7 @@ impl Title {
 
     /// Of the emulator. `None`: nobody knows.
     pub fn version(&self, app: &App) -> Option<String> {
-        presets::installed_version(app, &self.pack)
+        emulators::installed_version(app, &self.pack)
     }
 
     /// A damaged one is a game without settings.
@@ -181,6 +181,7 @@ impl Title {
 
     /// Writes the settings where the emulator reads them.
     pub fn apply(&self, app: &App, deadline: &Deadline) -> Result<()> {
+        let _alone = packs::settings_alone(app);
         let known = self.known()?;
         let mut record = self.with_preset(app, known.clone());
         let found = read_file(&self.file)?;
@@ -227,7 +228,8 @@ impl Title {
     }
 
     /// Takes the preset off, for good: every option goes back to what it was.
-    pub fn dismiss(&self) -> Result<()> {
+    pub fn dismiss(&self, app: &App) -> Result<()> {
+        let _alone = packs::settings_alone(app);
         let record = self.known()?;
         if let Some(found) = read_file(&self.file)? {
             let mut text = found.clone();

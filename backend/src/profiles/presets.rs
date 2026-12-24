@@ -2,21 +2,6 @@
 
 use std::cmp::Ordering;
 
-use platform::PackageSource;
-
-use crate::{
-    App,
-    packs::{Install, Pack},
-};
-
-/// `None`: nobody knows, and the settings are given all the same.
-// ponytail: only Flatpak tells its version here; the receipts of the other installs belong to `emulators`.
-pub fn installed_version(app: &App, pack: &Pack) -> Option<String> {
-    let Some(Install::Flatpak { app_ids }) = &pack.install else { return None };
-    let source = PackageSource::Flatpak { app_ids: app_ids.clone(), overrides: Vec::new() };
-    app.machine.packages.version(&source)
-}
-
 /// `>=0.0.30, <1`. An unknown version passes: a feature that silently does nothing is worse than an option
 /// an old build ignores.
 pub fn is_in_range(range: &str, version: Option<&str>) -> bool {

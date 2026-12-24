@@ -2,7 +2,10 @@
 //!
 //! An error is the reason alone: the caller names the pack.
 
-use std::{fs, path::PathBuf};
+use std::{
+    fs,
+    path::{Path, PathBuf},
+};
 
 use platform::PackageSource;
 
@@ -315,7 +318,7 @@ fn prepare(
                 if runtime != "vcredist-x64" {
                     return Err(Error::conflict(format!("unknown runtime {runtime}")));
                 }
-                install_cpp_runtime(app, store, say)?;
+                install_cpp_runtime(app, &store.downloads(), say)?;
             }
         }
         _ => {}
@@ -323,7 +326,8 @@ fn prepare(
     Ok(())
 }
 
-fn install_cpp_runtime(app: &App, store: &Store, say: &mut dyn FnMut(&str)) -> Result<()> {
+/// Nothing on a system that has none, and when this version or a newer one is there. Blocks.
+pub fn install_cpp_runtime(app: &App, downloads: &Path, say: &mut dyn FnMut(&str)) -> Result<()> {
     let Some(present) = app.machine.packages.cpp_runtime() else { return Ok(()) };
     if present.version >= CPP_VERSION {
         return Ok(());
@@ -333,10 +337,9 @@ fn install_cpp_runtime(app: &App, store: &Store, say: &mut dyn FnMut(&str)) -> R
             "the Visual C++ runtime is missing, and installing it needs an administrator prompt",
         ));
     }
-    let folder = store.downloads();
-    fs::create_dir_all(&folder)?;
-    archive::need_room(&folder, CPP_SIZE)?;
-    let setup = folder.join("VC_redist.x64.exe");
+    fs::create_dir_all(downloads)?;
+    archive::need_room(downloads, CPP_SIZE)?;
+    let setup = downloads.join("VC_redist.x64.exe");
     web::download(app, CPP_URL, &setup, Expected { sha256: Some(CPP_SHA256), magic: None }, say)?;
     say("installing the Visual C++ runtime");
     let done = app.machine.packages.install_cpp_runtime(&setup);

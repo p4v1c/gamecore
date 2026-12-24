@@ -1,12 +1,11 @@
 {
   "rules": {
-    "01 R23": "until setup-linux: `gamecore-addon auth-reset` must run `gamecore auth-reset` in the player's account (SystemSetup::as_player). `sudo gamecore auth-reset` typed by hand is not covered, docs/architecture/auth.md says so",
-    "01 R24": "until settings: the profile of a Wi-Fi network is its work",
+    "01 R23": "`gamecore-addon auth-reset` runs `gamecore auth-reset` in the player's account (setup/src/cli.rs, SystemSetup::as_player): only root and a second account show it. `sudo gamecore auth-reset` typed by hand is not covered, docs/architecture/auth.md says so",
     "01 R65": "the command of the addons is in setup/src/addons.rs, with its tests",
     "01 R66": "the command of the addons is in setup/src/addons.rs, with its tests",
     "01 R67": "the command of the addons is in setup/src/addons.rs, with its tests; the server tells it both folders",
     "01 R68": "the command of the addons is in setup/src/addons.rs, with its tests",
     "01 R69": "the command of the addons is in setup/src/addons.rs, with its tests",
-    "01 R70": "until setup-windows: it installs the Python of the addons (SystemSetup::addon_python)"
+    "01 R70": "only a Windows with addons shows it: SystemSetup::addon_python gives them their own copy"
   }
 }

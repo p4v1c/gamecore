@@ -1,128 +1,25 @@
 //! Once per start: hours filed under a file the library no longer lists follow the one it lists for the same
 //! disc. Spec 04 §1.3.
 
-use std::{
-    collections::{BTreeMap, BTreeSet, HashMap},
-    fs,
-    path::Path,
-    sync::LazyLock,
-};
+use std::collections::HashMap;
 
-use platform::files;
-use regex::Regex;
 use rusqlite::{Connection, params};
 
 use crate::{
     App,
-    foundation::{SystemId, errors::Result, text},
+    foundation::{SystemId, errors::Result},
     library, packs,
 };
-
-const DESCRIPTORS: [&str; 6] = [".cue", ".gdi", ".m3u", ".ccd", ".mds", ".toc"];
-const TRACKS: [&str; 4] = [".bin", ".img", ".iso", ".raw"];
-
-/// A list of a hundred tracks is under 20 kB.
-const LARGEST: u64 = 1024 * 1024;
-
-/// What a descriptor names: quoted in a `.cue`, bare in a `.gdi`.
-#[expect(clippy::unwrap_used, reason = "a fixed pattern, which the tests compile")]
-static REFERENCE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#"(?i)"([^"]+)"|([^\s"]+\.(?:bin|img|iso|raw|cue|chd|wav|mp3|ogg|flac))"#).unwrap()
-});
 
 /// The name of each file in lower case, to the one the library lists.
 type Renames = HashMap<String, String>;
 
 /// Gives the rows moved. Blocks.
 pub fn repair_playtime(app: &App) -> Result<usize> {
-    let mut renames = Vec::new();
-    for tile in packs::tiles(app)?.iter() {
-        if tile.is_app() || tile.scan_dirs || tile.ports_only {
-            continue;
-        }
-        let roms = tile.roms_path.as_deref().and_then(|roms| app.paths.resolve_data_path(roms));
-        let Some(names) = roms.as_deref().and_then(file_names) else { continue };
-        let groups = disc_groups(roms.as_deref().unwrap_or(Path::new("")), &names);
-        if groups.is_empty() {
-            continue;
-        }
-        match library::list(app, &tile.id) {
-            Ok(games) => {
-                let listed: Vec<_> = games.into_iter().map(|game| game.filename).collect();
-                renames.push((tile.id.clone(), renames_of(&groups, &listed)));
-            }
-            Err(error) => log::warn!("the hours of {} are not looked at: {}", tile.id, error.words()),
-        }
-    }
-    let renames: Vec<_> = renames.into_iter().filter(|(_, renames)| !renames.is_empty()).collect();
+    let tiles = packs::tiles(app)?;
+    let renames = tiles.iter().map(|tile| (tile.id.clone(), library::shown_instead(app, tile)));
+    let renames: Vec<_> = renames.filter(|(_, renames)| !renames.is_empty()).collect();
     if renames.is_empty() { Ok(0) } else { app.db.run(|connection| rekey(connection, &renames)) }
-}
-
-fn file_names(folder: &Path) -> Option<Vec<String>> {
-    let entries = fs::read_dir(folder).ok()?.flatten();
-    let mut names: Vec<_> = entries.filter_map(|entry| entry.file_name().into_string().ok()).collect();
-    names.sort_by_key(|name| name.to_lowercase());
-    Some(names)
-}
-
-fn has_suffix(name: &str, suffixes: &[&str]) -> bool {
-    suffixes.contains(&text::suffix(name).to_lowercase().as_str())
-}
-
-/// Every file of a disc, in lower case, by what a descriptor names and by what has its name: a dump that was
-/// renamed still has the old name in its `.cue`.
-// ponytail: the library needs the same groups to hide tracks; one of the two copies goes once it gives them.
-fn disc_groups(folder: &Path, names: &[String]) -> Vec<BTreeSet<String>> {
-    let mut owners: BTreeMap<String, &str> = BTreeMap::new();
-    let mut stems: HashMap<String, &str> = HashMap::new();
-    let stem = |name: &str| text::stem(name).trim().to_lowercase();
-    for descriptor in names.iter().filter(|name| has_suffix(name, &DESCRIPTORS)) {
-        stems.entry(stem(descriptor)).or_insert(descriptor);
-        let path = folder.join(descriptor);
-        // A pipe never ends, and an image under the name of a list would fill the memory.
-        if !fs::metadata(&path).is_ok_and(|found| found.is_file() && found.len() <= LARGEST) {
-            continue;
-        }
-        let Ok(bytes) = files::read_shared(&path) else { continue };
-        for reference in references(descriptor, &String::from_utf8_lossy(&bytes)) {
-            // A list may point into a folder.
-            let name = text::base_name(reference.trim()).to_lowercase();
-            if !name.is_empty() {
-                owners.entry(name).or_insert(descriptor);
-            }
-        }
-    }
-    for track in names.iter().filter(|name| has_suffix(name, &TRACKS)) {
-        if let Some(descriptor) = stems.get(&stem(track)) {
-            owners.entry(track.to_lowercase()).or_insert(descriptor);
-        }
-    }
-    let mut groups: BTreeMap<&str, BTreeSet<String>> = BTreeMap::new();
-    for (member, descriptor) in owners {
-        groups.entry(descriptor).or_insert_with(|| [descriptor.to_lowercase()].into()).insert(member);
-    }
-    groups.into_values().collect()
-}
-
-fn references<'t>(descriptor: &str, content: &'t str) -> Vec<&'t str> {
-    if has_suffix(descriptor, &[".m3u"]) {
-        // Bare paths, often with spaces.
-        return content.lines().filter(|line| !line.trim_start().starts_with('#')).collect();
-    }
-    let names = REFERENCE.captures_iter(content);
-    names.filter_map(|name| Some(name.get(1).or(name.get(2))?.as_str())).collect()
-}
-
-/// It works both ways: from the track to its descriptor, or back in a grid that does not scan descriptors.
-fn renames_of(groups: &[BTreeSet<String>], listed: &[String]) -> Renames {
-    let mut renames = Renames::new();
-    for group in groups {
-        let Some(shown) = listed.iter().find(|name| group.contains(&name.to_lowercase())) else { continue };
-        // A disc listed under its own name keeps its hours: two of them may be named by one list.
-        let hidden = group.iter().filter(|member| !listed.iter().any(|name| name.to_lowercase() == **member));
-        renames.extend(hidden.map(|member| (member.clone(), shown.clone())));
-    }
-    renames
 }
 
 fn rekey(connection: &mut Connection, renames: &[(SystemId, Renames)]) -> rusqlite::Result<usize> {
@@ -173,79 +70,7 @@ mod tests {
     use super::*;
     use crate::foundation::database::Database;
 
-    fn folder(files: &[(&str, &str)]) -> (tempfile::TempDir, Vec<String>) {
-        let folder = tempfile::tempdir().unwrap();
-        for (name, text) in files {
-            fs::write(folder.path().join(name), text).unwrap();
-        }
-        let names = file_names(folder.path()).unwrap();
-        (folder, names)
-    }
-
-    fn renames(files: &[(&str, &str)], listed: &[&str]) -> Vec<(String, String)> {
-        let (folder, names) = folder(files);
-        let listed: Vec<_> = listed.iter().map(|name| (*name).to_owned()).collect();
-        let mut renames: Vec<_> =
-            renames_of(&disc_groups(folder.path(), &names), &listed).into_iter().collect();
-        renames.sort();
-        renames
-    }
-
-    fn pair(from: &str, to: &str) -> (String, String) {
-        (from.to_owned(), to.to_owned())
-    }
-
-    const DUMP: [(&str, &str); 3] = [
-        ("Comet.cue", "FILE \"Comet (Track 1).bin\" BINARY\nFILE \"Comet (Track 2).bin\" BINARY"),
-        ("Comet (Track 1).bin", ""),
-        ("Comet (Track 2).bin", ""),
-    ];
-
-    // spec 04 R19
-    #[test]
-    fn the_library_says_which_file_stands_for_a_disc() {
-        assert_eq!(
-            renames(&DUMP, &["Comet.cue"]),
-            [pair("comet (track 1).bin", "Comet.cue"), pair("comet (track 2).bin", "Comet.cue")]
-        );
-        assert_eq!(
-            renames(&DUMP[..2], &["Comet (Track 1).bin"]),
-            [pair("comet (track 2).bin", "Comet (Track 1).bin"), pair("comet.cue", "Comet (Track 1).bin")]
-        );
-        assert_eq!(renames(&DUMP, &[]), []);
-        assert_eq!(renames(&[("a.nes", ""), ("b.bin", "")], &["a.nes", "b.bin"]), []);
-    }
-
-    #[test]
-    fn a_renamed_dump_and_a_list_of_discs_are_groups_too() {
-        let renamed = [("Dragon .cue", "FILE \"Dragon (Europe).bin\" BINARY"), ("Dragon .bin", "")];
-        assert!(renames(&renamed, &["Dragon .cue"]).contains(&pair("dragon .bin", "Dragon .cue")));
-        let discs = [("FF IX.m3u", "# two\nFF IX (Disc 1).chd\nsub/FF IX (Disc 2).chd\n")];
-        assert_eq!(
-            renames(&discs, &["FF IX.m3u"]),
-            [pair("ff ix (disc 1).chd", "FF IX.m3u"), pair("ff ix (disc 2).chd", "FF IX.m3u")]
-        );
-        assert_eq!(
-            renames(&[("d.gdi", "2\n1 0 4 2352 track01.bin 0")], &["d.gdi"]),
-            [pair("track01.bin", "d.gdi")]
-        );
-    }
-
-    // spec 04 R19
-    #[test]
-    fn a_descriptor_that_cannot_be_one_is_not_read() {
-        let huge = format!("{}\nFILE \"Comet (Track 1).bin\" BINARY", " ".repeat(LARGEST as usize));
-        assert_eq!(renames(&[("Comet.cue", &huge), DUMP[1]], &["Comet.cue"]), []);
-        #[cfg(unix)]
-        {
-            let (folder, _) = folder(&[]);
-            let pipe = folder.path().join("x.m3u");
-            assert!(std::process::Command::new("mkfifo").arg(&pipe).status().unwrap().success());
-            assert!(disc_groups(folder.path(), &["x.m3u".to_owned()]).is_empty(), "a pipe never ends");
-        }
-    }
-
-    // spec 04 R19; the hours of the other profiles stayed under the old name (X1)
+    // spec 04 R19; spec 01 R35; spec 02 R17, R18, R21; the hours of the other profiles stayed under the old name (X1)
     #[test]
     fn hours_move_for_every_profile_are_added_and_move_once() {
         let folder = tempfile::tempdir().unwrap();
@@ -261,7 +86,7 @@ mod tests {
             })
             .unwrap();
         let renames =
-            [(SystemId::parse("ps1").unwrap(), [pair("comet.bin", "Comet.cue")].into_iter().collect())];
+            [(SystemId::parse("ps1").unwrap(), [("comet.bin".to_owned(), "Comet.cue".to_owned())].into())];
         assert_eq!(database.run(|connection| rekey(connection, &renames)).unwrap(), 3);
         assert_eq!(database.run(|connection| rekey(connection, &renames)).unwrap(), 0);
         let rows: Vec<String> = database

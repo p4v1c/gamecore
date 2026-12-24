@@ -115,6 +115,10 @@ pub fn shown_instead(app: &App, tile: &Tile) -> HashMap<String, String> {
         return HashMap::new();
     }
     let Ok(entries) = scan::children(&folder) else { return HashMap::new() };
+    if !discs::has_descriptor(&entries) {
+        // Asked of every system at the start: most have no disc, and reading their games costs time.
+        return HashMap::new();
+    }
     let shown: Vec<String> = list(app, tile).iter().map(|game| game.filename.clone()).collect();
     discs::shown_instead(&entries, &shown)
 }

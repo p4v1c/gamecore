@@ -33,6 +33,8 @@ test('each flag opens its own program, and none opens the interface', () => {
   assert.deepEqual(files('--gamecore-tv=youtube'), ['./tv/main.js'])
   assert.deepEqual(files('--ozone-platform=x11', 'electron', '--gamecore-browser', 'https://example.org/'), ['./browser/main.js'])
   assert.deepEqual(files('https://example.org/?--gamecore-tv=youtube'), ['./interface/main.js'], 'an address chose')
+  assert.deepEqual(files('--ozone-platform=x11', 'http://127.0.0.1:40123/?token=ab12'), ['./wizard/main.js'])
+  assert.deepEqual(files('http://127.0.0.1:40123.example.org/?token=ab12'), ['./interface/main.js'])
 })
 
 // spec 09 R21
@@ -137,4 +139,20 @@ test('the folder carries all it loads', () => {
       assert.ok(id.startsWith('.') && target.startsWith(SHELL) && fs.existsSync(target), `${file} loads ${id}`)
     }
   }
+})
+
+test('the installer has a window of its own, keeps nothing and shows no other site', async () => {
+  const address = 'http://127.0.0.1:40123/?token=ab12'
+  const { windows: [win], kept, web } = await opened('wizard/main.js', [address])
+  assert.equal(win.shown, address)
+  assert.deepEqual(kept, [win])
+  assert.ok(win.options.fullscreen && !win.options.webPreferences.partition.startsWith('persist:'))
+  const isStopped = (url) => {
+    let stopped = false
+    win.webContents.emit('will-navigate', { url, preventDefault: () => { stopped = true } })
+    return stopped
+  }
+  assert.deepEqual([isStopped('http://127.0.0.1:40123/'), isStopped('https://example.org/')], [false, true])
+  assert.equal(win.webContents.opens().action, 'deny')
+  web.request(null, 'media', (isAllowed) => assert.equal(isAllowed, false), { mediaTypes: ['video'] })
 })

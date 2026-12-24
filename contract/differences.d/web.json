@@ -5,22 +5,6 @@
   {"recording": "windows/2506-theme-newer", "at": ["body.detail"], "why": "The refusal says why the theme cannot be used.", "spec": "01 §2.6"},
   {"recording": "linux/2507-theme-incomplete", "at": ["body.detail"], "why": "The refusal says why the theme cannot be used.", "spec": "01 §2.6"},
   {"recording": "windows/2507-theme-incomplete", "at": ["body.detail"], "why": "The refusal says why the theme cannot be used.", "spec": "01 §2.6"},
-  {"recording": "linux/2510-addons-available", "at": ["status"], "why": "The sandbox has no stand-in for `gamecore-setup addon`: no command starts.", "spec": "01 §2.7", "until": "integration"},
-  {"recording": "windows/2510-addons-available", "at": ["status"], "why": "The sandbox has no stand-in for `gamecore-setup addon`: no command starts.", "spec": "01 §2.7", "until": "integration"},
   {"recording": "linux/2513-notify-core-event", "at": ["status"], "why": "An addon cannot speak in the name of GameCore: a name with `:` is refused.", "spec": "01 §7"},
-  {"recording": "windows/2513-notify-core-event", "at": ["status"], "why": "An addon cannot speak in the name of GameCore: a name with `:` is refused.", "spec": "01 §7"},
-  {"recording": "linux/2514-addon-install", "at": ["events"], "why": "The sandbox has no stand-in for `gamecore-setup addon`: no command starts.", "spec": "01 §2.7", "until": "integration"},
-  {"recording": "windows/2514-addon-install", "at": ["events"], "why": "The sandbox has no stand-in for `gamecore-setup addon`: no command starts.", "spec": "01 §2.7", "until": "integration"},
-  {"recording": "linux/2515-addon-install-second", "at": ["status"], "why": "The sandbox has no stand-in for `gamecore-setup addon`: no command starts.", "spec": "01 §2.7", "until": "integration"},
-  {"recording": "windows/2515-addon-install-second", "at": ["status"], "why": "The sandbox has no stand-in for `gamecore-setup addon`: no command starts.", "spec": "01 §2.7", "until": "integration"},
-  {"recording": "linux/2516-addon-update-fails", "at": ["events"], "why": "The sandbox has no stand-in for `gamecore-setup addon`: no command starts.", "spec": "01 §2.7", "until": "integration"},
-  {"recording": "windows/2516-addon-update-fails", "at": ["events"], "why": "The sandbox has no stand-in for `gamecore-setup addon`: no command starts.", "spec": "01 §2.7", "until": "integration"},
-  {"recording": "linux/2517-addon-remove", "at": ["events"], "why": "The sandbox has no stand-in for `gamecore-setup addon`: no command starts.", "spec": "01 §2.7", "until": "integration"},
-  {"recording": "windows/2517-addon-remove", "at": ["events"], "why": "The sandbox has no stand-in for `gamecore-setup addon`: no command starts.", "spec": "01 §2.7", "until": "integration"},
-  {"recording": "linux/2307-login", "at": ["headers.set-cookie"], "why": "The harness hides the cookie before it keeps it for the next request.", "spec": "01 §2.8", "until": "integration"},
-  {"recording": "windows/2307-login", "at": ["headers.set-cookie"], "why": "The harness hides the cookie before it keeps it for the next request.", "spec": "01 §2.8", "until": "integration"},
-  {"recording": "linux/2308-verify-cookie", "at": ["status", "headers.x-gc-user"], "why": "The harness hides the cookie before it keeps it for the next request.", "spec": "01 §2.8", "until": "integration"},
-  {"recording": "windows/2308-verify-cookie", "at": ["status", "headers.x-gc-user"], "why": "The harness hides the cookie before it keeps it for the next request.", "spec": "01 §2.8", "until": "integration"},
-  {"recording": "linux/2312-change", "at": ["headers.set-cookie"], "why": "The harness hides the cookie before it keeps it for the next request.", "spec": "01 §2.8", "until": "integration"},
-  {"recording": "windows/2312-change", "at": ["headers.set-cookie"], "why": "The harness hides the cookie before it keeps it for the next request.", "spec": "01 §2.8", "until": "integration"}
+  {"recording": "windows/2513-notify-core-event", "at": ["status"], "why": "An addon cannot speak in the name of GameCore: a name with `:` is refused.", "spec": "01 §7"}
 ]

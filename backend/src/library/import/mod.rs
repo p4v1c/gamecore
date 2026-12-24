@@ -80,7 +80,7 @@ fn run(order: &Order, machine: &platform::Machine) -> Result<String> {
             format!("{needed} to copy, {free} free"),
         ));
     }
-    let notes = apply::copy_all(order, &plan, machine.disks.as_ref())?;
+    let notes = apply::copy_all(order, &plan)?;
     let report = report::text(order, &plan, &notes);
     let folder = dest.join("logs/import");
     fs::create_dir_all(&folder)?;

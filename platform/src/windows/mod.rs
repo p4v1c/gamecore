@@ -17,8 +17,10 @@ mod programs;
 mod screen;
 mod sleep;
 mod sound_capture;
+pub mod terminal;
 mod usb;
 mod wifi;
+mod wmi;
 
 use std::sync::Arc;
 

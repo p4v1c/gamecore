@@ -1,3 +1,5 @@
+use axum::http::Method;
+
 use super::*;
 use crate::{packs::UsbDevice, server::run_tasks};
 
@@ -204,4 +206,33 @@ async fn a_game_that_ended_without_a_window_gets_no_screen() {
     end(&server.app, run, Why::Closed).await.unwrap();
     let (names, _) = events_until(&mut client, "game:finished").await;
     assert!(!names.contains(&"game:presented".to_owned()), "{names:?}");
+}
+
+// spec 04 R5; the place of a launch is taken before its saves are placed and before `session` shows it
+#[tokio::test]
+async fn nobody_changes_profile_while_a_launch_is_prepared() {
+    let server = console();
+    let first = server.get("/api/profiles/active").await.json()["id"].as_str().unwrap().to_owned();
+    let path = format!("/api/profiles/{first}");
+    server.ask(Method::PATCH, &path, &[], json!({"name": "Maple"}).to_string().into()).await;
+    let second = server.post("/api/profiles", json!({"name": "Robin"})).await.json()["id"].clone();
+    let switch = json!({"id": second}).to_string();
+    let delete = format!("/api/profiles/{}", second.as_str().unwrap());
+
+    let game = plan("nes", "one.nes", PlanKind::Game, None).game;
+    let claim = crate::launch::sessions::Sessions::claim(&server.app, &game).unwrap();
+    for (method, path, body) in [
+        (Method::PUT, "/api/profiles/active", switch.clone()),
+        (Method::DELETE, delete.as_str(), String::new()),
+    ] {
+        let refused = server.ask(method, path, &[], body.into()).await;
+        assert_eq!(
+            (refused.status.as_u16(), refused.json()["detail"].clone()),
+            (409, json!("A game is still starting"))
+        );
+    }
+    assert_eq!(server.get("/api/profiles/active").await.json()["id"], json!(first));
+    drop(claim);
+    let switched = server.ask(Method::PUT, "/api/profiles/active", &[], switch.into()).await;
+    assert_eq!((switched.status.as_u16(), &switched.json()["id"]), (200, &second));
 }

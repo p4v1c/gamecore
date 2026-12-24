@@ -3,5 +3,9 @@
     "GET /covers/{*file}": "a folder of pictures, not a route of the Python editions; backend/src/server/tests.rs reads its headers",
     "GET /assets/overlays/{*file}": "a folder of pictures, served by the same function as the covers",
     "GET /themes/{*file}": "a folder of files, not a route of the Python editions; backend/src/server/tests.rs reads its headers"
+  },
+  "rules": {
+    "01 R30": "only Windows holds a file open against a rename: platform/src/files.rs tries again there; platform/src/files/tests.rs has a reader and a rename at once",
+    "01 R40": "the answer is one value in memory: backend/src/server/readiness.rs"
   }
 }

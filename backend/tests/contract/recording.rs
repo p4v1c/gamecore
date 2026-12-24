@@ -84,8 +84,11 @@ pub fn groups(folder: &Path) -> Vec<Vec<Recording>> {
     files.sort();
     let mut groups: Vec<Vec<Recording>> = Vec::new();
     for path in files {
-        let mut recording: Recording = serde_json::from_slice(&fs::read(&path).unwrap())
-            .unwrap_or_else(|error| panic!("{}: {error}", path.display()));
+        // The game of the recordings is a script that Python runs. Here the program plays it.
+        let text =
+            fs::read_to_string(&path).unwrap().replace("<CONTRACT>/python/fake_game.py", "<GAME_ARGS>");
+        let mut recording: Recording =
+            serde_json::from_str(&text).unwrap_or_else(|error| panic!("{}: {error}", path.display()));
         recording.file = path.file_stem().unwrap().to_string_lossy().into_owned();
         match groups.last_mut() {
             Some(group) if recording.group.is_some() && group[0].group == recording.group => {
@@ -112,6 +115,30 @@ struct Difference {
     /// The package that will end it. It may then come and go until everything is merged.
     #[serde(default)]
     until: Option<String>,
+}
+
+/// `added.json`: by route, or `*` for all of them, what is new and why. A place that ends with `*` is every one
+/// that starts so. `{"GET /systems": {"body[].gameCount":
+/// "the home page needs it"}}`.
+pub struct Added(BTreeMap<String, BTreeMap<String, String>>);
+
+impl Added {
+    pub fn read(contract: &Path) -> Self {
+        let text = fs::read(contract.join("added.json")).unwrap();
+        let routes: BTreeMap<String, BTreeMap<String, String>> = serde_json::from_slice(&text).unwrap();
+        for (route, places) in &routes {
+            for (place, why) in places {
+                assert!(!why.is_empty(), "added.json: {route} {place} says no reason");
+            }
+        }
+        Self(routes)
+    }
+
+    pub fn is_wanted(&self, route: &str, place: &str) -> bool {
+        let names_it =
+            |known: &String| known.strip_suffix('*').map_or(known == place, |start| place.starts_with(start));
+        [route, "*"].iter().any(|route| self.0.get(*route).is_some_and(|known| known.keys().any(names_it)))
+    }
 }
 
 pub struct Accepted {

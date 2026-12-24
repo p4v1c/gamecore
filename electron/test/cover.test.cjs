@@ -44,6 +44,7 @@ function rig(platform = 'win32') {
 const sent = (w) => w.sent.map(([ch]) => ch)
 
 // spec 09 R27
+// spec 05 R52
 test('warmed ahead, hidden, so a launch does not wait for the page to load', () => {
   const { cover, windows } = rig()
   cover.warm()

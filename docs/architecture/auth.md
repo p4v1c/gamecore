@@ -48,7 +48,7 @@ The cookie is `<expiry>.<generation>.<hmac>`. A new password adds one to the gen
 - Names that must be looked up have their own family of work: without Internet they hang, and a phone that comes by address must not wait for them.
 - Any name that resolves to this PC is accepted. A person who owns a domain can point many names here and have a certificate made for each; the Python editions allow it too.
 - `sudo gamecore auth-reset` typed by hand leaves two files the server cannot read. `gamecore-addon auth-reset` changes to the player's account first: it is the one the sign-in page names.
-- The password is shown while it is typed in `auth-reset`.
+- `auth-reset` hides what is typed when somebody is at a terminal, and says when it cannot.
 
 ## Caddy
 

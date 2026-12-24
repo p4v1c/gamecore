@@ -7,7 +7,7 @@ use std::{
     process::ExitCode,
 };
 
-use platform::roots::Roots;
+use platform::{hide_typing, roots::Roots};
 
 use super::credentials::Credentials;
 use crate::foundation::{errors::Result, paths::Paths};
@@ -48,8 +48,8 @@ fn reset(paths: &Paths, password: &str) -> Result<()> {
 
 /// Until the same one is typed twice.
 fn ask(input: &mut impl BufRead) -> io::Result<String> {
-    // ponytail: shown while typed; hidden needs a call of each system, asked of `platform` in the journal.
-    println!("The password is shown while you type it.");
+    let hidden = hide_typing();
+    println!("The password is {} while you type it.", if hidden.is_some() { "not shown" } else { "shown" });
     loop {
         let first = ask_once(input, "New web password: ")?;
         if first.is_empty() {

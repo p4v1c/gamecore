@@ -1,10 +1,6 @@
 //! The program that shows Discord: its start, the orders it gets, and its end.
 
-use std::{
-    path::{Path, PathBuf},
-    sync::Arc,
-    time::Duration,
-};
+use std::{path::PathBuf, sync::Arc, time::Duration};
 
 use axum::http::StatusCode;
 use platform::{EnvChange, Launch, SESSION_VARIABLE, SpawnError, Tree};
@@ -21,8 +17,6 @@ use crate::{
     foundation::{Error, errors::Result, log_files, worker::Deadline},
 };
 
-/// The shell of GameCore, under the name of each system.
-const SHELL: [&str; 2] = ["shell/GameCore", "shell/GameCore.exe"];
 /// An old disk may first have to spin up.
 const START: Duration = Duration::from_secs(15);
 /// A few system calls.
@@ -58,7 +52,7 @@ impl Window {
         let (of_worker, of_program) = (app.clone(), token.clone());
         let deadline = Deadline::after(START);
         let started = app.workers.run("Discord", START + Duration::from_secs(1), move || {
-            let program = shell(&of_worker.paths.roots().root)?;
+            let program = of_worker.paths.shell_program()?;
             let tree = match of_worker
                 .machine
                 .processes
@@ -184,13 +178,6 @@ fn too_slow(error: Error) -> Error {
         Error::Refused { status: StatusCode::GATEWAY_TIMEOUT, .. } => could_not(&"the PC took too long"),
         error => error,
     }
-}
-
-fn shell(root: &Path) -> Result<PathBuf> {
-    SHELL.iter().map(|shell| root.join(shell)).find(|shell| shell.is_file()).ok_or_else(|| {
-        let sentence = "GameCore’s browser is missing from this install. Update GameCore.";
-        Error::refused(StatusCode::FAILED_DEPENDENCY, sentence)
-    })
 }
 
 /// Blocks.

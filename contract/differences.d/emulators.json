@@ -1,51 +1,5 @@
 [
   {
-    "recording": "linux/0101-ready",
-    "at": [
-      "files.config/bios-folder.json"
-    ],
-    "why": "The folder is looked at once the grid can be read.",
-    "spec": "07 §1.11",
-    "until": "integration"
-  },
-  {
-    "recording": "windows/0101-ready",
-    "at": [
-      "files.config/bios-folder.json"
-    ],
-    "why": "The folder is looked at once the grid can be read.",
-    "spec": "07 §1.11",
-    "until": "integration"
-  },
-  {
-    "recording": "linux/0102-sysinfo",
-    "at": [
-      "body.bios.ok",
-      "body.bios.systems.demostation"
-    ],
-    "why": "The state of the BIOS files needs the catalogue.",
-    "spec": "07 §1.10",
-    "until": "integration"
-  },
-  {
-    "recording": "linux/1809-install-starts",
-    "at": [
-      "status"
-    ],
-    "why": "The contract test has no shipped catalogue yet, so nobody knows nes.",
-    "spec": "07 §2",
-    "until": "integration"
-  },
-  {
-    "recording": "linux/1809-install-starts",
-    "at": [
-      "events"
-    ],
-    "why": "The recording had a stand-in that only slept. These are the lines of the real install: the program, its settings, its tile.",
-    "spec": "07 §1.12",
-    "until": "integration"
-  },
-  {
     "recording": "linux/1810-install-second",
     "at": [
       "status"
@@ -54,13 +8,12 @@
     "spec": "07 R46"
   },
   {
-    "recording": "linux/1811-reconfigure",
+    "recording": "linux/1809-install-starts",
     "at": [
-      "status"
+      "events"
     ],
-    "why": "The contract test has no shipped catalogue yet, so nobody knows nes.",
-    "spec": "07 §2",
-    "until": "integration"
+    "why": "The recording had a stand-in that only slept. These are the lines of the real install: the program, its settings, its tile.",
+    "spec": "07 §1.12"
   },
   {
     "recording": "linux/1811-reconfigure",
@@ -68,45 +21,15 @@
       "events"
     ],
     "why": "The line of the real command, and `message` on Linux too: the page could only say \"failed\".",
-    "spec": "07 §8",
-    "until": "integration"
-  },
-  {
-    "recording": "linux/1812-remove-fails",
-    "at": [
-      "status"
-    ],
-    "why": "The contract test has no shipped catalogue yet, so nobody knows nes.",
-    "spec": "07 §2",
-    "until": "integration"
+    "spec": "07 §8"
   },
   {
     "recording": "linux/1812-remove-fails",
     "at": [
       "events"
     ],
-    "why": "The stand-in refused; the real command takes the tile off.",
-    "spec": "07 §1.12",
-    "until": "integration"
-  },
-  {
-    "recording": "windows/0102-sysinfo",
-    "at": [
-      "body.bios.ok",
-      "body.bios.systems.demostation"
-    ],
-    "why": "The state of the BIOS files needs the catalogue.",
-    "spec": "07 §1.10",
-    "until": "integration"
-  },
-  {
-    "recording": "windows/1809-install-starts",
-    "at": [
-      "status"
-    ],
-    "why": "The contract test has no shipped catalogue yet, so nobody knows nes.",
-    "spec": "07 §2",
-    "until": "integration"
+    "why": "The stand-in refused; here the invented PC has nothing to remove and the tile goes. A removal that fails has its test in emulators/emu/tests.rs.",
+    "spec": "07 §1.12"
   },
   {
     "recording": "windows/1809-install-starts",
@@ -114,97 +37,30 @@
       "events"
     ],
     "why": "The recording had a stand-in that only slept. These are the lines of the real install: the program, its settings, its tile.",
-    "spec": "07 §1.12",
-    "until": "integration"
-  },
-  {
-    "recording": "windows/1810-install-second",
-    "at": [
-      "status"
-    ],
-    "why": "The contract test has no shipped catalogue yet, so nobody knows nes.",
-    "spec": "07 §2",
-    "until": "integration"
+    "spec": "07 §1.12"
   },
   {
     "recording": "windows/1810-install-second",
     "at": [
       "events"
     ],
-    "why": "The fake PC has no network: the first install fails, with its reason.",
-    "spec": "07 R46",
-    "until": "integration"
-  },
-  {
-    "recording": "windows/1811-reconfigure",
-    "at": [
-      "status"
-    ],
-    "why": "The contract test has no shipped catalogue yet, so nobody knows nes.",
-    "spec": "07 §2",
-    "until": "integration"
+    "why": "The invented PC has no network: the first install fails, with its reason. The recorded stand-in ended well.",
+    "spec": "07 R46"
   },
   {
     "recording": "windows/1811-reconfigure",
     "at": [
       "events"
     ],
-    "why": "On this fake PC nothing is installed, and settings are refused for a program that is not there.",
-    "spec": "07 §8",
-    "until": "integration"
-  },
-  {
-    "recording": "windows/1812-remove-fails",
-    "at": [
-      "status"
-    ],
-    "why": "The contract test has no shipped catalogue yet, so nobody knows nes.",
-    "spec": "07 §2",
-    "until": "integration"
+    "why": "On the invented PC nothing is installed, and settings are refused for a program that is not there.",
+    "spec": "07 §8"
   },
   {
     "recording": "windows/1812-remove-fails",
     "at": [
       "events"
     ],
-    "why": "The stand-in refused; the real command takes the tile off.",
-    "spec": "07 §1.12",
-    "until": "integration"
-  },
-  {
-    "recording": "linux/1805-catalog",
-    "at": [
-      "body"
-    ],
-    "why": "The contract test has no shipped catalogue yet: only the owner's pack is listed.",
-    "spec": "07 §2",
-    "until": "integration"
-  },
-  {
-    "recording": "linux/1813-channel-status",
-    "at": [
-      "body.shippedVersion"
-    ],
-    "why": "The contract test has no shipped catalogue yet: only the owner's pack is listed.",
-    "spec": "07 §2",
-    "until": "integration"
-  },
-  {
-    "recording": "windows/1805-catalog",
-    "at": [
-      "body"
-    ],
-    "why": "The contract test has no shipped catalogue yet: only the owner's pack is listed.",
-    "spec": "07 §2",
-    "until": "integration"
-  },
-  {
-    "recording": "windows/1813-channel-status",
-    "at": [
-      "body.shippedVersion"
-    ],
-    "why": "The contract test has no shipped catalogue yet: only the owner's pack is listed.",
-    "spec": "07 §2",
-    "until": "integration"
+    "why": "The stand-in refused; here the invented PC has nothing to remove and the tile goes. A removal that fails has its test in emulators/emu/tests.rs.",
+    "spec": "07 §1.12"
   }
 ]

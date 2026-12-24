@@ -1,8 +1,8 @@
 //! Replays the recordings of the present (Python) server on this one. docs/architecture, "Contract".
 //!
-//! Keys may be added to an answer; none may be missing or changed, but for what a file of
-//! `contract/differences.d/` says. A route whose package is not written yet is counted and skipped, unless
-//! `GAMECORE_CONTRACT=strict`.
+//! Nothing may be missing or changed, but for what a file of `contract/differences.d/` says. What is new, a key,
+//! an event or a file, is in `contract/added.json` with its reason. With `GAMECORE_CONTRACT=strict` nothing may
+//! wait for later either.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
 
@@ -12,7 +12,7 @@ mod recording;
 mod server;
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     env, fs,
     io::{self, Write},
     path::{Path, PathBuf},
@@ -21,8 +21,7 @@ use std::{
 use platform::Os;
 
 use compare::differences;
-use recording::Accepted;
-use server::Replayed;
+use recording::{Accepted, Added};
 
 /// `contract/`, or the folder of `GAMECORE_CONTRACT_DIR`: recordings that are not merged yet.
 fn contract() -> PathBuf {
@@ -46,52 +45,38 @@ async fn windows_answers_as_it_did() {
 
 async fn replay(name: &str, system: Os) {
     let mut accepted = Accepted::read(&contract().join("differences.d"), name);
+    let added = Added::read(&contract());
     let mut faults = Vec::new();
-    let (mut same, mut listed, mut waiting) = (0, 0, Vec::new());
+    let mut unknown = BTreeSet::new();
+    let (mut same, mut listed) = (0, 0);
 
     for recordings in recording::groups(&contract().join("recordings").join(name)) {
         let mut server = server::Server::start(&contract(), system, &recordings[0]).await;
-        let mut is_state_lost = false;
         for recording in &recordings {
-            let found = match server.replay(recording).await {
-                Replayed::NotReady => {
-                    // What it should have written is missing for all that follow.
-                    is_state_lost |= !recording.only_reads();
-                    waiting.push(recording.file.clone());
-                    continue;
-                }
-                Replayed::Answered(found) => differences(recording, &found),
-            };
-            match accepted.judge(&recording.file, &found) {
+            let found = differences(recording, &server.replay(recording).await);
+            let is_new = found.added.iter().filter(|place| !added.is_wanted(&recording.route, place));
+            unknown.extend(is_new.map(|place| format!("{}: {place} is new", recording.route)));
+            match accepted.judge(&recording.file, &found.list) {
                 Ok(true) => listed += 1,
                 Ok(false) => same += 1,
-                // Perhaps only because of the request before: said, not refused.
-                Err(fault) if is_state_lost => {
-                    let _ = writeln!(io::stderr(), "after a request that is not written yet: {fault}");
-                    waiting.push(recording.file.clone());
-                }
                 Err(fault) => faults.push(fault),
             }
         }
     }
+    faults.extend(unknown);
     // Past the test harness, which hides what a green test prints: nothing compared must not look like all well.
-    let _ = writeln!(
-        io::stderr(),
-        "contract, {name}: {same} the same, {listed} with a listed difference, {} not written yet",
-        waiting.len()
-    );
+    let _ = writeln!(io::stderr(), "contract, {name}: {same} the same, {listed} with a listed difference");
+    if same + listed == 0 {
+        faults.push(format!("no recording of {name}"));
+    }
     if is_strict() {
-        if same + listed + waiting.len() == 0 {
-            faults.push(format!("no recording of {name}"));
-        }
-        faults.extend(waiting.iter().map(|file| format!("{name}/{file}: not written yet")));
         faults.extend(accepted.temporary());
     }
     assert!(faults.is_empty(), "\n{}\n", faults.join("\n"));
 }
 
-/// Every route that is written has a recording, or a sentence in `contract/untested.d/` that says why not.
-/// Strict: those that are not written too, and no sentence may still say "until".
+/// Every route has a recording, or a sentence in `contract/untested.d/` that says why not. Strict: no sentence
+/// may still say "until".
 #[test]
 fn every_route_has_a_recording_or_a_reason() {
     let recorded: Vec<String> = ["linux", "windows"]
@@ -102,15 +87,15 @@ fn every_route_has_a_recording_or_a_reason() {
         .collect();
     let (routes, reasons) = (routes(), reasons());
     let mut faults = Vec::new();
-    for Route { name, is_written } in &routes {
+    for name in &routes {
         let is_known = |known: &String| *known == shape_of(name);
         let has_reason = reasons.keys().map(|route| shape_of(route)).any(|route| is_known(&route));
-        if (*is_written || is_strict()) && !recorded.iter().any(is_known) && !has_reason {
+        if !recorded.iter().any(is_known) && !has_reason {
             faults.push(format!("{name}: no recording, and no reason in contract/untested.d/"));
         }
     }
     for (name, why) in &reasons {
-        if !routes.iter().any(|route| shape_of(&route.name) == shape_of(name)) {
+        if !routes.iter().any(|route| shape_of(route) == shape_of(name)) {
             faults
                 .push(format!("{name}: in contract/untested.d/, but no such route (write it without /api)"));
         }
@@ -140,16 +125,10 @@ fn shape_of(route: &str) -> String {
     regex::Regex::new(r"\{[^}]*\}").unwrap().replace_all(route, "{}").into_owned()
 }
 
-struct Route {
-    /// As the recordings write it: `GET /systems/{system_id}`.
-    name: String,
-    is_written: bool,
-}
-
-/// Read from the source.
-fn routes() -> Vec<Route> {
+/// Read from the source, as the recordings write them: `GET /systems/{system_id}`.
+fn routes() -> Vec<String> {
     let route = regex::Regex::new(r#"\.route\(\s*"([^"]+)",\s*((?:\w+\([^()]*\)\.?)+)"#).unwrap();
-    let method = regex::Regex::new(r"(\w+)\(([^()]*)\)").unwrap();
+    let method = regex::Regex::new(r"(\w+)\([^()]*\)").unwrap();
     let mut found = Vec::new();
     for file in source_files(&Path::new(env!("CARGO_MANIFEST_DIR")).join("src")) {
         let text = fs::read_to_string(&file).unwrap();
@@ -158,8 +137,7 @@ fn routes() -> Vec<Route> {
             for method in method.captures_iter(&route[2]) {
                 let verb =
                     if &method[1] == "any" { "WEBSOCKET".to_owned() } else { method[1].to_uppercase() };
-                let is_written = !method[2].contains("not_ready");
-                found.push(Route { name: format!("{verb} {path}"), is_written });
+                found.push(format!("{verb} {path}"));
             }
         }
     }

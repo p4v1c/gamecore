@@ -85,7 +85,7 @@ fn a_preset_is_merged_once_and_undone_to_the_byte() {
     pc.start_game();
     assert_eq!(backup(), OWN, "the copy is the one of before GameCore");
 
-    pc.game().dismiss().unwrap();
+    pc.game().dismiss(&pc.server.app).unwrap();
     assert_eq!(pc.text().as_deref(), Some(OWN), "not the value GameCore wrote");
     assert_eq!(pc.record().unwrap(), json!({"dismissed": true}));
     assert!(!pc.file("GAME02.ini").exists(), "no other game got one");
@@ -97,7 +97,7 @@ fn a_preset_taken_off_stays_off_until_it_is_brought_back() {
     let pc = pc(">=1");
     pc.start_game();
     assert_eq!(pc.record().unwrap()["createdFile"], true);
-    pc.game().dismiss().unwrap();
+    pc.game().dismiss(&pc.server.app).unwrap();
     assert_eq!(pc.text(), None, "a file GameCore made goes away");
     pc.start_game();
     assert_eq!(pc.text(), None);
@@ -108,7 +108,7 @@ fn a_preset_taken_off_stays_off_until_it_is_brought_back() {
     // What the player changed since in the emulator's own window is his.
     let more = format!("{}Fog = 1\n", pc.text().unwrap());
     pc.write(&more);
-    pc.game().dismiss().unwrap();
+    pc.game().dismiss(&pc.server.app).unwrap();
     assert_eq!(pc.text().as_deref(), Some("[Video]\nFog = 1\n"));
 }
 
@@ -148,7 +148,7 @@ fn a_damaged_record_is_a_game_without_settings_and_a_folder_in_the_way_is_an_err
     fs::create_dir(pc.file("GAME01.ini")).unwrap();
     assert!(pc.game().apply(&pc.server.app, &Deadline::after(Duration::from_secs(5))).is_err());
     let known = pc.record();
-    assert!(pc.game().dismiss().is_err());
+    assert!(pc.game().dismiss(&pc.server.app).is_err());
     assert_eq!(pc.record(), known, "what is not undone is not forgotten");
 }
 
@@ -175,7 +175,7 @@ fn a_record_of_the_present_edition_is_read_and_undone() {
     pc.write("[Video]\nSky = true\nMode = fast\n");
     pc.start_game();
     assert_eq!(pc.record().unwrap(), record);
-    pc.game().dismiss().unwrap();
+    pc.game().dismiss(&pc.server.app).unwrap();
     assert_eq!(pc.text().as_deref(), Some("[Video]\nSky = false\n"));
     assert_eq!(pc.record().unwrap(), json!({"dismissed": true, "note": "kept"}));
 }

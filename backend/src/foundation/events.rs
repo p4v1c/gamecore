@@ -1,6 +1,11 @@
 //! Everything GameCore says on `/ws`, in one place. Spec 01 §2.10.
 
-use std::sync::Arc;
+use std::{
+    cell::Cell,
+    sync::Arc,
+    thread,
+    time::{Duration, Instant},
+};
 
 use serde::Serialize;
 use serde_json::{Value, json};
@@ -113,6 +118,15 @@ pub enum Event {
     #[serde(rename = "power:resumed")]
     PowerResumed { resumes: u64 },
 
+    /// What the shell draws around the game, as `bezels` describes it.
+    #[serde(rename = "bezel:show")]
+    BezelShow(Value),
+    /// Whether the game's own window has the keyboard.
+    #[serde(rename = "bezel:focus")]
+    BezelFocus { active: bool },
+    #[serde(rename = "bezel:stop")]
+    BezelStop {},
+
     /// A volume and its `stable_path`, as `library` describes it.
     #[serde(rename = "storage:mounted")]
     StorageMounted(Value),
@@ -191,6 +205,11 @@ impl Event {
     }
 }
 
+/// Events a `Flow` sends before the screens are waited for.
+const AHEAD: usize = PLACES / 4;
+/// `/ws` closes a client that takes nothing for two seconds: this one is behind it.
+const SLOWEST_SCREEN: Duration = Duration::from_secs(3);
+
 /// The bus. Each event is turned into text once, and every client gets them in the order they were sent.
 pub struct Events(broadcast::Sender<Arc<str>>);
 
@@ -206,6 +225,11 @@ impl Events {
         let _ = self.0.send(event.to_frame().into());
     }
 
+    /// For news that may come by the thousand, all from one thread.
+    pub fn flow(&self) -> Flow<'_> {
+        Flow { events: self, sent: Cell::new(0) }
+    }
+
     pub fn subscribe(&self) -> broadcast::Receiver<Arc<str>> {
         self.0.subscribe()
     }
@@ -217,6 +241,31 @@ impl Events {
 
     pub fn listeners(&self) -> usize {
         self.0.receiver_count()
+    }
+}
+
+/// Lets the screens keep up: `/ws` closes a client that is `PLACES` events behind.
+pub struct Flow<'a> {
+    events: &'a Events,
+    sent: Cell<usize>,
+}
+
+impl Flow<'_> {
+    /// Blocks, now and then, until every screen has taken what was sent.
+    pub fn send(&self, event: &Event) {
+        self.sent.set(self.sent.get() + 1);
+        if !self.sent.get().is_multiple_of(AHEAD) {
+            return self.events.send(event);
+        }
+        let mut news = self.events.subscribe();
+        self.events.send(event);
+        // The first event since, this one or one just before it. The bus lets go of it when all have taken it.
+        let Ok(frame) = news.try_recv() else { return };
+        drop(news);
+        let end = Instant::now() + SLOWEST_SCREEN;
+        while Arc::strong_count(&frame) > 1 && Instant::now() < end {
+            thread::sleep(Duration::from_millis(1));
+        }
     }
 }
 

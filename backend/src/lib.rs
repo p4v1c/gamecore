@@ -7,6 +7,8 @@
 mod app;
 pub mod boot;
 pub mod cli;
+#[cfg(feature = "fake")]
+pub mod fake_setup;
 pub mod foundation;
 pub mod server;
 

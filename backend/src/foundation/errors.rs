@@ -42,11 +42,6 @@ impl Error {
         Self::refused(StatusCode::SERVICE_UNAVAILABLE, detail)
     }
 
-    /// What a function answers until its package has written it.
-    pub fn not_ready() -> Self {
-        Self::unavailable("This part of GameCore is not ready yet.")
-    }
-
     /// The words for a log line, or for an answer that quotes them.
     pub fn words(&self) -> String {
         match self {

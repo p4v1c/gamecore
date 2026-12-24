@@ -77,7 +77,8 @@ impl Server {
         bail!("something still answers on port {}: nothing was replaced", self.port)
     }
 
-    /// Ends every game and puts its saves away. Without a server there is nothing to close.
+    /// Ends every game and puts its saves away, and lets none start for a minute: GameCore is stopped next.
+    /// Without a server there is nothing to close.
     ///
     /// # Errors
     /// A game that stayed: going on would cut it from its saves.
@@ -85,7 +86,7 @@ impl Server {
         // The Python edition for Linux has only the second one, and says how many it had to force.
         for path in ["/api/power/close-games", "/api/power/close"] {
             let asked = self.agent.post(self.address(path)).config().timeout_global(Some(CLOSING));
-            let mut answer = match asked.build().send_json(serde_json::json!({})) {
+            let mut answer = match asked.build().send_json(serde_json::json!({"leaving": true})) {
                 Err(ureq::Error::ConnectionFailed) => return Ok(()),
                 Err(ureq::Error::Io(error)) if error.kind() == io::ErrorKind::ConnectionRefused => {
                     return Ok(());

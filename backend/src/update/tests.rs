@@ -252,3 +252,32 @@ fn a_new_version_brings_its_tiles_once_and_a_removed_one_stays_off() {
     deliver(app).unwrap();
     assert_eq!(tiles(), 0);
 }
+
+// spec 11 R24
+#[test]
+fn a_fresh_install_gets_the_bezels_of_its_packs_and_one_deleted_does_not_come_back() {
+    let server = TestServer::start();
+    let app = &server.app;
+    for (id, bezel) in [("tube", "shipped"), ("famicom", "shipped")] {
+        let pack = app.paths.roots().root.join("catalog").join(id);
+        fs::create_dir_all(&pack).unwrap();
+        let text = json!({"id": id, "kind": "app", "label": id, "platform": "App", "color": "#ff0000",
+            "launch": {"path": "/bin/tube"}, "overlay": {"asset": format!("{id}.png")}});
+        fs::write(pack.join("pack.json"), text.to_string()).unwrap();
+        fs::write(pack.join("bezel.png"), bezel).unwrap();
+    }
+    let bezel = |id: &str| app.paths.overlays().join(format!("{id}.png"));
+    fs::create_dir_all(app.paths.overlays()).unwrap();
+    fs::write(bezel("famicom"), "mine").unwrap();
+    deliver(app).unwrap();
+    assert_eq!(fs::read_to_string(bezel("tube")).unwrap(), "shipped");
+    assert_eq!(fs::read_to_string(bezel("famicom")).unwrap(), "mine");
+    fs::remove_file(bezel("tube")).unwrap();
+    let is_older = |delivered: &mut Delivered| {
+        delivered.version.clear();
+        Ok(())
+    };
+    app.update.delivered.change(is_older).unwrap();
+    deliver(app).unwrap();
+    assert!(!bezel("tube").exists());
+}

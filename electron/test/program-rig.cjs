@@ -31,7 +31,8 @@ async function opened(file, args, { platform = 'linux', fetch } = {}) {
   class BrowserWindow extends EventEmitter {
     constructor(options) {
       super()
-      windows.push(Object.assign(this, { options, webContents: fakePage(), loadFile() {} }))
+      windows.push(Object.assign(this, { options, webContents: Object.assign(fakePage(), { session: web }), loadFile() {},
+        loadURL: async (url) => { this.shown = url } }))
     }
   }
   const web = Object.assign(new EventEmitter(), { setUserAgent: (agent) => { paths.agent = agent },

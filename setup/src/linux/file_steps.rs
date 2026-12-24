@@ -250,6 +250,43 @@ mod tests {
         assert!(!pc.file(KEYS).exists());
     }
 
+    #[test]
+    fn pads_and_bluetooth_adapters_may_wake_the_pc_and_a_keyboard_may_not() {
+        let sysfs = tempfile::tempdir().unwrap();
+        let usb = |name: &str, below: &str| {
+            let device = sysfs.path().join("devices").join(name);
+            std::fs::create_dir_all(device.join("power")).unwrap();
+            std::fs::write(device.join("idVendor"), "054c").unwrap();
+            std::fs::write(device.join("idProduct"), "0ce6").unwrap();
+            std::fs::write(device.join("power/wakeup"), "disabled\n").unwrap();
+            std::fs::create_dir_all(device.join(below)).unwrap();
+            device
+        };
+        let class = sysfs.path().join("class");
+        std::fs::create_dir_all(class.join("input")).unwrap();
+        std::fs::create_dir_all(class.join("bluetooth")).unwrap();
+        // The bit of BTN_SOUTH; the keyboard, a wrong one, has it too.
+        for (name, input, keys) in [
+            ("pad", "input1", "1000000000000 0 0 0 0"),
+            ("keyboard", "input2", "1000000000000 0 0 0 fffffffffffffffe"),
+        ] {
+            let folder = usb(name, input).join(input);
+            std::fs::create_dir(folder.join("capabilities")).unwrap();
+            std::fs::write(folder.join("capabilities/key"), keys).unwrap();
+            std::os::unix::fs::symlink(&folder, class.join("input").join(input)).unwrap();
+        }
+        let adapter = usb("adapter", "bluetooth/hci0").join("bluetooth/hci0");
+        std::os::unix::fs::symlink(&adapter, class.join("bluetooth/hci0")).unwrap();
+
+        let script = concat!(env!("CARGO_MANIFEST_DIR"), "/../install/linux/gamecore-wake-setup");
+        let ran = std::process::Command::new("bash").arg(script).env("GAMECORE_SYSFS", sysfs.path()).status();
+        assert!(ran.unwrap().success());
+        let state = |name: &str| {
+            std::fs::read_to_string(sysfs.path().join("devices").join(name).join("power/wakeup")).unwrap()
+        };
+        assert_eq!(["pad", "adapter", "keyboard"].map(state), ["enabled\n", "enabled\n", "disabled\n"]);
+    }
+
     // spec 11 R62
     #[test]
     fn what_falls_is_started_again_and_what_was_closed_is_not() {

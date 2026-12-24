@@ -5,10 +5,8 @@
     "09 R57": "until web: the sign-in page of the addons is a page of the server",
     "09 R86": "until settings: whether a network is a portal is found by the server; the window's part is watchPortal in browser/main.js, tried on Electron",
     "09 R87": "until settings: a route of the server opens the sign-in page",
-    "09 R88": "until launch: the server ends the browser; it closes on the first request, having no beforeunload",
-    "09 R89": "until launch: the server starts the web programs with the rights of the player",
-    "09 R90": "until launch: the server raises the windows of Windows",
-    "09 R91": "until launch: on Windows the server resumes a program before it shows it",
-    "09 R92": "until launch: the server minimises a paused session before the desktop"
+    "09 R89": "only a real Windows desktop shows it, list of the virtual machines: platform/src/windows/processes.rs, compiled only",
+    "09 R90": "only a real Windows desktop shows it, list of the virtual machines: platform/src/windows/game_windows/front.rs, compiled only",
+    "09 R91": "only a real Windows desktop shows it, list of the virtual machines: platform/src/windows/game_windows.rs, compiled only"
   }
 }

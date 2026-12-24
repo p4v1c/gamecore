@@ -24,8 +24,6 @@
   {"recording": "linux/1405-outside", "at": ["body.supported", "body.source", "body.canOpenSettings"], "why": "The catalogue is not read yet.", "spec": "PLAN 3", "until": "packs"},
   {"recording": "linux/1407-profile-remove", "at": ["status"], "why": "The catalogue is not read yet.", "spec": "PLAN 3", "until": "packs"},
   {"recording": "linux/1408-profile-restore", "at": ["status"], "why": "The catalogue is not read yet.", "spec": "PLAN 3", "until": "packs"},
-  {"recording": "linux/1412-open", "at": ["status"], "why": "The catalogue is not read yet.", "spec": "PLAN 3", "until": "packs"},
-  {"recording": "linux/1413-open-while-open", "at": ["status"], "why": "The catalogue is not read yet.", "spec": "PLAN 3", "until": "packs"},
   {"recording": "windows/0901-list", "at": ["body.separate_saves", "body.shared_saves"], "why": "The catalogue is not read yet.", "spec": "PLAN 3", "until": "packs"},
   {"recording": "windows/0903-create", "at": ["body.theme", "files.config/profiles/profiles.json.profiles[2].theme"], "why": "The theme that is on is not known yet.", "spec": "04 R12", "until": "web"},
   {"recording": "windows/0910-edit", "at": ["body.theme", "files.config/profiles/profiles.json.profiles[2].theme"], "why": "The theme that is on is not known yet.", "spec": "04 R12", "until": "web"},
@@ -53,16 +51,10 @@
   {"recording": "windows/1405-outside", "at": ["body.supported", "body.source", "body.canOpenSettings"], "why": "The catalogue is not read yet.", "spec": "PLAN 3", "until": "packs"},
   {"recording": "windows/1407-profile-remove", "at": ["status"], "why": "The catalogue is not read yet.", "spec": "PLAN 3", "until": "packs"},
   {"recording": "windows/1408-profile-restore", "at": ["status"], "why": "The catalogue is not read yet.", "spec": "PLAN 3", "until": "packs"},
-  {"recording": "windows/1412-open", "at": ["status"], "why": "The catalogue is not read yet.", "spec": "PLAN 3", "until": "packs"},
-  {"recording": "windows/1413-open-while-open", "at": ["status"], "why": "The catalogue is not read yet.", "spec": "PLAN 3", "until": "packs"},
   {"recording": "linux/1408-profile-restore", "at": ["files.~/demostation/games/DEMO00001.ini.sha256", "files.~/demostation/games/DEMO00001.ini.bytes"], "why": "Lasting once packs and library are written (then without `until`): a new settings file starts with its first section, not with two empty lines, and has the same line ends on both systems.", "spec": "04 R24", "until": "packs"},
   {"recording": "linux/0101-ready", "at": ["body.steps.playtime_repair"], "why": "The repair of the hours needs the grid.", "spec": "04 R19", "until": "packs"},
   {"recording": "linux/0105-pads-announced", "at": ["body.steps.playtime_repair"], "why": "The repair of the hours needs the grid.", "spec": "04 R19", "until": "packs"},
-  {"recording": "linux/1412-open", "at": ["events", "files.config/session.json"], "why": "The window is started by the launch of games.", "spec": "04 R27", "until": "launch"},
-  {"recording": "linux/1413-open-while-open", "at": ["status"], "why": "The window is started by the launch of games.", "spec": "04 R27", "until": "launch"},
   {"recording": "windows/1408-profile-restore", "at": ["files.~/demostation/games/DEMO00001.ini.sha256", "files.~/demostation/games/DEMO00001.ini.bytes"], "why": "Lasting once packs and library are written (then without `until`): a new settings file starts with its first section, not with two empty lines, and has the same line ends on both systems.", "spec": "04 R24", "until": "packs"},
   {"recording": "windows/0101-ready", "at": ["body.steps.playtime_repair"], "why": "The repair of the hours needs the grid.", "spec": "04 R19", "until": "packs"},
-  {"recording": "windows/0105-pads-announced", "at": ["body.steps.playtime_repair"], "why": "The repair of the hours needs the grid.", "spec": "04 R19", "until": "packs"},
-  {"recording": "windows/1412-open", "at": ["events", "files.config/session.json"], "why": "The window is started by the launch of games.", "spec": "04 R27", "until": "launch"},
-  {"recording": "windows/1413-open-while-open", "at": ["status"], "why": "The window is started by the launch of games.", "spec": "04 R27", "until": "launch"}
+  {"recording": "windows/0105-pads-announced", "at": ["body.steps.playtime_repair"], "why": "The repair of the hours needs the grid.", "spec": "04 R19", "until": "packs"}
 ]

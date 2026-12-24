@@ -134,7 +134,10 @@ fn an_install_brings_the_program_its_settings_and_its_tile() {
     let Some(pc) = pc() else { return };
     let (is_done, lines) = pc.run("install ps2");
     assert!(is_done, "{lines:?}");
-    assert_eq!((lines[0].as_str(), lines.last().unwrap().as_str()), ("installing PS2 (1/1)", "  OK ps2 1.0 installed"));
+    assert_eq!(
+        (lines[0].as_str(), lines.last().unwrap().as_str()),
+        ("installing PS2 (1/1)", "  OK ps2 1.0 installed")
+    );
     assert_eq!((pc.text("pcsx2/pcsx2.exe"), pc.text("pcsx2/user/emu.ini")), ("1".into(), "ours".into()));
     assert!(pc.tiles().contains(&"ps2".to_owned()));
     assert!(pc.server.app.paths.roms().join("ps2").is_dir(), "where the games go");
@@ -175,7 +178,10 @@ fn one_failure_does_not_stop_the_others() {
     pc.unpublish("pcsx2");
     let (is_done, lines) = pc.run("install ds ps2 cube");
     assert!(!is_done);
-    assert!(lines.iter().any(|line| line.starts_with("FAILED ps2: could not reach github.com.")), "{lines:?}");
+    assert!(
+        lines.iter().any(|line| line.starts_with("FAILED ps2: could not reach github.com.")),
+        "{lines:?}"
+    );
     let begun: Vec<_> = lines.iter().filter(|line| line.starts_with("installing")).collect();
     assert_eq!(begun, ["installing DS (1/3)", "installing PS2 (2/3)", "installing CUBE (3/3)"]);
     let tiles = pc.tiles();
@@ -198,7 +204,10 @@ fn a_removed_tile_stays_off_and_the_program_stays_there() {
     assert!(pc.file("dolphin/dolphin.exe").exists());
     assert!(pc.run("remove all --files").0);
     assert!(!pc.file("dolphin/dolphin.exe").exists());
-    assert_eq!((pc.text("dolphin/game.sav"), pc.text("dolphin/user/emu.ini")), ("mine".into(), "ours".into()));
+    assert_eq!(
+        (pc.text("dolphin/game.sav"), pc.text("dolphin/user/emu.ini")),
+        ("mine".into(), "ours".into())
+    );
 }
 
 #[test]
@@ -212,7 +221,10 @@ fn an_update_goes_once_over_each_program_and_touches_no_settings() {
     assert_eq!(lines, ["dolphin 1.0 -> 2.0", "ps2 is up to date"]);
     assert_eq!(pc.text("dolphin/dolphin.exe"), "1");
     assert!(pc.run("update").0);
-    assert_eq!((pc.text("dolphin/dolphin.exe"), pc.text("dolphin/user/emu.ini")), ("2".into(), "mine".into()));
+    assert_eq!(
+        (pc.text("dolphin/dolphin.exe"), pc.text("dolphin/user/emu.ini")),
+        ("2".into(), "mine".into())
+    );
 }
 
 // spec 07 R35
@@ -242,7 +254,10 @@ fn the_list_tells_a_tile_from_a_program() {
     assert_eq!(seen("ps4").1, Some(true));
     assert_eq!(seen("tv").1, None);
     let (_, lines) = pc.run("list");
-    assert!(lines.contains(&"  installed  ps2           PS2  1.0  its program is missing".to_owned()), "{lines:?}");
+    assert!(
+        lines.contains(&"  installed  ps2           PS2  1.0  its program is missing".to_owned()),
+        "{lines:?}"
+    );
     let (_, lines) = pc.run("list --json");
     let rows: Vec<Value> = serde_json::from_str(&lines[0]).unwrap();
     let cube = rows.iter().find(|row| row["id"] == "cube").unwrap();
@@ -280,9 +295,16 @@ fn verify_names_what_an_antivirus_took() {
 #[test]
 fn what_is_typed_wrong_changes_nothing() {
     let Some(pc) = pc() else { return };
-    for words in
-        ["install nope", "install ds nope", "remove ../x", "update nope", "install", "install dolphin", "fly", "list -x"]
-    {
+    for words in [
+        "install nope",
+        "install ds nope",
+        "remove ../x",
+        "update nope",
+        "install",
+        "install dolphin",
+        "fly",
+        "list -x",
+    ] {
         assert!(!pc.refusal(words).is_empty(), "{words}");
     }
     assert!(pc.tiles().is_empty());
@@ -312,14 +334,20 @@ async fn the_page_has_one_operation_at_a_time_and_its_reason() {
     assert_eq!(pc.server.get("/api/catalog/busy").await.json(), json!({"busy": true}));
     let second = pc.server.post("/api/catalog/ds/install", Value::Null).await;
     assert_eq!(second.status, 409);
-    assert_eq!(end_of(&mut events).await, json!({"action": "install", "id": "ps2",
-        "success": false, "message": "another install is running"}));
+    assert_eq!(
+        end_of(&mut events).await,
+        json!({"action": "install", "id": "ps2",
+        "success": false, "message": "another install is running"})
+    );
     drop(held);
 
     assert_eq!(pc.server.get("/api/catalog/busy").await.json(), json!({"busy": false}));
     assert_eq!(pc.server.post("/api/catalog/ps2/install", Value::Null).await.status, 200);
-    assert_eq!(end_of(&mut events).await, json!({"action": "install", "id": "ps2",
-        "success": true, "message": ""}));
+    assert_eq!(
+        end_of(&mut events).await,
+        json!({"action": "install", "id": "ps2",
+        "success": true, "message": ""})
+    );
     assert_eq!(pc.server.post("/api/catalog/dolphin/install", Value::Null).await.status, 404);
     let rows = pc.server.get("/api/catalog").await.json();
     assert_eq!(rows[0]["id"], "tv", "applications come first, as in the present editions");

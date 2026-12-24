@@ -7,8 +7,7 @@ use std::{
 
 use super::commands::{self, Run};
 use crate::{
-    App,
-    controllers,
+    App, controllers,
     foundation::{Error, PackId, errors::Result, events::Event, worker::Slow},
     packs,
 };

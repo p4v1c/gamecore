@@ -159,7 +159,14 @@ impl Store {
     ///
     /// A file of the player's with the name of a new one wins, and so does one that matches `keep`. The bytes
     /// of `staged` are on the disk itself: `archive::unpack` sees to it.
-    pub fn commit(&self, name: &str, staged: &Path, dir: &str, origin: Origin, keep: &[String]) -> Result<()> {
+    pub fn commit(
+        &self,
+        name: &str,
+        staged: &Path,
+        dir: &str,
+        origin: Origin,
+        keep: &[String],
+    ) -> Result<()> {
         let dest = self.place(dir)?;
         let before = read_receipt_text(&self.root, name)?;
         let receipt: Option<Receipt> = before.clone().and_then(|text| serde_json::from_value(text).ok());
@@ -387,7 +394,9 @@ fn delete(file: &Path) -> io::Result<()> {
     let _ = allow_writing(file);
     match fs::remove_file(file) {
         // The second when the player has a file where its folder would be.
-        Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => Ok(()),
+        Err(error) if matches!(error.kind(), io::ErrorKind::NotFound | io::ErrorKind::NotADirectory) => {
+            Ok(())
+        }
         answer => answer,
     }
 }

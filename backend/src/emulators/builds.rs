@@ -87,7 +87,12 @@ pub fn shown(version: &str, source_id: &str) -> String {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Source {
     /// The one asset of a release that matches. `tag` may be `latest`.
-    Github { repo: String, asset: String, tag: String, sha256: Option<String> },
+    Github {
+        repo: String,
+        asset: String,
+        tag: String,
+        sha256: Option<String>,
+    },
     Pinned(Build),
     /// A core of RetroArch, rebuilt every day.
     Core(String),
@@ -183,8 +188,9 @@ fn from_api(app: &App, repo: &str, tag: &str) -> Result<(String, Vec<Asset>)> {
 
 /// The same from github.com, which counts nobody's questions.
 fn from_pages(app: &App, repo: &str, tag: &str) -> Result<(String, Vec<Asset>)> {
-    static LIST: LazyLock<Option<Regex>> =
-        LazyLock::new(|| Regex::new(r#"https://github\.com/[^"/\s]+/[^"/\s]+/releases/expanded_assets/([^"/\s]+)"#).ok());
+    static LIST: LazyLock<Option<Regex>> = LazyLock::new(|| {
+        Regex::new(r#"https://github\.com/[^"/\s]+/[^"/\s]+/releases/expanded_assets/([^"/\s]+)"#).ok()
+    });
     static LINK: LazyLock<Option<Regex>> =
         LazyLock::new(|| Regex::new(r#"href="(/[^"]+/releases/download/[^"]+)""#).ok());
     static DIGEST: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new("sha256:([0-9a-f]{64})").ok());

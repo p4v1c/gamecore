@@ -245,13 +245,17 @@ mod tests {
         let sha256 = "a".repeat(64);
         for (expected, why) in [
             (Expected { sha256: Some(&sha256), magic: None }, "the download does not match its checksum"),
-            (Expected { sha256: None, magic: Some(b"7z") }, "dl.example.org sent something else than emu.zip"),
+            (
+                Expected { sha256: None, magic: Some(b"7z") },
+                "dl.example.org sent something else than emu.zip",
+            ),
         ] {
             let (body, _, asked) = fetched(vec![Ok(b"PK<html>".to_vec())], expected);
             assert_eq!((body.unwrap_err().words().as_str(), asked), (why, 1));
         }
         let own = hex(&Sha256::digest(b"PK")).to_uppercase();
-        let (body, said, _) = fetched(vec![Ok(b"PK".to_vec())], Expected { sha256: Some(&own), magic: Some(b"PK") });
+        let (body, said, _) =
+            fetched(vec![Ok(b"PK".to_vec())], Expected { sha256: Some(&own), magic: Some(b"PK") });
         assert_eq!(body.unwrap(), b"PK");
         assert_eq!(said, ["downloading emu.zip: 100 % (0 of 0 MB)"]);
     }
@@ -261,7 +265,10 @@ mod tests {
     fn a_failure_of_the_network_is_tried_three_times() {
         let (body, said, asked) = fetched(vec![Err(0), Err(502), Ok(b"x".to_vec())], Expected::default());
         assert_eq!((body.unwrap(), asked), (b"x".to_vec(), 3));
-        assert!(said[0].ends_with("; trying again") && said[1].starts_with("dl.example.org answered 502 for /emu.zip"));
+        assert!(
+            said[0].ends_with("; trying again")
+                && said[1].starts_with("dl.example.org answered 502 for /emu.zip")
+        );
 
         let (body, _, asked) = fetched(vec![Err(0)], Expected::default());
         assert_eq!(asked, 3);

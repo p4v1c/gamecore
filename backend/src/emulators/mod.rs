@@ -82,3 +82,8 @@ pub fn recover(app: &App) -> Result<()> {
 pub fn emu_command(args: &[String]) -> ExitCode {
     emu::command(args)
 }
+
+#[cfg(test)]
+pub mod testing {
+    pub use super::archive::tests::zip_of;
+}

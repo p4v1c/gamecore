@@ -9,11 +9,11 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 use super::*;
 
 /// The bytes of a zip.
-pub fn zip_of(files: &[(&str, &str)]) -> Vec<u8> {
+pub fn zip_of<T: AsRef<[u8]>>(files: &[(&str, T)]) -> Vec<u8> {
     let mut zip = ZipWriter::new(io::Cursor::new(Vec::new()));
-    for (name, text) in files {
+    for (name, content) in files {
         zip.start_file(*name, SimpleFileOptions::default()).unwrap();
-        zip.write_all(text.as_bytes()).unwrap();
+        zip.write_all(content.as_ref()).unwrap();
     }
     zip.finish().unwrap().into_inner()
 }
@@ -43,7 +43,8 @@ fn refusal(archive: &Path, into: &Path) -> String {
 fn the_single_folder_of_an_archive_is_dropped() {
     let folder = tempfile::tempdir().unwrap();
     let into = folder.path().join("staged");
-    let archive = zipped(&folder, &[("Emu-1/a.exe", "1"), ("Emu-1/lib/x.dll", "2"), ("Emu-1/shaders/y", "3")]);
+    let archive =
+        zipped(&folder, &[("Emu-1/a.exe", "1"), ("Emu-1/lib/x.dll", "2"), ("Emu-1/shaders/y", "3")]);
     let program = unpack(&archive, &into, &["shaders"]).unwrap();
     assert_eq!(program, into.join("Emu-1"));
     assert_eq!(tree(&program).into_keys().collect::<Vec<_>>(), ["a.exe", "lib/x.dll"]);
@@ -67,9 +68,20 @@ fn backslashes_are_folders() {
 fn a_path_that_leads_elsewhere_on_either_system_is_refused() {
     let folder = tempfile::tempdir().unwrap();
     let into = folder.path().join("in/staged");
-    for name in
-        ["../x", "/x", "C:/x", "a\\..\\..\\x", "a/.. /x", "NUL", "a/x.", "a:b", "a//b", "com1.txt", "LPT¹", "a\nb"]
-    {
+    for name in [
+        "../x",
+        "/x",
+        "C:/x",
+        "a\\..\\..\\x",
+        "a/.. /x",
+        "NUL",
+        "a/x.",
+        "a:b",
+        "a//b",
+        "com1.txt",
+        "LPT¹",
+        "a\nb",
+    ] {
         let refused = refusal(&zipped(&folder, &[("ok.txt", "x"), (name, "x")]), &into);
         assert!(refused.contains("unsafe path"), "{name}: {refused}");
         assert!(files_of(&into).is_empty(), "{name}: nothing is written before all is checked");
@@ -148,13 +160,15 @@ fn retroarch_s_own_archive_is_read() {
     let mut sums = String::new();
     for file in files_of(&program) {
         let name = file.strip_prefix(&program).unwrap().display().to_string();
-        let hash: String = Sha256::digest(fs::read(&file).unwrap()).iter().map(|b| format!("{b:02x}")).collect();
+        let hash: String =
+            Sha256::digest(fs::read(&file).unwrap()).iter().map(|b| format!("{b:02x}")).collect();
         sums.push_str(&format!("{hash}  ./{name}\n"));
     }
     if let Some(list) = std::env::var_os("GAMECORE_SUMS") {
         fs::write(list, sums).unwrap();
     }
     let start = std::time::Instant::now();
-    let program = unpack(&archive, &folder.path().join("staged"), crate::emulators::builds::RETROARCH_UNUSED).unwrap();
+    let program =
+        unpack(&archive, &folder.path().join("staged"), crate::emulators::builds::RETROARCH_UNUSED).unwrap();
     println!("{} files in {:?}", files_of(&program).len(), start.elapsed());
 }

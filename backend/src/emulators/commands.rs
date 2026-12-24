@@ -238,13 +238,16 @@ pub fn remove(run: &mut Run<'_>, asked: &[Arc<Pack>], with_files: bool) -> Resul
     let store = Store::open(&app.paths.emulators())?;
     let ids: Vec<PackId> = asked.iter().map(|pack| pack.id.clone()).collect();
     packs::remove_tiles(app, &ids)?;
-    let names = if ids.is_empty() { "nothing".into() } else { ids.iter().map(PackId::as_str).collect::<Vec<_>>().join(", ") };
+    let names = if ids.is_empty() {
+        "nothing".into()
+    } else {
+        ids.iter().map(PackId::as_str).collect::<Vec<_>>().join(", ")
+    };
     run.info(&format!("off the grid: {names}. Games and saves are kept."));
     if !with_files {
         return Ok(());
     }
-    let staying: Vec<Arc<Pack>> =
-        on_the_grid(app)?.iter().map(|pack| with_program_of(app, pack)).collect();
+    let staying: Vec<Arc<Pack>> = on_the_grid(app)?.iter().map(|pack| with_program_of(app, pack)).collect();
     let staying: Vec<&Pack> = staying.iter().map(|pack| &**pack).collect();
     for pack in asked {
         let program = with_program_of(app, pack);
@@ -307,7 +310,8 @@ pub fn verify(run: &mut Run<'_>, asked: &[Arc<Pack>]) {
             Err(error) => run.fail(&pack.id, error.words()),
             Ok((_, files)) if !files.is_empty() => {
                 let first = files.first().map(|file| file.display().to_string()).unwrap_or_default();
-                let more = if files.len() > 1 { format!(", and {} more", files.len() - 1) } else { String::new() };
+                let more =
+                    if files.len() > 1 { format!(", and {} more", files.len() - 1) } else { String::new() };
                 run.fail(&pack.id, format!("{first} is missing{more}"));
             }
             Ok((true, _)) => run.fail(&pack.id, "it is not installed".into()),

@@ -127,7 +127,10 @@ fn is_safe_name(name: &str) -> bool {
     });
     let is_bad = |letter: char| letter < ' ' || "<>:\"|?*".contains(letter);
     // `.` and `..` end with a dot too.
-    !name.is_empty() && !name.contains(is_bad) && !name.ends_with([' ', '.']) && !is_port
+    !name.is_empty()
+        && !name.contains(is_bad)
+        && !name.ends_with([' ', '.'])
+        && !is_port
         && !DEVICES.contains(&stem.as_str())
 }
 
@@ -186,8 +189,9 @@ fn unpack_zip(archive: &Path, into: &Path, exclude: &[&str]) -> Result<()> {
 }
 
 fn unpack_7z(archive: &Path, into: &Path, exclude: &[&str]) -> Result<()> {
-    let mut reader = ArchiveReader::new_with_memory_limit(File::open(archive)?, Password::empty(), MAX_MEMORY)
-        .map_err(|error| unpacked(&error))?;
+    let mut reader =
+        ArchiveReader::new_with_memory_limit(File::open(archive)?, Password::empty(), MAX_MEMORY)
+            .map_err(|error| unpacked(&error))?;
     let mut entries = Vec::new();
     for file in &reader.archive().files {
         let attributes = if file.has_windows_attributes { file.windows_attributes } else { 0 };

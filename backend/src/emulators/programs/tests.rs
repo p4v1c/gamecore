@@ -4,10 +4,7 @@ use platform::Os;
 use serde_json::{Value, json};
 
 use super::*;
-use crate::{
-    emulators::archive::tests::zip_of,
-    server::testing::TestServer,
-};
+use crate::{emulators::archive::tests::zip_of, server::testing::TestServer};
 
 const API: &str = "https://api.github.com/repos/org/emu/releases/latest";
 const CORES: &str = "https://buildbot.libretro.com/nightly/windows/x86_64/latest/";
@@ -42,7 +39,8 @@ impl Pc {
     }
 
     fn publish_as(&self, version: &str, body: Vec<u8>, suffix: &str) {
-        let url = format!("https://github.com/org/emu/releases/download/{version}/emu-{version}-win.{suffix}");
+        let url =
+            format!("https://github.com/org/emu/releases/download/{version}/emu-{version}-win.{suffix}");
         let release = json!({"tag_name": version, "assets": [{"name": format!("emu-{version}-win.{suffix}"),
             "size": body.len(), "digest": null, "created_at": version, "browser_download_url": url}]});
         self.app().emulators.web.tell(API, vec![Ok(release.to_string().into())]);
@@ -279,7 +277,10 @@ fn what_another_console_runs_on_stays() {
     pc.publish_core("flycast", "1", "dll");
     pc.install(&dreamcast).unwrap();
 
-    assert_eq!(done(pc.remove(&nes, &[&fds, &dreamcast])), ("nes: other systems need its program".into(), false));
+    assert_eq!(
+        done(pc.remove(&nes, &[&fds, &dreamcast])),
+        ("nes: other systems need its program".into(), false)
+    );
     assert!(pc.remove(&fds, &[&dreamcast]).unwrap().is_new);
     assert!(!pc.folder("retroarch/cores/mesen_libretro.dll").exists());
     assert!(pc.folder("retroarch/retroarch.exe").is_file());
@@ -353,7 +354,8 @@ fn a_system_that_cannot_say_is_not_an_empty_one() {
 #[test]
 fn a_package_that_is_there_asks_nothing_of_root() {
     let mut pc = Pc::on(Os::Linux);
-    let nes = pack(Os::Linux, "nes", json!({"provider": "pacman", "packages": ["retroarch", "libretro-mesen"]}));
+    let nes =
+        pack(Os::Linux, "nes", json!({"provider": "pacman", "packages": ["retroarch", "libretro-mesen"]}));
     let fds = pack(Os::Linux, "fds", json!({"provider": "pacman", "packages": ["retroarch", "libretro-x"]}));
     assert!(pc.install(&nes).unwrap().is_new);
     let calls = pc.server.pc().calls().len();

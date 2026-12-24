@@ -52,7 +52,10 @@ pub enum Program<'a> {
     Nothing,
     /// By the system's own tools.
     System(PackageSource),
-    Archives { parts: Vec<Part>, install: &'a Install },
+    Archives {
+        parts: Vec<Part>,
+        install: &'a Install,
+    },
 }
 
 impl<'a> Program<'a> {
@@ -144,12 +147,7 @@ pub fn install(app: &App, store: &Store, pack: &Pack, say: &mut dyn FnMut(&str))
 
 /// Brings the newest build of a program that is there; the player's files stay. With `is_check`, only says
 /// what there is.
-pub fn update(
-    app: &App,
-    store: Option<&Store>,
-    pack: &Pack,
-    say: &mut dyn FnMut(&str),
-) -> Result<Done> {
+pub fn update(app: &App, store: Option<&Store>, pack: &Pack, say: &mut dyn FnMut(&str)) -> Result<Done> {
     let id = &pack.id;
     let program = Program::of(app, pack)?;
     match program.state(app) {
@@ -178,7 +176,12 @@ pub fn update(
         let had = store::read_receipt(&app.paths.emulators(), &part.name)?.unwrap_or_default();
         let build = part.source.resolve(app)?;
         if had.source_id != build.source_id {
-            lines.push(format!("{} {} -> {}", part.label, shown(&had.version, &had.source_id), build.shown()));
+            lines.push(format!(
+                "{} {} -> {}",
+                part.label,
+                shown(&had.version, &had.source_id),
+                build.shown()
+            ));
             newer.push((part, build));
         }
     }

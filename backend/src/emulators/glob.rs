@@ -51,7 +51,11 @@ fn set(text: &str) -> Option<(String, &str)> {
     let (letters, after) = text.split_at_checked(end)?;
     let letters: String = letters
         .chars()
-        .map(|letter| if letter == '-' { "-".to_owned() } else { regex::escape(letter.encode_utf8(&mut [0; 4])) })
+        .map(
+            |letter| {
+                if letter == '-' { "-".to_owned() } else { regex::escape(letter.encode_utf8(&mut [0; 4])) }
+            },
+        )
         .collect();
     Some((format!("[{}{letters}]", if is_not { "^" } else { "" }), after.strip_prefix(']')?))
 }

@@ -10,7 +10,12 @@ const PAGE: &str = "https://github.com/org/emu/releases/latest";
 
 fn latest() -> Source {
     let own = str::to_owned;
-    Source::Github { repo: own("org/emu"), asset: own("emu-*-windows-x64.zip"), tag: own("latest"), sha256: None }
+    Source::Github {
+        repo: own("org/emu"),
+        asset: own("emu-*-windows-x64.zip"),
+        tag: own("latest"),
+        sha256: None,
+    }
 }
 
 fn digest() -> String {
@@ -58,7 +63,12 @@ fn the_pages_say_the_same_when_the_api_refuses() {
     // The repository was renamed: the page, not the pack, says where it is.
     let list = "https://github.com/new/name/releases/expanded_assets/v1.2.0";
     web.tell(PAGE, vec![Ok(format!("<include-fragment src=\"{list}\">").into())]);
-    web.tell(list, vec![Ok(format!("<ul>{}{}</ul>", item("emu-1.2.0-linux.zip"), item("emu-1.2.0-windows-x64.zip")).into())]);
+    web.tell(
+        list,
+        vec![Ok(
+            format!("<ul>{}{}</ul>", item("emu-1.2.0-linux.zip"), item("emu-1.2.0-windows-x64.zip")).into()
+        )],
+    );
     let from_pages = latest().resolve(&server.app).unwrap();
     assert_eq!(from_pages, Build { size: 0, ..from_api });
 

@@ -19,6 +19,8 @@ mod sudoers;
 #[cfg(test)]
 mod testing;
 mod web_front;
+#[cfg(test)]
+mod whole_pc;
 mod written;
 
 use std::{
@@ -99,7 +101,7 @@ fn check(pc: &Pc) -> Result<()> {
 }
 
 fn steps(pc: &Pc, common: Common) -> Vec<Box<dyn Step>> {
-    let [bluetooth, web, network_name, ssh] = services::all(pc);
+    let [bluetooth, web, network_name, ssh, speed] = services::all(pc);
     vec![
         Box::new(account::PlayerAccount(pc.clone())),
         Box::new(packages::Packages(pc.clone())),
@@ -121,6 +123,7 @@ fn steps(pc: &Pc, common: Common) -> Vec<Box<dyn Step>> {
         Box::new(network_name::NetworkName(pc.clone())),
         Box::new(bluetooth),
         Box::new(ssh),
+        Box::new(speed),
         Box::new(file_steps::full_speed(pc)),
         Box::new(file_steps::rest_mode(pc)),
         common.web_password,
@@ -335,7 +338,7 @@ mod tests {
             ("program-files", "root-programs"),
             ("root-programs", "rights"),
             ("rights", "emulators"),
-            ("former-install", "root-programs"),
+            ("former-files", "root-programs"),
         ] {
             assert!(at(first) < at(then), "{first} before {then}");
         }

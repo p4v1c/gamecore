@@ -66,7 +66,15 @@ pub fn bring(pc: &Pc, step: &str, record: &mut Record, names: &[String], say: Sa
     // The whole system with them: a package of today beside libraries of last month does not start.
     let mut words = vec!["-Syu", "--noconfirm", "--needed", "--"];
     words.extend(names.iter().map(String::as_str));
-    pc.must_for("pacman", &words, LIMIT, say)
+    let brought = pc.must_for("pacman", &words, LIMIT, say);
+    if brought.is_err()
+        && let Ok(absent) = missing(pc, names)
+    {
+        // What did not come is not ours: the owner may bring it one day.
+        let noted = own(record, step).into_iter().filter(|name| !absent.contains(name)).collect();
+        record.write(step, INSTALLED, noted)?;
+    }
+    brought
 }
 
 fn own(record: &Record, step: &str) -> BTreeSet<String> {
@@ -303,8 +311,13 @@ mod tests {
         let settings = settings(folder.path());
         assert!(step.plan(&settings, &record).unwrap()[1].ends_with("install caddy unclutter"));
         assert!(step.apply(&settings, &mut record, &quiet).is_err());
+        // They did not come: one the owner brings later is the owner's.
+        assert!(own(&Record::open(folder.path()).unwrap(), "packages").is_empty());
+        // Nobody can tell what came: as after a cut in the middle, what was noted first stays.
+        fake.behave(|pc| pc.failing.push("pacman -T".into()));
+        assert!(bring(&step.0, "packages", &mut record, &["caddy".into()], &quiet).is_err());
         let noted = own(&Record::open(folder.path()).unwrap(), "packages");
-        assert_eq!(noted.into_iter().collect::<Vec<_>>(), ["caddy", "unclutter"]);
+        assert_eq!(noted.into_iter().collect::<Vec<_>>(), ["caddy"]);
         assert!(!step.goes(Also::default()) && step.goes(Also { packages: true, ..Also::default() }));
     }
 

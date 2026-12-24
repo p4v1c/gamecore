@@ -31,6 +31,9 @@ pub const FOLDER: &str = "/usr/lib/gamecore";
 pub const CATALOGUE: &str = "/usr/lib/gamecore/catalog";
 pub const SETUP: &str = "/usr/lib/gamecore/gamecore-setup";
 pub const SESSION: &str = "/usr/lib/gamecore/gamecore-session";
+const SANDBOX: &str = "shell/chrome-sandbox";
+/// Root's rights, for whoever starts it.
+const SANDBOX_MODE: u32 = 0o4755;
 const PROGRAMS: [&str; 3] = ["gamecore-helper", "gamecore-setup", "gamecore-session"];
 /// Where the server downloads. The unit of the update reads nothing else.
 pub const DOWNLOADS: &str = "/var/cache/gamecore";
@@ -105,12 +108,16 @@ impl RootPrograms {
         self.0.must("chmod", &["u=rwx,go=rx", "--", &path]).map(drop)
     }
 
+    fn is_sandbox_armed(root: &Path) -> bool {
+        fs::metadata(root.join(SANDBOX)).map_or(true, |found| found.mode() & 0o7777 == SANDBOX_MODE)
+    }
+
     /// Chromium draws its pages apart with it, where the kernel lets no account do so by itself.
     fn arm_the_sandbox(&self, root: &Path) -> Result<()> {
-        let sandbox = root.join("shell/chrome-sandbox");
+        let sandbox = root.join(SANDBOX);
         if sandbox.is_file() {
             refuse_a_place_of_others(&sandbox)?;
-            fs::set_permissions(&sandbox, fs::Permissions::from_mode(0o4755))
+            fs::set_permissions(&sandbox, fs::Permissions::from_mode(SANDBOX_MODE))
                 .with_context(|| sandbox.display().to_string())?;
         }
         Ok(())
@@ -149,6 +156,9 @@ impl Step for RootPrograms {
         }
         for name in PROGRAMS.iter().filter(|name| !self.is_as_in(&settings.root, name)) {
             plan.push(format!("write {FOLDER}/{name}"));
+        }
+        if !Self::is_sandbox_armed(&settings.root) {
+            plan.push("let Chromium draw its pages apart".to_owned());
         }
         if !settings.root.exists()
             || pack_files(&settings.root.join("catalog"))? != pack_files(&self.0.file(CATALOGUE))?
@@ -226,6 +236,11 @@ pub mod tests {
         let packs = packs_of(&pc.file(CATALOGUE)).unwrap();
         assert_eq!(packs.len(), 1);
         assert!(!pc.file(CATALOGUE).join("nes/seed").exists());
+        // A new version of the shell alone.
+        let sandbox = settings.root.join("shell/chrome-sandbox");
+        write(&sandbox, b"new", 0o755).unwrap();
+        assert_eq!(install(&step, &settings, &mut record).len(), 1);
+        assert_eq!(fs::metadata(&sandbox).unwrap().mode() & 0o7777, SANDBOX_MODE);
         // A new version of one program.
         write(&settings.root.join("bin/gamecore-helper"), b"new", 0o755).unwrap();
         assert_eq!(step.plan(&settings, &record).unwrap(), ["write /usr/lib/gamecore/gamecore-helper"]);

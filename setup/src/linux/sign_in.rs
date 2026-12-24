@@ -99,9 +99,11 @@ impl Step for SignIn {
     }
 
     fn is_recorded(&self, record: &Record) -> bool {
-        // The edition before noted nothing for a console that signed in by itself.
+        // The edition before noted nothing for a console that signed in by itself. The mode in the record is the
+        // new one already when the PC becomes an application: its file is what says so.
         record.step(self.name()).is_some()
-            || (record.step(crate::former::STEP).is_some() && record.setting("ConsoleMode") != Some("0"))
+            || (former::was_there(record)
+                && (record.setting("ConsoleMode") != Some("0") || self.0.file(autologin::OURS).exists()))
     }
 
     fn plan(&self, settings: &Settings, _record: &Record) -> Result<Vec<String>> {
@@ -159,7 +161,6 @@ impl Step for SignIn {
     }
 
     fn undo(&self, record: &Record, say: Say) -> Result<()> {
-        remove(&self.0.file(autologin::OURS))?;
         let noted = record.step(self.name());
         for path in [KDE, MAIN] {
             let kept =
@@ -177,6 +178,11 @@ impl Step for SignIn {
         for link in [LINK, TARGET] {
             let Some(before) = noted.and_then(|noted| noted.get(&format!("link {link}"))) else { continue };
             self.put_link_back(link, before)?;
+        }
+        // Last: without it, nothing tells that the edition before had made a console.
+        remove(&self.0.file(autologin::OURS))?;
+        if let Some(backup) = former::value(record, "KDE_SDDM_BACKUP") {
+            remove(&self.0.file(backup))?;
         }
         let state = self.0.system.state_dir();
         for name in ["previous-session", "rearm-console", "autologin.pre-session", KDE_BACKUP] {

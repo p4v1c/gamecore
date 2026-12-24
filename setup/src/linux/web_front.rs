@@ -46,10 +46,35 @@ fn files(settings: &Settings) -> Result<[Wanted; 2]> {
 /// The page where a phone sends games.
 pub struct WebFront(pub Pc);
 
+/// In the record: what was there is a site of the owner, not the page every package of Caddy brings.
+const IS_A_SITE: &str = "is-a-site";
+const FORMER_SITE: &str = "CADDYFILE_BACKUP";
+
 impl WebFront {
     /// On somebody's desktop their site stays, and there is no page.
     fn is_declined(&self, settings: &Settings) -> Result<bool> {
         Ok(settings.mode == Mode::Application && is_of_the_owner(&self.0)?)
+    }
+
+    /// The one a console put aside.
+    fn site(&self, record: &Record) -> Result<Option<String>> {
+        let noted = record.step(self.name());
+        if noted.is_some_and(|noted| noted.contains_key(IS_A_SITE)) {
+            return Ok(noted.and_then(|noted| noted.get(CADDYFILE)?.as_str()).map(str::to_owned));
+        }
+        former::backup(&self.0, record, FORMER_SITE)
+    }
+
+    /// The same, on a PC that is no console any more. A file somebody changed since stays.
+    fn site_to_put_back(&self, settings: &Settings, record: &Record) -> Result<Option<String>> {
+        if settings.mode == Mode::Application && is_ours(&self.0) { self.site(record) } else { Ok(None) }
+    }
+
+    fn delete_backup(&self, record: &Record) -> Result<()> {
+        match former::value(record, FORMER_SITE) {
+            Some(backup) => remove(&self.0.file(backup)).map(drop),
+            None => Ok(()),
+        }
     }
 
     fn reload(&self) -> Result<()> {
@@ -76,7 +101,12 @@ impl Step for WebFront {
         record.step(self.name()).is_some() || former::value(record, "CADDY_WAS_ACTIVE").is_some()
     }
 
-    fn plan(&self, settings: &Settings, _record: &Record) -> Result<Vec<String>> {
+    fn plan(&self, settings: &Settings, record: &Record) -> Result<Vec<String>> {
+        if self.site_to_put_back(settings, record)?.is_some() {
+            return Ok(vec![format!(
+                "put your own {CADDYFILE} back: there is no web page of GameCore beside it"
+            )]);
+        }
         if self.is_declined(settings)? {
             return Ok(vec![]);
         }
@@ -88,10 +118,24 @@ impl Step for WebFront {
     }
 
     fn apply(&self, settings: &Settings, record: &mut Record, _say: Say) -> Result<()> {
+        if let Some(site) = self.site_to_put_back(settings, record)? {
+            self.0.put_back(self.name(), record)?;
+            write(&self.0.file(CADDYFILE), site.as_bytes(), 0o644)?;
+            self.delete_backup(record)?;
+            record.forget_step(self.name())?;
+            return self.reload();
+        }
         // Ours is there already: what was before it is in the notes of the edition before.
         if is_ours(&self.0) {
-            let before = former::backup(&self.0, record, "CADDYFILE_BACKUP")?;
+            let before = former::backup(&self.0, record, FORMER_SITE)?;
+            if before.is_some() {
+                record.note(self.name(), IS_A_SITE, true)?;
+            }
             record.note(self.name(), CADDYFILE, before)?;
+        } else if is_of_the_owner(&self.0)? {
+            // Also one that was written over our page since: the last one is what comes back.
+            record.write(self.name(), IS_A_SITE, true.into())?;
+            record.write(self.name(), CADDYFILE, self.0.text(CADDYFILE)?.into())?;
         }
         self.0.write_all(self.name(), record, &files(settings)?)?;
         self.reload()
@@ -101,20 +145,18 @@ impl Step for WebFront {
         self.0.put_back(self.name(), record)?;
         if is_ours(&self.0) {
             // Of the edition before, with this one never installed over it.
-            match former::backup(&self.0, record, "CADDYFILE_BACKUP")? {
+            match former::backup(&self.0, record, FORMER_SITE)? {
                 Some(text) => write(&self.0.file(CADDYFILE), text.as_bytes(), 0o644)?,
                 None => drop(remove(&self.0.file(CADDYFILE))?),
             }
         }
-        if let Some(backup) = former::value(record, "CADDYFILE_BACKUP") {
-            remove(&self.0.file(backup))?;
-        }
+        self.delete_backup(record)?;
         self.reload()?;
         if self.0.text(CADDYFILE)?.is_none() && self.0.has("caddy") {
             say(Said::Line("Caddy has no settings any more: sudo pacman -S caddy brings its own".to_owned()));
         }
         // The key every phone of the house was told to trust. That of a site of the owner is not ours.
-        if !self.0.is_on_at_start("caddy.service") {
+        if !self.0.is_on_at_start("caddy.service") && !is_of_the_owner(&self.0)? {
             plan::remove(&self.0.file(AUTHORITY))?;
         }
         Ok(())
@@ -126,13 +168,9 @@ pub struct Trust(pub Pc);
 
 const ANCHORS: &str = "/etc/ca-certificates/trust-source/anchors";
 
-impl Trust {
-    fn anchor(&self) -> bool {
-        let names = std::fs::read_dir(self.0.file(ANCHORS)).into_iter().flatten().flatten();
-        names
-            .into_iter()
-            .any(|entry| entry.file_name().as_encoded_bytes().starts_with(b"Caddy_Local_Authority"))
-    }
+pub fn is_trusted(pc: &Pc) -> bool {
+    let mut names = std::fs::read_dir(pc.file(ANCHORS)).into_iter().flatten().flatten();
+    names.any(|entry| entry.file_name().as_encoded_bytes().starts_with(b"Caddy_Local_Authority"))
 }
 
 impl Step for Trust {
@@ -154,13 +192,15 @@ impl Step for Trust {
 
     fn is_recorded(&self, record: &Record) -> bool {
         record.step(self.name()).is_some()
-            || (former::value(record, "CADDY_WAS_ACTIVE").is_some()
-                && record.setting("ConsoleMode") == Some("1"))
+            || (former::was_there(record)
+                && (former::value(record, former::WAS_CONSOLE).is_some()
+                    || record.setting("ConsoleMode") == Some("1"))
+                && is_trusted(&self.0))
     }
 
     fn plan(&self, _settings: &Settings, _record: &Record) -> Result<Vec<String>> {
         let line = "trust the certificate Caddy makes for this PC, on this PC".to_owned();
-        Ok(if self.anchor() { vec![] } else { vec![line] })
+        Ok(if is_trusted(&self.0) { vec![] } else { vec![line] })
     }
 
     fn apply(&self, _settings: &Settings, record: &mut Record, _say: Say) -> Result<()> {
@@ -186,7 +226,7 @@ impl Step for Trust {
         if self.0.file(root).is_file() {
             self.0.ask("caddy", &["untrust", "--cert", root])?;
         }
-        if self.anchor() {
+        if is_trusted(&self.0) {
             for entry in std::fs::read_dir(self.0.file(ANCHORS))?.flatten() {
                 if entry.file_name().as_encoded_bytes().starts_with(b"Caddy_Local_Authority") {
                     remove(&entry.path())?;
@@ -225,8 +265,10 @@ mod tests {
         assert_eq!(step.plan(&console, &record).unwrap().len(), 3);
         step.apply(&console, &mut record, &quiet).unwrap();
         assert!(is_ours(&pc));
+        put(&pc, CADDYFILE, "my.newer.site\n");
+        step.apply(&console, &mut record, &quiet).unwrap();
         step.undo(&record, &quiet).unwrap();
-        assert_eq!(pc.text(CADDYFILE).unwrap().unwrap(), "my.site\n");
+        assert_eq!(pc.text(CADDYFILE).unwrap().unwrap(), "my.newer.site\n");
         assert!(!pc.file(ENVIRONMENT).exists());
     }
 
@@ -288,6 +330,6 @@ mod tests {
         fake.behave(|pc| pc.failing.clear());
         assert!(Trust(pc.clone()).plan(&settings(folder.path()), &record).unwrap().is_empty());
         Trust(pc.clone()).undo(&record, &quiet).unwrap();
-        assert!(!Trust(pc).anchor());
+        assert!(!is_trusted(&pc));
     }
 }

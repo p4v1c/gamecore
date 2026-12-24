@@ -63,7 +63,7 @@ What must be written in the player's folder is written in the player's account (
 | The end | the interface ends, SDDM signs in again | everything that was started is stopped, games first |
 | Left alone | the owner's settings of the desktop | also their Caddy site, their SSH, their processor's speed |
 
-The steps that are `is_console_only` make the difference. A change of mode undoes them.
+The steps that are `is_console_only` make the difference. A change of mode undoes them. The owner's Caddy site, which a console puts aside, comes back at that moment too, and GameCore's page goes.
 
 ### The console's session
 
@@ -84,6 +84,21 @@ The steps that are `is_console_only` make the difference. A change of mode undoe
 
 `refresh` runs the steps of `replacing::steps` that the record knows. Only a version knows its own units: after `rollback` the program that runs is not the one in the folder, and hands over to it.
 
+## A PC the Python edition installed
+
+Its `manifest.env` becomes the step `former-install` of the record. That step belongs to nobody: it stays until the end of an uninstall, because the account and the packages, undone last, read it. `former.rs` deletes files under the name `former-files`.
+
+That edition noted neither its files nor its mode in a way that lasts: the engine writes the new mode into the record before it undoes the console. A step that has to know what was there therefore looks at the PC:
+
+| Step | It is the former edition's when |
+|---|---|
+| a `FileStep` | one of its files with `gamecore` in the path is there |
+| `sign_in.rs` | its automatic sign-in is there. It is deleted last, so that an undoing cut short is taken up again |
+| `services.rs` | its key says that it switched the service on. For Caddy: `CADDY_WAS_ACTIVE=inactive`, and no site put aside |
+| the certificate | it was a console (`KIOSK_SESSION`) and the certificate is trusted |
+
+Once a PC is an application, `former.rs` empties the keys that were acted upon: what the owner switches on afterwards is the owner's.
+
 ## Differences with the Python edition
 
 None shows in a recording, so none is in `contract/differences.d/`.
@@ -99,7 +114,7 @@ None shows in a recording, so none is in `contract/differences.d/`.
 
 ## Tried and not tried
 
-`setup/src/linux/testing.rs` gives a PC in a folder: files are real, programs answer what the test says.
+`setup/src/linux/testing.rs` gives a PC in a folder: files are real, programs answer what the test says. `whole_pc.rs` runs every step through the engine on such a PC: install, change of mode, uninstall, also over a Python install. Put there what depends on the order of the steps.
 
 In the machine GameCore-Manjaro (Plasma, btrfs, 2026-12-24), with a development release:
 

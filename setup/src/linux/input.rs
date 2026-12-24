@@ -1,8 +1,15 @@
 //! The pads: the group that may read them, and the rules that give them to it.
 
+use std::fs;
+
 use anyhow::Result;
 
-use super::{file_steps::text, former, pc::Pc, written::Wanted};
+use super::{
+    file_steps::text,
+    former,
+    pc::Pc,
+    written::{Wanted, remove},
+};
 use crate::{
     record::Record,
     settings::Settings,
@@ -11,6 +18,7 @@ use crate::{
 
 pub struct Input(pub Pc);
 
+const RULES: &str = "/etc/udev/rules.d";
 const IN_GROUP: &str = "in-group";
 
 fn rules() -> [Wanted; 1] {
@@ -21,6 +29,19 @@ impl Input {
     fn is_in_group(&self, settings: &Settings) -> Result<bool> {
         let groups = self.0.ask("id", &["-nG", "--", &settings.player])?;
         Ok(groups.stdout.split_whitespace().any(|group| group == "input"))
+    }
+
+    /// Those of the packs too, whichever edition wrote them.
+    fn delete_rules(&self) -> Result<()> {
+        let Ok(entries) = fs::read_dir(self.0.file(RULES)) else { return Ok(()) };
+        for entry in entries.flatten() {
+            let name = entry.file_name();
+            if name.to_str().and_then(|name| name.get(2..)).is_some_and(|name| name.starts_with("-gamecore-"))
+            {
+                remove(&entry.path())?;
+            }
+        }
+        Ok(())
     }
 
     fn tell_udev(&self) -> Result<()> {
@@ -39,7 +60,7 @@ impl Step for Input {
     }
 
     fn is_recorded(&self, record: &Record) -> bool {
-        record.step(self.name()).is_some() || former::is_set(record, "INPUT_GROUP_ADDED")
+        record.step(self.name()).is_some() || former::was_there(record)
     }
 
     fn plan(&self, settings: &Settings, _record: &Record) -> Result<Vec<String>> {
@@ -61,7 +82,7 @@ impl Step for Input {
     }
 
     fn undo(&self, record: &Record, _say: Say) -> Result<()> {
-        self.0.put_back(self.name(), record)?;
+        self.delete_rules()?;
         let was_in = match record.step(self.name()).and_then(|noted| noted.get(IN_GROUP)?.as_bool()) {
             Some(was_in) => was_in,
             None => !former::is_set(record, "INPUT_GROUP_ADDED"),

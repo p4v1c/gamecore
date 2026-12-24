@@ -6,8 +6,9 @@ use std::collections::BTreeMap;
 use anyhow::Result;
 
 use super::{
+    former,
     pc::{Pc, fill},
-    written::Wanted,
+    written::{Wanted, remove},
 };
 use crate::{
     environment::systemd_line,
@@ -130,7 +131,7 @@ pub fn rest_mode(pc: &Pc) -> FileStep {
             } else {
                 // Its file is gone, and the link to it stays otherwise.
                 let link = "/etc/systemd/system/multi-user.target.wants/gamecore-wake.service";
-                super::written::remove(&pc.file(link))?;
+                remove(&pc.file(link))?;
             }
             pc.must("udevadm", &["control", "--reload-rules"])?;
             // spec 11 R66: never restarted, which would end the session. An old one reads it at the next start.
@@ -144,7 +145,7 @@ pub fn rest_mode(pc: &Pc) -> FileStep {
     }
 }
 
-/// The clock of the processor and of an AMD card.
+/// The clock of the processor and of an AMD card. The service that sets the first one is in `services.rs`.
 pub fn full_speed(pc: &Pc) -> FileStep {
     FileStep {
         pc: pc.clone(),
@@ -167,16 +168,13 @@ pub fn full_speed(pc: &Pc) -> FileStep {
             if !has_governor(pc) {
                 return Ok(());
             }
-            if is_there {
-                pc.must("systemctl", &["enable", "cpupower.service"])?;
-                return pc.must("systemctl", &["restart", "--no-block", "cpupower.service"]).map(drop);
-            }
-            pc.must("systemctl", &["disable", "--now", "cpupower.service"])?;
             let known = pc.text(&format!("{CPUFREQ}/scaling_available_governors"))?.unwrap_or_default();
-            if known.split_whitespace().any(|name| name == "schedutil") {
+            if !is_there && known.split_whitespace().any(|name| name == "schedutil") {
                 pc.must("cpupower", &["frequency-set", "-g", "schedutil"])?;
             }
-            Ok(())
+            // One the owner had on sets the speed of the owner again.
+            let verb = if is_there { "restart" } else { "try-restart" };
+            pc.must("systemctl", &[verb, "--no-block", "cpupower.service"]).map(drop)
         },
     }
 }
@@ -184,8 +182,22 @@ pub fn full_speed(pc: &Pc) -> FileStep {
 const CPUFREQ: &str = "/sys/devices/system/cpu/cpu0/cpufreq";
 
 /// A virtual machine and some processors have none.
-fn has_governor(pc: &Pc) -> bool {
+pub fn has_governor(pc: &Pc) -> bool {
     pc.file(CPUFREQ).is_dir() && pc.has("cpupower")
+}
+
+impl FileStep {
+    /// Files of this step the edition before wrote, which noted none of them. Whatever bears our name is ours.
+    fn of_the_former(&self, record: &Record) -> Result<Vec<String>> {
+        let settings = if former::was_there(record) {
+            Settings::installed(record, &self.pc.system.facts())?
+        } else {
+            None
+        };
+        let Some(settings) = settings else { return Ok(vec![]) };
+        let files = (self.files)(&self.pc, &settings)?.into_iter().map(|file| file.path);
+        Ok(files.filter(|path| path.contains("gamecore") && self.pc.file(path).exists()).collect())
+    }
 }
 
 impl Step for FileStep {
@@ -205,6 +217,11 @@ impl Step for FileStep {
         self.is_console_only
     }
 
+    fn is_recorded(&self, record: &Record) -> bool {
+        // An error is for the undoing to tell.
+        record.step(self.name).is_some() || self.of_the_former(record).is_ok_and(|files| !files.is_empty())
+    }
+
     fn plan(&self, settings: &Settings, _record: &Record) -> Result<Vec<String>> {
         Ok(self.pc.differing(&(self.files)(&self.pc, settings)?))
     }
@@ -216,6 +233,9 @@ impl Step for FileStep {
 
     fn undo(&self, record: &Record, _say: Say) -> Result<()> {
         self.pc.put_back(self.name, record)?;
+        for path in self.of_the_former(record)? {
+            remove(&self.pc.file(&path))?;
+        }
         (self.tell)(&self.pc, false)
     }
 }
@@ -342,6 +362,8 @@ mod tests {
         install(&full_speed(&pc), &settings(folder.path()), &mut record);
         fake.asked();
         full_speed(&pc).undo(&record, &quiet).unwrap();
-        assert!(fake.asked().last().unwrap().ends_with("cpupower frequency-set -g schedutil"));
+        let asked = fake.asked();
+        assert!(asked.iter().any(|line| line.ends_with("cpupower frequency-set -g schedutil")));
+        assert!(asked.last().unwrap().ends_with("try-restart --no-block cpupower.service"));
     }
 }

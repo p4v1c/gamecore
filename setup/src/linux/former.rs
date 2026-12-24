@@ -9,6 +9,7 @@ use serde_json::Value;
 use super::{
     account,
     pc::Pc,
+    services, web_front,
     written::{remove, write},
 };
 use crate::{
@@ -25,6 +26,16 @@ pub fn value<'a>(record: &'a Record, key: &str) -> Option<&'a str> {
 /// `KEY=1` in its manifest.
 pub fn is_set(record: &Record, key: &str) -> bool {
     value(record, key) == Some("1")
+}
+
+/// Whether it installed this PC, also when this edition was installed over it since.
+pub fn was_there(record: &Record) -> bool {
+    record.step(STEP).is_some()
+}
+
+/// Its note has been acted upon: what the owner does from now on is not undone in its name.
+pub fn spend(record: &mut Record, key: &str) -> Result<()> {
+    if value(record, key).is_some() { record.write(STEP, key, "".into()) } else { Ok(()) }
 }
 
 pub fn list(record: &Record, name: &str) -> Vec<String> {
@@ -88,12 +99,28 @@ if [ \"$1\" = venv ]; then rm -rf .venv; fi
 systemctl --user disable --now embertv.service 2>/dev/null
 rm -f .config/systemd/user/embertv.service .config/systemd/user/*.target.wants/embertv.service";
 
+/// Noted for a console alone.
+pub const WAS_CONSOLE: &str = "KIOSK_SESSION";
+const LINGER: &str = "LINGER_ENABLED";
 const RECEIPT: &str = "/var/lib/gamecore/layout-access.json";
 const PTRACE: &str = "/etc/sysctl.d/90-gamecore-layout-ptrace.conf";
 
 pub struct Former(pub Pc);
 
 impl Former {
+    /// What it noted of its console, and was given back: the steps of a console are undone before this one.
+    fn spent(&self, settings: &Settings, record: &Record) -> Vec<&'static str> {
+        if settings.mode == Mode::Console {
+            return vec![];
+        }
+        let mut spent = services::given_back(&self.0, record);
+        if value(record, WAS_CONSOLE).is_some() && !web_front::is_trusted(&self.0) {
+            spent.push(WAS_CONSOLE);
+        }
+        spent.extend(Some(LINGER).filter(|key| is_set(record, key)));
+        spent
+    }
+
     /// `ours`: also the names this edition uses too, which it did not come to replace.
     fn left(&self, ours: bool) -> Vec<String> {
         let mut found = Vec::new();
@@ -164,25 +191,40 @@ impl Former {
 }
 
 impl Step for Former {
+    /// Not the name its notes are under: the account and the packages are undone after this step, by them.
     fn name(&self) -> &'static str {
-        STEP
+        "former-files"
     }
 
     fn label(&self) -> &'static str {
         "The edition before"
     }
 
-    fn plan(&self, settings: &Settings, _record: &Record) -> Result<Vec<String>> {
+    fn is_recorded(&self, record: &Record) -> bool {
+        record.step(self.name()).is_some() || was_there(record)
+    }
+
+    fn plan(&self, settings: &Settings, record: &Record) -> Result<Vec<String>> {
         let mut plan: Vec<_> = self.left(false).iter().map(|path| format!("delete {path}")).collect();
         if !plan.is_empty() {
             plan.push(format!("delete its units in the folder of {}", settings.player));
         }
+        if !self.spent(settings, record).is_empty() {
+            plan.push("note that nothing of its console is left".to_owned());
+        }
         Ok(plan)
     }
 
-    fn apply(&self, settings: &Settings, _record: &mut Record, _say: Say) -> Result<()> {
+    fn apply(&self, settings: &Settings, record: &mut Record, _say: Say) -> Result<()> {
         self.0.ask_as_player(settings, "sh", &["-c", USER_UNITS])?;
-        self.delete(&self.left(false))
+        self.delete(&self.left(false))?;
+        for key in self.spent(settings, record) {
+            if key == LINGER {
+                self.0.must("loginctl", &["disable-linger", &settings.player])?;
+            }
+            spend(record, key)?;
+        }
+        Ok(())
     }
 
     fn undo(&self, record: &Record, say: Say) -> Result<()> {
@@ -209,7 +251,7 @@ impl Step for Former {
         self.0.ask_as_player(&settings, "sh", &["-c", USER_UNITS])?;
         let venv = if is_set(record, "BRIDGE_VENV_CREATED") { "venv" } else { "" };
         self.0.ask_as_player(&settings, "sh", &["-c", COMPANIONS, "sh", venv])?;
-        if is_set(record, "LINGER_ENABLED") {
+        if is_set(record, LINGER) {
             self.0.must("loginctl", &["disable-linger", &settings.player])?;
         }
         if settings.mode == Mode::Console {

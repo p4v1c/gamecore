@@ -286,7 +286,7 @@ export const createLibraryView = (sdk, { accent, useBrowse, useDossier, useSwap:
                  (preserve-3d), and the solid turns on its own axis inside it.
                  Each is keyed on the game it draws and never re-keyed while it
                  moves, so its images are not torn down mid-flight.
-                 NO BACKTICKS IN HERE — see scripts/check-theme.mjs. -->
+                 NO BACKTICKS IN HERE: they would end the template. -->
             ${swap.keys.map((key) => {
               const g = games.find((x) => x.filename === key)
               if (!g) return null

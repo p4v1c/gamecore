@@ -43,6 +43,7 @@ async function splashOf(theme: string) {
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.restoreAllMocks() })
 
 describe.each(THEMES)('%s — the splash and the host', (theme) => {
+  // spec 10 R45
   it('holds its last frame while the interface is not ready', async () => {
     vi.useFakeTimers()
     const Splash = await splashOf(theme)

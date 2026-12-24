@@ -51,6 +51,7 @@ describe.each([['orbit'], ['shelf']] as const)('%s standby', (theme) => {
     expect(container.querySelectorAll('video')).toHaveLength(2)
   })
 
+  // spec 10 R51
   it('stops the videos when the stage leaves the screensaver', async () => {
     const Standby = await standbyOf(theme)
     act(() => useStore.getState().setStandby('screensaver'))

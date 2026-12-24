@@ -45,6 +45,7 @@ function listenAll() {
 }
 
 describe('the pad while the box is asleep', () => {
+  // spec 10 R40
   it('moves nothing on screen', async () => {
     renderHook(() => useGamepad())
     const bus = listenAll()
@@ -72,6 +73,7 @@ describe('the pad while the box is asleep', () => {
     expect(woke).toBe(1)
   })
 
+  // spec 10 R40
   it('asks once, however hard the player mashes', async () => {
     // The wake is one HTTP call. Ten presses in a panic must not be ten.
     renderHook(() => useGamepad())
@@ -125,6 +127,7 @@ describe('the pad while the box is asleep', () => {
     expect(nav.get().standby).toBe('off')
   })
 
+  // spec 10 R42
   it('never swallows the way out of a running game', async () => {
     // The failure the guard must not create. The backend wakes the box when a
     // game launches, so the two should never disagree — but if they ever do, a
@@ -143,6 +146,7 @@ describe('the pad while the box is asleep', () => {
     bus.off()
   })
 
+  // spec 10 R40
   it('gives it back on its own if the box never answers', async () => {
     // The failure this must not have. If the websocket is down, or the backend
     // is wedged, `standby:exit` never arrives — and a guard with no way out is

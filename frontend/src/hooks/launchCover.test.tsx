@@ -31,6 +31,7 @@ afterEach(() => {
   delete (window as unknown as { gamecore?: unknown }).gamecore
 })
 
+// spec 10 R21
 it('raises the cover for the launch and drops it on its signal', () => {
   emit('game:loading', { ...UNCHARTED, timeout_s: 240 })
   expect(show).toHaveBeenCalledWith({ ...UNCHARTED, timeout_s: 240 })

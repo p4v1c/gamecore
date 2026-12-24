@@ -27,6 +27,7 @@ async function viewOf(theme: string): Promise<View> {
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
+// spec 10 R33
 it.each(['default', 'jelly', 'orbit', 'shelf', 'summer'])('%s says how a ROM, a recompiled game and a PC game get in', async theme => {
   vi.spyOn(api.systems, 'get').mockImplementation(async id =>
     ({ id, kind: 'emulator', label: id, portsOnly: id === 'switch2', extensions: id === 'lutris' ? ['*.url', '*.lnk'] : ['*.nes'] }))
@@ -49,6 +50,7 @@ it.each(['default', 'jelly', 'orbit', 'shelf', 'summer'])('%s says how a ROM, a 
   expect(r.container.textContent).not.toMatch(/Games to allow|Install a game in Steam/)
 })
 
+// spec 10 R33
 it.each(['default', 'jelly', 'orbit', 'shelf', 'summer'])('%s counts one game as one game', async theme => {
   vi.spyOn(api.systems, 'get').mockResolvedValue({ id: 'nes', kind: 'emulator', label: 'NES' } as SystemEntry)
   vi.spyOn(api.games, 'list').mockResolvedValue([{ filename: 'Tetris.nes', display_name: 'Tetris', path: 'Tetris.nes', size: 1, ext: 'NES' }])

@@ -50,10 +50,10 @@ async fn run(app: App, action: &'static str, name: String) {
         let (inside, of_worker) = (app.clone(), name.clone());
         let work = move || {
             let command = addon_command(&inside, &[action, &of_worker]);
-            let count = Cell::new(0);
+            let count = Cell::new(0_usize);
             let on_line = |line| {
                 count.set(count.get() + 1);
-                if count.get() % LINES_AHEAD == 0 {
+                if count.get().is_multiple_of(LINES_AHEAD) {
                     tell_and_wait(&inside, line);
                 } else {
                     tell(&inside, line);

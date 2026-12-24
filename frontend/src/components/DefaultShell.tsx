@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react'
-import { AnimatePresence } from 'framer-motion'
 import { useStore } from '../store'
 import { onGp } from '../hooks/useGamepad'
 
@@ -262,45 +261,35 @@ export default function DefaultShell(parts: ShellParts = {}) {
         </div>
       </div>
 
-      <AnimatePresence>
-        {launchConflict && (
-          <ModalScope key="launch-conflict">
-            <LaunchConflictModal />
-          </ModalScope>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {homeOptionsGame && (
-          <ModalScope key="home-game-options">
-            <GameOptionsModal {...homeOptionsGame} onClose={() => setHomeOptionsGame(null)} />
-          </ModalScope>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {showSettings && (
-          <ModalScope key="settings">
-            <SettingsC onClose={() => setShowSettings(false)} initialCategory={settingsPage ?? undefined} />
-          </ModalScope>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {showPower && (
-          <ModalScope key="power">
-            <PowerModal onClose={() => setShowPower(false)} view={parts.powerView} />
-          </ModalScope>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {showGamepad && (
-          <ModalScope key="gamepad">
-            <GamepadModal
-              onClose={() => { setShowGamepad(false); setStartInWizard(false) }}
-              startInWizard={startInWizard}
-              view={parts.gamepadView}
-            />
-          </ModalScope>
-        )}
-      </AnimatePresence>
+      {launchConflict && (
+        <ModalScope key="launch-conflict">
+          <LaunchConflictModal />
+        </ModalScope>
+      )}
+      {homeOptionsGame && (
+        <ModalScope key="home-game-options">
+          <GameOptionsModal {...homeOptionsGame} onClose={() => setHomeOptionsGame(null)} />
+        </ModalScope>
+      )}
+      {showSettings && (
+        <ModalScope key="settings">
+          <SettingsC onClose={() => setShowSettings(false)} initialCategory={settingsPage ?? undefined} />
+        </ModalScope>
+      )}
+      {showPower && (
+        <ModalScope key="power">
+          <PowerModal onClose={() => setShowPower(false)} view={parts.powerView} />
+        </ModalScope>
+      )}
+      {showGamepad && (
+        <ModalScope key="gamepad">
+          <GamepadModal
+            onClose={() => { setShowGamepad(false); setStartInWizard(false) }}
+            startInWizard={startInWizard}
+            view={parts.gamepadView}
+          />
+        </ModalScope>
+      )}
 
       {/* Above everything, never interactive, and gone while a game runs — the
           emulator owns the screen then. */}

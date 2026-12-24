@@ -7,7 +7,6 @@
  * search keyboard is here too, so a themed library cannot lose it.
  */
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { AnimatePresence } from 'framer-motion'
 import { useStore } from '../../store'
 import { api, GameEntry, PlaytimeEntry, SystemEntry } from '../../api'
 import { onGp } from '../../hooks/useGamepad'
@@ -274,7 +273,7 @@ export default function LibraryScreen({ view: View = DefaultLibraryView, omit }:
   const selectedGame = displayedGames[selectedGameIdx] ?? displayedGames[0]
 
   // Detail panel shows a debounced selection: updating it on every step of a
-  // fast scroll thrashed AnimatePresence (the panel froze on the first game)
+  // fast scroll thrashed its fade (the panel froze on the first game)
   // and fired a cover+metadata request per step. 150ms after the scroll
   // settles, the panel catches up in one clean transition.
   //
@@ -521,39 +520,35 @@ export default function LibraryScreen({ view: View = DefaultLibraryView, omit }:
 
       {/* The host's, not the view's: a themed library cannot ship without a way
           to search, and the keyboard is what registers as a modal. */}
-      <AnimatePresence>
-        {showSearch && (
-          <Overlay width={660} onClose={() => setShowSearch(false)}>
-            <VirtualKeyboard
-              // The hook a theme needs to dress this one.
-              // Themes styled their settings keyboard and left this one in the
-              // built-in grey, not by choice: the settings screens own their
-              // wrapper and could scope `--gc-kb-*` to it, while this keyboard
-              // is drawn by the host and no theme selector reached it.
-              className="gc-search-kb"
-              title="Search games"
-              initialValue={search}
-              placeholder="search a game…"
-              onConfirm={val => { setSearch(val.trim()); setSelectedGameIdx(0); setShowSearch(false) }}
-              onCancel={() => setShowSearch(false)}
-            />
-          </Overlay>
-        )}
-      </AnimatePresence>
+      {showSearch && (
+        <Overlay width={660} onClose={() => setShowSearch(false)}>
+          <VirtualKeyboard
+            // The hook a theme needs to dress this one.
+            // Themes styled their settings keyboard and left this one in the
+            // built-in grey, not by choice: the settings screens own their
+            // wrapper and could scope `--gc-kb-*` to it, while this keyboard
+            // is drawn by the host and no theme selector reached it.
+            className="gc-search-kb"
+            title="Search games"
+            initialValue={search}
+            placeholder="search a game…"
+            onConfirm={val => { setSearch(val.trim()); setSelectedGameIdx(0); setShowSearch(false) }}
+            onCancel={() => setShowSearch(false)}
+          />
+        </Overlay>
+      )}
 
       {/* Per-game options. Also the host's: which bezel a game gets is not a
           themable decision, and a theme that omitted it would leave the only
           remedy for a wrong overlay behind an SSH session. */}
-      <AnimatePresence>
-        {showOptions && settledGame && selectedSystemId && (
-          <GameOptionsModal
-            systemId={settledGame.system_id ?? selectedSystemId}
-            rom={settledGame.filename}
-            title={settledGame.display_name}
-            onClose={() => setShowOptions(false)}
-          />
-        )}
-      </AnimatePresence>
+      {showOptions && settledGame && selectedSystemId && (
+        <GameOptionsModal
+          systemId={settledGame.system_id ?? selectedSystemId}
+          rom={settledGame.filename}
+          title={settledGame.display_name}
+          onClose={() => setShowOptions(false)}
+        />
+      )}
     </>
   )
 }

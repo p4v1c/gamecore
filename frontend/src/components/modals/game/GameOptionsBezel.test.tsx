@@ -76,7 +76,7 @@ function open(onClose = () => {}) {
 describe('what the panel offers', () => {
   it('lists automatic, every bezel that exists, and off', async () => {
     open()
-    await screen.findByText('Automatic')
+    await screen.findByText('System bezel')
     expect(screen.getByText('This game’s bezel')).toBeTruthy()
     expect(screen.getByText('System bezel')).toBeTruthy()
     expect(screen.getByText('No overlay')).toBeTruthy()

@@ -220,7 +220,15 @@ export async function loadTheme(m: ThemeManifest, host: SdkHost): Promise<Surfac
 
   await applyStyles(m)
 
-  const produced = factory(buildSdk(m.id, { ...host, launchMs: m.launch?.ms }))
+  const sdk = buildSdk(m.id, { ...host, launchMs: m.launch?.ms })
+  let produced: unknown
+  try {
+    produced = factory(sdk)
+  } catch (thrown) {
+    if (!(thrown instanceof Promise)) throw thrown
+    await thrown                                      // a part of the SDK to load: lib/framer.ts
+    produced = factory(sdk)
+  }
   if (!produced || typeof produced !== 'object') {
     throw new Error('theme factory must return an object of surfaces')
   }

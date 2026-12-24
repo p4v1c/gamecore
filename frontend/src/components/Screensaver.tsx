@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { ComeAndGo, EASE_IN_OUT, Moving } from './ui/ComeAndGo'
 import { useStore } from '../store'
 import { api } from '../api'
 import { useLocalWake } from '../hooks/useLocalWake'
@@ -69,14 +69,12 @@ export default function Screensaver() {
     <div style={{ position: 'fixed', inset: 0, zIndex: 9500, background: '#000', overflow: 'hidden' }}>
       {stage === 'screensaver' && (
         <>
-          <AnimatePresence mode="wait">
+          <ComeAndGo oneAtATime>
             {cover && (
-              <motion.div
+              <Moving
                 key={idx}
-                initial={{ opacity: 0, scale: 1.04 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0 }}
-                transition={{ duration: 1.6, ease: 'easeInOut' }}
+                from={{ opacity: 0, transform: 'scale(1.04)' }} to={{ opacity: 0 }}
+                ms={1600} easing={EASE_IN_OUT}
                 style={{
                   position: 'absolute', inset: 0,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -95,9 +93,9 @@ export default function Screensaver() {
                 <div style={{ fontSize: 18, color: 'var(--gc-ink-3)', fontWeight: 600 }}>
                   {cover.name}
                 </div>
-              </motion.div>
+              </Moving>
             )}
-          </AnimatePresence>
+          </ComeAndGo>
           <div style={{
             position: 'absolute', top: 48, right: 64,
             fontSize: 64, fontWeight: 200, color: 'var(--gc-ink-2)',

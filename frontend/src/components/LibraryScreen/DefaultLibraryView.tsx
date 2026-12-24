@@ -5,7 +5,7 @@
  * arrive here as props. This file only says what it looks like, which is the
  * seam a theme replaces: same behaviour, different UI.
  */
-import { motion, AnimatePresence } from 'framer-motion'
+import { ComeAndGo, Moving } from '../ui/ComeAndGo'
 import { fmtTime, fmtDate, hexToRgb, Chip } from '../ui'
 import { formatGameName } from '../../lib/formatGameName'
 import type { LibraryViewProps } from './types'
@@ -19,9 +19,8 @@ export default function DefaultLibraryView({
   const rgb = hexToRgb(color)
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+    <Moving
+      from={{ opacity: 0 }} ms={300} easing="cubic-bezier(0.25, 0.1, 0.35, 1)"
       style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
     >
       {/* Header */}
@@ -154,14 +153,11 @@ export default function DefaultLibraryView({
         </div>
 
         {/* Right: game detail */}
-        <AnimatePresence mode="wait">
+        <ComeAndGo oneAtATime>
           {detailGame && (
-            <motion.div
+            <Moving
               key={detailGame.filename}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
+              from={{ opacity: 0 }} ms={250}
               style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}
             >
               {/* Ambient background */}
@@ -227,9 +223,9 @@ export default function DefaultLibraryView({
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </Moving>
           )}
-        </AnimatePresence>
+        </ComeAndGo>
       </div>
 
       {/* Gamepad hint */}
@@ -241,6 +237,6 @@ export default function DefaultLibraryView({
           <PadHints text="↑↓ Navigate · ✕ Play · △ Search · □ Controller · L1/R1 Sort · Options Game options · ○ Back" />
         </span>
       </div>
-    </motion.div>
+    </Moving>
   )
 }

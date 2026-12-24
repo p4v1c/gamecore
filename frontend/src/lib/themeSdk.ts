@@ -8,7 +8,6 @@
  * docs/architecture/05-frontend.md for the detail of each piece.
  */
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
 import htm from 'htm'
 import { PadKey, PadHints } from './padKey.js'
 import { Glyph } from '../components/ui'
@@ -23,6 +22,7 @@ import { playSound, getAudioContext, soundSettings } from './sounds'
 import { formatGameName, hexToRgb, fmtTime, fmtDate, systemColor } from './format'
 import { playedAgo } from './standbyPlaylist'
 import { boxNow } from './box'
+import { framer } from './framer'
 import * as defaults from '../components/defaults'
 import { onProfileChange, playerLabel, profileStorageKey, usePlayerLabel } from './players'
 import ProfileAvatar from '../components/ProfileAvatar'
@@ -112,7 +112,8 @@ export function buildSdk(themeId: string, host: SdkHost): ThemeSdk {
     ui: {
       html, React,
       useState, useEffect, useRef, useMemo, useCallback,
-      motion, AnimatePresence,
+      get motion() { return framer().motion },
+      get AnimatePresence() { return framer().AnimatePresence },
       /** Controller button prompts (PlayStation glyphs): `<${PadKey} k="✕" />`,
        *  `<${PadHints} text="↑↓ Navigate · ✕ Select" />`. Absent on older hosts. */
       PadKey, PadHints,

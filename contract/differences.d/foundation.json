@@ -8,24 +8,10 @@
   },
   {
     "recording": "linux/0102-sysinfo",
-    "at": ["body.controllers"],
-    "why": "The pads and their batteries are not read yet.",
-    "spec": "PLAN 3",
-    "until": "controllers"
-  },
-  {
-    "recording": "linux/0102-sysinfo",
     "at": ["body.bios.ok", "body.bios.systems.demostation"],
     "why": "The state of the BIOS files is not known yet.",
     "spec": "PLAN 3",
     "until": "bios"
-  },
-  {
-    "recording": "linux/0105-pads-announced",
-    "at": ["events"],
-    "why": "The pads are not announced yet.",
-    "spec": "PLAN 3",
-    "until": "controllers"
   },
   {
     "recording": "windows/0101-ready",
@@ -43,13 +29,6 @@
   },
   {
     "recording": "windows/0102-sysinfo",
-    "at": ["body.controllers"],
-    "why": "The pads and their batteries are not read yet.",
-    "spec": "PLAN 3",
-    "until": "controllers"
-  },
-  {
-    "recording": "windows/0102-sysinfo",
     "at": ["body.bios.ok", "body.bios.systems.demostation"],
     "why": "The state of the BIOS files is not known yet.",
     "spec": "PLAN 3",
@@ -61,13 +40,6 @@
     "why": "The addons are not looked for yet.",
     "spec": "PLAN 3",
     "until": "web"
-  },
-  {
-    "recording": "windows/0105-pads-announced",
-    "at": ["events"],
-    "why": "The pads are not announced yet.",
-    "spec": "PLAN 3",
-    "until": "controllers"
   },
   {
     "recording": "windows/0203-overlay-page",

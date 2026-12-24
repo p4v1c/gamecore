@@ -1,5 +1,6 @@
-use std::fs;
+use std::{fs, io::Read};
 
+use flate2::read::GzDecoder;
 use serde_json::json;
 
 use super::*;
@@ -135,7 +136,13 @@ fn an_index_made_by_the_present_edition_is_read() {
     let bench = Bench::new(&[]);
     let folder = bench.app.paths.media_index();
     fs::create_dir_all(&folder).unwrap();
-    fs::write(folder.join(FILE), include_bytes!("python-index.sqlite")).unwrap();
+    // As text: the contract test reads every file of the sources.
+    let hex: String = include_str!("python-index.gz.hex").split_whitespace().collect();
+    let packed: Vec<u8> =
+        (0..hex.len()).step_by(2).map(|at| u8::from_str_radix(&hex[at..at + 2], 16).unwrap()).collect();
+    let mut index = Vec::new();
+    GzDecoder::new(packed.as_slice()).read_to_end(&mut index).unwrap();
+    fs::write(folder.join(FILE), index).unwrap();
     assert!(is_ready(&bench.app));
     let hit = find(&bench, "Legend of Zelda, The - Skyward Sword (Europe).wbfs", &["wii"]).unwrap();
     assert_eq!(hit.meta.title, "The Legend of Zelda: Skyward Sword");

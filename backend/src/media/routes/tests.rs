@@ -115,3 +115,21 @@ async fn one_file_is_sent_or_the_page_reads_why() {
     }
     assert_eq!(bench.asked(), ["https://x/b"]);
 }
+
+// spec 03 R15
+#[tokio::test]
+async fn a_cover_the_page_already_has_is_not_sent_again() {
+    let bench = Bench::new(&[]);
+    let game = bench.game("nes", "Pokemon - Sapphire.nes", json!({}), None);
+    let folder = bench.app.paths.covers().join("nes");
+    fs::create_dir_all(&folder).unwrap();
+    fs::write(folder.join("Pokemon - Sapphire.jpg"), "a picture").unwrap();
+    let path = covers::cover(&bench.app, game, false).await.unwrap().unwrap();
+    let first = send(path.clone(), Cache::Ask, &HeaderMap::new()).await;
+    assert_eq!(
+        (first.status().as_u16(), first.headers()["cache-control"].as_bytes()),
+        (200, &b"no-cache"[..])
+    );
+    let known = HeaderMap::from_iter([(header::IF_NONE_MATCH, first.headers()["etag"].clone())]);
+    assert_eq!(send(path, Cache::Ask, &known).await.status().as_u16(), 304);
+}

@@ -3,9 +3,12 @@
 
 mod archive;
 mod builds;
+mod commands;
+mod emu;
 mod glob;
 mod parts;
 mod programs;
+mod queue;
 mod routes;
 mod store;
 mod web;
@@ -15,6 +18,7 @@ use std::process::ExitCode;
 use crate::{
     App,
     foundation::{PackId, errors::Result, paths::Paths},
+    packs::{self, Pack},
     server::Task,
 };
 
@@ -22,6 +26,7 @@ pub use routes::routes;
 
 #[derive(Default)]
 pub struct State {
+    queue: queue::Queue,
     #[cfg(any(test, feature = "fake"))]
     web: web::Pretended,
 }
@@ -39,6 +44,7 @@ pub fn background() -> Vec<Task> {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ProgramState {
+    /// For RetroArch: with the core of this console.
     Installed,
     Missing,
     /// The pack installs nothing: it is always there, or runs native ports only.
@@ -48,16 +54,31 @@ pub enum ProgramState {
 }
 
 /// Blocks.
-pub fn program_state(_app: &App, _pack: &PackId) -> ProgramState {
-    ProgramState::Unknown
+pub fn program_state(app: &App, pack: &PackId) -> ProgramState {
+    packs::pack(app, pack).map_or(ProgramState::Unknown, |pack| state_of(app, &pack))
+}
+
+fn state_of(app: &App, pack: &std::sync::Arc<Pack>) -> ProgramState {
+    let pack = commands::with_program_of(app, pack);
+    match programs::Program::of(app, &pack) {
+        Ok(program) => program.state(app),
+        Err(_) => ProgramState::Unknown,
+    }
 }
 
 /// Finishes or undoes an install the power cut interrupted. Blocks; called once, beside the server.
-pub fn recover(_app: &App) -> Result<()> {
-    Ok(())
+///
+/// A console that lost its power in the middle of an update does not wait for the next install to get its
+/// emulator back.
+pub fn recover(app: &App) -> Result<()> {
+    let root = app.paths.emulators();
+    if !store::is_unfinished(&root) {
+        return Ok(());
+    }
+    store::Store::open(&root).map(|_| ())
 }
 
-/// `gamecore emu <list, install, update, remove, configure, ...>`, called `gamecore-emu` by people.
-pub fn emu_command(_args: &[String]) -> ExitCode {
-    crate::cli::not_ready()
+/// `gamecore emu <list, install, remove, update, reconfigure, verify>`, called `gamecore-emu` by people.
+pub fn emu_command(args: &[String]) -> ExitCode {
+    emu::command(args)
 }

@@ -1,0 +1,61 @@
+{
+  "group": "emulators",
+  "name": "catalog",
+  "route": "GET /catalog",
+  "request": {
+    "method": "GET",
+    "path": "/api/catalog",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "id": "demostation",
+      "kind": "emulator",
+      "label": "Demo Station",
+      "platform": "DEMO",
+      "family": "Invented",
+      "color": "#336699",
+      "logo": null,
+      "emulatorName": "Demo Emulator",
+      "description": "A local pack that is data only",
+      "origin": "local",
+      "installed": true,
+      "restricted": []
+    },
+    {
+      "id": "nes",
+      "kind": "emulator",
+      "label": "Nintendo Entertainment System",
+      "platform": "NES",
+      "family": "Nintendo",
+      "color": "#d32f2f",
+      "logo": "assets/logos/nes.png",
+      "emulatorName": "RetroArch / mesen",
+      "description": "",
+      "origin": "shipped",
+      "installed": true,
+      "restricted": []
+    },
+    {
+      "id": "ppsspp",
+      "kind": "emulator",
+      "label": "PlayStation Portable",
+      "platform": "PSP",
+      "family": "Sony",
+      "color": "#1e64ff",
+      "logo": "assets/logos/ppsspp.png",
+      "emulatorName": "PPSSPP",
+      "description": "",
+      "origin": "shipped",
+      "installed": true,
+      "restricted": []
+    }
+  ],
+  "events": [],
+  "files": {}
+}

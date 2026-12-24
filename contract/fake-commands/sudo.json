@@ -1,0 +1,4 @@
+[
+  { "args": ["-n", "systemctl", "suspend"], "err": "the invented PC does not sleep\n", "code": 1 },
+  { "args": ["**"] }
+]

@@ -1,0 +1,44 @@
+{
+  "group": "start",
+  "name": "pads-announced",
+  "route": "GET /ready",
+  "request": {
+    "method": "GET",
+    "path": "/api/ready",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ready": true,
+    "state": "ready",
+    "steps": {
+      "database": "done",
+      "session": "done",
+      "playtime_repair": "done",
+      "screen": "done",
+      "power": "done"
+    },
+    "since_start_s": "<RANDOM>"
+  },
+  "events": [
+    {
+      "event": "gp:controllers",
+      "data": {
+        "controllers": [
+          {
+            "name": "sdl0",
+            "label": "DualSense Wireless Controller",
+            "player": 1,
+            "level": 60,
+            "charging": false
+          }
+        ]
+      }
+    }
+  ],
+  "files": {}
+}

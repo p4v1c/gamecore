@@ -1,0 +1,24 @@
+{
+  "group": "power",
+  "name": "desktop",
+  "route": "POST /standby/desktop",
+  "request": {
+    "method": "POST",
+    "path": "/api/standby/desktop",
+    "headers": {},
+    "body": {
+      "active": true
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [],
+  "files": {
+    "config/display-timeout-handoff.json": null
+  }
+}

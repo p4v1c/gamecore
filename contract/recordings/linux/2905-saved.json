@@ -1,0 +1,32 @@
+{
+  "group": "controllers-capture",
+  "name": "saved",
+  "route": "GET /controllers/mapping/saved",
+  "pads": [
+    "Invented USB Pad"
+  ],
+  "request": {
+    "method": "GET",
+    "path": "/api/controllers/mapping/saved",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "saved": [
+      {
+        "guid": "030000000df000000100000000000000",
+        "name": "My Pad  blue",
+        "line": "030000000df000000100000000000000,My Pad  blue,a:b0,b:b1,leftx:a0,platform:Linux,",
+        "served": true
+      }
+    ],
+    "file": "<HOME>/.local/share/gamecore/gamecontrollerdb_user.txt"
+  },
+  "events": [],
+  "files": {}
+}

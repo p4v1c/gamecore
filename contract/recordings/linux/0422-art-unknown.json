@@ -1,0 +1,20 @@
+{
+  "group": "library",
+  "name": "art-unknown",
+  "route": "GET /systems/{system_id}/art/{name}",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems/nes/art/nothing",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "No such picture"
+  },
+  "events": [],
+  "files": {}
+}

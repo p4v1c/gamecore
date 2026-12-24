@@ -1,0 +1,20 @@
+{
+  "group": "power",
+  "name": "rest-refused",
+  "route": "POST /power/rest",
+  "request": {
+    "method": "POST",
+    "path": "/api/power/rest",
+    "headers": {},
+    "body": null
+  },
+  "status": 503,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Couldn’t sleep. Update GameCore, then try again."
+  },
+  "events": [],
+  "files": {}
+}

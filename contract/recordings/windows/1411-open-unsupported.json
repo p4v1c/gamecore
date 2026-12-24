@@ -1,0 +1,22 @@
+{
+  "group": "pergame",
+  "name": "open-unsupported",
+  "route": "POST /pergame/{system_id}/open",
+  "request": {
+    "method": "POST",
+    "path": "/api/pergame/nes/open",
+    "headers": {},
+    "body": {
+      "rom": ""
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "This emulator has no settings window to open"
+  },
+  "events": [],
+  "files": {}
+}

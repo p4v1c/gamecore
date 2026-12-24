@@ -1,0 +1,25 @@
+{
+  "group": "power",
+  "name": "exit",
+  "route": "POST /standby/exit",
+  "request": {
+    "method": "POST",
+    "path": "/api/standby/exit",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [
+    {
+      "event": "standby:exit",
+      "data": {}
+    }
+  ],
+  "files": {}
+}

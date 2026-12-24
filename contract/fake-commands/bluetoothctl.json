@@ -1,0 +1,13 @@
+[
+  { "args": ["--", "devices", "Paired"], "out": "Device 02:00:00:00:00:01 DualSense Wireless Controller\nDevice 02:00:00:00:00:02 Invented Headset\n" },
+  { "args": ["--", "devices"], "out": "Device 02:00:00:00:00:01 DualSense Wireless Controller\nDevice 02:00:00:00:00:02 Invented Headset\nDevice 02:00:00:00:00:04 02-00-00-00-00-04\nDevice 02:00:00:00:00:03 Invented Speaker\n" },
+  { "args": ["--", "info", "02:00:00:00:00:01"], "out": "Device 02:00:00:00:00:01 (public)\n\tName: DualSense Wireless Controller\n\tPaired: yes\n\tConnected: yes\n" },
+  { "args": ["--", "info", "*"], "out": "Device (public)\n\tPaired: yes\n\tConnected: no\n" },
+  { "args": ["--timeout=10", "--", "scan", "on"], "out": "Discovery started\n" },
+  { "args": ["--agent=NoInputNoOutput"], "out": "Attempting to pair with 02:00:00:00:00:03\nPairing successful\n" },
+  { "args": ["--", "trust", "*"], "out": "Changing trust succeeded\n" },
+  { "args": ["--", "connect", "02:00:00:00:00:01"], "out": "Attempting to connect\nConnection successful\n" },
+  { "args": ["--", "connect", "*"], "out": "Attempting to connect\nFailed to connect: org.bluez.Error.Failed br-connection-page-timeout\n", "code": 1 },
+  { "args": ["--", "disconnect", "*"], "out": "Attempting to disconnect\nSuccessful disconnected\n" },
+  { "args": ["--", "remove", "*"], "out": "Device 02:00:00:00:00:09 not available\n", "code": 1 }
+]

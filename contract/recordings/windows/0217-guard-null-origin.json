@@ -1,0 +1,22 @@
+{
+  "group": "server",
+  "name": "guard-null-origin",
+  "route": "POST /games/kill",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/kill",
+    "headers": {
+      "origin": "null"
+    },
+    "body": null
+  },
+  "status": 403,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "cross-origin request refused"
+  },
+  "events": [],
+  "files": {}
+}

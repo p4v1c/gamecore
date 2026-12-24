@@ -1,0 +1,24 @@
+{
+  "group": "bezels",
+  "name": "measured-malformed",
+  "route": "POST /overlays/measured/{system_id}",
+  "request": {
+    "method": "POST",
+    "path": "/api/overlays/measured/nes",
+    "headers": {},
+    "body": {
+      "announced": {},
+      "measured": {},
+      "window": {}
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Malformed measurement"
+  },
+  "events": [],
+  "files": {}
+}

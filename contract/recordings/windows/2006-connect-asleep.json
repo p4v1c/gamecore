@@ -1,0 +1,23 @@
+{
+  "group": "bluetooth",
+  "name": "connect-asleep",
+  "route": "POST /settings/bluetooth/connect",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/bluetooth/connect",
+    "headers": {},
+    "body": {
+      "mac": "02:00:00:00:00:02"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "message": "Windows connects it by itself: switch the device on, or press its connect button."
+  },
+  "events": [],
+  "files": {}
+}

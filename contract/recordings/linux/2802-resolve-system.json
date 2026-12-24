@@ -1,0 +1,65 @@
+{
+  "group": "bezels",
+  "name": "resolve-system",
+  "route": "GET /overlays/resolve/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/overlays/resolve/nes?rom=UPPER.NES",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "system_id": "nes",
+    "source": "system",
+    "asset": "/assets/overlays/nes.png",
+    "console": null,
+    "hole": {
+      "x": 240,
+      "y": 0,
+      "w": 1440,
+      "h": 1080
+    },
+    "frame": {
+      "w": 192,
+      "h": 108
+    },
+    "announced": {
+      "x": 240,
+      "y": 0,
+      "w": 1440,
+      "h": 1080
+    },
+    "measure": false
+  },
+  "events": [],
+  "files": {
+    "config/bezel-holes.json": {
+      "<DATA>/assets/overlays/nes/Meadow Quest (USA).png": {
+        "sig": "1735787045000000000:376",
+        "hole": {
+          "x": 30,
+          "y": 6,
+          "w": 132,
+          "h": 96,
+          "frame_w": 192,
+          "frame_h": 108
+        }
+      },
+      "<DATA>/assets/overlays/nes.png": {
+        "sig": "1735787045000000000:384",
+        "hole": {
+          "x": 24,
+          "y": 0,
+          "w": 144,
+          "h": 108,
+          "frame_w": 192,
+          "frame_h": 108
+        }
+      }
+    }
+  }
+}

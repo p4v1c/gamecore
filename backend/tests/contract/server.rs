@@ -16,16 +16,19 @@ use axum::{
 };
 use backend::{App, boot, foundation::config::Config, server};
 use futures_util::StreamExt;
-use platform::{Os, roots::Roots};
+use platform::{Os, fake::Controls, roots::Roots};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use tempfile::TempDir;
 use tokio::{sync::broadcast::Receiver, time::timeout};
-use tokio_tungstenite::{connect_async, tungstenite::client::IntoClientRequest};
+use tokio_tungstenite::{
+    connect_async,
+    tungstenite::{Message, client::IntoClientRequest},
+};
 use tower::ServiceExt;
 
 use crate::{
-    compare::contains_in_order,
+    compare::{are_files_as_recorded, contains_in_order},
     marks::Marker,
     recording::{Preparation, Recording, Upload},
 };
@@ -34,6 +37,10 @@ use crate::{
 const PORT: u16 = 18799;
 /// For the events of an answer, and for the steps of the start.
 const PATIENCE: Duration = Duration::from_secs(5);
+/// After the last expected message: enough for one too many, or for the server to leave.
+const QUIET: Duration = Duration::from_millis(250);
+/// The one group that asks for the pictures the server copies in the background.
+const PICTURES_GROUP: &str = "media";
 const LONG_TEXT: usize = 4096;
 
 pub enum Replayed {
@@ -54,6 +61,9 @@ pub struct Server {
     app: App,
     router: Router,
     contract: PathBuf,
+    group: String,
+    /// Those of `fake-pc.json` that this group has.
+    pads: Value,
     events: Receiver<Arc<str>>,
     /// As the last request left them.
     files: BTreeMap<String, Vec<u8>>,
@@ -90,6 +100,7 @@ impl Server {
         ] {
             marks.add(&path.to_string_lossy(), mark);
         }
+        marks.add("fake-game", "<GAME_ARGS>");
         marks.add(&format!(":{PORT}"), ":<PORT>");
         let saved = BTreeMap::from([("DATA".to_owned(), data.to_string_lossy().into_owned())]);
 
@@ -98,17 +109,25 @@ impl Server {
         let version = fs::read_to_string(roots.root.join("VERSION")).unwrap_or_default();
         let port = |name: &str| (name == "GAMECORE_BACKEND_PORT").then(|| PORT.to_string());
         let app = App::new(roots, Config::from(port, &version), platform::fake(&data, system));
-        let files = read_files(&work);
+        let pads = pads_of(contract, first);
+        pc(&app).happen("pads-connected", &pads).unwrap();
+        let mut files = read_files(&work);
         app.paths.create_folders().unwrap();
-        let events = app.events.subscribe();
+        let mut events = app.events.subscribe();
         boot::prepare(&app).await.unwrap();
         tokio::spawn(boot::watch(app.clone()));
         let end = Instant::now() + PATIENCE;
         while app.boot.report().1["steps"].to_string().contains("pending") && Instant::now() < end {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
+        let group = first.group.clone().unwrap_or_default();
+        if !is_start_recorded(contract, &group) {
+            files = read_files(&work);
+            while events.try_recv().is_ok() {}
+        }
         let router = server::router(app.clone());
-        Self { app, router, contract: contract.to_owned(), events, files, marks, saved, folder }
+        let contract = contract.to_owned();
+        Self { app, router, contract, group, pads, events, files, marks, saved, folder }
     }
 
     pub async fn replay(&mut self, recording: &Recording) -> Replayed {
@@ -127,7 +146,7 @@ impl Server {
             self.saved.insert(name.clone(), value);
         }
         let events = self.wait_for_events(recording).await;
-        let files = self.changed_files();
+        let files = self.wait_for_files(recording).await;
         Replayed::Answered(Answer {
             status,
             headers: headers.into_iter().map(|(name, value)| (name, self.marks.text(&value))).collect(),
@@ -189,14 +208,36 @@ impl Server {
         };
         let wanted = recording.body["messages"].as_array().map_or(0, Vec::len);
         let mut messages = Vec::new();
-        while messages.len() < wanted {
-            let Ok(Some(Ok(message))) = timeout(PATIENCE, socket.next()).await else { break };
-            if message.is_text() {
-                messages.push(serde_json::from_str::<Value>(message.to_text().unwrap()).unwrap());
+        let closed = loop {
+            let limit = if messages.len() < wanted { PATIENCE } else { QUIET };
+            match timeout(limit, socket.next()).await {
+                // We are the one who leaves.
+                Err(_) => break 1000,
+                Ok(Some(Ok(Message::Text(text)))) => {
+                    messages.push(serde_json::from_str::<Value>(&text).unwrap());
+                    if messages.len() == 1 && recording.pads.is_some() {
+                        self.press();
+                    }
+                }
+                Ok(Some(Ok(Message::Close(frame)))) => break frame.map_or(1005, |frame| frame.code.into()),
+                Ok(Some(Ok(_))) => {}
+                Ok(Some(Err(_)) | None) => break 1006,
             }
+        };
+        pc(&self.app).happen("pads-connected", &self.pads).unwrap();
+        Some((101, BTreeMap::new(), json!({"closed": closed, "messages": messages})))
+    }
+
+    /// `invent_capture` of `contract/python/serve.py`: A, then the left stick, then nothing more comes.
+    fn press(&self) {
+        for input in [
+            json!({"pad": 1, "kind": "button", "index": 0, "value": 1}),
+            json!({"pad": 1, "kind": "button", "index": 0, "value": 0}),
+            json!({"pad": 1, "kind": "axis", "index": 0, "value": i16::MAX}),
+        ] {
+            pc(&self.app).happen("pad-input", &input).unwrap();
         }
-        // The recorder closed it, which is what 1000 says.
-        Some((101, BTreeMap::new(), json!({"closed": 1000, "messages": messages})))
+        pc(&self.app).happen("pads-connected", &json!({"pads": []})).unwrap();
     }
 
     /// Those sent since the last request. Waits for the recorded ones, no longer than they take.
@@ -218,10 +259,27 @@ impl Server {
         }
     }
 
-    fn changed_files(&mut self) -> BTreeMap<String, Value> {
-        let now = read_files(&self.folder.path().join("work"));
+    /// Those changed since the last request. Waits for the recorded ones: some are written after the answer.
+    async fn wait_for_files(&mut self, recording: &Recording) -> BTreeMap<String, Value> {
+        let end = Instant::now() + PATIENCE;
+        loop {
+            let now = read_files(&self.folder.path().join("work"));
+            let changed = self.changed_files(&now);
+            if are_files_as_recorded(recording, &changed) || Instant::now() > end {
+                self.files = now;
+                return changed;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+    }
+
+    fn changed_files(&self, now: &BTreeMap<String, Vec<u8>>) -> BTreeMap<String, Value> {
         let mut changed = BTreeMap::new();
         for name in self.files.keys().chain(now.keys()) {
+            let is_picture = name.starts_with("emu/covers/");
+            if is_picture && (self.group != PICTURES_GROUP || name.ends_with(".miss")) {
+                continue;
+            }
             match (self.files.get(name), now.get(name)) {
                 (was, Some(bytes)) if was != Some(bytes) => {
                     let described = describe_file(name, bytes);
@@ -233,7 +291,6 @@ impl Server {
                 _ => {}
             }
         }
-        self.files = now;
         changed
     }
 
@@ -243,6 +300,32 @@ impl Server {
             .iter()
             .fold(text.to_owned(), |text, (name, value)| text.replace(&format!("{{{name}}}"), value))
     }
+}
+
+fn pc(app: &App) -> &Controls {
+    app.machine.fake.as_deref().unwrap()
+}
+
+/// As `pads-connected` takes them.
+fn pads_of(contract: &Path, first: &Recording) -> Value {
+    let facts = read_json(&contract.join("fake-pc.json"));
+    let mut pads = facts["pads"].as_array().cloned().unwrap_or_default();
+    if let Some(names) = &first.pads {
+        pads.retain(|pad| names.iter().any(|name| pad["name"] == name.as_str()));
+        assert_eq!(pads.len(), names.len(), "a pad that fake-pc.json does not have");
+    }
+    json!({"pads": pads})
+}
+
+/// Whether the first request of the group also carries what the start changed.
+fn is_start_recorded(contract: &Path, group: &str) -> bool {
+    let requests = read_json(&contract.join("requests.json"));
+    let groups = requests["groups"].as_array().unwrap();
+    groups.iter().any(|known| known["name"] == group && known["filesFromStart"] == true)
+}
+
+fn read_json(path: &Path) -> Value {
+    serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
 }
 
 /// By `contract/make-sandbox.mjs`; without it, empty folders. The game behind the tiles is our own.
@@ -284,8 +367,8 @@ fn prepare(step: &Preparation, contract: &Path, data: &Path) {
     }
 }
 
-/// Every file a request may change. Logs carry the time in their names, and the routes say what the
-/// database holds.
+/// Every file a request may change. Logs carry the time in their names, the routes say what the database
+/// holds, and `gamecontrollerdb.txt` is made again from the player's own.
 fn read_files(work: &Path) -> BTreeMap<String, Vec<u8>> {
     let mut files = BTreeMap::new();
     for (root, prefix) in [(work.join("data"), ""), (work.join("home"), "~/")] {
@@ -300,6 +383,7 @@ fn read_files(work: &Path) -> BTreeMap<String, Vec<u8>> {
                     && !name.starts_with("logs/")
                     && !name.ends_with(".db")
                     && !name.ends_with(".db-journal")
+                    && !name.ends_with("gamecontrollerdb.txt")
                 {
                     files.insert(format!("{prefix}{name}"), fs::read(entry.path()).unwrap_or_default());
                 }

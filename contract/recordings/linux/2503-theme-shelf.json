@@ -1,0 +1,65 @@
+{
+  "group": "web",
+  "name": "theme-shelf",
+  "route": "POST /themes/active",
+  "request": {
+    "method": "POST",
+    "path": "/api/themes/active",
+    "headers": {},
+    "body": {
+      "id": "shelf"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "active": "shelf"
+  },
+  "events": [
+    {
+      "event": "theme:changed",
+      "data": {
+        "active": "shelf"
+      }
+    }
+  ],
+  "files": {
+    "config/profiles/profiles.json": {
+      "active": "00000000000000a1",
+      "auto_login": false,
+      "profiles": [
+        {
+          "id": "00000000000000a1",
+          "name": "Maple",
+          "color": "#127a6d",
+          "avatar": "fox",
+          "created": "2025-01-02T03:04:05+00:00",
+          "primary": true,
+          "controllers": [],
+          "theme": "shelf"
+        },
+        {
+          "id": "00000000000000b2",
+          "name": "Comet",
+          "color": "#2563a8",
+          "avatar": null,
+          "created": "2025-02-03T04:05:06+00:00",
+          "theme": "shelf",
+          "controllers": [
+            {
+              "id": "02:00:00:00:00:99",
+              "name": "Old Pad"
+            }
+          ],
+          "ownersNote": "kept"
+        }
+      ]
+    },
+    "config/theme.json": {
+      "active": "shelf"
+    }
+  }
+}

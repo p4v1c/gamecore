@@ -1,0 +1,49 @@
+{
+  "group": "controllers",
+  "name": "pads",
+  "route": "GET /controllers/pads",
+  "request": {
+    "method": "GET",
+    "path": "/api/controllers/pads",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "pads": [
+      {
+        "id": "02:00:00:00:00:01",
+        "player": 1,
+        "name": "DualSense Wireless Controller",
+        "kernelName": "DualSense Wireless Controller",
+        "vendor": "054c",
+        "product": "0ce6",
+        "connection": "Bluetooth",
+        "battery": 60,
+        "charging": false,
+        "known": "table",
+        "controls": null,
+        "analogTriggers": true
+      },
+      {
+        "id": "f00d:0001",
+        "player": 2,
+        "name": "Invented USB Pad",
+        "kernelName": "Invented USB Pad",
+        "vendor": "f00d",
+        "product": "0001",
+        "connection": "USB",
+        "battery": null,
+        "charging": false,
+        "known": "unknown",
+        "controls": null,
+        "analogTriggers": true
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

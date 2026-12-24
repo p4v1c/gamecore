@@ -1,0 +1,22 @@
+{
+  "group": "web",
+  "name": "notify-empty",
+  "route": "POST /addons/notify",
+  "request": {
+    "method": "POST",
+    "path": "/api/addons/notify",
+    "headers": {},
+    "body": {
+      "event": ""
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "invalid event name"
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,67 @@
+{
+  "group": "pergame",
+  "name": "open",
+  "route": "POST /pergame/{system_id}/open",
+  "request": {
+    "method": "POST",
+    "path": "/api/pergame/demostation/open",
+    "headers": {},
+    "body": {
+      "rom": "DEMO00001-Meadow Tales"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "opened": "DEMO00001-Meadow Tales"
+  },
+  "events": [
+    {
+      "event": "game:started",
+      "data": {
+        "game_key": "demostation:settings",
+        "system_id": "demostation",
+        "session": 1
+      }
+    }
+  ],
+  "files": {
+    "config/session.json": {
+      "pgid": "<RANDOM>",
+      "game_key": "demostation:settings",
+      "system_id": "demostation",
+      "exec_path": "<GAME>",
+      "rom_path": "",
+      "launch_args": [
+        "<CONTRACT>/python/fake_game.py"
+      ],
+      "started_at": "<TIME>",
+      "state": "foreground",
+      "bg_since": 0,
+      "bg_total": "<RANDOM>",
+      "boot_id": "<RANDOM>",
+      "leader_start": "<RANDOM>",
+      "sessions": [
+        {
+          "pgid": "<RANDOM>",
+          "game_key": "demostation:settings",
+          "system_id": "demostation",
+          "exec_path": "<GAME>",
+          "rom_path": "",
+          "launch_args": [
+            "<CONTRACT>/python/fake_game.py"
+          ],
+          "started_at": "<TIME>",
+          "state": "foreground",
+          "bg_since": 0,
+          "bg_total": "<RANDOM>",
+          "boot_id": "<RANDOM>",
+          "leader_start": "<RANDOM>"
+        }
+      ]
+    }
+  }
+}

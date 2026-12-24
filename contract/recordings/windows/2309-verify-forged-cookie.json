@@ -1,0 +1,18 @@
+{
+  "group": "auth",
+  "name": "verify-forged-cookie",
+  "route": "GET /auth/verify",
+  "request": {
+    "method": "GET",
+    "path": "/api/auth/verify",
+    "headers": {
+      "cookie": "gamecore_session=9999999999.3.00"
+    },
+    "body": null
+  },
+  "status": 401,
+  "headers": {},
+  "body": null,
+  "events": [],
+  "files": {}
+}

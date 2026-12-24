@@ -1,0 +1,23 @@
+{
+  "group": "pergame",
+  "name": "profile-no-identity",
+  "route": "POST /pergame/{system_id}/profile",
+  "request": {
+    "method": "POST",
+    "path": "/api/pergame/demostation/profile",
+    "headers": {},
+    "body": {
+      "rom": "No Identity",
+      "action": "remove"
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "This game could not be identified"
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,20 @@
+{
+  "group": "launch",
+  "name": "background-nothing",
+  "route": "POST /games/background",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/background",
+    "headers": {},
+    "body": null
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Nothing is running"
+  },
+  "events": [],
+  "files": {}
+}

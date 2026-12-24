@@ -1,0 +1,20 @@
+{
+  "group": "emulators",
+  "name": "channel-refresh-off",
+  "route": "POST /catalog/ota/refresh",
+  "request": {
+    "method": "POST",
+    "path": "/api/catalog/ota/refresh",
+    "headers": {},
+    "body": null
+  },
+  "status": 501,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "no catalogue endpoint configured (GAMECORE_CATALOG_URL is unset)"
+  },
+  "events": [],
+  "files": {}
+}

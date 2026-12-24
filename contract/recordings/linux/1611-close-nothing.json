@@ -1,0 +1,20 @@
+{
+  "group": "power",
+  "name": "close-nothing",
+  "route": "POST /power/close",
+  "request": {
+    "method": "POST",
+    "path": "/api/power/close",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "forced": 0
+  },
+  "events": [],
+  "files": {}
+}

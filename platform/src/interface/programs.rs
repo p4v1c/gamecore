@@ -27,15 +27,15 @@ pub enum LauncherError {
     BadArguments,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum SdlVersion {
     Sdl2,
     Sdl3,
 }
 
 pub trait Programs: Send + Sync {
-    /// Replaces `@HOME@ @GAMECORE_PATH@ @GAMECORE_DATA@`, Linux `@FLATPAK_CONFIG@ @FLATPAK_DATA@
-    /// @FLATPAK_CACHE@`, Windows `@EMULATORS@`. An unknown token stays as it is.
+    /// Replaces `@HOME@ @GAMECORE_PATH@ @GAMECORE_DATA@ @EMULATORS@`, on Linux also `@FLATPAK_CONFIG@
+    /// @FLATPAK_DATA@ @FLATPAK_CACHE@`. An unknown token stays as it is.
     fn expand(&self, text: &str, places: &Places) -> String;
     /// The program and arguments of a pack, tokens replaced, `@APPID@` answered on Linux.
     fn launcher(
@@ -55,4 +55,79 @@ pub trait Programs: Send + Sync {
     /// The SDL an emulator loads: of its Flatpak or that runtime's, or the DLL in its folder. `None`: it has
     /// none, and the answer of another library must never be given instead.
     fn sdl_library(&self, launcher: &Launcher, version: SdlVersion) -> Result<Option<PathBuf>>;
+}
+
+/// Splits a line of arguments: quotes hold a word together and are taken away. `escapes`: a backslash makes
+/// the next character an ordinary one, as in a shell; never on Windows, where it separates folders. `None`: a
+/// quote is not closed.
+pub fn split_words(line: &str, escapes: bool) -> Option<Vec<String>> {
+    let mut words = Vec::new();
+    let mut word: Option<String> = None;
+    let mut quote = None;
+    let mut letters = line.chars();
+    while let Some(letter) = letters.next() {
+        match quote {
+            Some(open) if letter == open => quote = None,
+            Some('"') if escapes && letter == '\\' => {
+                let next = letters.next()?;
+                let word = word.get_or_insert_default();
+                if !matches!(next, '"' | '\\') {
+                    word.push('\\');
+                }
+                word.push(next);
+            }
+            Some(_) => word.get_or_insert_default().push(letter),
+            None if matches!(letter, '"' | '\'') => {
+                word.get_or_insert_default();
+                quote = Some(letter);
+            }
+            None if letter.is_whitespace() => words.extend(word.take()),
+            None if escapes && letter == '\\' => word.get_or_insert_default().push(letters.next()?),
+            None => word.get_or_insert_default().push(letter),
+        }
+    }
+    if quote.is_some() {
+        return None;
+    }
+    words.extend(word);
+    Some(words)
+}
+
+/// The application a `flatpak run` starts: the first word after `run` that is not an option.
+pub fn flatpak_app<S: AsRef<str>>(args: &[S]) -> Option<&str> {
+    let mut words = args.iter().map(AsRef::as_ref).skip_while(|word| *word != "run").skip(1);
+    words.find(|word| !word.starts_with('-'))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn split(line: &str, escapes: bool) -> Vec<String> {
+        split_words(line, escapes).unwrap()
+    }
+
+    #[test]
+    fn quotes_hold_a_word_together() {
+        let line = r#"--config '/home/a b/nes.cfg' "x y"z "" --"#;
+        for escapes in [true, false] {
+            assert_eq!(split(line, escapes), ["--config", "/home/a b/nes.cfg", "x yz", "", "--"]);
+            assert_eq!(split_words("a 'b", escapes), None);
+            assert!(split("  ", escapes).is_empty());
+        }
+    }
+
+    #[test]
+    fn a_backslash_is_an_escape_on_linux_only() {
+        assert_eq!(split(r#"a\ b "c\"d" "e\f""#, true), ["a b", "c\"d", r"e\f"]);
+        assert_eq!(split(r#"C:\Games\x.iso "D:\My Games\y""#, false), [r"C:\Games\x.iso", r"D:\My Games\y"]);
+    }
+
+    // spec 07 R9
+    #[test]
+    fn the_application_is_the_first_word_after_run_that_is_no_option() {
+        assert_eq!(flatpak_app(&["run", "--branch=stable", "org.x.Y", "-f"]), Some("org.x.Y"));
+        assert_eq!(flatpak_app(&["run", "-f"]), None);
+        assert_eq!(flatpak_app(&["org.x.Y"]), None);
+    }
 }

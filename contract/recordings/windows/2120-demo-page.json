@@ -1,0 +1,18 @@
+{
+  "group": "wifi",
+  "name": "demo-page",
+  "route": "GET /settings/wifi/portal/demo",
+  "request": {
+    "method": "GET",
+    "path": "/api/settings/wifi/portal/demo",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/html; charset=utf-8"
+  },
+  "body": "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\n<title>Wi-Fi: sign-in required</title>\n<style>\n body{margin:0;min-height:100vh;display:grid;place-items:center;background:#eef2f7;font:18px/1.5 system-ui,sans-serif;color:#1d2533}\n main{background:#fff;padding:40px 44px;border-radius:18px;box-shadow:0 20px 50px #0002;width:min(520px,90vw)}\n h1{margin:0 0 6px;font-size:28px} p{color:#5b6576;margin:0 0 22px}\n input[type=email]{width:100%;box-sizing:border-box;font:inherit;padding:12px 14px;border:1px solid #c6cfdc;border-radius:10px;margin-bottom:14px}\n label{display:flex;gap:10px;align-items:center;margin-bottom:22px}\n button{width:100%;font:inherit;font-weight:600;padding:14px;border:0;border-radius:10px;background:#2563eb;color:#fff}\n</style></head><body><main>\n<h1>Welcome to the Wi-Fi</h1>\n<p>A demonstration page of GameCore, like the one of a hotel or a train.</p>\n<form method=\"post\" action=\"/api/settings/wifi/portal/demo\">\n <input type=\"email\" name=\"email\" placeholder=\"Email address\">\n <label><input type=\"checkbox\" name=\"cgu\" checked> I accept the terms of use</label>\n <button type=\"submit\">Connect to the Internet</button>\n</form></main></body></html>",
+  "events": [],
+  "files": {}
+}

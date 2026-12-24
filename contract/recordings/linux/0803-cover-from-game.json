@@ -1,0 +1,28 @@
+{
+  "group": "media",
+  "name": "cover-from-game",
+  "route": "GET /covers/{system_id}/{filename:path}",
+  "request": {
+    "method": "GET",
+    "path": "/api/covers/demostation/DEMO00001-Meadow%20Tales",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "image/webp",
+    "cache-control": "no-cache",
+    "etag": "<ETAG>"
+  },
+  "body": {
+    "sha256": "221f0ae164a85d5f51445223c7ee6339e5853ac6ed8080a5dd7dc1dba523170a",
+    "bytes": 38
+  },
+  "events": [],
+  "files": {
+    "emu/covers/demostation/DEMO00001-Meadow Tales.webp": {
+      "sha256": "221f0ae164a85d5f51445223c7ee6339e5853ac6ed8080a5dd7dc1dba523170a",
+      "bytes": 38
+    }
+  }
+}

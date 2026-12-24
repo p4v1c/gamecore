@@ -1,0 +1,21 @@
+{
+  "group": "wifi",
+  "name": "portal-offline",
+  "route": "GET /settings/wifi/portal",
+  "request": {
+    "method": "GET",
+    "path": "/api/settings/wifi/portal",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "state": "offline",
+    "url": ""
+  },
+  "events": [],
+  "files": {}
+}

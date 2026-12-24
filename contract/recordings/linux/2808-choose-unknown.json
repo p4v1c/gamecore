@@ -1,0 +1,23 @@
+{
+  "group": "bezels",
+  "name": "choose-unknown",
+  "route": "PUT /overlays/choices/{system_id}",
+  "request": {
+    "method": "PUT",
+    "path": "/api/overlays/choices/nes",
+    "headers": {},
+    "body": {
+      "rom": "Meadow Quest (USA).nes",
+      "choice": "nothing.png"
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "No such bezel for this game"
+  },
+  "events": [],
+  "files": {}
+}

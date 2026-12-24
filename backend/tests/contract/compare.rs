@@ -1,5 +1,7 @@
 //! Where an answer differs from its recording.
 
+use std::collections::BTreeMap;
+
 use serde_json::Value;
 
 use crate::{recording::Recording, server::Answer};
@@ -30,13 +32,16 @@ pub fn differences(recording: &Recording, answer: &Answer) -> Vec<(String, Strin
         let texts = |events: &[Value]| events.iter().map(Value::to_string).collect::<Vec<_>>().join(", ");
         found.add("events", format!("[{}] became [{}]", texts(&recording.events), texts(&answer.events)));
     }
-    for (name, wanted) in &recording.files {
-        match answer.files.get(name) {
-            Some(now) => found.compare(&format!("files.{name}"), wanted, now),
-            None => found.add(&format!("files.{name}"), "is not changed any more".to_owned()),
-        }
-    }
+    found.compare_files(&recording.files, &answer.files);
     found.list
+}
+
+/// Whether every recorded file was changed, and to what was recorded.
+pub fn are_files_as_recorded(recording: &Recording, files: &BTreeMap<String, Value>) -> bool {
+    let is_shape_enough = recording.compare.as_deref() == Some("shape");
+    let mut found = Differences { is_shape_enough, list: Vec::new() };
+    found.compare_files(&recording.files, files);
+    found.list.is_empty()
 }
 
 /// Whether every recorded event was sent, in this order. Others may come between.
@@ -59,6 +64,16 @@ struct Differences {
 impl Differences {
     fn add(&mut self, place: &str, how: String) {
         self.list.push((place.to_owned(), how));
+    }
+
+    fn compare_files(&mut self, recorded: &BTreeMap<String, Value>, files: &BTreeMap<String, Value>) {
+        for (name, wanted) in recorded {
+            let place = format!("files.{name}");
+            match files.get(name) {
+                Some(now) => self.compare(&place, wanted, now),
+                None => self.add(&place, "is not changed any more".to_owned()),
+            }
+        }
     }
 
     fn compare(&mut self, place: &str, was: &Value, now: &Value) {

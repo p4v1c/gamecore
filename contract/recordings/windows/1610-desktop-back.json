@@ -1,0 +1,31 @@
+{
+  "group": "power",
+  "name": "desktop-back",
+  "route": "POST /standby/desktop",
+  "request": {
+    "method": "POST",
+    "path": "/api/standby/desktop",
+    "headers": {},
+    "body": {
+      "active": false
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [],
+  "files": {
+    "config/display-timeout-handoff.json": {
+      "windows_timeouts": {
+        "display_ac": 900,
+        "display_dc": 300,
+        "sleep_ac": 1800,
+        "sleep_dc": 900
+      }
+    }
+  }
+}

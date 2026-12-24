@@ -1,0 +1,20 @@
+{
+  "group": "media",
+  "name": "cover-no-network",
+  "route": "GET /covers/{system_id}/{filename:path}",
+  "request": {
+    "method": "GET",
+    "path": "/api/covers/nes/UPPER.NES",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Cover not found"
+  },
+  "events": [],
+  "files": {}
+}

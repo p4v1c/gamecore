@@ -1,0 +1,23 @@
+{
+  "group": "bluetooth",
+  "name": "pair",
+  "route": "POST /settings/bluetooth/pair",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/bluetooth/pair",
+    "headers": {},
+    "body": {
+      "mac": "02:00:00:00:00:03"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "message": "Paired. Switch the device on to connect it"
+  },
+  "events": [],
+  "files": {}
+}

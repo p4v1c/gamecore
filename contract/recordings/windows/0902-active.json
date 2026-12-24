@@ -1,0 +1,26 @@
+{
+  "group": "profiles",
+  "name": "active",
+  "route": "GET /profiles/active",
+  "request": {
+    "method": "GET",
+    "path": "/api/profiles/active",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000000000a1",
+    "name": "Maple",
+    "color": "#127a6d",
+    "avatar": "fox",
+    "created": "2025-01-02T03:04:05+00:00",
+    "primary": true,
+    "controllers": []
+  },
+  "events": [],
+  "files": {}
+}

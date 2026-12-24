@@ -4,22 +4,31 @@
 mod adapters;
 mod home_network;
 
+use std::{
+    thread,
+    time::{Duration, Instant},
+};
+
 use windows::{
     Devices::{
         Radios::{Radio, RadioAccessStatus, RadioKind, RadioState},
         WiFi::{WiFiAccessStatus, WiFiAdapter, WiFiAvailableNetwork, WiFiReconnectionKind},
     },
+    Foundation::{AsyncStatus, IAsyncOperation},
     Security::Credentials::PasswordCredential,
     Win32::{
         Foundation::{ERROR_NOT_FOUND, ERROR_SUCCESS, HANDLE},
         NetworkManagement::WiFi::{WlanCloseHandle, WlanDeleteProfile, WlanOpenHandle},
         System::Registry::{HKEY_LOCAL_MACHINE, RRF_RT_REG_SZ, RegGetValueW},
     },
-    core::{HSTRING, PCWSTR, w},
+    core::{HSTRING, PCWSTR, RuntimeType, w},
 };
 
 use super::com;
 use crate::{AccessPoint, Adapter, Error, JoinError, RadioError, Result, Wifi};
+
+/// A 5 GHz network that is busy, and then its address, take more than 30 s.
+const JOIN: Duration = Duration::from_secs(45);
 
 #[derive(Default)]
 pub struct WindowsWifi;
@@ -70,9 +79,9 @@ impl Wifi for WindowsWifi {
                     adapter.ConnectWithPasswordCredentialAsync(&network, automatic, &credential)?
                 }
             };
-            asked.join()?.ConnectionStatus()
+            finish(&asked, JOIN)?.map(|answer| answer.ConnectionStatus()).transpose()
         };
-        join_outcome(connect().map_err(failed)?.0)
+        connect().map_err(failed)?.map_or(Err(JoinError::TimedOut), |status| join_outcome(status.0))
     }
 
     /// WinRT has no word for it. A profile that WinRT made has the name of its SSID.
@@ -120,8 +129,13 @@ impl Wifi for WindowsWifi {
         com::ensure();
         let mut adapters = adapters::list()?;
         if let Some(wifi) = adapters.iter_mut().find(|adapter| adapters::is_joined_wifi(adapter)) {
-            let ssid = first_adapter()?.map(|adapter| joined(&adapter));
-            wifi.ssid = ssid.filter(|ssid| !ssid.is_empty());
+            // Without the service of Wi-Fi the cable is still there to show.
+            match first_adapter() {
+                Ok(adapter) => {
+                    wifi.ssid = adapter.map(|adapter| joined(&adapter)).filter(|ssid| !ssid.is_empty());
+                }
+                Err(error) => log::warn!("the name of the Wi-Fi network cannot be read: {error}"),
+            }
         }
         Ok(adapters)
     }
@@ -137,6 +151,23 @@ impl Wifi for WindowsWifi {
         let joined = adapters.iter().find(|adapter| adapter.ssid.as_deref() == Some(ssid));
         joined.map_or(Ok(None), |adapter| home_network::make_private(&adapter.name))
     }
+}
+
+/// The answer of Windows. `None`: it took more than `limit`, and is told to stop. Left alone it could still
+/// succeed after the player read that it failed.
+pub fn finish<T: RuntimeType + 'static>(
+    asked: &IAsyncOperation<T>,
+    limit: Duration,
+) -> windows::core::Result<Option<T>> {
+    let end = Instant::now() + limit;
+    while asked.Status()? == AsyncStatus::Started {
+        if Instant::now() >= end {
+            asked.Cancel()?;
+            return Ok(None);
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    asked.join().map(Some)
 }
 
 fn words(error: windows::core::Error) -> Error {

@@ -112,6 +112,9 @@ async fn the_status_has_every_key_when_nothing_is_connected() {
 /// A radio under a switch that is off: every order is taken and changes nothing.
 struct Switched;
 
+/// Joins after a moment.
+struct Slow;
+
 impl Wifi for Switched {
     fn access_points(&self, _rescan: bool) -> platform::Result<Vec<AccessPoint>> {
         Ok(Vec::new())
@@ -137,6 +140,58 @@ impl Wifi for Switched {
     fn trust_network(&self, _ssid: &str) -> platform::Result<Option<String>> {
         Ok(None)
     }
+}
+
+impl Wifi for Slow {
+    fn join(&self, _ssid: &str, _password: Option<&str>) -> std::result::Result<(), JoinError> {
+        std::thread::sleep(Duration::from_millis(200));
+        Ok(())
+    }
+    fn access_points(&self, _rescan: bool) -> platform::Result<Vec<AccessPoint>> {
+        Ok(Vec::new())
+    }
+    fn forget(&self, _ssid: &str) -> platform::Result<()> {
+        Ok(())
+    }
+    fn leave(&self) -> platform::Result<()> {
+        Ok(())
+    }
+    fn radio(&self) -> platform::Result<Option<bool>> {
+        Ok(None)
+    }
+    fn set_radio(&self, _on: bool) -> std::result::Result<Option<bool>, RadioError> {
+        Ok(None)
+    }
+    fn adapters(&self) -> platform::Result<Vec<Adapter>> {
+        Ok(Vec::new())
+    }
+    fn probe_internet(&self) -> platform::Result<platform::ProbeAnswer> {
+        Ok(platform::ProbeAnswer { status: 302, location: None })
+    }
+    fn trust_network(&self, _ssid: &str) -> platform::Result<Option<String>> {
+        Ok(None)
+    }
+}
+
+// spec 08 R82
+#[tokio::test]
+async fn a_page_that_leaves_during_a_join_does_not_lose_the_sign_in_page() {
+    let server = TestServer::start();
+    let app = app_with(&server, Slow);
+    let mut events = app.events.subscribe();
+    let join = join(&app, "Hotel".to_owned(), String::new());
+    assert!(tokio::time::timeout(Duration::from_millis(50), join).await.is_err(), "dropped too late");
+    let event = tokio::time::timeout(SETTLE * 3, events.recv()).await.expect("no event").unwrap();
+    assert!(event.contains("wifi:portal"), "{event}");
+}
+
+// spec 08 R79
+#[tokio::test]
+async fn an_ssid_that_cannot_be_joined_keeps_what_is_saved() {
+    let server = TestServer::start();
+    let answer = connect(&server, json!({"ssid": "-x", "password": "p"})).await;
+    assert_eq!(answer["error"], "SSIDs starting with '-' are not supported");
+    assert!(server.pc().calls().is_empty());
 }
 
 fn app_with(server: &TestServer, wifi: impl Wifi + 'static) -> App {

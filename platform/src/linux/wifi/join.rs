@@ -16,11 +16,16 @@ const LOOK_EVERY: Duration = Duration::from_millis(50);
 const WRONG: [&str; 6] =
     ["secrets", "incorrect", "wrong", "authentication", "802-11-wireless-security.psk", "invalid password"];
 
-pub fn join(nmcli: impl Fn() -> Command, ssid: &str, password: Option<&str>) -> Result<(), JoinError> {
-    // Nothing tells `nmcli` where its options end.
+/// Nothing tells `nmcli` where its options end.
+pub fn check(ssid: &str) -> Result<(), JoinError> {
     if ssid.starts_with('-') {
         return Err(JoinError::Refused("SSIDs starting with '-' are not supported".to_owned()));
     }
+    Ok(())
+}
+
+pub fn join(nmcli: impl Fn() -> Command, ssid: &str, password: Option<&str>) -> Result<(), JoinError> {
+    check(ssid)?;
     let mut command = nmcli();
     // `--ask` reads the password from stdin: every account of the PC can read the arguments of a program.
     command.args(password.map(|_| "--ask")).args(["dev", "wifi", "connect", ssid]);

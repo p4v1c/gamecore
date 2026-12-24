@@ -25,7 +25,7 @@ impl Bluetooth for LinuxBluetooth {
     fn paired(&self) -> Result<Vec<BluetoothDevice>> {
         zbus::block_on(async {
             let known = Known::read(&connect(Builder::system(), LIMIT).await?).await?;
-            Ok(known.devices.into_iter().map(|(_, device)| device).filter(|it| it.is_paired).collect())
+            Ok(known.devices(true))
         })
     }
 
@@ -70,9 +70,10 @@ async fn connect(bus: Builder<'_>, limit: Duration) -> Result<Connection> {
     bus.method_timeout(limit).build().await.map_err(words)
 }
 
-/// What BlueZ remembers, with the path each thing is asked by.
-#[derive(Default)]
+/// What BlueZ remembers, with the path each thing is asked by. A PC can have two adapters, and one device
+/// is then there twice: what is under an adapter that is on comes first.
 struct Known {
+    /// The one to search with.
     adapter: Option<String>,
     devices: Vec<(String, BluetoothDevice)>,
 }
@@ -82,22 +83,45 @@ impl Known {
         let objects = "org.freedesktop.DBus.ObjectManager";
         let reply = call(bus, "/", objects, "GetManagedObjects", &()).await.map_err(words)?;
         let objects: ManagedObjects = reply.body().deserialize().map_err(words)?;
-        let mut known = Self::default();
+        let (mut adapters, mut devices) = (Vec::new(), Vec::new());
         for (path, interfaces) in &objects {
             for (name, properties) in interfaces {
                 if name.as_str() == ADAPTER {
-                    known.adapter = Some(path.as_str().to_owned());
+                    adapters.push((!flag(properties, "Powered"), path.as_str().to_owned()));
                 } else if name.as_str() == DEVICE {
-                    known.devices.extend(read_device(properties).map(|it| (path.as_str().to_owned(), it)));
+                    devices.extend(read_device(properties).map(|it| (path.as_str().to_owned(), it)));
                 }
             }
         }
-        Ok(known)
+        adapters.sort();
+        let rank = |path: &str| adapters.iter().position(|(_, adapter)| adapter_of(path) == adapter);
+        devices.sort_by_cached_key(|(path, device)| (rank(path), !device.is_paired, path.clone()));
+        Ok(Self { adapter: adapters.into_iter().next().map(|(_, path)| path), devices })
+    }
+
+    /// Those in that state, one for each address.
+    fn devices(self, is_paired: bool) -> Vec<BluetoothDevice> {
+        let mut devices = Vec::<BluetoothDevice>::new();
+        for (_, device) in self.devices {
+            if device.is_paired == is_paired && devices.iter().all(|known| known.address != device.address) {
+                devices.push(device);
+            }
+        }
+        devices
     }
 
     fn path_of(&self, address: &Mac) -> Option<&str> {
         self.devices.iter().find(|(_, device)| device.address == *address).map(|(path, _)| path.as_str())
     }
+}
+
+/// `/org/bluez/hci0` of `/org/bluez/hci0/dev_...`.
+fn adapter_of(device: &str) -> &str {
+    device.rsplit_once('/').map_or("", |(adapter, _)| adapter)
+}
+
+fn flag<V: std::ops::Deref<Target = Variant<'static>>>(properties: &HashMap<String, V>, name: &str) -> bool {
+    matches!(properties.get(name).map(|value| &**value), Some(Variant::Bool(true)))
 }
 
 fn read_device<V: std::ops::Deref<Target = Variant<'static>>>(
@@ -107,13 +131,12 @@ fn read_device<V: std::ops::Deref<Target = Variant<'static>>>(
         Some(Variant::Str(text)) => text.as_str().to_owned(),
         _ => String::new(),
     };
-    let flag = |name: &str| matches!(properties.get(name).map(|value| &**value), Some(Variant::Bool(true)));
     Some(BluetoothDevice {
         address: text("Address").parse().ok()?,
-        // Not `Alias`, which is the address again for a device without a name.
-        name: text("Name"),
-        is_connected: flag("Connected"),
-        is_paired: flag("Paired"),
+        // Not `Name`: the owner may have given it another one. Without any it is the address, with `-`.
+        name: text("Alias"),
+        is_connected: flag(properties, "Connected"),
+        is_paired: flag(properties, "Paired"),
     })
 }
 
@@ -124,14 +147,14 @@ async fn scan(bus: &Connection, time: Duration) -> Result<Vec<BluetoothDevice>> 
     thread::sleep(time);
     let heard = Known::read(bus).await;
     let _ = call(bus, &adapter, ADAPTER, "StopDiscovery", &()).await;
-    Ok(heard?.devices.into_iter().map(|(_, device)| device).filter(|it| !it.is_paired).collect())
+    Ok(heard?.devices(false))
 }
 
 /// `Ok(false)`: paired, and not awake yet.
 async fn pair(bus: &Connection, address: &Mac) -> std::result::Result<bool, PairError> {
     let known = Known::read(bus).await.map_err(|error| refused(&error))?;
     let path = known.path_of(address).ok_or_else(|| refused(&unknown()))?;
-    let agent = agent::register(bus).await.map_err(|error| refused(&words(error)))?;
+    let agent = agent::register(bus, path).await.map_err(|error| refused(&words(error)))?;
     match call(bus, path, DEVICE, "Pair", &()).await {
         Ok(_) => {}
         Err(error) if short_name(&error) == Some("AlreadyExists") => {}
@@ -159,11 +182,16 @@ async fn trust_and_connect(bus: &Connection, path: &str) -> Result<()> {
 
 async fn forget(bus: &Connection, address: &Mac) -> Result<()> {
     let known = Known::read(bus).await?;
-    let (Some(path), Some(adapter)) = (known.path_of(address), &known.adapter) else { return Ok(()) };
-    // First, and apart: a headset that plays answers late, and its removal then fails.
-    let _ = call(bus, path, DEVICE, "Disconnect", &()).await;
-    let path = zbus::ObjectPath::try_from(path).map_err(words)?;
-    call(bus, adapter, ADAPTER, "RemoveDevice", &path).await.map(|_| ()).map_err(words)
+    // One that stays does not save the others.
+    let mut outcome = Ok(());
+    for (path, _) in known.devices.iter().filter(|(_, device)| device.address == *address) {
+        // First, and apart: a headset that plays answers late, and its removal then fails.
+        let _ = call(bus, path, DEVICE, "Disconnect", &()).await;
+        let device = zbus::ObjectPath::try_from(path.as_str()).map_err(words)?;
+        let removed = call(bus, adapter_of(path), ADAPTER, "RemoveDevice", &device).await;
+        outcome = removed.map(|_| ()).map_err(words).and(outcome);
+    }
+    outcome
 }
 
 async fn call<B: serde::Serialize + zbus::DynamicType>(

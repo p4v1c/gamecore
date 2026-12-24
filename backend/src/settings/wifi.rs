@@ -152,12 +152,21 @@ fn status_of(adapters: &[Adapter]) -> Status {
     status
 }
 
-/// An empty password is none: the system then uses the one it kept.
+/// An empty password is none: the system then uses the one it kept. On a task of its own: a page that leaves
+/// drops its request, and what follows a join is still to be done.
 pub async fn join(app: &App, ssid: String, password: String) -> std::result::Result<(), JoinError> {
+    let answer = tokio::spawn(join_to_the_end(app.clone(), ssid, password)).await;
+    answer.unwrap_or_else(|panic| Err(JoinError::Refused(panic.to_string())))
+}
+
+async fn join_to_the_end(app: App, ssid: String, password: String) -> std::result::Result<(), JoinError> {
     let wifi = app.machine.wifi.clone();
     let wanted = ssid.clone();
     // Also when nobody waits any more, this ends as it must: a refused password is not left saved.
     let work = move || {
+        if let Err(refused) = wifi.can_join(&wanted) {
+            return Ok(Err(refused));
+        }
         let password = Some(password).filter(|password| !password.is_empty());
         let forget = || {
             // The saved one is the one just replaced, or just refused: it would be tried again.
@@ -181,7 +190,7 @@ pub async fn join(app: &App, ssid: String, password: String) -> std::result::Res
     match &answer {
         Ok(()) => {
             log::info!("Wi-Fi: joined a network");
-            tokio::spawn(after_join(app.clone(), ssid, SETTLE));
+            tokio::spawn(after_join(app, ssid, SETTLE));
         }
         Err(error) => log::warn!("Wi-Fi: not joined: {}", why_not_joined(error)),
     }

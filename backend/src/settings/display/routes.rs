@@ -40,17 +40,25 @@ struct Mode {
     rate: f64,
 }
 
+/// On a task of its own: a page that leaves drops its request, and must not leave a change half done.
+async fn to_the_end<T: Send + 'static>(work: impl Future<Output = Result<T>> + Send + 'static) -> Result<T> {
+    tokio::spawn(work).await?
+}
+
 async fn post_mode(State(app): State<App>, JsonBody(body): JsonBody<Mode>) -> Result<Json<Value>> {
-    let changed = change(&app, body.width, body.height, body.rate).await?;
+    let work = async move { change(&app, body.width, body.height, body.rate).await };
+    let changed = to_the_end(work).await?;
     Ok(Json(json!({"ok": true, "changed": changed, "revert_secs": REVERT_AFTER.as_secs()})))
 }
 
 async fn post_confirm(State(app): State<App>) -> Result<Json<Value>> {
-    Ok(Json(json!({"ok": true, "confirmed": confirm(&app).await?})))
+    let confirmed = to_the_end(async move { confirm(&app).await }).await?;
+    Ok(Json(json!({"ok": true, "confirmed": confirmed})))
 }
 
 async fn post_revert(State(app): State<App>) -> Result<Json<Value>> {
-    Ok(Json(json!({"ok": true, "reverted": revert(&app).await?})))
+    let reverted = to_the_end(async move { revert(&app).await }).await?;
+    Ok(Json(json!({"ok": true, "reverted": reverted})))
 }
 
 async fn get_scale(State(app): State<App>) -> Result<Json<Value>> {

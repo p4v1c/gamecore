@@ -23,14 +23,17 @@ use windows::{
     core::{HSTRING, Interface, RuntimeType},
 };
 
-use super::com;
+use super::{com, wifi::finish};
 use crate::{Bluetooth, BluetoothDevice, Error, Mac, PairError, Result};
 
 const ADDRESS: &str = "System.Devices.Aep.DeviceAddress";
 const CONNECTED: &str = "System.Devices.Aep.IsConnected";
 const PAIRED: &str = "System.Devices.Aep.IsPaired";
 
-/// Where each address was last seen: it is by this id that Windows pairs a device.
+/// A device that sleeps, is far away, or waits for its own button.
+const PAIRING: Duration = Duration::from_secs(25);
+
+/// Where the last search saw each address: it is by this id that Windows pairs a device.
 static IDS: LazyLock<Mutex<HashMap<Mac, HSTRING>>> = LazyLock::new(Mutex::default);
 
 #[derive(Default)]
@@ -38,7 +41,7 @@ pub struct WindowsBluetooth;
 
 impl Bluetooth for WindowsBluetooth {
     fn paired(&self) -> Result<Vec<BluetoothDevice>> {
-        known(true)
+        paired()
     }
 
     fn scan(&self, time: Duration) -> Result<Vec<BluetoothDevice>> {
@@ -60,10 +63,10 @@ impl Bluetooth for WindowsBluetooth {
             refused(Error::other("The device is not in range. Scan again with it in pairing mode."))
         })?;
         let status = ask_to_pair(&device).map_err(|error| refused(words(error)))?;
-        pairing_outcome(status)?;
+        pairing_outcome(status.ok_or(PairError::TimedOut)?)?;
         // It may have connected already.
         let is_it = |device: &BluetoothDevice| device.address == *address && device.is_connected;
-        Ok(known(true).is_ok_and(|devices| devices.iter().any(is_it)))
+        Ok(paired().is_ok_and(|devices| devices.iter().any(is_it)))
     }
 
     fn connect(&self, _address: &Mac) -> Result<()> {
@@ -75,13 +78,18 @@ impl Bluetooth for WindowsBluetooth {
     }
 
     fn forget(&self, address: &Mac) -> Result<()> {
-        let Some(device) = find(address)? else { return Ok(()) };
-        let unpair = || device.Pairing()?.UnpairAsync()?.join()?.Status();
-        match unpair().map_err(words)?.0 {
-            // Unpaired, and unpaired before.
-            0 | 1 => Ok(()),
-            status => Err(Error::other(format!("Windows refused to unpair it (status {status})"))),
+        // One device can be paired by both protocols.
+        for (info, _) in endpoints(true)?.iter().filter(|(_, device)| device.address == *address) {
+            let unpair = || info.Pairing()?.UnpairAsync()?.join()?.Status();
+            match unpair().map_err(words)?.0 {
+                // Unpaired, and unpaired before.
+                0 | 1 => {}
+                status => {
+                    return Err(Error::other(format!("Windows refused to unpair it (status {status})")));
+                }
+            }
         }
+        Ok(())
     }
 }
 
@@ -105,32 +113,42 @@ fn properties() -> IIterable<HSTRING> {
     vec![ADDRESS.into(), CONNECTED.into(), PAIRED.into()].into()
 }
 
-/// What Windows knows in that state, one for each address. Its answer also has old devices in the other state.
-fn known(is_paired: bool) -> Result<Vec<BluetoothDevice>> {
+/// What Windows knows in that state, by both protocols. Its answer also has old devices in the other state,
+/// which are left out: to unpair one of those changes nothing.
+fn endpoints(is_paired: bool) -> Result<Vec<(DeviceInformation, BluetoothDevice)>> {
     com::ensure();
-    let mut devices = Vec::<BluetoothDevice>::new();
+    let mut endpoints = Vec::new();
     for is_low_energy in [false, true] {
         let ask = || {
             let selector = selector(is_low_energy, is_paired)?;
             DeviceInformation::FindAllAsyncAqsFilterAndAdditionalProperties(&selector, &properties())?.join()
         };
         for info in &ask().map_err(words)? {
-            let Some(device) = read(&info).filter(|device| device.is_paired == is_paired) else { continue };
-            match devices.iter_mut().find(|known| known.address == device.address) {
-                None => devices.push(device),
-                // A pad can be there by both protocols, and is connected by one.
-                Some(known) if !known.is_connected => *known = device,
-                Some(_) => {}
+            if let Some(device) = read(&info).filter(|device| device.is_paired == is_paired) {
+                endpoints.push((info, device));
             }
+        }
+    }
+    Ok(endpoints)
+}
+
+/// The paired devices, one for each address.
+fn paired() -> Result<Vec<BluetoothDevice>> {
+    let mut devices = Vec::<BluetoothDevice>::new();
+    for (_, device) in endpoints(true)? {
+        match devices.iter_mut().find(|known| known.address == device.address) {
+            None => devices.push(device),
+            // A pad can be there by both protocols, and is connected by one.
+            Some(known) if !known.is_connected => *known = device,
+            Some(_) => {}
         }
     }
     Ok(devices)
 }
 
-/// `None`: it gives no address. Its id is kept.
+/// `None`: it gives no address.
 fn read(info: &DeviceInformation) -> Option<BluetoothDevice> {
     let address: Mac = property::<HSTRING>(info, ADDRESS)?.to_string_lossy().parse().ok()?;
-    lock(&IDS).insert(address.clone(), info.Id().ok()?);
     Some(BluetoothDevice {
         address,
         name: info.Name().map(|name| name.to_string_lossy()).unwrap_or_default(),
@@ -147,11 +165,14 @@ fn property<T: RuntimeType + 'static>(info: &DeviceInformation, name: &str) -> O
 fn watch(is_low_energy: bool, found: &Arc<Mutex<Vec<BluetoothDevice>>>) -> Result<DeviceWatcher> {
     let found = found.clone();
     let on_added = move |device: Option<DeviceInformation>| {
-        let Some(device) = device.as_ref().and_then(read) else { return };
+        let Some((id, device)) = device.as_ref().and_then(|info| Some((info.Id().ok()?, read(info)?))) else {
+            return;
+        };
         // The Low Energy devices without a name are phones and beacons.
         if device.is_paired || (is_low_energy && device.name.is_empty()) {
             return;
         }
+        lock(&IDS).insert(device.address.clone(), id);
         let mut found = lock(&found);
         if found.iter().all(|known| known.address != device.address) {
             found.push(device);
@@ -175,19 +196,23 @@ fn watch(is_low_energy: bool, found: &Arc<Mutex<Vec<BluetoothDevice>>>) -> Resul
 
 fn find(address: &Mac) -> Result<Option<DeviceInformation>> {
     com::ensure();
-    let mut id = lock(&IDS).get(address).cloned();
-    if id.is_none() {
-        known(true)?;
-        known(false)?;
-        id = lock(&IDS).get(address).cloned();
+    let id = lock(&IDS).get(address).cloned();
+    if let Some(id) = id {
+        let info = DeviceInformation::CreateFromIdAsync(&id).and_then(|asked| asked.join());
+        return info.map(Some).map_err(words);
     }
-    let Some(id) = id else { return Ok(None) };
-    let info = DeviceInformation::CreateFromIdAsync(&id).and_then(|asked| asked.join());
-    Ok(Some(info.map_err(words)?))
+    for is_paired in [true, false] {
+        let found = endpoints(is_paired)?.into_iter().find(|(_, device)| device.address == *address);
+        if let Some((info, _)) = found {
+            return Ok(Some(info));
+        }
+    }
+    Ok(None)
 }
 
 /// Says yes to the question of Windows: the player has just chosen this device on the screen.
-fn ask_to_pair(device: &DeviceInformation) -> windows::core::Result<i32> {
+/// `None`: no answer in time.
+fn ask_to_pair(device: &DeviceInformation) -> windows::core::Result<Option<i32>> {
     let pairing = device.Pairing()?.Custom()?;
     let token = pairing.PairingRequested(&TypedEventHandler::new(
         |_, question: windows::core::Ref<DevicePairingRequestedEventArgs>| question.ok()?.Accept(),
@@ -196,9 +221,9 @@ fn ask_to_pair(device: &DeviceInformation) -> windows::core::Result<i32> {
     let kinds = DevicePairingKinds::ConfirmOnly
         | DevicePairingKinds::DisplayPin
         | DevicePairingKinds::ConfirmPinMatch;
-    let answer = pairing.PairAsync(kinds).and_then(|asked| asked.join()).and_then(|answer| answer.Status());
+    let answer = pairing.PairAsync(kinds).and_then(|asked| finish(&asked, PAIRING));
     pairing.RemovePairingRequested(token)?;
-    Ok(answer?.0)
+    answer?.map(|answer| Ok(answer.Status()?.0)).transpose()
 }
 
 /// `DevicePairingResultStatus`.

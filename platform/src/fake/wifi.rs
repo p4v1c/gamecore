@@ -72,13 +72,19 @@ impl Wifi for FakeWifi {
         Ok(points.to_vec())
     }
 
+    fn can_join(&self, ssid: &str) -> std::result::Result<(), JoinError> {
+        if self.controls.system == Os::Linux && ssid.starts_with('-') {
+            return Err(JoinError::Refused("SSIDs starting with '-' are not supported".to_owned()));
+        }
+        Ok(())
+    }
+
     fn join(&self, ssid: &str, password: Option<&str>) -> std::result::Result<(), JoinError> {
         self.controls
             .act("wifi", format!("join {ssid}"))
             .map_err(|error| JoinError::Refused(error.to_string()))?;
         let Some((.., security, _, _, _)) = HEARD.iter().find(|(heard, ..)| *heard == ssid) else {
             return Err(JoinError::Refused(match self.controls.system {
-                Os::Linux if ssid.starts_with('-') => "SSIDs starting with '-' are not supported".to_owned(),
                 Os::Linux => format!("Error: No network with SSID '{ssid}' found."),
                 Os::Windows => "Network not found".to_owned(),
             }));

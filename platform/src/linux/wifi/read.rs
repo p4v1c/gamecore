@@ -1,4 +1,5 @@
-//! What `nmcli -t` prints: fields between `:`, where a `:` or a `\` inside a value comes after a `\`.
+//! What `nmcli -t` prints. A list: fields between `:`, where a `:` or a `\` inside a value comes after a `\`.
+//! What `show` says of one thing: a line for each value, which is as it is.
 
 use std::net::IpAddr;
 
@@ -58,7 +59,7 @@ pub fn profiles_of(answer: &str, ssid: &str) -> Vec<String> {
     for (key, value) in answer.lines().filter_map(|line| line.split_once(':')) {
         match key {
             "connection.uuid" => id = Some(value.to_owned()),
-            "802-11-wireless.ssid" if unescape(value) == ssid => found.extend(id.take()),
+            "802-11-wireless.ssid" if value == ssid => found.extend(id.take()),
             _ => {}
         }
     }
@@ -70,7 +71,7 @@ pub fn profiles_of(answer: &str, ssid: &str) -> Vec<String> {
 pub fn values<'a>(answer: &'a str, key: &'a str) -> impl Iterator<Item = String> + 'a {
     let of_key = move |line: &'a str| {
         let (name, value) = line.split_once(':')?;
-        (name.split('[').next() == Some(key)).then(|| unescape(value.trim()))
+        (name.split('[').next() == Some(key)).then(|| value.trim().to_owned())
     };
     answer.lines().filter_map(of_key).filter(|value| !value.is_empty() && value != "--")
 }
@@ -114,15 +115,6 @@ fn fields<const N: usize>(line: &str) -> Option<[String; N]> {
     found.try_into().ok()
 }
 
-fn unescape(value: &str) -> String {
-    let mut letters = value.chars();
-    let mut plain = String::new();
-    while let Some(letter) = letters.next() {
-        plain.extend(if letter == '\\' { letters.next() } else { Some(letter) });
-    }
-    plain
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -161,7 +153,7 @@ Broken:x:WPA3:no:y:z:
     fn a_profile_is_found_by_its_ssid_and_not_by_its_name() {
         let saved = "a-1:802-11-wireless\nb-2:802-3-ethernet\nc-3:802-11-wireless\n";
         assert_eq!(wifi_profiles(saved), ["a-1", "c-3"]);
-        let shown = "connection.uuid:a-1\n802-11-wireless.ssid:Cafe\\: Free\n\n\
+        let shown = "connection.uuid:a-1\n802-11-wireless.ssid:Cafe: Free\n\n\
             connection.uuid:c-3\n802-11-wireless.ssid:Home\n\nconnection.uuid:d-4\n802-11-wireless.ssid:Home\n";
         assert_eq!(profiles_of(shown, "Home"), ["c-3", "d-4"]);
         assert_eq!(profiles_of(shown, "Cafe: Free"), ["a-1"]);
@@ -171,7 +163,7 @@ Broken:x:WPA3:no:y:z:
     // spec 08 R80
     #[test]
     fn an_adapter_keeps_every_dns_server_and_its_whole_mac() {
-        let about = "GENERAL.HWADDR:02\\:00\\:00\\:00\\:00\\:10\nIP4.ADDRESS[1]:192.0.2.10/24\n\
+        let about = "GENERAL.HWADDR:02:00:00:00:00:10\nIP4.ADDRESS[1]:192.0.2.10/24\n\
             IP4.GATEWAY:192.0.2.1\nIP4.DNS[1]:192.0.2.1\nIP4.DNS[2]:192.0.2.53\n";
         let device = &devices("wlan0:wifi:connected:a-1\n")[0];
         let found = adapter(device, AdapterKind::Wifi, Some("Home".to_owned()), about);

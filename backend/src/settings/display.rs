@@ -118,8 +118,11 @@ async fn change_for(app: &App, wanted: &Confirmed, revert_after: Duration) -> Re
     if wanted.is(&current) {
         return Ok(false);
     }
-    // Refused here, the change before this one keeps its way back and its timer.
-    apply(app, &state.output, &mode, false).await.map_err(refusal)?;
+    let outcome = apply(app, &state.output, &mode, false).await;
+    if outcome.as_ref().is_err_and(|error| !may_have_passed(error)) {
+        // The change before this one keeps its way back and its timer.
+        return outcome.map(|()| true).map_err(refusal);
+    }
     let way_back = match pending.take() {
         Some(before) => {
             before.timer.abort();
@@ -129,7 +132,7 @@ async fn change_for(app: &App, wanted: &Confirmed, revert_after: Duration) -> Re
     };
     let timer = tokio::spawn(go_back_after(app.clone(), revert_after)).abort_handle();
     *pending = Some(Pending { output: state.output, mode, way_back, timer });
-    Ok(true)
+    outcome.map(|()| true).map_err(refusal)
 }
 
 /// The end of this wait means that nobody could answer. Every other end of the change stops it, also while it
@@ -163,19 +166,22 @@ pub async fn confirm(app: &App) -> Result<bool> {
             Ok(())
         })
     };
-    app.workers.run("files", LIMIT, write).await?;
+    if let Err(error) = app.workers.run("files", LIMIT, write).await {
+        log::error!("the confirmed mode is on, and is not written: {}", error.words());
+    }
     if let Err(error) = apply(app, &change.output, &change.mode, true).await {
         log::warn!("the mode is on, and may not be there after a restart: {}", error.words());
     }
     Ok(true)
 }
 
-/// Goes back at once. False: nothing to go back from.
+/// Goes back at once. False: nothing to go back from. After a failure the timer tries again.
 pub async fn revert(app: &App) -> Result<bool> {
     let mut pending = app.settings.display.pending.lock().await;
-    let Some(change) = pending.take() else { return Ok(false) };
-    change.timer.abort();
+    let Some(change) = &*pending else { return Ok(false) };
     apply(app, &change.output, &change.way_back, false).await.map_err(refusal)?;
+    change.timer.abort();
+    *pending = None;
     Ok(true)
 }
 
@@ -233,6 +239,14 @@ async fn apply(app: &App, output: &str, mode: &DisplayMode, keep: bool) -> Resul
     let display = app.machine.display_modes.clone();
     let (output, mode) = (output.to_owned(), mode.clone());
     app.workers.run("display", LIMIT, move || display.apply(&output, &mode, keep)).await
+}
+
+/// An order that took too long is not a refusal: the mode may be on, or come a moment later.
+fn may_have_passed(error: &Error) -> bool {
+    match error {
+        Error::Refused { status, .. } => *status == StatusCode::GATEWAY_TIMEOUT,
+        Error::Failed(cause) => matches!(cause.downcast_ref(), Some(platform::Error::TimedOut)),
+    }
 }
 
 /// The reason is for the player, who has just asked.

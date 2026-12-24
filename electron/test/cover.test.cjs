@@ -30,7 +30,7 @@ function rig(platform = 'win32') {
     close() { this.calls.push('close'); this.events.closed?.() }
     destroy() { this.calls.push('destroy') }
     loaded() { this.events['wc:did-finish-load']?.() }
-    failed(code = -102) { this.events['wc:did-fail-load']?.({}, code, '', '', true) }
+    failed(code = -102, isMainFrame = true) { this.events['wc:did-fail-load']?.({}, code, '', '', isMainFrame) }
     died() { this.events['wc:render-process-gone']?.({}, { reason: 'oom' }) }
   }
   const setTimer = (fn, ms) => { const t = { fn, ms, done: false }; timers.push(t); return t }
@@ -171,10 +171,11 @@ test('a page that died is made again at the launch, and not under a later one', 
 })
 
 // spec 09 R28
-test('a superseded load is not a failure', () => {
+test('a superseded load is not a failure, nor is a frame of the page', () => {
   const { cover, windows } = rig()
   cover.warm()
   windows[0].failed(-3)
+  windows[0].failed(-102, false)
   assert.ok(!windows[0].calls.includes('destroy'))
   assert.equal(cover.window(), windows[0])
 })

@@ -6,7 +6,7 @@
   "license": "GPL-3.0-only",
   "main": "main.js",
   "scripts": {
-    "test": "node --test test/*.test.cjs"
+    "test": "node --test \"test/*.test.cjs\" \"discord/test/*.test.cjs\""
   },
   "devDependencies": {
     "electron": "45.8.2"

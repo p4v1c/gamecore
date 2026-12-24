@@ -146,7 +146,7 @@ function shell(flag, { online = true } = {}) {
   })
   const web = Object.assign(new EventEmitter(), {
     setUserAgent: (ua) => { seen.userAgent = ua },
-    setPermissionRequestHandler() {}, setPermissionCheckHandler() {},
+    setPermissionRequestHandler: (fn) => { seen.asked = fn }, setPermissionCheckHandler() {},
     flushStorageData: () => { seen.saved = true }, cookies: { flushStore: async () => {} },
     fetch: async () => { if (!seen.online) throw new Error('offline') },
     webRequest: { onBeforeRequest: () => { seen.guarded = true } },
@@ -186,6 +186,9 @@ test('YouTube is asked for as a television, with a profile of its own, and gets 
   assert.match(seen.userAgent, /SMART-TV/)
   assert.equal(seen.profile, 'gamecore-youtube')
   assert.ok(seen.guarded, 'its pages do not reach this PC')
+  let granted
+  seen.asked(null, 'geolocation', (answer) => { granted = answer })
+  assert.equal(granted, false, 'Electron grants all when nobody answers')
   assert.deepEqual([seen.window.width, seen.window.height, seen.window.fullscreen], [1920, 1080, true])
   page.ipc.emit('tv:key', {}, 'Return', 'keyDown')
   page.ipc.emit('tv:key', {}, 'F12', 'keyDown')

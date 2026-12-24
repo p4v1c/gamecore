@@ -3,18 +3,12 @@
  * sign-in and favourite is lost: the address, the profile folders, the partitions.
  */
 const assert = require('node:assert/strict')
-const { EventEmitter } = require('node:events')
 const fs = require('node:fs')
 const path = require('node:path')
 const { test } = require('node:test')
 const vm = require('node:vm')
-const { rig, started } = require('./interface-rig.cjs')
-
-const SHELL = path.join(__dirname, '..')
-const source = (file) => fs.readFileSync(path.join(SHELL, file), 'utf8')
-/** What `discord/main.js` gives: docs/architecture/shell.md. */
-const DISCORD = { START: 'https://discord.com/app', isDiscord: (url) => new URL(url).host === 'discord.com',
-  drive: () => () => {}, shareScreen() {}, confine() {} }
+const { rig, started, temporaryFolder } = require('./interface-rig.cjs')
+const { opened, source, SHELL } = require('./program-rig.cjs')
 
 function chosen(args, load = () => {}) {
   const files = [], exits = [], lines = [], on = {}
@@ -28,38 +22,6 @@ function chosen(args, load = () => {}) {
     },
   })
   return { files, exits, lines, on }
-}
-
-/** A program run up to its window, on this system. */
-async function opened(file, args, platform) {
-  const paths = {}, switches = [], windows = [], partitions = []
-  const app = new EventEmitter()
-  Object.assign(app, { userAgentFallback: 'Chrome/1 gamecore-electron/1.0.0 Electron/45.8.2 Safari/1',
-    commandLine: { appendSwitch: (...words) => switches.push(words.join('=')) }, whenReady: async () => {},
-    getPath: (name) => `/${name}`, setName: (name) => { paths.name = name }, setPath: (key, folder) => { paths[key] = folder } })
-  class BrowserWindow extends EventEmitter {
-    constructor(options) {
-      super()
-      windows.push(this)
-      this.options = options
-      this.webContents = Object.assign(new EventEmitter(), { ipc: new EventEmitter(), debugger: new EventEmitter(),
-        setWindowOpenHandler() {}, executeJavaScript: async () => {}, loadURL: async () => {} })
-    }
-    loadFile() {}
-  }
-  const web = Object.assign(new EventEmitter(), { setUserAgent: (agent) => { paths.agent = agent },
-    setPermissionRequestHandler() {}, setPermissionCheckHandler() {}, webRequest: { onBeforeRequest() {} } })
-  const electron = { app, BrowserWindow, dialog: {}, screen: Object.assign(new EventEmitter(), { getPrimaryDisplay: () => ({ bounds: {} }) }),
-    session: { fromPartition: (name) => { partitions.push(name); return web } } }
-  const folder = path.join(SHELL, path.dirname(file))
-  vm.runInNewContext(source(file), {
-    process: { argv: ['gamecore', ...args], platform }, __dirname: folder, console, URL, setInterval() {}, setTimeout() {},
-    require: (id) => (id === 'electron' ? electron : id === '../discord/main.js' ? DISCORD
-      : id === '../program.js' ? { becomeProgram: (a, name) => require('../program.js').becomeProgram(a, name, platform) }
-        : require(id.startsWith('.') ? path.join(folder, id) : id)),
-  })
-  await new Promise((done) => setImmediate(done))
-  return { paths, switches, windows, partitions }
 }
 
 // spec 09 R23
@@ -95,7 +57,7 @@ test('each program has its profile folder and its partition, the ones of the Pyt
   ]
   for (const platform of ['linux', 'win32']) {
     for (const [file, args, folder, partition] of PROGRAMS) {
-      const { paths, partitions, windows, switches } = await opened(file, args, platform)
+      const { paths, partitions, windows, switches } = await opened(file, args, { platform })
       assert.deepEqual([paths.name, paths.userData], [folder, path.join('/appData', folder)])
       assert.deepEqual([...new Set(partitions)], [partition], folder)
       assert.equal(windows.length, 1)
@@ -121,6 +83,45 @@ test('the interface keeps its profile folder and its address', async () => {
   // Electron falls back on this name for the folder.
   const { name, productName } = JSON.parse(source('package.json'))
   assert.deepEqual([name, productName], ['gamecore-electron', undefined])
+})
+
+/** A profile folder with one stored value in it. */
+function store(appData, name, value) {
+  const folder = path.join(appData, name, 'Local Storage/leveldb')
+  fs.mkdirSync(folder, { recursive: true })
+  fs.writeFileSync(path.join(folder, '000003.log'), value)
+}
+const stored = (appData, name) => fs.readFileSync(path.join(appData, name, 'Local Storage/leveldb/000003.log'), 'utf8')
+
+// spec 09 R23
+test("Linux: the player's settings come from the folder the Python edition really used, once", (t) => {
+  const appData = temporaryFolder(t)
+  store(appData, 'Electron', 'favourites')
+  rig({ appData })
+  assert.equal(stored(appData, 'gamecore-electron'), 'favourites')
+  assert.deepEqual(fs.readdirSync(path.join(appData, 'gamecore-electron')), ['Local Storage'])
+  assert.equal(stored(appData, 'Electron'), 'favourites', 'other programs use that folder')
+  store(appData, 'gamecore-electron', 'newer')
+  rig({ appData })
+  assert.equal(stored(appData, 'gamecore-electron'), 'newer')
+})
+
+test('a copy that a power cut stopped is made again', (t) => {
+  const appData = temporaryFolder(t)
+  store(appData, 'Electron', 'favourites')
+  fs.mkdirSync(path.join(appData, 'gamecore-electron/Local Storage.partial/leveldb/half'), { recursive: true })
+  rig({ appData })
+  assert.equal(stored(appData, 'gamecore-electron'), 'favourites')
+  assert.deepEqual(fs.readdirSync(path.join(appData, 'gamecore-electron/Local Storage/leveldb')), ['000003.log'])
+})
+
+test('a player without the Python edition, and Windows, are given nothing', (t) => {
+  const appData = temporaryFolder(t)
+  rig({ appData })
+  assert.deepEqual(fs.readdirSync(appData), [])
+  store(appData, 'Electron', "another program's")
+  rig({ appData, platform: 'win32' })
+  assert.deepEqual(fs.readdirSync(appData), ['Electron'])
 })
 
 // spec 09 R23

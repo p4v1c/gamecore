@@ -12,6 +12,7 @@ const { keepFullscreen } = require('../fullscreen.js')
 const { createBackend } = require('./backend.js')
 const { bootColour } = require('./boot-colour.js')
 const { leaveToDesktop } = require('./desktop.js')
+const { bringOldStorage } = require('./old-storage.js')
 
 const { platform, env } = process
 const IS_WINDOWS = platform === 'win32'
@@ -26,6 +27,7 @@ const PRELOAD = path.join(__dirname, 'preload.js')
 const BOOT_PAGE = path.join(__dirname, 'boot.html')
 
 becomeProgram(app, 'gamecore-electron', platform)
+if (!IS_WINDOWS) bringOldStorage(app.getPath('appData'), 'gamecore-electron')
 // Per-pixel transparency on X11: the cover, the messages and the bezels.
 if (!IS_WINDOWS) app.commandLine.appendSwitch('enable-transparent-visuals')
 // A pad's button is no "user gesture" for Chromium: the interface would stay silent.

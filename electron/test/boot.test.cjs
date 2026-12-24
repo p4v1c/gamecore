@@ -197,6 +197,29 @@ test('a page the server was not there to give is loaded again', async () => {
   assert.deepEqual(win.kinds(), ['file', 'url', 'file', 'url'])
 })
 
+// spec 09 R22
+test('Windows: the main window is kept over its whole monitor', async () => {
+  const guarded = async (options) => (await started(options)).windows[0].hears('leave-full-screen')
+  assert.ok(await guarded({ platform: 'win32' }))
+  assert.ok(!await guarded({ platform: 'win32', env: { GAMECORE_URL: 'http://127.0.0.1:5173' } }), "a developer's window")
+})
+
+test('hidden behind a game, the page still relays the news of the server', async () => {
+  assert.equal((await started()).windows[0].options.webPreferences.backgroundThrottling, false)
+})
+
+test('windows that close end the shell only when it was leaving', async () => {
+  const r = await started()
+  r.app.emit('window-all-closed')
+  assert.deepEqual(r.quits, [])
+  r.app.emit('before-quit')
+  r.windows[0].emit('closed')
+  await settle()
+  assert.equal(r.windows.length, 1, 'taken for a fault')
+  r.app.emit('window-all-closed')
+  assert.deepEqual(r.quits, [0])
+})
+
 test('in development: the page of the development server, in a window, and no real power off', async () => {
   const r = await started({ env: { GAMECORE_URL: 'http://127.0.0.1:5173' } })
   assert.equal(r.windows[0].loaded[1].at, 'http://127.0.0.1:5173')

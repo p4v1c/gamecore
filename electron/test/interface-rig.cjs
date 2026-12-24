@@ -30,9 +30,10 @@ function emitter() {
 
 /**
  * @param answers what `/api/ready` says, in order; the last one stays
+ * @param appData the folder of the profiles
  * @param isFirst what Electron answers to the lock of a single instance
  */
-function rig({ platform = 'linux', answers = [true], env = {}, isFirst = true } = {}) {
+function rig({ platform = 'linux', answers = [true], env = {}, isFirst = true, appData = '/appdata' } = {}) {
   const windows = [], switches = [], asked = [], posts = [], execs = [], quits = [], exits = [], coverCalls = [], paths = {}
   const app = emitter(), ipc = emitter(), signals = emitter(), power = emitter()
   const readies = []
@@ -49,7 +50,8 @@ function rig({ platform = 'linux', answers = [true], env = {}, isFirst = true } 
     loadFile(at) { this.loaded.push({ kind: 'file', at }) }
     loadURL(at) { this.loaded.push({ kind: 'url', at }) }
     getBounds() { return TV }
-    setBounds() {} setIgnoreMouseEvents() {} setAlwaysOnTop() {} setFullScreen() {}
+    setBounds() {} setIgnoreMouseEvents() {} setAlwaysOnTop() {}
+    setFullScreen(on) { this.calls.push(['fullscreen', on]) }
     isFullScreen() { return true }
     isDestroyed() { return false }
     isMinimized() { return !!this.minimized }
@@ -60,7 +62,7 @@ function rig({ platform = 'linux', answers = [true], env = {}, isFirst = true } 
     showInactive() { this.shown = true }
     hide() { this.shown = false }
     focus() { this.focused = true }
-    destroy() {}
+    destroy() { this.destroyed = true }
     kinds() { return this.loaded.map(({ kind }) => kind) }
     gone(reason = 'crashed') { this.webContents.emit('render-process-gone', {}, { reason }) }
     loadFailed(code = -102, isMainFrame = true) { this.webContents.emit('did-fail-load', {}, code, '', '', isMainFrame) }
@@ -74,7 +76,7 @@ function rig({ platform = 'linux', answers = [true], env = {}, isFirst = true } 
       commandLine: { appendSwitch: (...words) => switches.push(words.join('=')) },
       setName: (name) => { paths.name = name },
       setPath: (key, folder) => { paths[key] = folder },
-      getPath: () => '/appdata',
+      getPath: () => appData,
       whenReady: () => new Promise((done) => { readies.push(done) }),
       requestSingleInstanceLock: () => { locks += 1; return isFirst },
       quit: () => quits.push(0),

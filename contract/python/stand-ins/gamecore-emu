@@ -1,0 +1,12 @@
+#!/usr/bin/python3
+"""Stand-in for the recordings: it says what the real one says and installs nothing."""
+import sys
+import time
+
+action, pack = sys.argv[1:3]
+print(f"[gamecore-emu] {action} {pack}", flush=True)
+time.sleep(2)         # long enough for a second request to find it at work
+if action == "remove":
+    print(f"[gamecore-emu] FAILED {pack}: the invented PC refused", flush=True)
+    sys.exit(1)
+print("[gamecore-emu] done", flush=True)

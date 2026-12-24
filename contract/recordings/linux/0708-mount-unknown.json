@@ -1,0 +1,22 @@
+{
+  "group": "storage",
+  "name": "mount-unknown",
+  "route": "POST /storage/mount",
+  "request": {
+    "method": "POST",
+    "path": "/api/storage/mount",
+    "headers": {},
+    "body": {
+      "device": "/dev/nothing"
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "/dev/nothing is not attached"
+  },
+  "events": [],
+  "files": {}
+}

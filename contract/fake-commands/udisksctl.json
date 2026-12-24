@@ -1,0 +1,4 @@
+[
+  { "args": ["mount", "--no-user-interaction", "-b", "/dev/sdy1"], "out": "Mounted /dev/sdy1 at /run/media/player/11112222-3333\n" },
+  { "args": ["unmount", "--no-user-interaction", "-b", "/dev/sdx1"], "out": "Unmounted /dev/sdx1.\n" }
+]

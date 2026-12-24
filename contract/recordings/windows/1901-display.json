@@ -1,0 +1,45 @@
+{
+  "group": "display",
+  "name": "display",
+  "route": "GET /settings/display",
+  "request": {
+    "method": "GET",
+    "path": "/api/settings/display",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "output": "HDMI-1",
+    "modes": [
+      {
+        "width": 3840,
+        "height": 2160,
+        "rate": 60
+      },
+      {
+        "width": 1920,
+        "height": 1080,
+        "rate": 60
+      },
+      {
+        "width": 1280,
+        "height": 720,
+        "rate": 60
+      }
+    ],
+    "current": {
+      "width": 1920,
+      "height": 1080,
+      "rate": 60
+    },
+    "backend": "windows",
+    "pending": false,
+    "revert_secs": 12
+  },
+  "events": [],
+  "files": {}
+}

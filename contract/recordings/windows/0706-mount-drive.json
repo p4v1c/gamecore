@@ -1,0 +1,23 @@
+{
+  "group": "storage",
+  "name": "mount-drive",
+  "route": "POST /storage/mount",
+  "request": {
+    "method": "POST",
+    "path": "/api/storage/mount",
+    "headers": {},
+    "body": {
+      "device": "R:"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "detail": "R:\\"
+  },
+  "events": [],
+  "files": {}
+}

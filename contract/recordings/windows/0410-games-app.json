@@ -1,0 +1,18 @@
+{
+  "group": "library",
+  "name": "games-app",
+  "route": "GET /systems/{system_id}/games",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems/demoapp/games",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [],
+  "events": [],
+  "files": {}
+}

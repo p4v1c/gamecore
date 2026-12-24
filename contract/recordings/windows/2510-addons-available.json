@@ -1,0 +1,33 @@
+{
+  "group": "web",
+  "name": "addons-available",
+  "route": "GET /addons/available",
+  "request": {
+    "method": "GET",
+    "path": "/api/addons/available",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "name": "demo-addon",
+      "label": "Demo Addon",
+      "description": "An invented addon",
+      "version": "1.0.0",
+      "installed": true
+    },
+    {
+      "name": "other-addon",
+      "label": "Other Addon",
+      "description": "Another",
+      "version": "0.2.0",
+      "installed": false
+    }
+  ],
+  "events": [],
+  "files": {}
+}

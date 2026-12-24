@@ -1,0 +1,21 @@
+{
+  "group": "controllers",
+  "name": "start",
+  "route": "POST /controllers/mapping/start",
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/mapping/start",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "error": "connect exactly one controller — the one you want to map — and disconnect the others (found 2)"
+  },
+  "events": [],
+  "files": {}
+}

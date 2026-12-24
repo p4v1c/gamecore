@@ -1,0 +1,36 @@
+{
+  "group": "web",
+  "name": "addon-remove",
+  "route": "DELETE /addons/{name}",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/addons/demo-addon",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "message": "remove demo-addon started"
+  },
+  "events": [
+    {
+      "event": "addon:log",
+      "data": {
+        "line": "[gamecore-addon] remove demo-addon"
+      }
+    },
+    {
+      "event": "addon:done",
+      "data": {
+        "action": "remove",
+        "name": "demo-addon",
+        "success": true
+      }
+    }
+  ],
+  "files": {}
+}

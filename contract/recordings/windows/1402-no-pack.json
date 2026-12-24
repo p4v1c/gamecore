@@ -1,0 +1,28 @@
+{
+  "group": "pergame",
+  "name": "no-pack",
+  "route": "GET /pergame/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/pergame/olddisc",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "system_id": "olddisc",
+    "supported": false,
+    "why": null,
+    "gameId": null,
+    "settings": {},
+    "profile": {
+      "available": false
+    },
+    "canOpenSettings": false
+  },
+  "events": [],
+  "files": {}
+}

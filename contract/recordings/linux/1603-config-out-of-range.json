@@ -1,0 +1,35 @@
+{
+  "group": "power",
+  "name": "config-out-of-range",
+  "route": "POST /standby/config",
+  "request": {
+    "method": "POST",
+    "path": "/api/standby/config",
+    "headers": {},
+    "body": {
+      "screensaver_mins": -5,
+      "sleep_mins": 100000,
+      "wake_settle_secs": 900
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "enabled": true,
+    "screensaver_mins": 1,
+    "sleep_mins": 100000,
+    "wake_settle_secs": 8
+  },
+  "events": [],
+  "files": {
+    "config/standby.json": {
+      "enabled": true,
+      "screensaver_mins": 1,
+      "sleep_mins": 100000,
+      "wake_settle_secs": 8
+    }
+  }
+}

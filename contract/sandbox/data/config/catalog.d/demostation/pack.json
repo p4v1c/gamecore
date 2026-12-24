@@ -1,0 +1,14 @@
+{
+  "id": "demostation", "kind": "emulator", "label": "Demo Station", "emulatorName": "Demo Emulator", "platform": "DEMO", "color": "#336699", "family": "Invented",
+  "description": "A local pack that is data only", "order": 90,
+  "launch": { "path": "@GAME@", "args": "@GAME_ARGS@" },
+  "roms": { "dir": "emu/demostation", "scanDirs": true },
+  "bios": { "dir": "@HOME@/demostation/bios", "files": [
+    { "file": "demo-boot.bin", "md5": "9a0364b9e99bb480dd25e1f0284c8555", "required": false, "note": "Boot ROM of the invented console." },
+    { "file": "wrong.bin", "md5": "00000000000000000000000000000000", "required": false, "note": "Present, with another content." },
+    { "file": "absent.bin", "required": false, "note": "Never there." } ] },
+  "usb": [{ "vidPid": "057e:0337", "class": "adapter", "label": "Invented Adapter", "note": "Plug the adapter in." }, { "vidPid": "f00d:0bad", "class": "lightgun", "label": "Invented Gun", "note": "Check the switch of the gun." }],
+  "localMedia": { "format": "ps3" },
+  "perGame": { "supported": true, "path": "@HOME@/demostation/games/@GAMEID@.ini", "format": "ini", "key": "ps3", "settingsArgs": "@GAME_ARGS@", "merge": "own-keys",
+    "profiles": [{ "gameId": "DEMO00001", "label": "Meadow Tales", "why": "Without it the sky is missing.", "emulator": ">=1.0", "settings": { "Video": { "Sky": true } } }] }
+}

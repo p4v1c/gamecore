@@ -1,0 +1,24 @@
+{
+  "group": "bezels",
+  "name": "console-upload-unknown",
+  "route": "POST /overlays/{system_id}/consoles/{console_id}",
+  "request": {
+    "method": "POST",
+    "path": "/api/overlays/olddisc/consoles/disc-nine",
+    "headers": {},
+    "body": null,
+    "upload": {
+      "name": "bezel.png",
+      "type": "image/png"
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "No such console for this system"
+  },
+  "events": [],
+  "files": {}
+}

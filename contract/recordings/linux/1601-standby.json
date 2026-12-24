@@ -1,0 +1,24 @@
+{
+  "group": "power",
+  "name": "standby",
+  "route": "GET /standby",
+  "request": {
+    "method": "GET",
+    "path": "/api/standby",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "state": "active",
+    "enabled": true,
+    "screensaver_mins": 7,
+    "sleep_mins": 25,
+    "wake_settle_secs": 1.5
+  },
+  "events": [],
+  "files": {}
+}

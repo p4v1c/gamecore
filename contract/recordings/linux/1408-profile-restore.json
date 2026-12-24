@@ -1,0 +1,64 @@
+{
+  "group": "pergame",
+  "name": "profile-restore",
+  "route": "POST /pergame/{system_id}/profile",
+  "request": {
+    "method": "POST",
+    "path": "/api/pergame/demostation/profile",
+    "headers": {},
+    "body": {
+      "rom": "DEMO00001-Meadow Tales",
+      "action": "restore"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "system_id": "demostation",
+    "supported": true,
+    "why": null,
+    "gameId": "DEMO00001",
+    "settings": {
+      "Video": {
+        "Sky": true
+      }
+    },
+    "source": "profile",
+    "profile": {
+      "available": true,
+      "label": "Meadow Tales",
+      "why": "Without it the sky is missing.",
+      "emulator": ">=1.0",
+      "emulatorVersion": null,
+      "inRange": true,
+      "applied": true,
+      "dismissed": false
+    },
+    "canOpenSettings": true
+  },
+  "events": [],
+  "files": {
+    "config/per-game/demostation/DEMO00001.json": {
+      "createdFile": true,
+      "profileApplied": "DEMO00001",
+      "restore": {
+        "Video": {
+          "Sky": null
+        }
+      },
+      "settings": {
+        "Video": {
+          "Sky": true
+        }
+      },
+      "source": "profile"
+    },
+    "~/demostation/games/DEMO00001.ini": {
+      "sha256": "52e1569688df58e19409187798bdcab74a9cb2dba208d825806656cc12e95ab3",
+      "bytes": 21
+    }
+  }
+}

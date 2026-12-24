@@ -1,0 +1,20 @@
+{
+  "group": "server",
+  "name": "overlay-page",
+  "route": "GET /overlay",
+  "request": {
+    "method": "GET",
+    "path": "/overlay",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Not Found"
+  },
+  "events": [],
+  "files": {}
+}

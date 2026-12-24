@@ -1,0 +1,47 @@
+{
+  "group": "start",
+  "name": "ready",
+  "route": "GET /ready",
+  "request": {
+    "method": "GET",
+    "path": "/api/ready",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ready": true,
+    "state": "ready",
+    "steps": {
+      "database": "done",
+      "session": "done",
+      "playtime_repair": "done",
+      "screen": "done",
+      "power": "done"
+    },
+    "since_start_s": "<RANDOM>"
+  },
+  "events": [],
+  "files": {
+    "bios/README.txt": {
+      "sha256": "2ffce58cde2eff887fc1e35cf0c00e5b1d68db5c4d3ea5e01339f252228a6f28",
+      "bytes": 612
+    },
+    "config/bios-folder.json": {
+      "signature": "[\"v1.2.3\", [\"demostation\", \"gone\", \"nes\", \"nofolder\", \"olddisc\", \"ppsspp\"], []]",
+      "rows": [],
+      "filed": {}
+    },
+    "config/display-timeout-handoff.json": {
+      "windows_timeouts": {
+        "display_ac": 900,
+        "display_dc": 300,
+        "sleep_ac": 1800,
+        "sleep_dc": 900
+      }
+    }
+  }
+}

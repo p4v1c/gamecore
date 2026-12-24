@@ -1,0 +1,22 @@
+{
+  "group": "storage",
+  "name": "unmount-system-disk",
+  "route": "POST /storage/unmount",
+  "request": {
+    "method": "POST",
+    "path": "/api/storage/unmount",
+    "headers": {},
+    "body": {
+      "device": "/dev/nvme0n1p2"
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "/dev/nvme0n1p2 is not attached"
+  },
+  "events": [],
+  "files": {}
+}

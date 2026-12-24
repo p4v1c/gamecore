@@ -1,0 +1,20 @@
+{
+  "group": "wifi",
+  "name": "portal-open-no-browser",
+  "route": "POST /settings/wifi/portal/open",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/wifi/portal/open",
+    "headers": {},
+    "body": null
+  },
+  "status": 424,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "GameCore’s browser is missing from this install. Update GameCore."
+  },
+  "events": [],
+  "files": {}
+}

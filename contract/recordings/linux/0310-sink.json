@@ -1,0 +1,22 @@
+{
+  "group": "audio",
+  "name": "sink",
+  "route": "POST /settings/audio/sink",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/audio/sink",
+    "headers": {},
+    "body": {
+      "sink": "52"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [],
+  "files": {}
+}

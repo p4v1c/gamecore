@@ -1,0 +1,24 @@
+{
+  "group": "wifi",
+  "name": "connect-unknown",
+  "route": "POST /settings/wifi/connect",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/wifi/connect",
+    "headers": {},
+    "body": {
+      "ssid": "Nowhere"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "wrong_password": false,
+    "error": "Network not found"
+  },
+  "events": [],
+  "files": {}
+}

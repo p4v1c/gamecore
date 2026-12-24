@@ -1,0 +1,21 @@
+{
+  "group": "controllers",
+  "name": "cancel",
+  "route": "POST /controllers/mapping/cancel",
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/mapping/cancel",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "closed": false
+  },
+  "events": [],
+  "files": {}
+}

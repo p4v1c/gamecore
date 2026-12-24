@@ -1,0 +1,26 @@
+{
+  "group": "display",
+  "name": "scale",
+  "route": "GET /settings/display/scale",
+  "request": {
+    "method": "GET",
+    "path": "/api/settings/display/scale",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "scale": 1.25,
+    "choices": [
+      0.9,
+      1,
+      1.25,
+      1.5
+    ]
+  },
+  "events": [],
+  "files": {}
+}

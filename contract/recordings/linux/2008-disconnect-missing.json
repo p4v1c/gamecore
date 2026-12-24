@@ -1,0 +1,30 @@
+{
+  "group": "bluetooth",
+  "name": "disconnect-missing",
+  "route": "POST /settings/bluetooth/disconnect",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/bluetooth/disconnect",
+    "headers": {},
+    "body": {}
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "mac"
+        ],
+        "msg": "Field required",
+        "input": {}
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

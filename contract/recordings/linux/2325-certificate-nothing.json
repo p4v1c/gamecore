@@ -1,0 +1,16 @@
+{
+  "group": "auth",
+  "name": "certificate-nothing",
+  "route": "GET /auth/tls-ask",
+  "request": {
+    "method": "GET",
+    "path": "/api/auth/tls-ask",
+    "headers": {},
+    "body": null
+  },
+  "status": 403,
+  "headers": {},
+  "body": null,
+  "events": [],
+  "files": {}
+}

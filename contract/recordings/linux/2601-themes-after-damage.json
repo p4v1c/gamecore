@@ -1,0 +1,110 @@
+{
+  "group": "themes-choice-damaged",
+  "name": "themes-after-damage",
+  "route": "GET /themes",
+  "prepare": [
+    {
+      "write": "config/theme.json",
+      "text": "{ not json"
+    }
+  ],
+  "request": {
+    "method": "GET",
+    "path": "/api/themes",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "sdk_version": 12,
+    "active": "shelf",
+    "themes": [
+      {
+        "id": "incomplete",
+        "name": "Incomplete",
+        "version": "0.1.0",
+        "api": 9,
+        "author": "",
+        "description": "",
+        "entry": "index.js",
+        "preview": null,
+        "styles": null,
+        "provides": [
+          "shell"
+        ],
+        "schedule": null,
+        "home": null,
+        "launch": null,
+        "sounds": null,
+        "settings": null,
+        "compatible": false,
+        "warnings": [
+          "incomplete: does not provide splash"
+        ]
+      },
+      {
+        "id": "newer",
+        "name": "From the future",
+        "version": "9.0.0",
+        "api": 99,
+        "author": "",
+        "description": "",
+        "entry": "index.js",
+        "preview": null,
+        "styles": null,
+        "provides": [
+          "splash",
+          "shell"
+        ],
+        "schedule": null,
+        "home": null,
+        "launch": null,
+        "sounds": null,
+        "settings": null,
+        "compatible": false,
+        "warnings": []
+      },
+      {
+        "id": "shelf",
+        "name": "Sandbox Shelf",
+        "version": "1.0.0",
+        "api": 9,
+        "author": "nobody",
+        "description": "An invented theme",
+        "entry": "index.js",
+        "preview": null,
+        "styles": "theme.css",
+        "provides": [
+          "splash",
+          "shell"
+        ],
+        "schedule": null,
+        "home": {
+          "paged": false,
+          "cols": 6
+        },
+        "launch": {
+          "ms": 1200
+        },
+        "sounds": {
+          "move": "sounds/move.wav"
+        },
+        "settings": {
+          "pages": [
+            "wifi",
+            "audio"
+          ]
+        },
+        "compatible": true,
+        "warnings": [
+          "unknown surface(s) ignored: hologram"
+        ]
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,23 @@
+{
+  "group": "media",
+  "name": "media-file",
+  "route": "GET /media/{system_id}/{filename:path}/media/{media_type}",
+  "request": {
+    "method": "GET",
+    "path": "/api/media/nes/Meadow%20Quest%20(USA).nes/media/screenshot",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "image/png",
+    "cache-control": "no-cache",
+    "etag": "<ETAG>"
+  },
+  "body": {
+    "sha256": "21040ec9ba7ce2688826d8e81f4fc8585d16144dff28850532f423226599eb1c",
+    "bytes": 103
+  },
+  "events": [],
+  "files": {}
+}

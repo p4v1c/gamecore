@@ -1,0 +1,20 @@
+{
+  "group": "server",
+  "name": "hashed-script",
+  "route": "GET /",
+  "request": {
+    "method": "GET",
+    "path": "/assets/index-Ab12Cd34.js",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/javascript; charset=utf-8",
+    "cache-control": "public, max-age=31536000, immutable",
+    "etag": "<ETAG>"
+  },
+  "body": "console.log(\"sandbox\")\n",
+  "events": [],
+  "files": {}
+}

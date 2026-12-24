@@ -1,0 +1,23 @@
+{
+  "group": "controllers",
+  "name": "forget-unknown",
+  "route": "POST /controllers/mapping/forget",
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/mapping/forget",
+    "headers": {},
+    "body": {
+      "guid": "00000000000000000000000000000000"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "forgotten": false
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,60 @@
+{
+  "group": "bezels",
+  "name": "slots",
+  "route": "GET /overlays/{system_id}/slots",
+  "request": {
+    "method": "GET",
+    "path": "/api/overlays/olddisc/slots",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "system_id": "olddisc",
+    "slots": [
+      {
+        "level": "system",
+        "console": null,
+        "label": "olddisc",
+        "filename": "olddisc.png",
+        "present": false,
+        "asset": null,
+        "hole": null,
+        "ratio": null
+      },
+      {
+        "level": "console",
+        "console": "disc-one",
+        "label": "Disc One",
+        "filename": "olddisc.disc-one.png",
+        "extensions": [
+          "*.cue"
+        ],
+        "expected_ratio": null,
+        "present": false,
+        "asset": null,
+        "hole": null,
+        "ratio": null
+      },
+      {
+        "level": "console",
+        "console": "disc-two",
+        "label": "Disc Two",
+        "filename": "olddisc.disc-two.png",
+        "extensions": [
+          "*.chd"
+        ],
+        "expected_ratio": null,
+        "present": false,
+        "asset": null,
+        "hole": null,
+        "ratio": null
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

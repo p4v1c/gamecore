@@ -7,13 +7,6 @@
     "until": "bios"
   },
   {
-    "recording": "linux/0101-ready",
-    "at": ["files.~/.local/share/gamecore/gamecontrollerdb.txt"],
-    "why": "The mapping file of the pads is not written yet.",
-    "spec": "PLAN 3",
-    "until": "controllers"
-  },
-  {
     "recording": "linux/0102-sysinfo",
     "at": ["body.controllers"],
     "why": "The pads and their batteries are not read yet.",
@@ -81,5 +74,19 @@
     "at": ["status"],
     "why": "One interface for both systems: the page of the bezels is there, and no window of Windows opens it.",
     "spec": "01 §2.9"
+  },
+  {
+    "recording": "linux/0222-socket",
+    "at": ["body.messages[1].data.enabled", "body.messages[1].data.signed_in"],
+    "why": "The state of Discord is not known yet: the first message only says that its page is closed.",
+    "spec": "PLAN 3",
+    "until": "discord"
+  },
+  {
+    "recording": "windows/0222-socket",
+    "at": ["body.messages[1].data.enabled", "body.messages[1].data.signed_in"],
+    "why": "The state of Discord is not known yet: the first message only says that its page is closed.",
+    "spec": "PLAN 3",
+    "until": "discord"
   }
 ]

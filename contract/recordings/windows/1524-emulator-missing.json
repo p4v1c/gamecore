@@ -1,0 +1,33 @@
+{
+  "group": "launch",
+  "name": "emulator-missing",
+  "route": "POST /games/launch",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/launch",
+    "headers": {},
+    "body": {
+      "system_id": "ppsspp",
+      "rom_path": "{DATA}/emu/ppsspp/Meadow Racer (Europe).iso",
+      "game_key": "Meadow Racer (Europe).iso"
+    }
+  },
+  "status": 424,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "PPSSPP is not installed. Install it in Settings > Emulators & apps."
+  },
+  "events": [
+    {
+      "event": "game:failed",
+      "data": {
+        "game_key": "Meadow Racer (Europe).iso",
+        "system_id": "ppsspp",
+        "detail": "PPSSPP is not installed. Install it in Settings > Emulators & apps."
+      }
+    }
+  ],
+  "files": {}
+}

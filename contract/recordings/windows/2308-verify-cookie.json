@@ -1,0 +1,20 @@
+{
+  "group": "auth",
+  "name": "verify-cookie",
+  "route": "GET /auth/verify",
+  "request": {
+    "method": "GET",
+    "path": "/api/auth/verify",
+    "headers": {
+      "cookie": "{cookie}"
+    },
+    "body": null
+  },
+  "status": 204,
+  "headers": {
+    "x-gc-user": "gamecore"
+  },
+  "body": null,
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,20 @@
+{
+  "group": "library",
+  "name": "games-unknown",
+  "route": "GET /systems/{system_id}/games",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems/nothing/games",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "System not found"
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,22 @@
+{
+  "group": "bezels",
+  "name": "pack-outside",
+  "route": "POST /overlays/packs/{system_id}",
+  "request": {
+    "method": "POST",
+    "path": "/api/overlays/packs/nes",
+    "headers": {},
+    "body": {
+      "source": "{DATA}/config"
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "A pack is installed from an addon's own directory"
+  },
+  "events": [],
+  "files": {}
+}

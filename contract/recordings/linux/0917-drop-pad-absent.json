@@ -1,0 +1,20 @@
+{
+  "group": "profiles",
+  "name": "drop-pad-absent",
+  "route": "DELETE /profiles/{profile_id}/controllers/{controller_id}",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/profiles/{newProfile}/controllers/02:00:00:00:00:77",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "That controller is not on this profile."
+  },
+  "events": [],
+  "files": {}
+}

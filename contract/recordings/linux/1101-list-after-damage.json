@@ -1,0 +1,108 @@
+{
+  "group": "profiles-damaged",
+  "name": "list-after-damage",
+  "route": "GET /profiles",
+  "save": {
+    "firstProfile": "active"
+  },
+  "prepare": [
+    {
+      "write": "config/profiles/profiles.json",
+      "text": "{ \"active\": "
+    }
+  ],
+  "request": {
+    "method": "GET",
+    "path": "/api/profiles",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "active": "<firstProfile>",
+    "profiles": [
+      {
+        "id": "<firstProfile>",
+        "name": "",
+        "color": "#b8501b",
+        "avatar": null,
+        "created": "<DATE>",
+        "primary": true
+      }
+    ],
+    "auto_login": false,
+    "palette": [
+      {
+        "color": "#b8501b",
+        "name": "Ember"
+      },
+      {
+        "color": "#127a6d",
+        "name": "Teal"
+      },
+      {
+        "color": "#2563a8",
+        "name": "Blue"
+      },
+      {
+        "color": "#3f7d20",
+        "name": "Green"
+      },
+      {
+        "color": "#b3261e",
+        "name": "Red"
+      },
+      {
+        "color": "#4b5563",
+        "name": "Slate"
+      },
+      {
+        "color": "#a3245c",
+        "name": "Rose"
+      },
+      {
+        "color": "#8a6a00",
+        "name": "Ochre"
+      }
+    ],
+    "separate_saves": [
+      "Nintendo Entertainment System",
+      "PlayStation Portable"
+    ],
+    "shared_saves": [
+      "Demo Station"
+    ]
+  },
+  "events": [],
+  "files": {
+    "bios/README.txt": {
+      "sha256": "1243f48a79cfad9d32089f2601f44cadb83f4a73582c8935f3dc7897589c4980",
+      "bytes": 598
+    },
+    "config/bios-folder.json": {
+      "signature": "[\"v1.2.3\", [\"demostation\", \"gone\", \"nes\", \"nofolder\", \"olddisc\", \"ppsspp\"], []]",
+      "rows": [],
+      "filed": {}
+    },
+    "config/profiles/profiles.json": {
+      "active": "<firstProfile>",
+      "profiles": [
+        {
+          "id": "<firstProfile>",
+          "name": "",
+          "color": "#b8501b",
+          "avatar": null,
+          "created": "<DATE>",
+          "primary": true
+        }
+      ]
+    },
+    "config/profiles/profiles.json.broken-<TIME>": {
+      "sha256": "5c8652d80aacd0ece5ad98f45e6a5a30262b67f6a982c5be61df6dd7d436e7ea",
+      "bytes": 12
+    }
+  }
+}

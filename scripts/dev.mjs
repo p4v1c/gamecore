@@ -6,7 +6,7 @@
 //
 // The data is in `.sandbox/`: delete the folder to start afresh.
 import { spawn, spawnSync } from 'node:child_process'
-import { copyFileSync, cpSync, existsSync, mkdirSync, watch } from 'node:fs'
+import { copyFileSync, cpSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { dirname, join } from 'node:path'
 import { createInterface } from 'node:readline/promises'
@@ -23,8 +23,7 @@ const SERVER_PORT = 18765
 const PAGE_PORT = 5173
 const SERVER = `http://127.0.0.1:${SERVER_PORT}`
 const PAGE = `http://localhost:${PAGE_PORT}`
-/** An editor writes several files in a row. */
-const QUIET_MS = 300
+const LOOK_EVERY_MS = 700
 const START_LIMIT_MS = 15000
 /** What the server does not see of the desktop of the person who works. */
 const DESKTOP_VARIABLES = ['DISPLAY', 'WAYLAND_DISPLAY', 'DBUS_SESSION_BUS_ADDRESS', 'XDG_RUNTIME_DIR', 'NOTIFY_SOCKET']
@@ -98,6 +97,8 @@ class Server {
 
   constructor(options) {
     this.#options = options
+    // Whatever ends us ends it.
+    process.on('exit', () => this.#process?.kill())
   }
 
   async start() {
@@ -126,22 +127,23 @@ class Server {
   }
 }
 
-/** Builds and starts again after a change; never two at once, and the old server runs until the new one is built. */
-function followRust(server) {
-  let timer = null, isBuilding = false, isDirty = false
-  const renew = async () => {
-    if (isBuilding) { isDirty = true; return }
-    isBuilding = true
-    if (await build()) await server.start()
-    isBuilding = false
-    if (isDirty) { isDirty = false; renew() }
-  }
-  for (const folder of ['backend/src', 'platform/src']) {
-    watch(join(ROOT, folder), { recursive: true }, (_, name) => {
-      if (!name?.endsWith('.rs')) return
-      clearTimeout(timer)
-      timer = setTimeout(renew, QUIET_MS)
-    })
+/** The number of files of a folder and the date of the newest: it changes with any of them. */
+function stateOf(folder) {
+  const dates = readdirSync(join(ROOT, folder), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    // A file an editor replaces is gone for an instant.
+    .map((entry) => statSync(join(entry.parentPath, entry.name), { throwIfNoEntry: false })?.mtimeMs ?? 0)
+  return `${dates.length} ${Math.max(0, ...dates)}`
+}
+
+/** By looking, not by asking the system: a desktop's file indexer often leaves none of the watches Linux allows. */
+async function follow(folders, act) {
+  const read = () => folders.map(stateOf).join()
+  for (let known = read(); ; await sleep(LOOK_EVERY_MS)) {
+    const now = read()
+    if (now === known) continue
+    known = now
+    await act()
   }
 }
 
@@ -159,15 +161,6 @@ const emptyGrid = {
   },
 }
 
-/** The page is to be loaded again by hand: the interface keeps the theme it started with. */
-function followThemes() {
-  let timer = null
-  watch(join(ROOT, 'themes'), { recursive: true }, () => {
-    clearTimeout(timer)
-    timer = setTimeout(copyThemes, QUIET_MS)
-  })
-}
-
 async function startPage() {
   const require = createRequire(join(ROOT, 'frontend/package.json'))
   const { createServer } = await import(pathToFileURL(join(dirname(require.resolve('vite/package.json')), 'dist/node/index.js')))
@@ -178,7 +171,13 @@ async function startPage() {
     root: join(ROOT, 'frontend'),
     configFile: join(ROOT, 'frontend/vite.config.ts'),
     plugins: [emptyGrid],
-    server: { port: PAGE_PORT, strictPort: true, open: false, proxy: Object.fromEntries(paths.map((path) => [path, target])) },
+    server: {
+      port: PAGE_PORT,
+      strictPort: true,
+      open: false,
+      watch: { usePolling: true, interval: LOOK_EVERY_MS },
+      proxy: Object.fromEntries(paths.map((path) => [path, target])),
+    },
   })
   await page.listen()
   return page
@@ -213,8 +212,10 @@ async function main() {
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, end)
 
   await server.start()
-  followRust(server)
-  followThemes()
+  // The old server runs until the new one is built.
+  follow(['backend/src', 'platform/src'], async () => { if (await build()) await server.start() })
+  // The page is to be loaded again by hand: the interface keeps the theme it started with.
+  follow(['themes'], copyThemes)
   page = await startPage()
   if (values.shell) shell = startShell()
   console.log(`\n  GameCore on a ${values.real ? 'REAL' : `fake ${system}`} PC: ${PAGE}\n`)

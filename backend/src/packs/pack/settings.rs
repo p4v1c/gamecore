@@ -90,6 +90,18 @@ pub enum UsbClass {
     Arcade,
 }
 
+impl UsbClass {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Gamepad => "gamepad",
+            Self::Adapter => "adapter",
+            Self::Wheel => "wheel",
+            Self::Lightgun => "lightgun",
+            Self::Arcade => "arcade",
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[serde(untagged)]
 pub enum ProfileSaves {

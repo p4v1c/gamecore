@@ -1,0 +1,9 @@
+{
+  "rules": {
+    "04 R15": "the connection belongs to the foundation: backend/src/foundation/database.rs tests it as 01 R31 to R33",
+    "04 R18": "the tables belong to the foundation: backend/src/foundation/database.rs tests it as 01 R31 to R33",
+    "04 R29": "until packs: a pack is refused where it is read",
+    "04 R30": "until library: it reads the identity of a game",
+    "04 R46": "until packs: the two patterns are data of the DuckStation pack, and its seed keeps the log on"
+  }
+}

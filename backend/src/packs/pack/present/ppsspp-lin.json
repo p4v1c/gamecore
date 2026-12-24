@@ -1,0 +1,64 @@
+{
+  "id": "ppsspp",
+  "kind": "emulator",
+  "label": "PlayStation Portable",
+  "emulatorName": "PPSSPP",
+  "platform": "PSP",
+  "family": "Sony",
+  "color": "#1e64ff",
+  "order": 7,
+  "install": {
+    "provider": "flatpak",
+    "appIds": ["org.ppsspp.PPSSPP"]
+  },
+  "launch": {
+    "path": "flatpak",
+    "args": "run @APPID@ -f"
+  },
+  "roms": {
+    "dir": "emu/ppsspp",
+    "extensions": [
+      "*.iso",
+      "*.cso",
+      "*.pbp",
+      "*.zip"
+    ]
+  },
+  "config": {
+    "dest": "@FLATPAK_CONFIG@/ppsspp/PSP/SYSTEM"
+  },
+  "controllers": {
+    "maxPlayers": 0,
+    "strategy": "none"
+  },
+  "localMedia": {
+    "format": "psp"
+  },
+  "scraper": {
+    "launchbox": ["Sony PSP", "Sony PSP Minis"],
+    "tgdbId": 13,
+    "screenscraper": [
+      61
+    ],
+    "libretro": [
+      "Sony - PlayStation Portable"
+    ],
+    "mediaAlias": [
+      "psp"
+    ]
+  },
+  "profileSaves": {
+    "dirs": [
+      {
+        "config": "../SAVEDATA"
+      },
+      {
+        "config": "../PPSSPP_STATE"
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "The Title ID is readable — the pack declares the psp parser — but PPSSPP's per-game ini location has not been checked against a real install."
+  }
+}

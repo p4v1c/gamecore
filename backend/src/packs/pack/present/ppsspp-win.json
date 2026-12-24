@@ -1,0 +1,69 @@
+{
+  "id": "ppsspp",
+  "kind": "emulator",
+  "label": "PlayStation Portable",
+  "emulatorName": "PPSSPP",
+  "platform": "PSP",
+  "family": "Sony",
+  "color": "#1e64ff",
+  "order": 7,
+  "windows": true,
+  "install": {
+    "provider": "github",
+    "dir": "ppsspp",
+    "entry": "PPSSPPWindows64.exe",
+    "repo": "hrydgard/ppsspp",
+    "asset": "PPSSPP-v*-Windows-x64.zip",
+    "version": "latest"
+  },
+  "launch": {
+    "path": "@EMULATORS@/ppsspp/PPSSPPWindows64.exe",
+    "args": "--fullscreen --pause-menu-exit"
+  },
+  "roms": {
+    "dir": "emu/ppsspp",
+    "extensions": [
+      "*.iso",
+      "*.cso",
+      "*.pbp",
+      "*.zip"
+    ]
+  },
+  "config": {
+    "dest": "@EMULATORS@/ppsspp/memstick/PSP/SYSTEM"
+  },
+  "controllers": {
+    "maxPlayers": 0,
+    "strategy": "none"
+  },
+  "localMedia": {
+    "format": "psp"
+  },
+  "scraper": {
+    "launchbox": ["Sony PSP", "Sony PSP Minis"],
+    "tgdbId": 13,
+    "screenscraper": [
+      61
+    ],
+    "libretro": [
+      "Sony - PlayStation Portable"
+    ],
+    "mediaAlias": [
+      "psp"
+    ]
+  },
+  "profileSaves": {
+    "dirs": [
+      {
+        "config": "../SAVEDATA"
+      },
+      {
+        "config": "../PPSSPP_STATE"
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "PPSSPP keeps one ini per game, <game id>_ppsspp.ini beside its main one, but writing one from GameCore has not been tried on a real game yet."
+  }
+}

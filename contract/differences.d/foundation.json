@@ -1,45 +1,10 @@
 [
   {
-    "recording": "linux/0102-sysinfo",
-    "at": ["body.controllers"],
-    "why": "The pads and their batteries are not read yet.",
-    "spec": "PLAN 3",
-    "until": "controllers"
-  },
-  {
-    "recording": "linux/0105-pads-announced",
-    "at": ["events"],
-    "why": "The pads are not announced yet.",
-    "spec": "PLAN 3",
-    "until": "controllers"
-  },
-  {
     "recording": "windows/0101-ready",
     "at": ["files.config/display-timeout-handoff.json"],
     "why": "The screen timers are not taken yet.",
     "spec": "PLAN 3",
     "until": "power"
-  },
-  {
-    "recording": "windows/0102-sysinfo",
-    "at": ["body.controllers"],
-    "why": "The pads and their batteries are not read yet.",
-    "spec": "PLAN 3",
-    "until": "controllers"
-  },
-  {
-    "recording": "windows/0102-sysinfo",
-    "at": ["body.web"],
-    "why": "The addons are not looked for yet.",
-    "spec": "PLAN 3",
-    "until": "web"
-  },
-  {
-    "recording": "windows/0105-pads-announced",
-    "at": ["events"],
-    "why": "The pads are not announced yet.",
-    "spec": "PLAN 3",
-    "until": "controllers"
   },
   {
     "recording": "windows/0203-overlay-page",

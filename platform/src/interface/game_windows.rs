@@ -45,6 +45,7 @@ pub struct Picture {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Fullscreen {
     /// Window classes that count as the game's even outside its processes. Read with `is_class_match`.
+    /// Linux waits for one of them.
     pub classes: Vec<String>,
     pub timeout: Duration,
     /// Windows: programs whose window counts only while it fills the monitor.
@@ -61,7 +62,7 @@ pub struct Present {
 
 pub trait GameWindows: Send + Sync {
     /// Waits for the game's first window, makes it full screen when asked, brings it to the front.
-    /// `false`: no window came in time.
+    /// `false`: no window came within the longer of the two times of `how`.
     fn present(&self, tree: &dyn Tree, how: &Present, cancel: &Cancel) -> Result<bool>;
     /// Brings the game back to the front after a resume.
     fn activate(&self, tree: &dyn Tree) -> Result<bool>;
@@ -69,6 +70,7 @@ pub trait GameWindows: Send + Sync {
     fn raise_interface(&self) -> Result<bool>;
     /// Before the desktop is shown. Linux: nothing to do.
     fn minimise(&self, tree: &dyn Tree) -> Result<()>;
+    /// Linux: a window of one of the `classes`; of the game's processes when there is none.
     fn has_window(&self, tree: &dyn Tree, classes: &[String]) -> Look<bool>;
     fn titles(&self, tree: &dyn Tree) -> Look<Vec<String>>;
     /// Whether the union of the game's windows covers 95 % of the screen.
@@ -79,6 +81,53 @@ pub trait GameWindows: Send + Sync {
     fn release_grabs(&self);
     /// Out of the way, in the bottom right corner.
     fn park_pointer(&self) -> Result<()>;
+}
+
+/// Where a window is on the screen, in pixels, by its edges. `right` and `bottom` are the first ones outside.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Place {
+    pub left: i32,
+    pub top: i32,
+    pub right: i32,
+    pub bottom: i32,
+}
+
+impl Place {
+    pub fn area(&self) -> i64 {
+        i64::from(self.right - self.left).max(0) * i64::from(self.bottom - self.top).max(0)
+    }
+
+    fn within(&self, screen: Self) -> Self {
+        Self {
+            left: self.left.max(screen.left),
+            top: self.top.max(screen.top),
+            right: self.right.min(screen.right),
+            bottom: self.bottom.min(screen.bottom),
+        }
+    }
+}
+
+/// How many pixels of the screen the windows cover together. Two that overlap count once.
+pub fn area_shown(windows: &[Place], screen: Place) -> i64 {
+    let windows: Vec<Place> =
+        windows.iter().map(|window| window.within(screen)).filter(|window| window.area() > 0).collect();
+    let mut edges: Vec<i32> = windows.iter().flat_map(|window| [window.left, window.right]).collect();
+    edges.sort_unstable();
+    edges.dedup();
+    let mut area = 0;
+    for (left, right) in edges.iter().zip(edges.iter().skip(1)) {
+        // The windows that cross this column, from the top.
+        let mut column: Vec<_> =
+            windows.iter().filter(|one| one.left <= *left && one.right >= *right).collect();
+        column.sort_by_key(|window| window.top);
+        let (mut height, mut reached) = (0, screen.top);
+        for window in column {
+            height += i64::from((window.bottom - window.top.max(reached)).max(0));
+            reached = reached.max(window.bottom);
+        }
+        area += height * i64::from(right - left);
+    }
+    area
 }
 
 /// Whether a window class fits a pattern of a pack: case ignored, `*` and `?` allowed.
@@ -98,7 +147,7 @@ pub fn is_class_match(pattern: &str, class: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::is_class_match;
+    use super::*;
 
     #[test]
     fn classes_match_without_case_and_with_wildcards() {
@@ -107,5 +156,19 @@ mod tests {
         assert!(is_class_match("game?.exe", "Game1.exe"));
         assert!(!is_class_match("retroarch", "retroarch-qt"));
         assert!(!is_class_match("game?", "game"));
+    }
+
+    // spec 05 R48
+    #[test]
+    fn windows_that_overlap_count_once_and_only_on_the_screen() {
+        let at = |left, top, right, bottom| Place { left, top, right, bottom };
+        let screen = at(0, 0, 100, 100);
+        assert_eq!(area_shown(&[], screen), 0);
+        assert_eq!(area_shown(&[screen, screen], screen), 10_000);
+        assert_eq!(area_shown(&[at(0, 0, 50, 100), at(50, 0, 100, 100)], screen), 10_000);
+        assert_eq!(area_shown(&[at(0, 0, 60, 60), at(40, 40, 100, 100)], screen), 2 * 3600 - 400);
+        assert_eq!(area_shown(&[at(-50, -50, 50, 50), at(200, 0, 300, 100)], screen), 2500);
+        // One inside another, and a third below both.
+        assert_eq!(area_shown(&[at(0, 0, 100, 50), at(10, 10, 20, 20), at(0, 60, 100, 100)], screen), 9000);
     }
 }

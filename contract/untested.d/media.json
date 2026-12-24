@@ -1,0 +1,6 @@
+{
+  "rules": {
+    "03 R14": "the readers of the files of a game belong to the library, spec 03 §2.11: its tests",
+    "03 R39": "only Windows refuses it, and the manifest is written and read by the platform crate: its test a_file_somebody_reads_can_be_replaced, which has to be run on Windows"
+  }
+}

@@ -86,6 +86,18 @@ mod tests {
     fn what_was_there_is_noted_once_and_comes_back() {
         let folder = tempfile::tempdir().unwrap();
         registry::delete_key(KEY).unwrap();
+        let odd = [
+            ("Binary", Data::Raw(3, vec![1, 2])),
+            ("Large", Data::Raw(11, vec![7; 8])),
+            ("Expand", Data::Expand(r"%SystemRoot%\x".to_owned())),
+            ("List", Data::List(vec!["a".to_owned(), "b".to_owned()])),
+        ];
+        for (name, data) in &odd {
+            let noted = to_note(Some(data.clone()));
+            registry::put_back(KEY, name, &noted).unwrap();
+            assert_eq!(registry::read(KEY, name).unwrap().as_ref(), Some(data), "{noted}");
+        }
+        assert_eq!(Data::from_json(&serde_json::json!([1, 2])), Some(Data::Raw(3, vec![1, 2])));
         registry::write(KEY, "Other", &"theirs".into()).unwrap();
         registry::write(KEY, "Right", &3.into()).unwrap();
         let mut record = record_of(folder.path(), "{}");

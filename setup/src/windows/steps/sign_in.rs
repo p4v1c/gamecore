@@ -223,8 +223,8 @@ impl Step for SignIn {
 
 /// An automatic sign-in of the same account, from before GameCore, still needs its password.
 fn was_theirs(noted: &Map<String, Value>, present: Option<&str>) -> bool {
-    let before = |name| noted.get(name).and_then(Value::as_str);
-    before("AutoAdminLogon") == Some("1")
+    let before = |name| Data::from_json(noted.get(name)?)?.text().map(str::to_owned);
+    before("AutoAdminLogon").as_deref() == Some("1")
         && before("DefaultUserName")
             .zip(present)
             .is_some_and(|(before, present)| before.eq_ignore_ascii_case(present))

@@ -3,15 +3,16 @@
 use std::path::Path;
 
 use anyhow::{Context, Result, bail};
-use serde_json::Value as Json;
+use serde_json::{Value as Json, json};
 use windows::{
     Win32::{
         Foundation::{ERROR_FILE_NOT_FOUND, ERROR_MORE_DATA, ERROR_PATH_NOT_FOUND, WIN32_ERROR},
         System::Registry::{
             HKEY, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, HKEY_USERS, KEY_READ, KEY_WOW64_64KEY, KEY_WRITE,
-            REG_DWORD, REG_EXPAND_SZ, REG_MULTI_SZ, REG_OPTION_NON_VOLATILE, REG_SAM_FLAGS, REG_SZ,
-            REG_VALUE_TYPE, RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegDeleteValueW, RegEnumKeyExW,
-            RegFlushKey, RegLoadKeyW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW, RegUnLoadKeyW,
+            REG_BINARY, REG_DWORD, REG_EXPAND_SZ, REG_MULTI_SZ, REG_OPTION_NON_VOLATILE, REG_SAM_FLAGS,
+            REG_SZ, REG_VALUE_TYPE, RegCloseKey, RegCreateKeyExW, RegDeleteTreeW, RegDeleteValueW,
+            RegEnumKeyExW, RegFlushKey, RegLoadKeyW, RegOpenKeyExW, RegQueryValueExW, RegSetValueExW,
+            RegUnLoadKeyW,
         },
     },
     core::{HSTRING, PCWSTR, PWSTR},
@@ -19,7 +20,7 @@ use windows::{
 
 use super::text::{from_wide, wide};
 
-/// The kinds GameCore writes. Any other one is read as `Raw`, and never written.
+/// The kinds GameCore writes. Any other one is read as `Raw`, and written only to put it back.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Data {
     Number(u32),
@@ -35,9 +36,10 @@ impl Data {
     pub fn to_json(&self) -> Json {
         match self {
             Self::Number(number) => (*number).into(),
-            Self::Text(text) | Self::Expand(text) => text.as_str().into(),
+            Self::Text(text) => text.as_str().into(),
+            Self::Expand(text) => json!({ "expand": text }),
             Self::List(texts) => texts.clone().into(),
-            Self::Raw(_, bytes) => bytes.clone().into(),
+            Self::Raw(kind, bytes) => json!({ "kind": kind, "bytes": bytes }),
         }
     }
 
@@ -46,9 +48,20 @@ impl Data {
         match noted {
             Json::Number(number) => number.as_i64().map(|number| Self::Number(number as u32)),
             Json::String(text) => Some(Self::Text(text.clone())),
+            // The Python edition noted bytes as a list of numbers.
+            Json::Array(numbers) if numbers.iter().any(Json::is_number) => {
+                Some(Self::Raw(REG_BINARY.0, serde_json::from_value(noted.clone()).ok()?))
+            }
             Json::Array(texts) => {
                 Some(Self::List(texts.iter().filter_map(Json::as_str).map(str::to_owned).collect()))
             }
+            Json::Object(noted) => match noted.get("expand") {
+                Some(text) => text.as_str().map(|text| Self::Expand(text.to_owned())),
+                None => {
+                    let bytes = serde_json::from_value(noted.get("bytes")?.clone()).ok()?;
+                    Some(Self::Raw(u32::try_from(noted.get("kind")?.as_u64()?).ok()?, bytes))
+                }
+            },
             _ => None,
         }
     }

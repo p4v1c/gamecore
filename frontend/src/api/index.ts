@@ -10,12 +10,13 @@ import { profiles } from './profiles'
 import { power } from './power'
 export type { PowerState } from './power'
 import { standbyVideos } from './standby'
+import { media } from './media'
 import { overlays } from './overlays'
 export type { OverlayOption, OverlayChoices, ResolvedOverlay } from './overlays'
 export type { StandbyItem, StandbyPlaylist } from './standby'
 export type { Profile, ProfileController, ProfilesState, ProfileFields } from './profiles'
 
-import { BASE, get, put, post, postDetailed } from './http'
+import { BASE, get, post, postDetailed } from './http'
 
 export interface SystemEntry {
   id: string
@@ -358,12 +359,7 @@ export const api = {
    * Nothing is downloaded before it is asked for, so the first display of a
    * type costs one round trip and every one after it is served from disk.
    */
-  media: {
-    list: (systemId: string, filename: string) =>
-      get<GameMediaIndex>(`/media/${encodeURIComponent(systemId)}/${encodeURIComponent(filename)}`),
-    url: (systemId: string, filename: string, type: string) =>
-      `${BASE}/media/${encodeURIComponent(systemId)}/${encodeURIComponent(filename)}/media/${encodeURIComponent(type)}`,
-  },
+  media,
   playtime: {
     all: () => get<PlaytimeEntry[]>('/playtime'),
     forSystem: (id: string) => get<PlaytimeEntry[]>(`/playtime/system/${encodeURIComponent(id)}`),

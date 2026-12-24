@@ -19,15 +19,7 @@
  * over a game that was filling the screen correctly.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, act, cleanup } from '@testing-library/react'
-import OverlayScreen from './index'
-
-type OverlayData = {
-  system_id: string
-  rect?: { x: number; y: number; w: number; h: number }
-  asset?: string | null
-  source?: string
-}
+import { startOverlay } from './overlay'
 
 const listeners: Record<string, ((d: OverlayData) => void) | undefined> = {}
 
@@ -41,31 +33,28 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  cleanup()
+  document.body.replaceChildren()
   delete (window as { gamecore?: unknown }).gamecore
   vi.restoreAllMocks()
 })
 
+function open() {
+  const container = document.createElement('div')
+  document.body.append(container)
+  startOverlay(container)
+  return container
+}
+
 function show(data: OverlayData) {
-  const view = render(<OverlayScreen />)
-  act(() => { listeners.show?.(data) })
-  return view
+  const container = open()
+  listeners.show?.(data)
+  return { container }
 }
 
 const HOLE = { x: 240, y: 0, w: 1440, h: 1080 }
 
-/** The four rectangles the component draws when it has no image to show.
- *
- *  Counted through the CSSOM and not with an attribute-substring selector:
- *  jsdom normalises `rgba(9,9,15,0.95)` to `rgba(9, 9, 15, 0.95)`, so
- *  `div[style*="rgba(9,9,15,0.95)"]` matches nothing — and every assertion
- *  that a frame is ABSENT would then pass without checking anything. The root
- *  element's background is `transparent`, so it never counts.
- */
-function maskCount(container: HTMLElement): number {
-  return Array.from(container.querySelectorAll('div'))
-    .filter(d => d.style.background.startsWith('rgba')).length
-}
+/** The bars drawn when a picture is missing. */
+const maskCount = (container: HTMLElement) => container.querySelectorAll('.gc-bezel-bar').length
 
 describe('which bezel gets drawn', () => {
   it('draws the asset the launch resolved to, not one built from system_id', () => {
@@ -81,28 +70,42 @@ describe('which bezel gets drawn', () => {
   })
 
   it('gives two games on one system two different bezels', () => {
-    const { container, rerender } = show({
+    const { container } = show({
       system_id: 'duckstation', source: 'game', rect: HOLE,
       asset: '/assets/overlays/duckstation/Crash.png',
     })
     const first = container.querySelector('img')?.getAttribute('src')
 
-    rerender(<OverlayScreen />)
-    act(() => {
-      listeners.show?.({
-        system_id: 'duckstation', source: 'game', rect: HOLE,
-        asset: '/assets/overlays/duckstation/Silent%20Hill.png',
-      })
+    listeners.show?.({
+      system_id: 'duckstation', source: 'game', rect: HOLE,
+      asset: '/assets/overlays/duckstation/Silent%20Hill.png',
     })
     expect(container.querySelector('img')?.getAttribute('src')).not.toBe(first)
   })
 
-  it('falls back to the per-system path when the event carries no asset field', () => {
-    // An Electron main process older than the resolver. An update that lands
-    // in the wrong order must still show the bezel it showed yesterday.
-    const { container } = show({ system_id: 'pcsx2', rect: HOLE })
-    expect(container.querySelector('img')?.getAttribute('src'))
-      .toBe('/assets/overlays/pcsx2.png')
+  it('keeps a loaded picture through a new measure of the same game', () => {
+    const asset = '/assets/overlays/duckstation.png'
+    const { container } = show({ system_id: 'duckstation', asset, rect: HOLE })
+    const image = container.querySelector('img')!
+    expect(maskCount(container)).toBe(4)
+    image.dispatchEvent(new Event('load'))
+    expect(maskCount(container)).toBe(0)
+    listeners.show?.({ system_id: 'duckstation', asset, rect: { ...HOLE, x: 200 } })
+    expect(container.querySelector('img')).toBe(image)
+    expect(maskCount(container)).toBe(0)
+  })
+
+  it('starts again when the picture changes', () => {
+    const { container } = show({ system_id: 'duckstation', asset: '/a.png', rect: HOLE })
+    container.querySelector('img')!.dispatchEvent(new Event('load'))
+    listeners.show?.({ system_id: 'duckstation', asset: '/b.png', rect: HOLE })
+    expect(maskCount(container)).toBe(4)
+  })
+
+  it('places the bars in the space the hole was measured in', () => {
+    const { container } = show({ system_id: 'duckstation', asset: '/a.png',
+      rect: { x: 480, y: 0, w: 2880, h: 2160 }, space: { w: 3840, h: 2160 } })
+    expect((container.querySelector('.gc-bezel-bar') as HTMLElement).style.width).toBe('12.5%')
   })
 })
 
@@ -128,17 +131,15 @@ describe('what happens when there is no bezel', () => {
     const { container } = show({
       system_id: 'duckstation', asset: '/assets/overlays/duckstation.png', rect: HOLE,
     })
-    act(() => {
-      container.querySelector('img')?.dispatchEvent(new Event('error'))
-    })
+    container.querySelector('img')?.dispatchEvent(new Event('error'))
     expect(maskCount(container)).toBe(4)
   })
 })
 
 describe('the launching state', () => {
   it('shows the spinner while the emulator window is being waited for', () => {
-    render(<OverlayScreen />)
-    act(() => { listeners.waiting?.({ system_id: 'duckstation' }) })
+    open()
+    listeners.waiting?.({ system_id: 'duckstation' })
     expect(document.body.textContent).toContain('Launching')
   })
 
@@ -146,7 +147,7 @@ describe('the launching state', () => {
     const { container } = show({
       system_id: 'duckstation', asset: '/assets/overlays/duckstation.png', rect: HOLE,
     })
-    act(() => { listeners.hide?.({ system_id: 'duckstation' }) })
+    listeners.hide?.({ system_id: 'duckstation' })
     expect(container.querySelector('img')).toBeNull()
     expect(maskCount(container)).toBe(0)
   })

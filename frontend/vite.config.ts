@@ -41,5 +41,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    rollupOptions: {
+      // The two windows over a game load a page of their own, a few KB each.
+      input: ['index.html', 'cover.html', 'overlay.html'],
+    },
   },
 })

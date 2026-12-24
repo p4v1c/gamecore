@@ -171,6 +171,17 @@ async fn an_application_leaves_the_plan_alone() {
     assert_eq!(app.machine.fake.as_ref().unwrap().calls(), [OFF, ON]);
 }
 
+/// A frozen window over the desktop answers nothing: the player could not reach what is under it.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_suspended_game_does_not_cover_the_desktop_of_windows() {
+    let console = Console::on(Os::Windows);
+    assert!(console.open().await.status.is_success());
+    crate::launch::suspend(console.app()).await.unwrap();
+    let before = console.count("game_windows: minimise");
+    console.server.post("/api/standby/desktop", json!({"active": true})).await;
+    assert_eq!(console.count("game_windows: minimise"), before + 1);
+}
+
 // spec 08 R18
 #[tokio::test(flavor = "multi_thread")]
 async fn on_the_desktop_of_windows_nothing_is_taken_or_darkened() {

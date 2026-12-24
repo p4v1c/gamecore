@@ -24,7 +24,7 @@ Standby, Rest mode, sleep and wake, the idle timers of the PC, and every way out
 | `GET /api/standby`, `POST /api/standby/config` | the state and the four settings |
 | `POST /api/standby/dark` | the interface is black: the screen may go off |
 | `POST /api/standby/exit` | wakes, whatever the state says |
-| `POST /api/standby/desktop` | `{"active": true}` before the desktop is shown: timers given back, and on Linux, where the desktop is another session, the games closed |
+| `POST /api/standby/desktop` | `{"active": true}` before the desktop is shown: timers given back, suspended windows minimised, and on a Linux console, where the desktop is another session, the games closed instead |
 
 Events: `standby:screensaver`, `standby:sleep`, `standby:exit`, `power:sleeping`, `power:resumed {resumes}`. One sent to nobody is lost: after each connection the interface asks `GET /api/standby` and `GET /api/power/state` again.
 

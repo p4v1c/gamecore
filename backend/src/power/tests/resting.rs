@@ -32,6 +32,26 @@ async fn a_rest_on_linux_is_announced_by_the_system_and_released_when_all_is_don
     assert_eq!(console.count(PADS_OFF), 1);
 }
 
+// spec 08 R30
+#[tokio::test(flavor = "multi_thread")]
+async fn a_rest_closes_the_games_and_nothing_starts_until_the_wake() {
+    let mut console = Console::listening(Os::Linux, "suspend").await;
+    assert_eq!(console.open().await.status, StatusCode::OK);
+    let answer = console.server.post("/api/power/rest", json!(null)).await;
+    assert_eq!(answer.json(), json!({"ok": true, "forced": 0}));
+    assert_eq!(console.server.get("/api/games/session").await.json(), json!({}));
+    let calls = console.calls();
+    let closed = calls.iter().rposition(|call| call.starts_with("tree: ")).unwrap();
+    assert!(closed < position(&calls, SUSPEND));
+    let refused = console.open().await;
+    assert_eq!(refused.status, StatusCode::CONFLICT);
+    assert_eq!(refused.json()["detail"], "The box is going to sleep.");
+    console.wait_for_call("sleep: released", 1).await;
+    console.happen("wake", json!(null));
+    console.wait_for_event("power:resumed").await;
+    assert_eq!(console.open().await.status, StatusCode::OK);
+}
+
 // spec 08 R35
 #[tokio::test(flavor = "multi_thread")]
 async fn on_windows_everything_is_done_before_the_sleep_is_asked_and_a_refusal_takes_it_back() {

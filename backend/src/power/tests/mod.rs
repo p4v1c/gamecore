@@ -96,6 +96,14 @@ impl Console {
         lock(&self.app().power.stages).touch(ago);
     }
 
+    /// Starts an application of the grid.
+    async fn open(&self) -> crate::server::testing::TestAnswer {
+        let grid =
+            json!([{"id": "tv", "kind": "app", "type": "application", "label": "TV", "path": "/bin/tv"}]);
+        set_file(self.app(), "apps.json", &grid);
+        self.server.post("/api/games/launch", json!({"system_id": "tv"})).await
+    }
+
     async fn state(&self) -> Value {
         self.server.get("/api/power/state").await.json()
     }

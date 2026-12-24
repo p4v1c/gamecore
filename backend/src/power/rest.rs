@@ -181,10 +181,12 @@ pub async fn close(app: &App, is_leaving: bool) -> Result<Vec<RunId>> {
 }
 
 /// The desktop is shown. Where it is another session, the programs of this one end with it: their saves come
-/// first.
+/// first. Elsewhere the suspended windows leave it free.
 pub async fn go_to_desktop(app: &App) -> Result<()> {
     if app.machine.power.is_desktop_apart() && app.config.is_console {
         close(app, true).await?;
+    } else {
+        launch::clear_screen(app).await;
     }
     standby::set_desktop(app, true).await;
     Ok(())

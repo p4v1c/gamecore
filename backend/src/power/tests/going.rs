@@ -52,6 +52,18 @@ async fn the_wake_is_announced_only_after_the_tv_had_the_time_for_a_picture() {
     assert!(lit.elapsed() >= Duration::from_millis(500));
 }
 
+/// A TV that was off comes back in the mode it likes, not in the one the player confirmed.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_wake_puts_the_confirmed_mode_back_before_the_interface_shows() {
+    let mut console = Console::listening(Os::Linux, "suspend").await;
+    set_file(console.app(), "display.json", &json!({"width": 3840, "height": 2160, "rate": 60.0}));
+    console.happen("sleep", json!(null));
+    console.wait_for_call("sleep: released", 1).await;
+    console.happen("wake", json!(null));
+    console.wait_for_event("power:resumed").await;
+    assert_eq!(console.count("display_modes: HDMI-1 3840x2160@60"), 1);
+}
+
 /// The present server stopped here, with the TV black.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_delay_written_by_hand_does_not_stop_the_wake() {

@@ -38,7 +38,7 @@ Events: `standby:screensaver`, `standby:sleep`, `standby:exit`, `power:sleeping`
 
 `go_to_sleep`: `power:sleeping`, gate closed, then side by side the games with Discord, the pads off, and on Linux the mark of the wake log. What is not done in time is done after the wake.
 
-`wake_up`: sweep again, gate open, screen on and `standby:exit`, wait for the link of the TV (10 s) and for its picture (`wake_settle_secs`), then `power:resumed`, the interface in front, the pads set up again, the wake rights. One step that fails costs that step only.
+`wake_up`: sweep again, gate open, screen on and `standby:exit`, wait for the link of the TV (10 s), the confirmed display mode, wait for the picture (`wake_settle_secs`), then `power:resumed`, the interface in front, the pads set up again, the wake rights. One step that fails costs that step only.
 
 Modern Standby has no call: the screen goes off with nothing held, and any input ends it. So the input must be still for 2 s (15 s at most), a screen that comes back within 5 s is put out again (3 times), and a press counts as a wake only 3 s after the sleep began. `SetSuspendState` is never called there: it hibernates.
 

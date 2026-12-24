@@ -20,6 +20,7 @@ use crate::{
     App, controllers, discord,
     foundation::{errors::Result, events::Event},
     launch::{self, Why},
+    settings::display,
 };
 
 pub const GATE: &str = "The box is going to sleep.";
@@ -192,6 +193,8 @@ async fn wait_for_picture(app: App) {
     if !matches!(lit, Ok(true)) {
         log::warn!("the TV does not answer: the wake goes on");
     }
+    let of_mode = app.clone();
+    step("the confirmed display mode", async move { display::restore_confirmed(&of_mode).await }).await;
     let settle = standby::settings(&app).await.map_or(0.0, |settings| settings.wake_settle_secs);
     tokio::time::sleep(Duration::from_secs_f64(settle)).await;
 }

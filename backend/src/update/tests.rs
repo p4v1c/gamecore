@@ -87,7 +87,7 @@ async fn a_missing_updater_is_said_and_leaves_no_lock() {
     assert_eq!(done, json!({"success": false, "code": -1}));
 }
 
-// spec 11 R80
+// spec 11 R80, spec 08 R85
 #[tokio::test]
 async fn an_updater_that_hangs_is_ended_at_the_limit() {
     let server = TestServer::start();
@@ -179,7 +179,7 @@ fn theme(folder: &Path, name: &str, version: &str, content: &str) {
     fs::write(folder.join(name).join("img/a.svg"), content).unwrap();
 }
 
-// spec 11 R23, R99
+// spec 11 R23
 #[test]
 fn a_newer_theme_replaces_the_shipped_one_and_never_the_player_s() {
     let folder = tempfile::tempdir().unwrap();
@@ -211,7 +211,7 @@ fn a_newer_theme_replaces_the_shipped_one_and_never_the_player_s() {
     assert!(deliver::themes(&folder.path().join("none"), &installed).unwrap().is_empty());
 }
 
-// spec 11 R24, R100
+// spec 11 R100
 #[test]
 fn a_new_player_s_folder_gets_the_themes_and_the_program_folder_nothing() {
     let server = TestServer::start();

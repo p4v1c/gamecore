@@ -4,9 +4,9 @@ import { openKeyboard } from './keyboard.js'
 import { PAGES } from './pages.js'
 
 /** An element. `children` that are empty are left out; text is never read as HTML. */
-export function h(tag, props = {}, ...children) {
+export function h(tag, { attributes = {}, ...props } = {}, ...children) {
   const element = Object.assign(document.createElement(tag), props)
-  for (const [name, value] of Object.entries(props.attributes ?? {})) element.setAttribute(name, value)
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value)
   element.append(...children.flat().filter(child => child || child === 0))
   return element
 }
@@ -77,7 +77,7 @@ export function show(index = at) {
       h('button', { id: 'next', className: 'main', onclick: next }, page.next ?? 'Next'),
       Object.assign(button, { textContent: at ? 'Back' : 'Quit', onclick: back }),
     ]),
-    h('span', { className: 'hints' }, h('kbd', {}, 'A'), 'Choose', h('kbd', {}, 'B'), 'Back', isLast || [h('kbd', {}, 'Start'), 'Next']))
+    h('span', { className: 'hints' }, h('kbd', {}, 'A'), 'Choose', h('kbd', {}, 'B'), 'Back', !isLast && [h('kbd', {}, 'Start'), 'Next']))
   const first = main.querySelector('button:not(:disabled), input') ?? document.getElementById('next')
   first?.focus()
 }

@@ -16,7 +16,7 @@ Covers, pictures, clips and texts of the games. Code: `backend/src/media/`.
 
 ## Looking for a cover
 
-The first that answers wins: the file on the disk, the flat folder of the first versions, a `.miss` younger than a week, the Steam store (PC games), the manifest, the serial of the disc, libretro, TheGamesDB. A file the player drops in `emu/covers/<system>/` therefore wins for good.
+The first that answers wins: the file on the disk, the flat folder of the first versions, a `.miss` younger than a week, the picture inside the game (`library::icon`), the Steam store (PC games), the manifest, the serial of the disc, libretro, TheGamesDB. A file the player drops in `emu/covers/<system>/` therefore wins for good.
 
 `GET /covers?refresh=true` asks the sources again. The picture that is there is replaced only once another one is on the disk.
 

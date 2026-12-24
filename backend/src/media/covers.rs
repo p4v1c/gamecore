@@ -154,6 +154,11 @@ impl Search<'_> {
     fn run(&mut self, is_refresh: bool) -> Option<Vec<u8>> {
         let (app, game) = (self.app, self.game);
         let scraper = game.scraper();
+        if let Some(rom) = &game.rom
+            && let Some(icon) = library::icon(app, &game.tile, rom)
+        {
+            return Some(icon);
+        }
         // Before the scrapers for a PC game: they only have its title, and two games may share it.
         if scraper.steam_store
             && let Some(rom) = &game.rom

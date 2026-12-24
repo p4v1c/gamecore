@@ -116,7 +116,7 @@ fn look_up(app: &App, game: &Game) -> Option<Value> {
 }
 
 fn search_name(app: &App, game: &Game) -> String {
-    let own = game.rom.as_deref().and_then(|rom| library::ids(app, &game.tile, rom).title);
+    let own = game.rom.as_deref().and_then(|rom| library::ids(app, &game.tile, rom).search_title);
     own.unwrap_or_else(|| {
         let plain = matching::without_tags(game.stem());
         if plain.is_empty() { game.stem().to_owned() } else { plain }

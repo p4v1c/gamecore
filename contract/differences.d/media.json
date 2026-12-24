@@ -1,148 +1,11 @@
 [
   {
-    "recording": "linux/0801-cover",
-    "at": [
-      "status"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0803-cover-from-game",
-    "at": [
-      "status"
-    ],
-    "why": "The picture inside a game is read by the library, which does not give it yet.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0808-media-list",
-    "at": [
-      "status"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0809-media-list-nothing",
-    "at": [
-      "status"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0811-media-file",
-    "at": [
-      "status"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0812-media-film",
-    "at": [
-      "status"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0802-cover-known-missing",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0804-cover-no-network",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0806-cover-outside",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0813-media-unknown-type",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0815-media-file-no-source",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0816-metadata",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0817-metadata-nothing",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0805-cover-refresh",
-    "at": [
-      "body.detail",
-      "files.emu/covers/nes/Meadow Quest (USA).png"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
     "recording": "linux/0805-cover-refresh",
     "at": [
       "status"
     ],
     "why": "A refresh without a network keeps the picture that was there; it was deleted before anything was asked.",
-    "spec": "03 §2.1 defect 5",
-    "until": "library"
-  },
-  {
-    "recording": "linux/0814-media-deferred-no-network",
-    "at": [
-      "status"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
+    "spec": "03 §2.1 defect 5"
   },
   {
     "recording": "linux/0814-media-deferred-no-network",
@@ -151,135 +14,7 @@
       "files.emu/gamemedia/nes/meadow-quest-usa/game.json.media.box-3d.last_error"
     ],
     "why": "The manifest says why the download failed: no connection, not an empty answer.",
-    "spec": "03 §2.4",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0801-cover",
-    "at": [
-      "status"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0803-cover-from-game",
-    "at": [
-      "status"
-    ],
-    "why": "The picture inside a game is read by the library, which does not give it yet.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0808-media-list",
-    "at": [
-      "status"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0809-media-list-nothing",
-    "at": [
-      "status"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0811-media-file",
-    "at": [
-      "status"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0812-media-film",
-    "at": [
-      "status"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0802-cover-known-missing",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0804-cover-no-network",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0806-cover-outside",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0813-media-unknown-type",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0815-media-file-no-source",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0816-metadata",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0817-metadata-nothing",
-    "at": [
-      "body.detail"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0805-cover-refresh",
-    "at": [
-      "body.detail",
-      "files.emu/covers/nes/Meadow Quest (USA).png"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
+    "spec": "03 §2.4"
   },
   {
     "recording": "windows/0805-cover-refresh",
@@ -287,17 +22,7 @@
       "status"
     ],
     "why": "A refresh without a network keeps the picture that was there; it was deleted before anything was asked.",
-    "spec": "03 §2.1 defect 5",
-    "until": "library"
-  },
-  {
-    "recording": "windows/0814-media-deferred-no-network",
-    "at": [
-      "status"
-    ],
-    "why": "The lists of the games are not there yet: every console is unknown.",
-    "spec": "PLAN 3",
-    "until": "library"
+    "spec": "03 §2.1 defect 5"
   },
   {
     "recording": "windows/0814-media-deferred-no-network",
@@ -306,7 +31,6 @@
       "files.emu/gamemedia/nes/meadow-quest-usa/game.json.media.box-3d.last_error"
     ],
     "why": "The manifest says why the download failed: no connection, not an empty answer.",
-    "spec": "03 §2.4",
-    "until": "library"
+    "spec": "03 §2.4"
   }
 ]

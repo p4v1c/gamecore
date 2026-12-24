@@ -185,7 +185,7 @@ fn question(app: &App, game: &Game) -> (Question, Value, bool) {
     if let Some(fields) = shown.as_object_mut() {
         fields.insert("systems".into(), json!(platforms));
         fields.insert("ss_candidates".into(), json!(consoles.ids));
-        if let Some(title) = &own.title {
+        if let Some(title) = &own.search_title {
             fields.insert("title".into(), json!(title));
             fields.insert("romnom".into(), json!(title));
             fields.insert("serial".into(), json!(own.serial));
@@ -194,8 +194,8 @@ fn question(app: &App, game: &Game) -> (Question, Value, bool) {
     }
     let question = Question {
         parsed,
-        name: own.title.clone().unwrap_or_else(|| game.name.clone()),
-        own_title: own.title,
+        name: own.search_title.clone().unwrap_or_else(|| game.name.clone()),
+        own_title: own.search_title,
         consoles: consoles.ids,
         platforms,
         cutoff: if scraper.steam_store { PC_CUTOFF } else { CUTOFF },

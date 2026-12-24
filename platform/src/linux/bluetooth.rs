@@ -239,7 +239,10 @@ fn words(error: impl Into<zbus::Error>) -> Error {
         zbus::Error::InputOutput(error) if error.kind() == io::ErrorKind::TimedOut => Error::TimedOut,
         // The bus itself: nobody has the name of BlueZ.
         zbus::Error::FDO(error)
-            if matches!(*error, zbus::fdo::Error::ServiceUnknown(_) | zbus::fdo::Error::NameHasNoOwner(_)) =>
+            if matches!(
+                *error,
+                zbus::fdo::Error::ServiceUnknown(_) | zbus::fdo::Error::NameHasNoOwner(_)
+            ) =>
         {
             not_running()
         }

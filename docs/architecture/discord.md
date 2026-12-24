@@ -26,10 +26,10 @@ A session that leaves the screen is frozen, and a frozen Discord cuts the call. 
 |---|---|
 | `GET /api/discord` | `enabled`, `signed_in`, `open` |
 | `POST /api/discord/config` | `{"enabled": bool}`. Off ends the program |
-| `POST /api/discord/open` | shows or hides. 409 when switched off or while a game starts, 424 when the browser is missing |
+| `POST /api/discord/open` | shows it, and answers once its window is up; at once when it is open already. 409 when switched off or while a game starts, 424 when the browser is missing, 503 when it could not start, died first, or has no window after 20 s |
 | `discord:state` | the same body as the first, at each change |
 
-`open: true` is sent before the game is frozen: the interface must have let go of the pad by then. `false` is sent before the game comes back.
+`open: true` is sent before the game is frozen: the interface must have let go of the pad by then. `false` is sent last, once the game or the interface is in front and Discord is told to hide.
 
 For the other features: `is_open`, `toggle`, `hide` (before a launch: the call goes on) and `close` (before a sleep or as GameCore ends: the call ends, the game stays suspended).
 
@@ -45,6 +45,8 @@ The server listens on a loopback port and gives the program `GAMECORE_DISCORD_PO
 | | `account in`, `account out`: the page it is on tells |
 
 There is no order to quit: the connection is cut, the program saves its cookies and ends. It also ends that way when the server is killed.
+
+The other way round, a line that the program cuts is a crash, even when a process it started lives on: the game comes back at once, then what is left is killed after 3 s.
 
 ## The sound of a share
 
@@ -66,4 +68,4 @@ Without sound, for any reason, the screen is shared all the same. Microsoft docu
 
 On a real Electron 45 without a screen, with a page in place of Discord's and a program that plays a note in place of the recorder: refused without a press; after one, the note is in the captured stream; the recorder ends with the share; another site is refused; the program ends with the server.
 
-Not tried: the Windows recording itself (compiled, not run), the PipeWire links since the move (their tests pass), the real Discord, a pad, a screen.
+Not tried: the Windows recording itself (compiled, not run; to try first: a share begun while nothing plays, then a sound, because the shell gives up after 5 s without a first byte), the PipeWire links since the move (their tests pass), the real Discord, a pad, a screen.

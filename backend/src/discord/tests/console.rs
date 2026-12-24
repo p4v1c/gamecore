@@ -8,6 +8,7 @@ use std::{
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, AtomicUsize, Ordering},
+        mpsc,
     },
     thread,
     time::{Duration, Instant},
@@ -30,7 +31,7 @@ use tower::ServiceExt;
 use crate::{
     App,
     discord::under::Games,
-    foundation::{RunId, config::Config},
+    foundation::{Error, RunId, config::Config},
     server,
 };
 
@@ -39,16 +40,26 @@ use crate::{
 pub struct Script {
     /// Before it calls back. `None`: it never does.
     pub calls_after: Option<Duration>,
-    /// What it answers to `show`.
+    /// What it answers to `show`, and how long it takes to.
     pub says: Vec<&'static str>,
+    pub answers_after: Duration,
     pub dies_when_shown: bool,
+    /// Its main process ends once it has answered, and one it started lives on.
+    pub leaves_a_child: bool,
     /// When its line is cut.
     pub leaves: bool,
 }
 
 impl Default for Script {
     fn default() -> Self {
-        Self { calls_after: Some(Duration::ZERO), says: vec!["shown"], dies_when_shown: false, leaves: true }
+        Self {
+            calls_after: Some(Duration::ZERO),
+            says: vec!["shown"],
+            answers_after: Duration::ZERO,
+            dies_when_shown: false,
+            leaves_a_child: false,
+            leaves: true,
+        }
     }
 }
 
@@ -120,8 +131,12 @@ fn run(script: &Script, program: &Program, orders: &Mutex<Vec<String>>, port: &s
             if script.dies_when_shown {
                 return program.crash();
             }
+            thread::sleep(script.answers_after);
             for word in &script.says {
                 drop(line.write_all(format!("{word}\n").as_bytes()));
+            }
+            if script.leaves_a_child {
+                return;
             }
         }
     }
@@ -214,6 +229,24 @@ impl Console {
 
     pub fn pc(&self) -> Arc<Controls> {
         self.app.machine.fake.clone().unwrap()
+    }
+
+    /// The windows of the PC answer nobody until what this gives is dropped.
+    pub fn hold_windows(&self) -> mpsc::Sender<()> {
+        let (release, held) = mpsc::channel::<()>();
+        let held = Arc::new(Mutex::new(held));
+        // As many threads as one family may have.
+        for _ in 0..3 {
+            let (app, held) = (self.app.clone(), held.clone());
+            tokio::spawn(async move {
+                let wait = move || {
+                    let _ = held.lock().unwrap().recv();
+                    Ok::<(), Error>(())
+                };
+                app.workers.run("windows", Duration::from_secs(10), wait).await
+            });
+        }
+        release
     }
 
     /// The orders it heard, whichever program did.

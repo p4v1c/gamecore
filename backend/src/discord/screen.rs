@@ -153,13 +153,14 @@ async fn leave(app: &App, stage: &mut Stage, gives_back: bool) {
         window.hide().await;
     }
     set_open(app, false);
-    settle(stage, Opening::Over);
+    settle(stage);
 }
 
-fn settle(stage: &mut Stage, how: Opening) {
+/// The window is up, or not wanted any more.
+fn settle(stage: &mut Stage) {
     if let Some(opening) = stage.opening.take() {
         // Who asked may not wait any more.
-        let _ = opening.send(how);
+        let _ = opening.send(Opening::Over);
     }
 }
 
@@ -214,7 +215,7 @@ pub async fn heard(app: &App, window: &Arc<Window>, said: &str) {
             if app.discord.screen.is_open() {
                 raise(app, window).await;
             }
-            settle(&mut *app.discord.screen.stage.lock().await, Opening::Over);
+            settle(&mut *app.discord.screen.stage.lock().await);
         }
         // Its own page heard Options + Share held, or its close button was pressed.
         "close" => hide(app, false).await,
@@ -242,17 +243,22 @@ async fn remember_account(app: &App, signed_in: bool) {
     }
 }
 
-/// The program has ended by itself.
+/// The program has ended by itself, or it cannot be heard any more.
 pub async fn gone(app: &App, window: &Arc<Window>) {
     let screen = &app.discord.screen;
     let mut stage = screen.stage.lock().await;
     if !stage.window.as_ref().is_some_and(|ours| Arc::ptr_eq(ours, window)) {
         return;
     }
-    stage.window = None;
-    settle(&mut stage, Opening::Died);
+    // Who waits for the window hears of it once the screen is given back.
+    let opening = stage.opening.take();
     if screen.is_open() {
         log::warn!("Discord has ended by itself");
         leave(app, &mut stage, true).await;
     }
+    if let Some(opening) = opening {
+        let _ = opening.send(Opening::Died);
+    }
+    // What it started may live on, and hold the profile the next one needs.
+    end(app, &mut stage, QUIT).await;
 }

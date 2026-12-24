@@ -18,10 +18,13 @@ use super::{
     screen::{self, SHOW, show},
     state, switches, toggle,
     under::Games,
+    window::Window,
 };
 use crate::foundation::{Error, RunId, errors::Result};
 use console::{Console, Script, ZELDA};
 
+/// For something that must not happen to happen.
+const A_WHILE: Duration = Duration::from_millis(300);
 /// Far more than it takes, on a PC that is busy.
 const SOON: Duration = Duration::from_secs(10);
 
@@ -61,6 +64,21 @@ async fn the_interface_is_in_front_before_discord_hides() {
     hide(&console.app).await;
     assert!(!is_open(&console.app));
     assert_eq!(console.pc().calls().last().unwrap(), "game_windows: raise interface");
+}
+
+// spec 09 R66
+#[tokio::test]
+async fn discord_stays_until_the_interface_is_in_front() {
+    let console = Console::over_a_game().await;
+    show(&console.app, SHOW).await.unwrap();
+    let held = console.hold_windows();
+    let app = console.app.clone();
+    let hiding = tokio::spawn(async move { hide(&app).await });
+    tokio::time::sleep(A_WHILE).await;
+    assert_eq!(console.orders(), ["show"], "nothing is in front yet");
+    drop(held);
+    hiding.await.unwrap();
+    console.until("the order to hide", |console| console.orders() == ["show", "hide"]).await;
 }
 
 // spec 09 R67
@@ -185,6 +203,48 @@ async fn a_program_that_dies_before_its_window_is_an_error() {
     assert!(!is_open(&console.app));
 }
 
+// spec 09 R71
+#[tokio::test]
+async fn it_is_said_to_have_died_once_the_screen_is_given_back() {
+    let console = Console::over_a_game().await;
+    console.app.discord.stand_in.set(Games::default());
+    console.script(Script { dies_when_shown: true, ..Script::default() });
+    let held = console.hold_windows();
+    let app = console.app.clone();
+    let opening = tokio::spawn(async move { show(&app, SHOW).await });
+    console.until("the crash", |console| console.started().first().is_some_and(|one| !one.is_alive())).await;
+    // It is looked at twice a second.
+    tokio::time::sleep(Duration::from_millis(500) + A_WHILE).await;
+    assert!(!opening.is_finished(), "Discord still has the screen");
+    drop(held);
+    assert_eq!(status(&opening.await.unwrap()), 503);
+    assert!(!is_open(&console.app));
+}
+
+// spec 09 R71
+#[tokio::test]
+async fn a_crash_that_leaves_a_child_behind_gives_the_game_back() {
+    let console = Console::over_a_game().await;
+    console.script(Script { leaves_a_child: true, ..Script::default() });
+    show(&console.app, SHOW).await.unwrap();
+    console.until("the crash being noticed", |console| !is_open(&console.app)).await;
+    assert_eq!(console.games().front, Some(ZELDA));
+    console.script(Script::default());
+    show(&console.app, SHOW).await.unwrap();
+    assert!(console.started()[0].was_killed.load(Ordering::SeqCst), "two of them never share a profile");
+    assert_eq!(console.started().len(), 2);
+}
+
+#[tokio::test]
+async fn the_end_of_a_former_program_does_not_touch_the_new_one() {
+    let console = Console::over_a_game().await;
+    show(&console.app, SHOW).await.unwrap();
+    let former = Window::start(&console.app).await.unwrap();
+    screen::gone(&console.app, &former).await;
+    assert!(is_open(&console.app));
+    assert_eq!(console.games().behind, [ZELDA]);
+}
+
 // spec 09 R72
 #[tokio::test]
 async fn a_disk_that_refuses_does_not_stop_the_listening() {
@@ -243,6 +303,22 @@ async fn cancelled_before_it_called_back_it_stays_hidden() {
     tokio::time::sleep(Duration::from_millis(800)).await;
     show(&console.app, SHOW).await.unwrap();
     assert_eq!(console.orders(), ["show"], "only the second opening");
+}
+
+// spec 09 R74
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_window_that_comes_after_the_cancel_is_not_raised() {
+    let console = Console::over_a_game().await;
+    console.script(Script { answers_after: A_WHILE, ..Script::default() });
+    let app = console.app.clone();
+    let opening = tokio::spawn(async move { show(&app, SHOW).await });
+    console.until("the order to show", |console| console.orders() == ["show"]).await;
+    toggle(&console.app).await.unwrap();
+    assert_eq!(opening.await.unwrap().unwrap()["open"], false);
+    // Heard after it has said that its window is up.
+    console.until("the order to hide", |console| console.orders().len() == 2).await;
+    tokio::time::sleep(A_WHILE).await;
+    assert!(console.pc().calls().is_empty(), "it would cover the game");
 }
 
 // spec 09 R75

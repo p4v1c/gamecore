@@ -50,8 +50,6 @@ pub struct Window {
 impl Window {
     /// Starts it, hidden.
     pub async fn start(app: &App) -> Result<Arc<Self>> {
-        let could_not =
-            |error: &dyn std::fmt::Display| Error::unavailable(format!("Discord could not start: {error}"));
         let listener = TcpListener::bind(("127.0.0.1", 0)).await.map_err(|error| could_not(&error))?;
         let port = listener.local_addr()?.port();
         let token = random_hex::<32>()?;
@@ -75,7 +73,7 @@ impl Window {
             }
             Ok(Ok(tree))
         });
-        let tree = started.await?.map_err(|error| {
+        let tree = started.await.map_err(too_slow)?.map_err(|error| {
             app.machine.desktop_access.forget();
             could_not(&reason(error))
         })?;
@@ -158,10 +156,13 @@ async fn listen(app: App, window: Arc<Window>, listener: TcpListener, token: Str
             screen::heard(&app, &window, &said).await;
         }
     };
-    window.over.run_until_cancelled(hear).await;
+    // Cut by the program: it has crashed, even if one that it started lives on.
+    if window.over.run_until_cancelled(hear).await.is_some() {
+        screen::gone(&app, &window).await;
+    }
 }
 
-/// Gone by itself: a game must not stay frozen under a window that crashed.
+/// Gone by itself: a game must not stay frozen under a window that crashed. Also before it has called back.
 async fn watch(app: App, window: Arc<Window>) {
     let gone = async {
         while window.is_alive(&app).await {
@@ -169,8 +170,19 @@ async fn watch(app: App, window: Arc<Window>) {
         }
     };
     if window.over.run_until_cancelled(gone).await.is_some() {
-        window.over.cancel();
         screen::gone(&app, &window).await;
+    }
+}
+
+fn could_not(error: &dyn std::fmt::Display) -> Error {
+    Error::unavailable(format!("Discord could not start: {error}"))
+}
+
+/// The page knows 503 for a Discord that does not start, and no 504.
+fn too_slow(error: Error) -> Error {
+    match error {
+        Error::Refused { status: StatusCode::GATEWAY_TIMEOUT, .. } => could_not(&"the PC took too long"),
+        error => error,
     }
 }
 
@@ -221,4 +233,20 @@ fn random_hex<const SIZE: usize>() -> Result<String> {
     let mut bytes = [0u8; SIZE];
     getrandom::fill(&mut bytes)?;
     Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // spec 09 R71
+    #[test]
+    fn a_pc_too_slow_to_start_it_is_a_503_and_other_refusals_keep_their_words() {
+        let too_late = Error::refused(StatusCode::GATEWAY_TIMEOUT, "The PC did not answer in time.");
+        let Error::Refused { status, detail } = too_slow(too_late) else { panic!("a refusal") };
+        assert_eq!(status, StatusCode::SERVICE_UNAVAILABLE);
+        assert!(detail.starts_with("Discord could not start"));
+        let missing = Error::refused(StatusCode::FAILED_DEPENDENCY, "Update GameCore.");
+        assert_eq!(too_slow(missing).words(), "Update GameCore.");
+    }
 }

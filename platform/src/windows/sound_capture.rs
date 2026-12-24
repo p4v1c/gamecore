@@ -50,7 +50,8 @@ const FRAME_BYTES: u16 = CHANNELS * SAMPLE_BYTES;
 const BUFFER: i64 = 200_000;
 /// The shell gives up at the same moment.
 const ANSWER: Duration = Duration::from_secs(5);
-/// Windows says when there is sound; nothing is said while nothing plays.
+/// Between two looks at whether there is something to read, when Windows does not say so. It is expected to
+/// send silence too while nothing plays (not verified).
 const WAIT_MS: u32 = 1000;
 
 #[derive(Default)]

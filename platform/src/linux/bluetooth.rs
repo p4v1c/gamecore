@@ -141,7 +141,10 @@ fn read_device<V: std::ops::Deref<Target = Variant<'static>>>(
 }
 
 async fn scan(bus: &Connection, time: Duration) -> Result<Vec<BluetoothDevice>> {
-    let adapter = Known::read(bus).await?.adapter.ok_or(Error::Unavailable)?;
+    let known = Known::read(bus).await;
+    // The system does not start BlueZ on a PC without an adapter.
+    let known = known.map_err(|error| if error == not_running() { Error::Unavailable } else { error })?;
+    let adapter = known.adapter.ok_or(Error::Unavailable)?;
     // It searches for as long as this connection lives.
     call(bus, &adapter, ADAPTER, "StartDiscovery", &()).await.map_err(words)?;
     thread::sleep(time);
@@ -208,6 +211,10 @@ fn unknown() -> Error {
     Error::other("The device is not in range. Scan again with it in pairing mode.")
 }
 
+fn not_running() -> Error {
+    Error::other("Bluetooth is not running on this PC.")
+}
+
 fn refused(error: &Error) -> PairError {
     PairError::Refused(error.to_string())
 }
@@ -231,8 +238,10 @@ fn words(error: impl Into<zbus::Error>) -> Error {
     match error.into() {
         zbus::Error::InputOutput(error) if error.kind() == io::ErrorKind::TimedOut => Error::TimedOut,
         // The bus itself: nobody has the name of BlueZ.
-        zbus::Error::FDO(error) if matches!(*error, zbus::fdo::Error::ServiceUnknown(_)) => {
-            Error::other("Bluetooth is not running on this PC.")
+        zbus::Error::FDO(error)
+            if matches!(*error, zbus::fdo::Error::ServiceUnknown(_) | zbus::fdo::Error::NameHasNoOwner(_)) =>
+        {
+            not_running()
         }
         zbus::Error::MethodError(name, words, _) => {
             Error::Other(words.filter(|words| !words.is_empty()).unwrap_or_else(|| name.to_string()))

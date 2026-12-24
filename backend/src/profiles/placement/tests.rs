@@ -356,3 +356,17 @@ async fn a_power_cut_loses_no_save_at_any_point() {
         }
     }
 }
+
+#[tokio::test]
+async fn what_a_cut_left_of_a_file_being_written_goes() {
+    let server = TestServer::start();
+    let (saves, profiles) = (server.app.paths.profile_saves(), server.app.paths.profiles());
+    let left = [saves.join(".1-1.gamecore-tmp"), profiles.join(".1-1.gamecore-tmp")];
+    let long_ago = std::time::SystemTime::now() - Duration::from_secs(7 * 24 * 3600);
+    for left in &left {
+        fs::create_dir_all(left.parent().unwrap()).unwrap();
+        fs::File::create(left).unwrap().set_modified(long_ago).unwrap();
+    }
+    release_leftovers(&server.app).await.unwrap();
+    assert!(left.iter().all(|left| !left.exists()));
+}

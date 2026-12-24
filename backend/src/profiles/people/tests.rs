@@ -57,6 +57,26 @@ async fn the_first_read_makes_one_unnamed_profile_and_keeps_it() {
 }
 
 // spec 04 R2, R3, R10
+// spec 04 R1; each of them saw no folder, and the slower ones failed to make it
+#[test]
+fn the_first_reads_of_a_new_box_may_come_at_once() {
+    for _ in 0..20 {
+        let server = TestServer::start();
+        assert!(!server.app.paths.profiles().exists());
+        let gate = std::sync::Barrier::new(8);
+        let read = || {
+            gate.wait();
+            active(&server.app).map(|profile| profile.id.to_string()).map_err(|error| format!("{error:?}"))
+        };
+        let answers: Vec<_> = std::thread::scope(|scope| {
+            let threads: Vec<_> = (0..8).map(|_| scope.spawn(read)).collect();
+            threads.into_iter().map(|thread| thread.join().unwrap()).collect()
+        });
+        let first = answers[0].clone().unwrap();
+        assert!(answers.iter().all(|answer| answer.as_ref() == Ok(&first)), "{answers:?}");
+    }
+}
+
 #[tokio::test]
 async fn a_rename_keeps_the_id_and_an_absent_key_changes_nothing() {
     let server = TestServer::start();

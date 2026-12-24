@@ -18,7 +18,7 @@ mod settings_text;
 #[cfg(test)]
 mod testing;
 
-use std::sync::Arc;
+use std::{fs, io, path::Path, sync::Arc};
 
 use tokio::sync::Mutex;
 
@@ -56,6 +56,14 @@ impl State {
             own_values: JsonStore::new(saves.join(".primary.json"), |_| {}),
             moves: Arc::default(),
         }
+    }
+}
+
+/// Not its parents: they are missing only when the player's disk is unplugged. Two requests may come at once.
+fn make_folder(path: &Path) -> io::Result<()> {
+    match fs::create_dir(path) {
+        Err(error) if error.kind() != io::ErrorKind::AlreadyExists => Err(error),
+        _ => Ok(()),
     }
 }
 

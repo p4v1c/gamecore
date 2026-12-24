@@ -1,11 +1,11 @@
 //! Who plays here: listing, making, changing and switching profiles. Spec 04 §1.1, §2.1. Everything blocks.
 
-use std::{fs, sync::Arc};
+use std::sync::Arc;
 
 use serde_json::{Value, json};
 
 use super::{
-    Profile, ProfilePad, declared_saves,
+    Profile, ProfilePad, declared_saves, make_folder,
     profile::{Book, PALETTE, check_look},
 };
 use crate::{
@@ -38,11 +38,7 @@ fn book(app: &App) -> Result<Arc<Book>> {
 }
 
 fn change<R>(app: &App, change: impl FnOnce(&mut Book) -> Result<R>) -> Result<R> {
-    let folder = app.paths.profiles();
-    if !folder.exists() {
-        // Not its parents: they are missing only when the disk is unplugged.
-        fs::create_dir(&folder)?;
-    }
+    make_folder(&app.paths.profiles())?;
     app.profiles.people.change(|book| {
         if book.profiles.is_empty() {
             book.profiles.push(Profile::first()?);

@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
 use super::{
-    pack_paths, presets,
+    make_folder, pack_paths, presets,
     settings_text::{Entry, read_file, write_file},
 };
 use crate::{
@@ -137,11 +137,10 @@ impl Title {
             };
         }
         if let Some(folder) = self.record.path().parent() {
-            // Not the folder of the player: it is missing only when his disk is unplugged.
-            if let Some(per_game) = folder.parent().filter(|per_game| !per_game.exists()) {
-                fs::create_dir(per_game)?;
+            if let Some(per_game) = folder.parent() {
+                make_folder(per_game)?;
             }
-            fs::create_dir_all(folder)?;
+            make_folder(folder)?;
         }
         self.record.change(|kept| {
             *kept = record;

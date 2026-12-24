@@ -136,9 +136,17 @@ pub fn give_back(store: &JsonStore<OwnValues>, options: &[SaveOption]) -> Result
 /// the present edition, which remembers nothing for it.
 fn is_of_a_profile(store: &JsonStore<OwnValues>, value: &str) -> bool {
     store.path().parent().is_some_and(|root| {
-        let inside = value.trim().trim_start_matches('"').strip_prefix(&files::path_for_emulator(root));
-        inside.is_some_and(|rest| rest.starts_with(['/', '\\']))
+        leads_into(value, &files::path_for_emulator(root)) || leads_into(value, &root.to_string_lossy())
     })
+}
+
+/// Bare, quoted, or with the escapes of JSON and TOML, which the present Windows edition writes.
+fn leads_into(value: &str, root: &str) -> bool {
+    let value = value.trim();
+    let bare = || value.trim_matches(['"', '\'']).to_owned();
+    let value = serde_json::from_str(value).unwrap_or_else(|_| bare());
+    let plain = |path: &str| files::path_identity(Path::new(path)).replace('\\', "/");
+    plain(&value).strip_prefix(&plain(root)).is_some_and(|rest| rest.starts_with('/'))
 }
 
 fn by_file<T>(rows: &[T], option: impl Fn(&T) -> &SaveOption) -> BTreeMap<&Path, Vec<&T>> {
@@ -260,6 +268,23 @@ mod tests {
         emulator.place(&path, "\"/ana\"").unwrap();
         emulator.give_back(&path).unwrap();
         assert_eq!(emulator.text(), "[Instance0]\n");
+    }
+
+    // spec 04 R35; the Windows edition writes melonDS's folder with JSON's escapes
+    #[test]
+    fn a_folder_of_a_profile_is_known_however_it_is_spelled() {
+        let root = r"C:\Users\p\GameCore\emu\profile-saves";
+        for value in [
+            r#""C:\\Users\\p\\GameCore\\emu\\profile-saves\\b2\\melonds""#,
+            r#""C:/Users/p/GameCore/emu/profile-saves/b2/melonds""#,
+            r"'C:\Users\p\GameCore\emu\profile-saves\b2\melonds'",
+            r"C:\Users\p\GameCore\emu\profile-saves\b2\pcsx2",
+        ] {
+            assert!(leads_into(value, root), "{value}");
+        }
+        for value in [r#""""#, "", r#""D:\\saves""#, r#""C:/Users/p/GameCore/emu/profile-saves-mine/x""#] {
+            assert!(!leads_into(value, root), "{value}");
+        }
     }
 
     // spec 04 R39

@@ -54,7 +54,16 @@ impl Entry<'_> {
             (None, None) => return text.to_owned(),
             (Some((_, line)), Some(value)) if line.value == value => return text.to_owned(),
             (Some((at, _)), None) => (at, 1, String::new()),
-            (Some((at, line)), Some(value)) => (at, 1, format!("{}{value}{}", line.before, line.end)),
+            (Some((at, line)), Some(value)) => {
+                let before = match self.format {
+                    SettingsFormat::Ini => line.before.to_owned(),
+                    // YAML needs a space before a value, and an empty option has none.
+                    SettingsFormat::Yaml if value.is_empty() => line.before.trim_end().to_owned(),
+                    SettingsFormat::Yaml if line.before.ends_with(':') => format!("{} ", line.before),
+                    SettingsFormat::Yaml => line.before.to_owned(),
+                };
+                (at, 1, format!("{before}{value}{}", line.end))
+            }
             (None, Some(value)) => {
                 let (at, header) = self.place(&lines, end);
                 let option = match self.format {
@@ -128,17 +137,13 @@ impl Entry<'_> {
             SettingsFormat::Yaml => return None,
         };
         let value = after_sign.trim_start();
-        let mut before = text.strip_suffix(value)?.to_owned();
-        if matches!(self.format, SettingsFormat::Yaml) && before.ends_with(':') {
-            before.push(' ');
-        }
-        Some(Line { before, value, end })
+        Some(Line { before: text.strip_suffix(value)?, value, end })
     }
 }
 
 struct Line<'t> {
     /// Up to the value: indentation, key, sign, spaces.
-    before: String,
+    before: &'t str,
     value: &'t str,
     /// `\n`, `\r\n`, or nothing at the end of a file.
     end: &'t str,
@@ -219,6 +224,16 @@ mod tests {
             entry(YAML, Some("Core"), "Threads").write(text, None),
             text.replace("  Threads: 4\n", "")
         );
+    }
+
+    // spec 04 R21
+    #[test]
+    fn an_empty_yaml_option_is_empty_again() {
+        let text = "Video:\n  Sky:\n  Fog: 1\n";
+        let sky = entry(YAML, Some("Video"), "Sky");
+        let changed = sky.write(text, Some("on"));
+        assert_eq!(changed, text.replace("Sky:", "Sky: on"));
+        assert_eq!(sky.write(&changed, Some("")), text);
     }
 
     #[test]

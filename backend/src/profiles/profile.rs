@@ -1,7 +1,7 @@
 //! What a profile is, and the rules of its name and its look. Spec 04 §1.1, §3.
 
 use jiff::Timestamp;
-use serde::{Deserialize, Deserializer, Serialize};
+use serde::{Deserialize, Deserializer, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value};
 use unicode_properties::{GeneralCategory, UnicodeGeneralCategory};
 
@@ -33,19 +33,19 @@ pub struct Profile {
     /// Empty: a box where nobody made profiles.
     pub name: String,
     /// `#rrggbb`.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     pub color: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     pub avatar: Option<String>,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     pub created: String,
     /// The first one, whose saves and hours stay where they were before profiles.
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     pub primary: bool,
     /// Outer `None`: never chosen. Inner `None`: the built-in look, chosen.
-    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "even_null")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "text_or_null")]
     pub theme: Option<Option<String>>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "or_default")]
     pub controllers: Option<Vec<ProfilePad>>,
     /// What this version does not know, kept as it is.
     #[serde(flatten)]
@@ -62,9 +62,9 @@ pub struct ProfilePad {
 /// The whole file. An empty list or an entry without an id is a broken file, which the store puts aside.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Book {
-    #[serde(default, deserialize_with = "text_or_nothing")]
+    #[serde(default, deserialize_with = "or_default")]
     pub active: String,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "or_default")]
     pub auto_login: bool,
     #[serde(deserialize_with = "at_least_one")]
     pub profiles: Vec<Profile>,
@@ -79,8 +79,15 @@ pub fn even_null<'de, D: Deserializer<'de>>(
     Option::deserialize(from).map(Some)
 }
 
-fn text_or_nothing<'de, D: Deserializer<'de>>(from: D) -> std::result::Result<String, D::Error> {
-    Ok(Value::deserialize(from)?.as_str().unwrap_or_default().to_owned())
+/// A value of another kind counts as absent: it must not cost everybody his profile.
+fn or_default<'de, D: Deserializer<'de>, T: DeserializeOwned + Default>(
+    from: D,
+) -> std::result::Result<T, D::Error> {
+    Ok(serde_json::from_value(Value::deserialize(from)?).unwrap_or_default())
+}
+
+fn text_or_null<'de, D: Deserializer<'de>>(from: D) -> std::result::Result<Option<Option<String>>, D::Error> {
+    Ok(serde_json::from_value(Value::deserialize(from)?).ok())
 }
 
 fn at_least_one<'de, D: Deserializer<'de>>(from: D) -> std::result::Result<Vec<Profile>, D::Error> {
@@ -223,9 +230,10 @@ fn is_printable(sign: char) -> bool {
         )
 }
 
-/// Python's `str.casefold` for the letters of names: through the capitals, so that `ß` is `ss`.
+/// Python's `str.casefold` for the letters of names. Signs that stand for two letters, such as `ﬁ`, are kept.
 fn fold(name: &str) -> String {
-    name.to_uppercase().to_lowercase()
+    let lower: String = name.chars().flat_map(char::to_lowercase).collect();
+    lower.replace('ß', "ss").replace('ς', "σ")
 }
 
 #[cfg(test)]
@@ -247,7 +255,11 @@ mod tests {
         .unwrap()
     }
 
-    // spec 04 R2
+    fn is_same(one: &str, other: &str) -> bool {
+        fold(one) == fold(other)
+    }
+
+    // spec 04 R2, X9
     #[test]
     fn a_name_is_trimmed_checked_and_unique_whatever_its_case() {
         let book = two();
@@ -263,6 +275,9 @@ mod tests {
                 if status.as_u16() == 409));
         }
         assert_eq!(book.clean_name("MAPLE", Some("a1")).unwrap(), "MAPLE", "his own name");
+        // Where a detour through capitals and Python's casefold part.
+        assert!(is_same("ΟΔΟΣ", "οδος") && is_same("ẞ", "ss") && is_same("İ", "i\u{307}"));
+        assert!(!is_same("Isıl", "Isil"), "without a dot it is another letter");
     }
 
     // spec 04 R9
@@ -293,6 +308,28 @@ mod tests {
             json!({"profiles": [{"id": "../../x", "name": "x"}]}),
         ] {
             assert!(book(bad.clone()).is_err(), "{bad}");
+        }
+    }
+
+    // spec 04 §3: only a missing id or name makes a broken file
+    #[test]
+    fn one_odd_field_does_not_cost_everybody_his_profile() {
+        for odd in [
+            json!({"color": null}),
+            json!({"avatar": 5}),
+            json!({"created": null}),
+            json!({"primary": null}),
+            json!({"theme": 3}),
+            json!({"controllers": null}),
+            json!({"controllers": [{"id": "054c:0ce6", "name": null}]}),
+        ] {
+            let mut second = json!({"id": "b2", "name": "Robin", "color": "#127a6d"});
+            second.as_object_mut().unwrap().extend(odd.as_object().unwrap().clone());
+            let first = json!({"id": "a1", "name": "Maple", "primary": true});
+            let read =
+                book(json!({"active": "b2", "auto_login": "yes", "profiles": [first, second]})).unwrap();
+            assert_eq!((read.active.as_str(), read.profiles.len()), ("b2", 2), "{odd}");
+            assert_eq!(read.profiles[1].theme, None);
         }
     }
 

@@ -44,6 +44,8 @@ The end of a session gives everything back in the same order, and only then is t
 | The settings window of an emulator saved as the first profile, and counted as play | it has the saves of who plays, and no hours |
 | The repair of the hours looked at the first profile only | every profile |
 | `key=value` was written a second time as `key = value` | replaced where it is, spaces and line ends kept |
+| A `profiles.json` with an id that is not letters and digits was read, and every launch of that profile refused | that file counts as broken: it is kept aside and the box starts with one profile. An id names a folder. Any other odd field counts as absent |
+| A descriptor of a disc was read whatever it was | one that is not a file, or is over 1 MiB, is not read |
 | melonDS refused a second profile when its folder of saves was set by hand | that folder is kept in `.primary.json` and given back |
 
 Kept: a deleted profile leaves its saves and its hours on the disk, and the standby screen still counts those hours.

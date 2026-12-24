@@ -21,6 +21,9 @@ use crate::{
 const DESCRIPTORS: [&str; 6] = [".cue", ".gdi", ".m3u", ".ccd", ".mds", ".toc"];
 const TRACKS: [&str; 4] = [".bin", ".img", ".iso", ".raw"];
 
+/// A list of a hundred tracks is under 20 kB.
+const LARGEST: u64 = 1024 * 1024;
+
 /// What a descriptor names: quoted in a `.cue`, bare in a `.gdi`.
 #[expect(clippy::unwrap_used, reason = "a fixed pattern, which the tests compile")]
 static REFERENCE: LazyLock<Regex> = LazyLock::new(|| {
@@ -75,7 +78,12 @@ fn disc_groups(folder: &Path, names: &[String]) -> Vec<BTreeSet<String>> {
     let stem = |name: &str| text::stem(name).trim().to_lowercase();
     for descriptor in names.iter().filter(|name| has_suffix(name, &DESCRIPTORS)) {
         stems.entry(stem(descriptor)).or_insert(descriptor);
-        let Ok(bytes) = files::read_shared(&folder.join(descriptor)) else { continue };
+        let path = folder.join(descriptor);
+        // A pipe never ends, and an image under the name of a list would fill the memory.
+        if !fs::metadata(&path).is_ok_and(|found| found.is_file() && found.len() <= LARGEST) {
+            continue;
+        }
+        let Ok(bytes) = files::read_shared(&path) else { continue };
         for reference in references(descriptor, &String::from_utf8_lossy(&bytes)) {
             // A list may point into a folder.
             let name = text::base_name(reference.trim()).to_lowercase();
@@ -221,6 +229,20 @@ mod tests {
             renames(&[("d.gdi", "2\n1 0 4 2352 track01.bin 0")], &["d.gdi"]),
             [pair("track01.bin", "d.gdi")]
         );
+    }
+
+    // spec 04 R19
+    #[test]
+    fn a_descriptor_that_cannot_be_one_is_not_read() {
+        let huge = format!("{}\nFILE \"Comet (Track 1).bin\" BINARY", " ".repeat(LARGEST as usize));
+        assert_eq!(renames(&[("Comet.cue", &huge), DUMP[1]], &["Comet.cue"]), []);
+        #[cfg(unix)]
+        {
+            let (folder, _) = folder(&[]);
+            let pipe = folder.path().join("x.m3u");
+            assert!(std::process::Command::new("mkfifo").arg(&pipe).status().unwrap().success());
+            assert!(disc_groups(folder.path(), &["x.m3u".to_owned()]).is_empty(), "a pipe never ends");
+        }
     }
 
     // spec 04 R19; the hours of the other profiles stayed under the old name (X1)

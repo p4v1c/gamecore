@@ -7,7 +7,7 @@
 
 use std::{
     collections::BTreeMap,
-    fs,
+    fs, io,
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -123,9 +123,22 @@ pub async fn release_leftovers(app: &App) -> Result<()> {
     let running: Vec<_> = session.front.into_iter().chain(session.background).collect();
     let work = move || {
         let _held = held;
+        remove_unfinished(&of_worker);
         keep_only(&of_worker, |games| found_again(games, &running))
     };
     app.workers.run("saves", LIMIT, work).await
+}
+
+/// Files a power cut left half written. They only take room: a refusal stops nothing.
+fn remove_unfinished(app: &App) {
+    for folder in [app.paths.profile_saves(), app.paths.profiles()] {
+        match files::remove_leftovers(&folder) {
+            Err(error) if error.kind() != io::ErrorKind::NotFound => {
+                log::warn!("{} is not swept: {error}", folder.display());
+            }
+            _ => {}
+        }
+    }
 }
 
 /// The games of a former server that still run, by the number this one gave them.

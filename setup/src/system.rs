@@ -31,6 +31,18 @@ pub enum Said {
 
 pub type Say<'a> = &'a dyn Fn(Said);
 
+/// What an uninstall takes away only when somebody asks for it. The player's files are not in this list: no
+/// command of ours deletes them.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Also {
+    /// The programs of the emulators and applications.
+    pub emulators: bool,
+    /// Linux: the packages this installer brought, and nothing else needs.
+    pub packages: bool,
+    /// Linux: the account, when this installer made it.
+    pub user: bool,
+}
+
 /// One thing the installer changes on a PC.
 pub trait Step {
     /// Its name in the install record: never changed once released.
@@ -62,6 +74,11 @@ pub trait Step {
         record.step(self.name()).is_some()
     }
 
+    /// Whether an uninstall undoes it. For a step whose work stays unless somebody asks.
+    fn goes(&self, _also: Also) -> bool {
+        true
+    }
+
     /// What `apply` would change, one sentence for each. Empty: all is as it should be. Changes nothing.
     fn plan(&self, settings: &Settings, record: &Record) -> Result<Vec<String>>;
     /// Notes in the record each value it replaces, **then** replaces it.
@@ -76,7 +93,8 @@ pub trait SystemSetup: Send + Sync {
     fn check_system(&self) -> Result<()>;
     /// The record, the lock, the update's own folder. Only administrators write there.
     fn state_dir(&self) -> PathBuf;
-    /// Makes it, and refuses one that another account made.
+    /// Makes it, and refuses one that another account made. On Windows nobody else may even open `setup.lock`
+    /// there: whoever can read a file can lock it.
     fn prepare_state_dir(&self) -> Result<()>;
     /// Only administrators write in this folder of ours from now on, wherever the player put GameCore.
     fn protect(&self, folder: &Path) -> Result<()>;
@@ -88,6 +106,9 @@ pub trait SystemSetup: Send + Sync {
     /// The server, the interface, the web access and the addons. Comes back when they have ended.
     fn stop_all(&self, root: &Path) -> Result<()>;
     fn start_all(&self, root: &Path) -> Result<()>;
+    /// "Updating GameCore. Keep the PC on", over the whole screen, from before GameCore stops until it is back:
+    /// the TV would be black for a minute or two. It belongs to this process and ends with it.
+    fn update_notice(&self, _is_on: bool) {}
     /// `None`: this system cannot tell.
     fn interface_is_shown(&self) -> Option<bool>;
     /// Brings what lives outside the program folder to the version in it: units, tasks, helper.
@@ -101,6 +122,10 @@ pub trait SystemSetup: Send + Sync {
 
     /// A command run in the player's account, or as this program where the player's programs have its rights.
     fn as_player(&self, settings: &Settings, command: Command) -> Command;
+    /// The player's account as the hooks of an addon are told it: `DOMAIN\user` on Windows.
+    fn account(&self, player: &str) -> String {
+        player.to_owned()
+    }
     /// What is in this folder of the player belongs to the player, who may change and delete it.
     fn give_to_player(&self, settings: &Settings, folder: &Path) -> Result<()>;
     /// For the hooks of an addon. `None`: the one of the system is found by its name. `refresh`: nothing runs

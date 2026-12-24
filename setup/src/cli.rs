@@ -19,7 +19,7 @@ use crate::{
     release::{self, MANIFEST, VERSION},
     secret::Secret,
     steps::PASSWORD_VARIABLE,
-    system::{self, Said, SystemSetup},
+    system::{self, Also, Said, SystemSetup},
     update::{apply, fetch, guard},
     wizard,
 };
@@ -28,7 +28,10 @@ const HELP: &str = "usage: gamecore-setup <command>
 
   install [--conf <file>] [--dry-run] [--only <step,step>] [KEY=value ...]
                               install or repair GameCore, or change a setting (CONSOLE_MODE=0)
-  uninstall [--dry-run]       put this PC back as it was; games and saves stay
+  uninstall [--dry-run] [--remove-emulators] [--remove-packages] [--remove-user]
+                              put this PC back as it was; games, saves and settings always stay.
+                              --remove-emulators: the programs of the emulators and applications too
+                              --remove-packages, --remove-user: on Linux, only what GameCore brought
   mode <console|application>  how GameCore starts, on a PC that has it
   wizard                      the same questions on the screen, with a pad
   addon <install|remove|update|list|auth-reset> [name] [--json]
@@ -95,9 +98,8 @@ fn dispatch(system: &Arc<dyn SystemSetup>, name: &str, rest: &[String]) -> Resul
             engine::install(system, request, &say).map(code)
         }
         "uninstall" => {
-            let is_dry_run = rest.flag("--dry-run");
-            rest.end()?;
-            engine::uninstall(system, is_dry_run, &say).map(code)
+            let (also, is_dry_run) = uninstall_request(&mut rest)?;
+            engine::uninstall(system, also, is_dry_run, &say).map(code)
         }
         "wizard" => {
             let release = running_release();
@@ -159,6 +161,17 @@ fn dispatch(system: &Arc<dyn SystemSetup>, name: &str, rest: &[String]) -> Resul
 
 fn code(outcome: Outcome) -> ExitCode {
     ExitCode::from(outcome as u8)
+}
+
+fn uninstall_request(rest: &mut Arguments) -> Result<(Also, bool)> {
+    let also = Also {
+        emulators: rest.flag("--remove-emulators"),
+        packages: rest.flag("--remove-packages"),
+        user: rest.flag("--remove-user"),
+    };
+    let is_dry_run = rest.flag("--dry-run");
+    rest.end()?;
+    Ok((also, is_dry_run))
 }
 
 fn install_request(rest: &mut Arguments) -> Result<Request> {
@@ -339,6 +352,15 @@ mod tests {
         let request = install_request(&mut arguments(&line)).unwrap();
         assert_eq!((request.given["WEB_PORT"].as_str(), request.given["MODE"].as_str()), ("9001", "minimal"));
         assert!(request.is_dry_run && request.only == ["a", "b"]);
+    }
+
+    #[test]
+    fn an_uninstall_takes_more_only_when_it_is_asked() {
+        assert_eq!(uninstall_request(&mut arguments("")).unwrap(), (Also::default(), false));
+        let asked = uninstall_request(&mut arguments("--remove-user --dry-run --remove-emulators")).unwrap();
+        assert_eq!(asked, (Also { emulators: true, packages: false, user: true }, true));
+        // Of the Python edition for Linux: it deleted the games.
+        assert!(uninstall_request(&mut arguments("--purge")).is_err());
     }
 
     #[test]

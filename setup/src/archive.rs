@@ -72,8 +72,8 @@ pub fn unpack(archive: &Path, into: &Path, without: usize, max_bytes: u64) -> Re
     Ok(())
 }
 
-/// One file of the archive, whole or not at all.
-pub fn extract(archive: &Path, name: &str, to: &Path) -> Result<()> {
+/// What one file of the archive holds.
+pub fn read(archive: &Path, name: &str) -> Result<Vec<u8>> {
     let mut content = Vec::new();
     each(archive, &mut |entry, read| {
         if entry.path == Path::new(name) && !entry.is_folder {
@@ -84,6 +84,12 @@ pub fn extract(archive: &Path, name: &str, to: &Path) -> Result<()> {
     if content.is_empty() {
         bail!("the archive holds no {name}");
     }
+    Ok(content)
+}
+
+/// One file of the archive, whole or not at all.
+pub fn extract(archive: &Path, name: &str, to: &Path) -> Result<()> {
+    let content = read(archive, name)?;
     let beside = to.with_extension("new");
     let file = File::create(&beside).with_context(|| beside.display().to_string())?;
     set_mode(&file, Some(0o755))?;

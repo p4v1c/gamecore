@@ -44,12 +44,10 @@ fn it_guards_then_stops_then_refreshes_then_starts() {
     update(&system, &archive_of(folder.path(), Os::Linux, "v2.0.0")).unwrap();
     let asked = system.asked();
     let shown: Vec<&str> = asked.iter().map(|line| line.split(" --root").next().unwrap()).collect();
-    let tail = &shown[shown.len() - 5..];
-    assert_eq!(
-        (tail[0], tail[1], tail[3], tail[4]),
-        ("guard on", "stop v1.0.0", "start v2.0.0", "guard off")
-    );
-    assert!(tail[2].ends_with("state/update/next/gamecore-setup refresh"), "{asked:?}");
+    let tail = &shown[shown.len() - 7..];
+    assert_eq!(tail[..3], ["guard on", "notice on", "stop v1.0.0"]);
+    assert!(tail[3].ends_with("state/update/next/gamecore-setup refresh"), "{asked:?}");
+    assert_eq!(tail[4..], ["start v2.0.0", "notice off", "guard off"]);
 }
 
 // spec 11 R82, R83
@@ -79,7 +77,11 @@ fn a_version_that_does_not_work_is_taken_back() {
         assert_eq!(snapshot(&system), before, "{layout:?} {says}");
         // What lives outside the folder went back too, and GameCore runs.
         let asked = system.asked();
-        assert_eq!(asked[asked.len() - 3..], ["refresh v1.0.0", "start v1.0.0", "guard off"], "{says}");
+        assert_eq!(
+            asked[asked.len() - 4..],
+            ["refresh v1.0.0", "start v1.0.0", "notice off", "guard off"],
+            "{says}"
+        );
         assert_eq!(Server::new(system.port()).health(), Health::Ready);
         assert!(!is_guarded(folder.path()));
     }
@@ -237,4 +239,79 @@ fn the_version_before_comes_back_when_somebody_asks_and_only_once() {
         // And forward again.
         update(&system, &good(folder.path())).unwrap();
     }
+}
+
+// spec 11 R87
+#[test]
+fn a_return_somebody_asks_for_moves_nothing_while_gamecore_runs() {
+    type Break = fn(&mut crate::fake::Behaviour);
+    let faults: [Break; 2] = [|pc| pc.failing.push("stop ".into()), |pc| pc.stops = false];
+    for fault in faults {
+        let folder = tempfile::tempdir().unwrap();
+        let system = installed_pc(folder.path(), Layout::Apart, Os::Windows);
+        update(&system, &archive_of(folder.path(), Os::Windows, "v2.0.0")).unwrap();
+        let before = snapshot(&system);
+        system.asked();
+        system.behave(fault);
+        assert!(roll_back(&system, &QUICK, &|_| {}).is_err());
+        assert_eq!(snapshot(&system), before);
+        let asked = system.asked();
+        assert_eq!(asked[asked.len() - 3..], ["start v2.0.0", "notice off", "guard off"], "{asked:?}");
+        assert!(!is_guarded(folder.path()));
+        // Later, when it does stop.
+        system.behave(|pc| (pc.stops, pc.failing) = (true, vec![]));
+        roll_back(&system, &QUICK, &|_| {}).unwrap();
+    }
+}
+
+/// Windows refuses to move what a program holds open; here, something is in the way of one entry.
+#[test]
+fn one_entry_that_cannot_move_back_does_not_keep_the_others() {
+    let folder = tempfile::tempdir().unwrap();
+    let system = installed_pc(folder.path(), Layout::Apart, Os::Linux);
+    update(&system, &good(folder.path())).unwrap();
+    let plan = Plan::read(&system.state_dir()).unwrap().unwrap();
+    fs::create_dir_all(plan.failed().join("bin/held")).unwrap();
+    assert!(format!("{:#}", swap::undo(&plan).unwrap_err()).contains("bin"));
+    let text = |name: &str| fs::read_to_string(system.root().join(name)).unwrap();
+    assert_eq!((text("shell/GameCore").as_str(), text("VERSION").as_str()), ("v1.0.0 program", "v1.0.0\n"));
+    fs::remove_dir_all(plan.failed()).unwrap();
+    swap::undo(&plan).unwrap();
+    assert_eq!(text("bin/gamecore"), "v1.0.0 program");
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_return_refused_half_way_starts_what_there_is_and_is_repaired_later() {
+    use std::os::unix::fs::PermissionsExt;
+    let folder = tempfile::tempdir().unwrap();
+    let system = installed_pc(folder.path(), Layout::Apart, Os::Linux);
+    let before = snapshot(&system);
+    update(&system, &good(folder.path())).unwrap();
+    let previous = system.root().join(".update/previous");
+    let allow = |mode| fs::set_permissions(&previous, fs::Permissions::from_mode(mode)).unwrap();
+    allow(0o555);
+    system.asked();
+    let error = format!("{:#}", roll_back(&system, &QUICK, &|_| {}).unwrap_err());
+    allow(0o755);
+    assert!(error.contains("could not be put back"), "{error}");
+    assert_eq!(ending(&system), Some(Ending::Broken));
+    assert!(system.asked().iter().any(|line| line.starts_with("start")) && is_guarded(folder.path()));
+    guard::guard(&system).unwrap();
+    assert_eq!(snapshot(&system), before);
+}
+
+#[test]
+fn an_update_refused_by_a_game_keeps_the_way_back() {
+    let folder = tempfile::tempdir().unwrap();
+    let system = installed_pc(folder.path(), Layout::Apart, Os::Linux);
+    let before = snapshot(&system);
+    update(&system, &good(folder.path())).unwrap();
+    system.behave(|pc| pc.survivors = json!(["dolphin"]));
+    system.start_again();
+    assert!(update(&system, &archive_of(folder.path(), Os::Linux, "v3.0.0")).is_err());
+    system.behave(|pc| pc.survivors = json!([]));
+    system.start_again();
+    roll_back(&system, &QUICK, &|_| {}).unwrap();
+    assert_eq!(snapshot(&system), before);
 }

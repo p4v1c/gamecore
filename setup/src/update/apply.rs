@@ -8,14 +8,14 @@ use std::{
     io::Write,
     path::Path,
     thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 use anyhow::{Context, Result, bail};
 use platform::{Os, crash_point};
 
 use super::{
-    fetch::{installed, need_room, signature_of},
+    fetch::{installed, need_room, signature_of, version_of},
     folder, guard,
     last::{Ending, Last, now},
     log_file,
@@ -28,7 +28,7 @@ use crate::{
     download,
     lock::Lock,
     release::{self, Manifest, version_key},
-    server::{Health, Server},
+    server::{Health, Server, wait},
     settings::{Mode, Settings},
     signature,
     system::{Said, Say, SystemSetup},
@@ -183,12 +183,12 @@ impl Update<'_> {
         plan::remove(&staging)?;
         fs::create_dir_all(&staging).with_context(|| staging.display().to_string())?;
         self.system.protect(&settings.root.join(plan::WORK))?;
+        self.to = version_of(archive)?;
         // Twice: a nearly full disk is no place to start a new version.
         need_room(&staging, archive::unpacked_size(archive)?.saturating_mul(2))?;
         self.line("Unpacking...");
         archive::unpack(archive, &staging, 0, MAX_UNPACKED)?;
         let manifest = release::check(&staging, os, None)?;
-        self.to.clone_from(&manifest.version);
         // A true release of last year is signed too, with the faults it had.
         if version_key(&self.to) < version_key(&self.from) {
             bail!("{} is older than the version installed", spoken(&self.to));
@@ -223,6 +223,9 @@ impl Update<'_> {
         if let Some(game) = server.running_game() {
             bail!("{game} was started in the meantime. Close it, then start the update again");
         }
+        // Their saves are put away before anything is stopped. Before the plan too: it takes the place of the one
+        // that knows the way back to the version before this one.
+        server.close_games()?;
         let showed = self.system.interface_is_shown() == Some(true);
         plan.write(self.state)?;
         crash_point("update:planned");
@@ -230,6 +233,7 @@ impl Update<'_> {
         let Err(error) = moved else {
             Last::write(self.state, &plan.from, &plan.to, Ending::Installed, "")?;
             crash_point("update:said");
+            self.system.update_notice(false);
             self.guard_off(&plan);
             self.line(format!("GameCore {} is installed.", spoken(&plan.to)));
             return Ok(());
@@ -238,6 +242,7 @@ impl Update<'_> {
         let (ending, detail) = self.go_back(&plan, &format!("{error:#}"));
         Last::write(self.state, &plan.from, &plan.to, ending, &detail)?;
         crash_point("update:told");
+        self.system.update_notice(false);
         // The guard stays when nothing is whole: the next start of the PC tries again, with nothing running.
         if ending != Ending::Broken {
             self.guard_off(&plan);
@@ -251,18 +256,13 @@ impl Update<'_> {
         swap::clear_the_way(plan)?;
         self.system.guard(true).context("the job that repairs a cut update cannot be made")?;
         crash_point("update:guarded");
-        // Their saves are put away before anything is stopped.
-        server.close_games()?;
-
         plan.phase = Phase::Swapping;
         plan.write(self.state)?;
         crash_point("update:begun");
         self.line(format!("GameCore stops, and comes back in version {}.", spoken(&plan.to)));
         thread::sleep(self.pace.goodbye);
-        self.system.stop_all(&plan.root).context("GameCore did not stop")?;
-        if !wait(self.pace.stopping, || !server.is_listening()) {
-            bail!("something still answers on port {}: nothing was replaced", plan.port);
-        }
+        self.system.update_notice(true);
+        stop(self.system, server, &plan.root, self.pace.stopping)?;
         crash_point("update:stopped");
         swap::swap(plan)?;
         crash_point("update:swapped");
@@ -312,17 +312,22 @@ impl Update<'_> {
         if has_moved && let Err(error) = self.system.stop_all(&plan.root) {
             self.line(format!("{error:#}"));
         }
-        if let Err(error) = swap::undo(plan) {
-            return (Ending::Broken, format!("{why}. The version before could not be put back: {error:#}"));
-        }
+        let undone = swap::undo(plan);
         crash_point("update:undone");
-        if has_moved && let Err(error) = self.system.refresh(&plan.root) {
+        if undone.is_ok()
+            && has_moved
+            && let Err(error) = self.system.refresh(&plan.root)
+        {
             self.line(format!("the services were not put back: {error:#}"));
         }
+        // Also a mixed one: it may still show the TV what happened, and the next start of the PC repairs it first.
         if plan.was_open
             && let Err(error) = self.system.start_all(&plan.root)
         {
             self.line(format!("GameCore did not start again: {error:#}"));
+        }
+        if let Err(error) = undone {
+            return (Ending::Broken, format!("{why}. The version before could not be put back: {error:#}"));
         }
         (if has_moved { Ending::RolledBack } else { Ending::Failed }, why.to_owned())
     }
@@ -335,18 +340,10 @@ impl Update<'_> {
     }
 }
 
-/// Asks until it is true, or the time is over.
-fn wait(limit: Duration, is_so: impl Fn() -> bool) -> bool {
-    let end = Instant::now() + limit;
-    loop {
-        if is_so() {
-            return true;
-        }
-        if Instant::now() > end {
-            return false;
-        }
-        thread::sleep(Duration::from_millis(200).min(limit));
-    }
+/// Everything of GameCore has ended when this comes back. Nothing may move before.
+pub(crate) fn stop(system: &dyn SystemSetup, server: &Server, root: &Path, limit: Duration) -> Result<()> {
+    system.stop_all(root).context("GameCore did not stop")?;
+    server.wait_for_its_end(limit)
 }
 
 /// The version the last update replaced, put back because somebody asks for it.
@@ -376,13 +373,28 @@ pub fn roll_back(system: &dyn SystemSetup, pace: &Pace, say: Say) -> Result<()> 
     }
     let server = Server::new(plan.port);
     plan.was_open = settings.mode == Mode::Console || system.is_open();
-    system.guard(true)?;
     server.close_games()?;
-    plan.phase = Phase::Swapping;
-    plan.write(&state)?;
-    crash_point("back:begun");
     let update = Update { system, state: &state, pace, say, from: plan.from.clone(), to: plan.to.clone() };
+    system.update_notice(true);
+    let ready =
+        stop(system, &server, &plan.root, pace.stopping).and_then(|()| system.guard(true)).and_then(|()| {
+            plan.phase = Phase::Swapping;
+            plan.write(&state)
+        });
+    if let Err(error) = ready {
+        // Nothing has moved: the present version goes on.
+        if plan.was_open
+            && let Err(error) = system.start_all(&plan.root)
+        {
+            update.line(format!("GameCore did not start again: {error:#}"));
+        }
+        system.update_notice(false);
+        let _ = system.guard(false);
+        return Err(error);
+    }
+    crash_point("back:begun");
     let (ending, detail) = update.go_back(&plan, "asked for");
+    system.update_notice(false);
     if ending == Ending::Broken {
         Last::write(&state, &plan.from, &plan.to, ending, &detail)?;
         bail!("{detail}");

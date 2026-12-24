@@ -7,7 +7,11 @@ use super::*;
 use crate::{
     fake::{FakeStep, FakeSystem},
     release,
-    update::testing::{LAYOUTS, Layout, installed_pc, snapshot, updated},
+    update::{
+        last::Last,
+        plan::{Phase, Plan},
+        testing::{LAYOUTS, Layout, installed_pc, snapshot, updated},
+    },
 };
 
 struct Pc {
@@ -88,7 +92,7 @@ fn an_uninstall_puts_back_what_the_install_changed_and_leaves_the_games() {
     // A second run is no reason to forget what was there first.
     assert_eq!(run(&pc, request(&pc)).0.unwrap(), Outcome::Complete);
 
-    assert_eq!(uninstall(&pc.system, false, &|_| {}).unwrap(), Outcome::Complete);
+    assert_eq!(uninstall(&pc.system, Also::default(), false, &|_| {}).unwrap(), Outcome::Complete);
     assert_eq!(
         (of(&pc, "services").as_deref(), of(&pc, "extra"), of(&pc, "desktop")),
         (Some("before"), None, None)
@@ -116,7 +120,8 @@ fn a_dry_run_lists_each_change_and_writes_nothing() {
     run(&pc, request(&pc)).0.unwrap();
     let before = snapshot(&pc.fake);
     let said = RefCell::new(String::new());
-    uninstall(&pc.system, true, &|line| *said.borrow_mut() += &format!("{line:?}\n")).unwrap();
+    uninstall(&pc.system, Also::default(), true, &|line| *said.borrow_mut() += &format!("{line:?}\n"))
+        .unwrap();
     assert!(said.borrow().contains("would undo: services"));
     assert_eq!((snapshot(&pc.fake), of(&pc, "services").as_deref()), (before, Some("ours")));
 }
@@ -185,10 +190,13 @@ fn a_change_of_mode_cut_short_is_finished_by_the_next_one() {
 #[test]
 fn an_uninstall_without_a_record() {
     let linux = pc(Os::Linux);
-    assert_eq!(uninstall(&linux.system, false, &|_| {}).unwrap(), Outcome::Complete);
+    assert_eq!(uninstall(&linux.system, Also::default(), false, &|_| {}).unwrap(), Outcome::Complete);
     let windows = pc(Os::Windows);
     assert!(
-        uninstall(&windows.system, false, &|_| {}).unwrap_err().to_string().contains("no install record")
+        uninstall(&windows.system, Also::default(), false, &|_| {})
+            .unwrap_err()
+            .to_string()
+            .contains("no install record")
     );
 }
 
@@ -198,10 +206,10 @@ fn an_uninstall_that_fails_keeps_what_a_second_one_needs() {
     let pc = pc(Os::Linux);
     run(&pc, request(&pc)).0.unwrap();
     break_step(&pc, "services", true);
-    assert_eq!(uninstall(&pc.system, false, &|_| {}).unwrap(), Outcome::Failed);
+    assert_eq!(uninstall(&pc.system, Also::default(), false, &|_| {}).unwrap(), Outcome::Failed);
     assert!(pc.fake.root().join("bin/gamecore-setup").exists() && of(&pc, "desktop").is_none());
     break_step(&pc, "services", false);
-    assert_eq!(uninstall(&pc.system, false, &|_| {}).unwrap(), Outcome::Complete);
+    assert_eq!(uninstall(&pc.system, Also::default(), false, &|_| {}).unwrap(), Outcome::Complete);
     assert_eq!(of(&pc, "services").as_deref(), Some("before"));
     assert!(!pc.fake.root().exists());
 }
@@ -212,7 +220,12 @@ fn a_game_that_does_not_close_stops_the_uninstall() {
     run(&pc, request(&pc)).0.unwrap();
     pc.fake.behave(|behaviour| behaviour.survivors = json!(["pcsx2"]));
     pc.fake.start_again();
-    assert!(uninstall(&pc.system, false, &|_| {}).unwrap_err().to_string().contains("pcsx2 did not close"));
+    assert!(
+        uninstall(&pc.system, Also::default(), false, &|_| {})
+            .unwrap_err()
+            .to_string()
+            .contains("pcsx2 did not close")
+    );
     assert_eq!(of(&pc, "services").as_deref(), Some("ours"));
 }
 
@@ -223,9 +236,9 @@ fn an_install_and_an_uninstall_never_run_together() {
     run(&pc, request(&pc)).0.unwrap();
     let _held = Lock::take(&pc.fake.state_dir()).unwrap();
     assert!(run(&pc, request(&pc)).0.is_err());
-    assert!(uninstall(&pc.system, false, &|_| {}).is_err());
+    assert!(uninstall(&pc.system, Also::default(), false, &|_| {}).is_err());
     // Looking is always possible.
-    uninstall(&pc.system, true, &|_| {}).unwrap();
+    uninstall(&pc.system, Also::default(), true, &|_| {}).unwrap();
 }
 
 // spec 11 R20
@@ -251,7 +264,11 @@ fn an_install_over_the_python_edition_replaces_its_program_and_keeps_every_file_
             let state = fake.state_dir();
             fs::remove_file(state.join("install-manifest.json")).unwrap();
             let root = fake.root();
-            let text = format!("USER_CREATED=0\nUSER_NAME=player\nGAMECORE_PATH={}\n", root.display());
+            let text = format!(
+                "USER_CREATED=0\nUSER_NAME=player\nGAMECORE_PATH={}\nWEB_PORT={}\n",
+                root.display(),
+                fake.port()
+            );
             fs::write(state.join("manifest.env"), text).unwrap();
         }
         let before = snapshot(&fake);
@@ -312,4 +329,141 @@ fn no_password_is_written_on_the_disk() {
         }
     }
     assert!(!pc.fake.asked().iter().any(|line| line.contains("hunter")));
+}
+
+#[test]
+fn a_running_python_edition_for_linux_closes_its_games_by_its_own_route() {
+    let folder = tempfile::tempdir().unwrap();
+    let pc = with_steps_of_the_folder(folder, |path| installed_pc(path, Layout::Former, Os::Linux));
+    pc.fake.behave(|behaviour| (behaviour.is_former, behaviour.survivors) = (true, json!(["a game"])));
+    pc.fake.start_again();
+    assert!(
+        run(&pc, request(&pc)).0.is_err() && uninstall(&pc.system, Also::default(), false, &|_| {}).is_err()
+    );
+    pc.fake.behave(|behaviour| behaviour.survivors = json!([]));
+    pc.fake.start_again();
+    assert_eq!(run(&pc, request(&pc)).0.unwrap(), Outcome::Complete);
+    assert_eq!(uninstall(&pc.system, Also::default(), false, &|_| {}).unwrap(), Outcome::Complete);
+}
+
+fn with_steps_of_the_folder(folder: tempfile::TempDir, make: impl FnOnce(&Path) -> FakeSystem) -> Pc {
+    let fake = make(folder.path());
+    with_steps(folder, fake)
+}
+
+/// An update cut in the middle, on a disk that lost these entries.
+fn broken(pc: &Pc, lost: &[&str]) {
+    let root = pc.fake.root();
+    let entries = ["bin".to_owned(), "VERSION".to_owned()].into();
+    let mut plan = Plan::new(&root, 1, "v3.0.0", entries, true).unwrap();
+    plan.phase = Phase::Swapping;
+    plan.write(&pc.fake.state_dir()).unwrap();
+    for name in lost {
+        let path = root.join(name);
+        if path.is_dir() { fs::remove_dir_all(path).unwrap() } else { fs::remove_file(path).unwrap() }
+    }
+    assert!(guard::guard(&*pc.system).is_err());
+}
+
+// spec 11 R84
+#[test]
+fn an_installer_with_a_release_repairs_what_the_guard_cannot() {
+    for lost in [vec!["bin"], vec!["bin", "VERSION"], vec!["bin", "VERSION", "release.json"]] {
+        let pc = pc(Os::Linux);
+        run(&pc, request(&pc)).0.unwrap();
+        broken(&pc, &lost);
+        // Without a release there is nothing to repair it with.
+        assert!(run(&pc, Request::default()).0.is_err());
+        let (outcome, said) = run(&pc, request(&pc));
+        assert_eq!(outcome.unwrap(), Outcome::Complete, "{said}");
+        assert!(said.contains("is missing from both versions"), "{said}");
+        assert!(pc.fake.root().join("bin/gamecore").is_file());
+        // The TV has nothing left to tell, and the next start nothing to repair.
+        assert!(!Last::path(&pc.fake.state_dir()).exists());
+        guard::guard(&*pc.system).unwrap();
+        assert_eq!(run(&pc, request(&pc)).0.unwrap(), Outcome::Complete);
+    }
+}
+
+// spec 11 R101
+#[test]
+fn an_uninstall_of_a_broken_version_leaves_nothing_of_it() {
+    let pc = pc(Os::Linux);
+    run(&pc, request(&pc)).0.unwrap();
+    broken(&pc, &["bin", "VERSION", "release.json"]);
+    fs::create_dir(pc.fake.root().join("bin")).unwrap();
+    assert_eq!(uninstall(&pc.system, Also::default(), false, &|_| {}).unwrap(), Outcome::Complete);
+    assert!(!pc.fake.root().join("bin").exists() && !pc.fake.root().join(".update").exists());
+    assert!(!crate::update::folder(&pc.fake.state_dir()).exists() && of(&pc, "guard").is_none());
+}
+
+// spec 11 R87
+#[test]
+fn another_port_does_not_hide_the_server_that_runs() {
+    let pc = pc(Os::Linux);
+    run(&pc, request(&pc)).0.unwrap();
+    pc.fake.behave(|behaviour| behaviour.survivors = json!(["pcsx2"]));
+    pc.fake.start_again();
+    pc.fake.asked();
+    let another = || with(request(&pc), "WEB_PORT", "9");
+    // Twice: the first refusal must not leave the new port in the record.
+    for _ in 0..2 {
+        assert!(format!("{:#}", run(&pc, another()).0.unwrap_err()).contains("pcsx2 did not close"));
+    }
+    assert!(!pc.fake.asked().iter().any(|line| line.starts_with("stop")));
+    pc.fake.behave(|behaviour| behaviour.survivors = json!([]));
+    pc.fake.start_again();
+    assert_eq!(run(&pc, another()).0.unwrap(), Outcome::Complete);
+    assert!(pc.fake.asked().iter().any(|line| line.starts_with("stop")));
+    assert_eq!(Record::open(&pc.fake.state_dir()).unwrap().setting("Port"), Some("9"));
+}
+
+// spec 11 R87
+#[test]
+fn a_server_that_does_not_stop_is_left_running_as_it_was() {
+    let pc = pc(Os::Linux);
+    run(&pc, request(&pc)).0.unwrap();
+    pc.fake.start_again();
+    pc.fake.asked();
+    pc.fake.behave(|behaviour| behaviour.failing.push("stop ".into()));
+    assert!(run(&pc, with(request(&pc), "CONSOLE_MODE", "0")).0.is_err());
+    assert_eq!(pc.fake.asked().last().map(String::as_str), Some("start v2.0.0"));
+    assert_eq!(Record::open(&pc.fake.state_dir()).unwrap().setting("ConsoleMode"), Some("1"));
+}
+
+// spec 11 R90
+#[test]
+fn a_copy_that_fails_leaves_no_half_of_a_release() {
+    let pc = pc(Os::Linux);
+    let asked = request(&pc);
+    let inside = pc.folder.path().join("release/frontend/dist/link");
+    platform::files::link_dir(&inside, pc.folder.path()).unwrap();
+    assert_eq!(run(&pc, asked).0.unwrap(), Outcome::Failed);
+    assert!(!pc.fake.root().join(".update/new").exists());
+}
+
+#[test]
+fn the_emulators_go_only_when_somebody_asks() {
+    let removed = |line: &String| line.ends_with("gamecore emu remove all --files");
+    for (emulators, fails) in [(false, false), (true, false), (true, true)] {
+        let pc = pc(Os::Linux);
+        run(&pc, request(&pc)).0.unwrap();
+        let said = RefCell::new(String::new());
+        let failure = "[gamecore-emu] FAILED ps2: it is open".to_owned();
+        pc.fake.behave(|behaviour| {
+            if fails {
+                (behaviour.answers, behaviour.failing) =
+                    (vec![("emu remove".into(), failure)], vec!["emu remove".into()]);
+            }
+        });
+        pc.fake.asked();
+        let also = Also { emulators, ..Also::default() };
+        let outcome =
+            uninstall(&pc.system, also, false, &|line| *said.borrow_mut() += &format!("{line:?}\n"));
+        // One that stays is told, and is no reason to keep GameCore.
+        assert_eq!(outcome.unwrap(), Outcome::Complete);
+        assert_eq!(pc.fake.asked().iter().any(removed), emulators);
+        assert_eq!(said.borrow().contains("ps2 is still there: it is open"), fails, "{}", said.borrow());
+        assert_eq!(said.borrow().contains("Emulators and applications: left as they are"), !emulators);
+    }
 }

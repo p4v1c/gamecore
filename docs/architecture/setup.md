@@ -31,6 +31,22 @@
 
 A name of a step is a key of the record: it never changes once released.
 
+## What an uninstall leaves
+
+The folder of the player stays whole: no option deletes games, saves or settings. A step whose work also stays unless somebody asks answers so in `Step::goes`:
+
+| Option | Takes away too |
+|---|---|
+| `--remove-emulators` | the programs of the emulators and applications (`gamecore emu remove all --files`); on Linux it was `--remove-flatpaks` |
+| `--remove-packages` | Linux: the packages this installer brought and nothing else needs |
+| `--remove-user` | Linux: the account, when this installer made it |
+
+Options of the Python editions that are gone: `--purge` deleted the games, and no command of this edition does; `--user` and `--path` guessed for a PC without a record, where nothing says what is ours; `--yes` and `-Unattended`, because this command never asks. The question belongs to whoever starts it, such as the entry of Windows' installed applications.
+
+## A GameCore that runs
+
+The port is the one in the record, not the one asked for: a change of `WEB_PORT` must still find the server. Games are closed first, then GameCore is stopped, then the new choices are written. When it does not stop, it is started again and nothing has changed. The Python edition for Linux closes games by `/api/power/close`, tried when `/api/power/close-games` does not exist.
+
 ## Records of the Python editions
 
 Both are read: `manifest.env` of Linux (`former.rs`), `install-manifest.json` of Windows (same file, same names). What they noted is undone by the steps of the same name, or by those that ask for `former::STEP`.
@@ -41,7 +57,7 @@ From `GAMECORE_SETUP_WEB_PASSWORD` and `GAMECORE_LOGON_PASSWORD`, or for the web
 
 ## Lock
 
-`<state>/setup.lock`, held by the operating system for as long as the process lives: install, uninstall, update, return and guard exclude each other, and a dead one blocks nobody.
+`<state>/setup.lock`, held by the operating system for as long as the process lives: install, uninstall, update, return and guard exclude each other, and a dead one blocks nobody. Only an administrator may open the file: whoever can read it could hold it.
 
 ## Wizard
 

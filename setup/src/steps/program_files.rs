@@ -16,11 +16,15 @@ use crate::{
     settings::Settings,
     system::{Say, Step, SystemSetup},
     update::{
+        fetch::need_room,
         folder, guard,
+        last::Last,
         plan::{self, Phase, Plan},
         swap,
     },
 };
+
+pub const PROGRAM_FILES: &str = "program-files";
 
 pub struct ProgramFiles {
     pub system: Arc<dyn SystemSetup>,
@@ -30,7 +34,7 @@ pub struct ProgramFiles {
 
 impl Step for ProgramFiles {
     fn name(&self) -> &'static str {
-        "program-files"
+        PROGRAM_FILES
     }
 
     fn label(&self) -> &'static str {
@@ -47,9 +51,7 @@ impl Step for ProgramFiles {
 
     // The Python editions noted other things than this one; the program is there all the same.
     fn is_recorded(&self, record: &Record) -> bool {
-        record
-            .setting("CodeRoot")
-            .is_some_and(|root| matches!(release::version_in(Path::new(root)), Ok(Some(_))))
+        record.setting("CodeRoot").is_some_and(|root| is_ours(Path::new(root)))
     }
 
     fn plan(&self, settings: &Settings, _record: &Record) -> Result<Vec<String>> {
@@ -74,7 +76,15 @@ impl Step for ProgramFiles {
 
         let mut plan = Plan::new(&settings.root, settings.port, &manifest.version, manifest.entries, false)?;
         plan::remove(&plan.staging())?;
-        copy_tree(release, &plan.staging())?;
+        // Twice, as for an update.
+        let copied = size_of(release)
+            .and_then(|size| need_room(&plan.work(), size.saturating_mul(2)))
+            .and_then(|()| copy_tree(release, &plan.staging()));
+        if let Err(error) = copied {
+            // Hundreds of MB, on what may be a full disk.
+            let _ = plan::remove(&plan.staging());
+            return Err(error);
+        }
         plan.write(&state)?;
         swap::clear_the_way(&plan)?;
         guard::keep_program(&state, os)?;
@@ -88,6 +98,8 @@ impl Step for ProgramFiles {
         }
         plan.phase = Phase::Done;
         plan.write(&state)?;
+        // How an update of the version before ended is no news any more.
+        let _ = fs::remove_file(Last::path(&state));
         guard::finish(&*self.system, &state, &plan)
     }
 
@@ -96,7 +108,15 @@ impl Step for ProgramFiles {
         let root =
             PathBuf::from(record.setting("CodeRoot").context("the record does not say where GameCore is")?);
         plan::remove(&root.join(plan::WORK))?;
-        let mut entries: Vec<_> = release::entries_in(&root)?.into_iter().collect();
+        let mut entries = release::entries_in(&root)?;
+        // A swap that was cut may have lost the files that name them.
+        if let Ok(Some(plan)) = Plan::read(&self.system.state_dir())
+            && plan.phase == Phase::Swapping
+            && plan.root == root
+        {
+            entries.extend(plan.every_entry().into_iter().cloned());
+        }
+        let mut entries: Vec<_> = entries.into_iter().collect();
         // Last: without them, a second try would not know what to delete.
         entries.sort_by_key(|name| {
             [release::MANIFEST, release::VERSION]
@@ -114,14 +134,28 @@ impl Step for ProgramFiles {
             }
         }
         let _ = fs::remove_dir(&root);
-        let _ = fs::remove_dir_all(folder(&self.system.state_dir()));
         Ok(())
     }
 }
 
+/// A version is there, or what a cut update left of one.
+fn is_ours(root: &Path) -> bool {
+    matches!(release::version_in(root), Ok(Some(_))) || root.join(plan::WORK).is_dir()
+}
+
+fn size_of(folder: &Path) -> Result<u64> {
+    let mut total = 0_u64;
+    for entry in fs::read_dir(folder).with_context(|| folder.display().to_string())? {
+        let entry = entry?;
+        let found = entry.metadata()?;
+        total = total.saturating_add(if found.is_dir() { size_of(&entry.path())? } else { found.len() });
+    }
+    Ok(total)
+}
+
 /// `D:\Games` typed by mistake: its `docs` and its `bin` would be taken for ours.
 fn refuse_a_folder_of_others(root: &Path) -> Result<()> {
-    if release::version_in(root)?.is_some() || !root.exists() {
+    if is_ours(root) || !root.exists() {
         return Ok(());
     }
     for entry in fs::read_dir(root).with_context(|| root.display().to_string())? {

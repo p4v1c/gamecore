@@ -92,6 +92,14 @@ impl SystemSetup for Windows {
         command
     }
 
+    /// The record holds a bare name for an account of this PC.
+    fn account(&self, player: &str) -> String {
+        match std::env::var("COMPUTERNAME") {
+            Ok(pc) if !player.contains('\\') => format!("{pc}\\{player}"),
+            _ => player.to_owned(),
+        }
+    }
+
     fn give_to_player(&self, _settings: &Settings, _folder: &Path) -> Result<()> {
         not_ready()
     }

@@ -165,3 +165,18 @@ fn a_copy_that_fails_is_fatal_and_names_its_file() {
     assert!(copy_tree(&from, &to).unwrap_err().to_string().contains("b -> "));
     assert!(copy_tree(Path::new("/no/such/release"), &to).is_err());
 }
+
+// spec 11 R47
+#[test]
+fn the_choice_noted_by_the_python_edition_for_windows_counts_too() {
+    let mut pc = pc();
+    let record = r#"{"settings": {"CodeRoot": "/x", "EMULATORS": "all", "APPS": "all"},
+        "install-emulators": {"Asked": "all|all"}}"#;
+    fs::write(pc.fake.state_dir().join("install-manifest.json"), record).unwrap();
+    pc.record = Record::open(&pc.fake.state_dir()).unwrap();
+    pc.fake.behave(|behaviour| behaviour.answers = vec![("emu list".into(), LIST.into())]);
+    let step = common(&pc.system, None).emulators;
+    let settings = pc.settings("");
+    pc.apply(&*step, &settings).1.unwrap();
+    assert!(pc.fake.asked().last().unwrap().ends_with("emu install ps2 steam"));
+}

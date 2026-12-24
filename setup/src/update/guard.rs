@@ -1,7 +1,7 @@
 //! What a power cut leaves, put right before GameCore starts.
 
 use std::{
-    env, fs,
+    env, fs, io,
     path::{Path, PathBuf},
 };
 
@@ -102,6 +102,20 @@ pub fn finish(system: &dyn SystemSetup, state: &Path, plan: &Plan) -> Result<()>
     }
     crash_point("guard:clean");
     system.guard(false).context("the job that repairs a cut update stays")
+}
+
+/// GameCore leaves this PC, whatever state an update left it in.
+pub fn forget(system: &dyn SystemSetup, state: &Path) -> Result<()> {
+    system.guard(false).context("the job that repairs a cut update stays")?;
+    match fs::remove_file(Plan::path(state)) {
+        Err(error) if error.kind() != io::ErrorKind::NotFound => {
+            return Err(error).context("the plan of the update stays");
+        }
+        _ => {}
+    }
+    // Windows keeps the program that runs.
+    let _ = plan::remove(&folder(state));
+    Ok(())
 }
 
 #[cfg(test)]

@@ -11,10 +11,12 @@ use super::gamecore;
 use crate::{
     record::Record,
     settings::{Choice, Settings},
-    system::{Said, Say, Step, SystemSetup},
+    system::{Also, Said, Say, Step, SystemSetup},
 };
 
 const ASKED: &str = "asked";
+/// The same choice, noted by the Python edition for Windows.
+const FORMER: (&str, &str) = ("install-emulators", "Asked");
 const PREFIX: &str = "[gamecore-emu] ";
 
 pub struct Emulators {
@@ -69,6 +71,15 @@ impl Step for Emulators {
         false
     }
 
+    /// Also those somebody installed later, from the settings page.
+    fn is_recorded(&self, record: &Record) -> bool {
+        record.setting("CodeRoot").is_some()
+    }
+
+    fn goes(&self, also: Also) -> bool {
+        also.emulators
+    }
+
     fn plan(&self, settings: &Settings, _record: &Record) -> Result<Vec<String>> {
         if settings.emulators.is_none() && settings.apps.is_none() {
             return Ok(vec![]);
@@ -81,12 +92,13 @@ impl Step for Emulators {
     }
 
     fn apply(&self, settings: &Settings, record: &mut Record, say: Say) -> Result<()> {
-        let is_same_choice = record
-            .step(self.name())
-            .and_then(|noted| noted.get(ASKED)?.as_str())
-            .is_some_and(|asked| asked == wish(settings));
+        let noted = |(step, what): (&str, &str)| record.step(step)?.get(what)?.as_str();
+        let is_same_choice = noted((self.name(), ASKED))
+            .or_else(|| noted(FORMER))
+            .is_some_and(|asked| asked.eq_ignore_ascii_case(&wish(settings)));
         let ids = self.chosen(settings, is_same_choice, say)?;
-        let failures = if ids.is_empty() { BTreeMap::new() } else { self.install(settings, &ids, say)? };
+        let install: Vec<&str> = ["install"].into_iter().chain(ids.iter().map(String::as_str)).collect();
+        let failures = if ids.is_empty() { BTreeMap::new() } else { self.emu(settings, &install, say)? };
         record.write(self.name(), ASKED, wish(settings).into())?;
         if failures.is_empty() {
             return Ok(());
@@ -97,8 +109,12 @@ impl Step for Emulators {
         bail!("{}. Try again in GameCore, Settings > Emulators & apps", told.join("; "))
     }
 
-    /// The programs stay with their settings and saves, in the player's folder or in the system's packages.
-    fn undo(&self, _record: &Record, _say: Say) -> Result<()> {
+    /// The programs. Their settings and saves stay.
+    fn undo(&self, record: &Record, say: Say) -> Result<()> {
+        let Some(settings) = Settings::installed(record, &self.system.facts())? else { return Ok(()) };
+        for (reason, names) in self.emu(&settings, &["remove", "all", "--files"], say)? {
+            say(Said::Warning(format!("{} is still there: {reason}", names.join(", "))));
+        }
         Ok(())
     }
 }
@@ -126,16 +142,9 @@ impl Emulators {
         Ok(chosen)
     }
 
-    /// Reason, names of those that failed for it.
-    fn install(
-        &self,
-        settings: &Settings,
-        ids: &[String],
-        say: Say,
-    ) -> Result<BTreeMap<String, Vec<String>>> {
-        let arguments: Vec<&str> =
-            ["emu", "install"].into_iter().chain(ids.iter().map(String::as_str)).collect();
-        let mut command = gamecore(&*self.system, settings, &arguments)?;
+    /// Runs `gamecore emu`. Reason, names of those that failed for it.
+    fn emu(&self, settings: &Settings, words: &[&str], say: Say) -> Result<BTreeMap<String, Vec<String>>> {
+        let mut command = gamecore(&*self.system, settings, &[&["emu"], words].concat())?;
         let mut failures = BTreeMap::<String, Vec<String>>::new();
         let mut present = String::new();
         let answer = self.system.run(&mut command, Duration::from_secs(4 * 3600), &mut |line| {

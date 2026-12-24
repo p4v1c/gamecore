@@ -149,6 +149,11 @@ pub fn signature_of(archive: &Path) -> PathBuf {
     name.into()
 }
 
+/// Only of an archive whose signature was checked.
+pub fn version_of(archive: &Path) -> Result<String> {
+    Ok(String::from_utf8_lossy(&archive::read(archive, release::VERSION)?).trim().to_owned())
+}
+
 fn fetch(found: &Release, os: Os, archive: &Path, say: Say) -> Result<()> {
     let name = release::asset(os);
     let asset = |wanted: &str| found.assets.iter().find(|asset| asset.name == wanted);
@@ -168,6 +173,11 @@ fn fetch(found: &Release, os: Os, archive: &Path, say: Say) -> Result<()> {
     if download::to_file(&wanted.browser_download_url, archive, MAX_BYTES, say)? != sum {
         let _ = fs::remove_file(archive);
         bail!("the download does not match its published SHA-256");
+    }
+    // Another one would be offered, and installed, again and again.
+    let version = version_of(archive)?;
+    if version != found.tag_name {
+        bail!("the archive says {version}, the release says {}", found.tag_name);
     }
     say(Said::Line("The download is whole, and signed by GameCore.".to_owned()));
     files::write_atomically(&signature_of(archive), signed.trim().as_bytes()).map_err(download::full_disk)
@@ -226,7 +236,7 @@ fn follow(state: &Path, say: Say, start: impl FnOnce() -> Result<()>) -> Result<
         // Asked before the log is read: its last lines are then never missed.
         let has_begun = Plan::read(state).ok().flatten().is_some_and(|plan| plan.phase == Phase::Swapping);
         let last = Last::read(state).filter(|last| Some(last) != before.as_ref());
-        read += say_new_lines(&log, read, say);
+        say_new_lines(&log, &mut read, say);
         match last {
             Some(last) if last.result == Ending::Installed => return Ok(()),
             Some(last) => bail!("{}", last.detail),
@@ -237,14 +247,18 @@ fn follow(state: &Path, say: Say, start: impl FnOnce() -> Result<()>) -> Result<
     }
 }
 
-fn say_new_lines(log: &Path, from: u64, say: Say) -> u64 {
+fn say_new_lines(log: &Path, from: &mut u64, say: Say) {
     let mut text = Vec::new();
     let read = fs::File::open(log).and_then(|mut file| {
-        file.seek(SeekFrom::Start(from))?;
+        // The second half begins a new one when it has grown too long.
+        if file.metadata()?.len() < *from {
+            *from = 0;
+        }
+        file.seek(SeekFrom::Start(*from))?;
         file.read_to_end(&mut text)
     });
     if read.is_err() {
-        return 0;
+        return;
     }
     // A line still being written waits for its end.
     let whole = text.iter().rposition(|byte| *byte == b'\n').map_or(0, |at| at + 1);
@@ -252,7 +266,7 @@ fn say_new_lines(log: &Path, from: u64, say: Say) -> u64 {
         // After the date.
         say(Said::Line(line.split_once("  ").map_or(line, |(_, words)| words).to_owned()));
     }
-    whole as u64
+    *from += whole as u64;
 }
 
 #[cfg(test)]

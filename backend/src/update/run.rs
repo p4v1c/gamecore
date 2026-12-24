@@ -18,7 +18,9 @@ use crate::{
     foundation::{Error, Event, errors::Result},
 };
 
-const LIMIT: Duration = Duration::from_secs(600);
+/// `gamecore-setup update` ends by itself before: an hour for the download, 5 minutes for a game that is still
+/// played, 10 for the second half to be ready. Shorter, "aborted" would be said of an update that goes on.
+const LIMIT: Duration = Duration::from_secs(90 * 60);
 /// For what a program that has ended left in its pipe.
 const LAST_WORDS: Duration = Duration::from_millis(500);
 
@@ -50,7 +52,9 @@ pub async fn status(app: &App) -> Result<Status> {
 /// kept after a later update, tells nothing about this one.
 fn not_installed(path: &Path, version: &str) -> Option<String> {
     let last: Last = serde_json::from_slice(&files::read_shared(path).ok()?).ok()?;
-    (last.from == version && last.result != "installed").then_some(last.to)
+    let is_told = last.from == version && last.result != "installed";
+    // Refused before anybody knew which version it was: whoever asked has read why.
+    Some(last.to).filter(|to| is_told && !to.is_empty())
 }
 
 pub fn start(app: &App) -> Result<()> {

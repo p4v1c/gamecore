@@ -19,6 +19,9 @@ use platform::Answer;
 pub const WEB_PASSWORD: &str = "GAMECORE_SETUP_WEB_PASSWORD";
 pub const LOGON_PASSWORD: &str = "GAMECORE_LOGON_PASSWORD";
 
+/// For what a program that has ended left in its pipes. A child of it may go on writing for ever.
+const LAST_WORDS: Duration = Duration::from_secs(3);
+
 /// Somebody closed the wizard and meant it.
 static IS_STOPPED: AtomicBool = AtomicBool::new(false);
 
@@ -82,11 +85,15 @@ fn run_unless(
         kept.push('\n');
     };
     let status = loop {
-        if let Ok(line) = heard.recv_timeout(Duration::from_millis(50)) {
+        let line = heard.recv_timeout(Duration::from_millis(50));
+        let is_quiet = line.is_err();
+        if let Ok(line) = line {
             keep(line);
-        } else if let Some(status) = child.try_wait()? {
+        }
+        if let Some(status) = child.try_wait()? {
             break status;
-        } else {
+        }
+        if is_quiet {
             thread::sleep(Duration::from_millis(5));
         }
         if is_stopped.load(Ordering::SeqCst) {
@@ -98,8 +105,10 @@ fn run_unless(
             bail!("{program} did not end within {} s", limit.as_secs());
         }
     };
-    // Its last words, not those of a grandchild that goes on.
-    while let Ok(line) = heard.recv_timeout(Duration::from_millis(50)) {
+    let end = Instant::now() + LAST_WORDS;
+    while Instant::now() < end
+        && let Ok(line) = heard.recv_timeout(Duration::from_millis(50))
+    {
         keep(line);
     }
     Ok(Answer { code: status.code(), stdout, stderr })
@@ -208,6 +217,15 @@ mod tests {
             assert!(run(&mut shell(&script), Duration::from_millis(200), &mut |_| {}).is_err());
             thread::sleep(Duration::from_millis(1300));
             assert!(!mark.exists() && start.elapsed() < Duration::from_secs(10));
+        }
+
+        #[test]
+        fn a_child_that_goes_on_talking_does_not_hold_its_parent() {
+            let script = "(for i in $(seq 900); do echo x; sleep 0.01; done) & echo mine; exit 0";
+            let start = Instant::now();
+            let answer = run(&mut shell(script), Duration::from_secs(8), &mut |_| {}).unwrap();
+            assert!(answer.is_success() && answer.stdout.contains("mine"));
+            assert!(start.elapsed() < Duration::from_secs(7), "{:?}", start.elapsed());
         }
     }
 }

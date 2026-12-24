@@ -203,3 +203,31 @@ fn an_update_that_was_cut_is_put_right_before_another() {
     let error = published(folder.path(), "v2.0.0").ask(&system, |_| {}).0.unwrap_err().to_string();
     assert!(error.contains("restart the PC"), "{error}");
 }
+
+// spec 11 R89
+#[test]
+fn an_archive_of_another_version_than_its_tag_is_not_handed_over() {
+    let folder = tempfile::tempdir().unwrap();
+    let system = installed_pc(folder.path(), Layout::Apart, Os::Linux);
+    let mut wrong = published(folder.path(), "v1.0.0");
+    wrong.tag = "v9.0.0";
+    let error = format!("{:#}", wrong.ask(&system, |_| {}).0.unwrap_err());
+    assert!(error.contains("says v1.0.0") && error.contains("v9.0.0"), "{error}");
+    assert!(!handed(&system) && !system.download_dir().join(NAME).exists());
+}
+
+#[test]
+fn a_log_begun_again_by_the_second_half_is_read_from_its_start() {
+    let folder = tempfile::tempdir().unwrap();
+    let state = folder.path().join("state");
+    fs::create_dir_all(super::super::folder(&state)).unwrap();
+    let log = super::super::log_file(&state);
+    fs::write(&log, "2026  of another day\n".repeat(100)).unwrap();
+    let said = RefCell::new(String::new());
+    let say = |line: Said| *said.borrow_mut() += &format!("{line:?}\n");
+    let _ = follow(&state, &say, || {
+        fs::write(&log, "2026  Unpacking...\n")?;
+        Last::write(&state, "v1.0.0", "v2.0.0", Ending::Failed, "no room")
+    });
+    assert_eq!(said.borrow().as_str(), "Line(\"Unpacking...\")\n");
+}

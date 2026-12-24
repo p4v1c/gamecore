@@ -67,14 +67,11 @@ impl<'a> Addons<'a> {
         let settings = settings.ok().flatten();
         let player = settings.as_ref().map(|settings| settings.player.clone()).or(system.facts().player);
         let port = settings.map_or_else(|| "8765".to_owned(), |settings| settings.port.to_string());
-        Ok(Self::at(
-            system,
-            &root,
-            &data,
-            player.unwrap_or_default(),
-            given("GAMECORE_BACKEND_PORT").unwrap_or(port),
-            say,
-        ))
+        let port = given("GAMECORE_BACKEND_PORT").unwrap_or(port);
+        let addons = Self::at(system, &root, &data, player.unwrap_or_default(), port, say);
+        // Before any hook is looked for.
+        addons.repository.put_back_what_was_cut()?;
+        Ok(addons)
     }
 
     fn at(
@@ -252,7 +249,7 @@ impl<'a> Addons<'a> {
         let mut command = self.hook_command(&file)?;
         command
             .current_dir(self.repository.addon(name))
-            .env("USER_NAME", &self.player)
+            .env("USER_NAME", self.system.account(&self.player))
             .env("GAMECORE_PATH", &self.root)
             .env("GAMECORE_DATA", &self.data)
             .env("GAMECORE_ADDON_API", API.to_string())

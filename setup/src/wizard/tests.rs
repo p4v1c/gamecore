@@ -237,16 +237,14 @@ fn a_wrong_answer_is_said_before_anything_is_changed() {
 #[test]
 fn a_failure_is_shown_with_its_step_and_can_be_tried_again() {
     let window = window(|fake, folder| {
-        let step = FakeStep { is_core: false, ..FakeStep::new("extra", folder) };
-        fake.behave(|pc| (pc.steps, pc.failing) = (vec![step], vec!["extra".to_owned()]));
+        let step = FakeStep { is_core: false, fails: true, ..FakeStep::new("extra", folder) };
+        fake.behave(|pc| pc.steps = vec![step]);
     });
     window.post("install", &window.answers());
     let end = window.until_the_end();
-    if end["outcome"] == "without-an-extra" {
-        assert_eq!(end["problems"].as_array().unwrap().len(), 1, "{end}");
-        assert_ne!(end["problems"][0]["step"], "");
-    }
-    window.fake.behave(|pc| pc.failing.clear());
+    assert_eq!(end["outcome"], "without-an-extra", "{end}");
+    assert_eq!(end["problems"], json!([{"step": "extra", "text": "extra: no luck"}]));
+    window.fake.behave(|pc| pc.steps[0].fails = false);
     window.post("install", &window.answers());
     assert_eq!(window.until_the_end()["outcome"], "complete");
     // Asked with the number of lines of the try before.

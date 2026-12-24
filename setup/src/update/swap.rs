@@ -49,32 +49,31 @@ pub fn swap(plan: &Plan) -> Result<()> {
 /// nothing the second time.
 ///
 /// # Errors
-/// An entry of the version before that is in neither place. The others are back all the same.
+/// An entry that cannot be moved, or that is in neither place. The others are back all the same.
 pub fn undo(plan: &Plan) -> Result<()> {
-    let (previous, failed) = (plan.previous(), plan.failed());
+    let failed = plan.failed();
     fs::create_dir_all(&failed).with_context(|| failed.display().to_string())?;
-    let mut lost = Vec::new();
-    for name in plan.every_entry() {
-        let (here, before) = (plan.root.join(name), previous.join(name));
-        let is_new = if exists(&before) {
-            true
-        } else {
-            if plan.old_entries.contains(name) && !exists(&here) {
-                lost.push(name.as_str());
-            }
-            // Not taken out: what is here is the version before, unless it had none.
-            !plan.old_entries.contains(name)
-        };
-        if is_new && exists(&here) {
-            rename(&here, &failed.join(name))?;
-            crash_point(&format!("undo:without {name}"));
-        }
-        if exists(&before) {
-            rename(&before, &here)?;
-            crash_point(&format!("undo:after {name}"));
-        }
+    let entries = plan.every_entry().into_iter();
+    let faults: Vec<_> =
+        entries.filter_map(|name| put_back(plan, name).err()).map(|error| format!("{error:#}")).collect();
+    if faults.is_empty() { Ok(()) } else { bail!("{}", faults.join("; ")) }
+}
+
+fn put_back(plan: &Plan, name: &str) -> Result<()> {
+    let (here, before) = (plan.root.join(name), plan.previous().join(name));
+    if plan.old_entries.contains(name) && !exists(&before) {
+        // Not taken out: what is here is the version before.
+        return if exists(&here) { Ok(()) } else { bail!("{name} is missing from both versions") };
     }
-    if lost.is_empty() { Ok(()) } else { bail!("{} is missing from both versions", lost.join(", ")) }
+    if exists(&here) {
+        rename(&here, &plan.failed().join(name))?;
+        crash_point(&format!("undo:without {name}"));
+    }
+    if exists(&before) {
+        rename(&before, &here)?;
+        crash_point(&format!("undo:after {name}"));
+    }
+    Ok(())
 }
 
 fn exists(path: &Path) -> bool {

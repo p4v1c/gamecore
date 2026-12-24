@@ -12,8 +12,11 @@ use crate::{
     server::Server,
     settings::{Mode, Settings},
     steps,
-    system::{Said, Say, Step, SystemSetup},
-    update::guard,
+    system::{Also, Said, Say, Step, SystemSetup},
+    update::{
+        apply::{self, Pace},
+        guard,
+    },
 };
 
 /// What a script that started the installer reads. The numbers are those of the present Windows edition.
@@ -49,8 +52,15 @@ pub fn install(system: &Arc<dyn SystemSetup>, request: Request, say: Say) -> Res
         system.prepare_state_dir()?;
         Some(Lock::take(&state)?)
     };
-    if !is_dry_run {
-        guard::recover(&**system, &state)?;
+    let is_asked = |name: &str| request.only.is_empty() || request.only.iter().any(|only| only == name);
+    if !is_dry_run && let Err(error) = guard::recover(&**system, &state) {
+        if request.release.is_none() || !is_asked(steps::PROGRAM_FILES) {
+            return Err(error);
+        }
+        // Its plan stays until the copy writes its own: only that ends the need for a repair.
+        say(Said::Warning(format!(
+            "the last update could neither be finished nor undone ({error:#}): this release takes its place"
+        )));
     }
     let mut record = Record::open(&state)?;
     let facts = system.facts();
@@ -58,6 +68,8 @@ pub fn install(system: &Arc<dyn SystemSetup>, request: Request, say: Say) -> Res
     if record.is_empty() {
         system.check_system()?;
     }
+    // ponytail: that of the services, unless an install that changed it was cut between the two.
+    let present_port = Settings::installed(&record, &facts).ok().flatten().map(|present| present.port);
     let (mut settings, warnings) = Settings::resolve(&request.given, &record, &facts)?;
     settings.web_password_is_new = request.web_password.is_some();
     settings.web_password = request.web_password.or(settings.web_password);
@@ -70,21 +82,31 @@ pub fn install(system: &Arc<dyn SystemSetup>, request: Request, say: Say) -> Res
     if let Some(unknown) = request.only.iter().find(|name| !all.iter().any(|step| step.name() == *name)) {
         bail!("there is no step named {unknown}");
     }
-    let is_asked =
-        |step: &dyn Step| request.only.is_empty() || request.only.iter().any(|name| name == step.name());
-    // One step tried again is not a new choice.
-    if !is_dry_run && request.only.is_empty() {
-        record.set_settings(settings.to_keep())?;
+    let server = Server::new(present_port.unwrap_or(settings.port));
+    let was_running = !is_dry_run && server.is_listening();
+    let start_again = || {
+        let started = system.start_all(&settings.root);
+        started.inspect_err(|error| say(Said::Warning(format!("GameCore did not start again: {error:#}"))))
+    };
+    let mut stopped = Ok(());
+    if was_running {
+        server.close_games().context("GameCore is running")?;
+        stopped = apply::stop(&**system, &server, &settings.root, Pace::default().stopping);
+    }
+    // Written once GameCore has stopped: the record says on which port it runs. One step tried again is not a
+    // new choice.
+    if stopped.is_ok() && !is_dry_run && request.only.is_empty() {
+        stopped = record.set_settings(settings.to_keep());
+    }
+    if let Err(error) = stopped {
+        if was_running {
+            let _ = start_again();
+        }
+        return Err(error);
     }
 
     // By what is noted, not by the mode of the last install: a change cut in the middle is finished here.
     let is_out = |step: &dyn Step| settings.mode == Mode::Application && step.is_console_only();
-    let server = Server::new(settings.port);
-    let was_running = !is_dry_run && server.is_listening();
-    if was_running {
-        server.close_games().context("GameCore is running")?;
-        system.stop_all(&settings.root)?;
-    }
     let mut run = Run {
         settings: &settings,
         record: &mut record,
@@ -93,11 +115,11 @@ pub fn install(system: &Arc<dyn SystemSetup>, request: Request, say: Say) -> Res
         failed_core: false,
         failed_extra: false,
     };
-    for step in all.iter().rev().map(AsRef::as_ref).filter(|step| is_out(*step) && is_asked(*step)) {
+    for step in all.iter().rev().map(AsRef::as_ref).filter(|step| is_out(*step) && is_asked(step.name())) {
         run.take_back(step);
     }
     let asked: Vec<_> =
-        all.iter().map(AsRef::as_ref).filter(|step| !is_out(*step) && is_asked(*step)).collect();
+        all.iter().map(AsRef::as_ref).filter(|step| !is_out(*step) && is_asked(step.name())).collect();
     let total: u32 = asked.iter().map(|step| step.weight()).sum();
     let mut done = 0;
     for step in asked {
@@ -105,8 +127,8 @@ pub fn install(system: &Arc<dyn SystemSetup>, request: Request, say: Say) -> Res
         run.apply(step);
         done += step.weight();
     }
-    if was_running && let Err(error) = system.start_all(&settings.root) {
-        (run.failed_core, _) = (true, say(Said::Warning(format!("GameCore did not start again: {error:#}"))));
+    if was_running && start_again().is_err() {
+        run.failed_core = true;
     }
     let outcome = match (run.failed_core, run.failed_extra) {
         (true, _) => Outcome::Failed,
@@ -193,7 +215,7 @@ impl Run<'_> {
 }
 
 /// Puts back what the record says, last change first. The player's folder stays, whatever happens.
-pub fn uninstall(system: &Arc<dyn SystemSetup>, is_dry_run: bool, say: Say) -> Result<Outcome> {
+pub fn uninstall(system: &Arc<dyn SystemSetup>, also: Also, is_dry_run: bool, say: Say) -> Result<Outcome> {
     let state = system.state_dir();
     let is_there = state.is_dir();
     let mut record = Record::open(&state)?;
@@ -222,8 +244,11 @@ pub fn uninstall(system: &Arc<dyn SystemSetup>, is_dry_run: bool, say: Say) -> R
     let all = system.steps(steps::common(system, None));
     let recorded: Vec<_> =
         all.iter().rev().filter(|step| step.is_recorded(&record)).map(AsRef::as_ref).collect();
-    let (last, first): (Vec<&dyn Step>, Vec<_>) =
-        recorded.into_iter().partition(|step| step.is_undone_last());
+    let (recorded, kept): (Vec<&dyn Step>, Vec<_>) = recorded.into_iter().partition(|step| step.goes(also));
+    for step in kept {
+        say(Said::Line(format!("{}: left as they are", step.label())));
+    }
+    let (last, first): (Vec<_>, Vec<_>) = recorded.into_iter().partition(|step| step.is_undone_last());
     let total = u32::try_from(first.len() + last.len()).unwrap_or(1).max(1);
     let mut run = Run {
         settings: &settings,
@@ -249,6 +274,7 @@ pub fn uninstall(system: &Arc<dyn SystemSetup>, is_dry_run: bool, say: Say) -> R
     if has_failed {
         return Ok(Outcome::Failed);
     }
+    guard::forget(&**system, &state)?;
     record.delete().context("everything was undone, but not the record of it")?;
     say(Said::Progress { percent: 100, label: "GameCore is removed".to_owned() });
     Ok(Outcome::Complete)

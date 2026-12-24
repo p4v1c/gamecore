@@ -44,6 +44,8 @@ pub struct Behaviour {
     pub session: Value,
     /// Of `/api/power/close-games`.
     pub survivors: Value,
+    /// The server is the Python edition for Linux: it closes the games on another route.
+    pub is_former: bool,
     pub steps: Vec<FakeStep>,
     pub defender_lock: Option<&'static str>,
 }
@@ -78,6 +80,7 @@ impl FakeSystem {
                 stops: true,
                 session: json!({}),
                 survivors: json!([]),
+                is_former: false,
                 steps: vec![],
                 defender_lock: None,
             }),
@@ -184,10 +187,13 @@ impl SystemSetup for FakeSystem {
         let version = self.version();
         self.note(format!("start {version}"))?;
         let behaviour = held(&self.behaviour).clone();
-        let is_ready = !behaviour.sick.contains(&version);
-        let started = server::FakeServer::start(self.port, is_ready, behaviour.session, behaviour.survivors)?;
+        let started = server::FakeServer::start(self.port, version, behaviour)?;
         *held(&self.server) = Some(started);
         Ok(())
+    }
+
+    fn update_notice(&self, is_on: bool) {
+        let _ = self.note(format!("notice {}", if is_on { "on" } else { "off" }));
     }
 
     fn interface_is_shown(&self) -> Option<bool> {

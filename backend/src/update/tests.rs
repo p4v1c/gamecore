@@ -118,8 +118,11 @@ async fn a_version_put_back_is_told_and_another_story_is_not() {
         let status = server.get("/api/update/status").await.json();
         assert_eq!(status.get("failed").and_then(Value::as_str), failed, "{from} {result}");
     }
-    fs::write(folder.join("last-update.json"), "{ torn").unwrap();
-    assert_eq!(server.get("/api/update/status").await.json(), json!({"running": false}));
+    let unnamed = json!({"from": "v1.2.3", "to": "", "result": "failed", "detail": "d", "finished": "f"});
+    for text in [unnamed.to_string(), "{ torn".to_owned()] {
+        fs::write(folder.join("last-update.json"), text).unwrap();
+        assert_eq!(server.get("/api/update/status").await.json(), json!({"running": false}));
+    }
 }
 
 /// Answers once with this body, as GitHub.

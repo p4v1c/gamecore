@@ -78,7 +78,21 @@ impl Repository {
             .collect()
     }
 
+    /// What a cut in the middle of `replace` took out and nothing took the place of: it may be the only copy.
+    pub fn put_back_what_was_cut(&self) -> Result<()> {
+        let Ok(kept) = fs::read_dir(self.folder.join(plan::WORK).join("previous")) else { return Ok(()) };
+        for entry in kept {
+            let entry = entry?;
+            let here = self.folder.join(entry.file_name());
+            if here.symlink_metadata().is_err() {
+                fs::rename(entry.path(), &here).with_context(|| here.display().to_string())?;
+            }
+        }
+        Ok(())
+    }
+
     pub fn ensure(&self, say: Say) -> Result<()> {
+        self.put_back_what_was_cut()?;
         if self.folder.join("addons").is_dir() { Ok(()) } else { self.fetch(say) }
     }
 
@@ -90,6 +104,7 @@ impl Repository {
 
     /// `stage` fills the folder that takes the place of the present one.
     pub fn replace(&self, stage: &dyn Fn(&Path) -> Result<()>, say: Say) -> Result<()> {
+        self.put_back_what_was_cut()?;
         let mut plan = Plan {
             root: self.folder.clone(),
             port: 0,

@@ -38,7 +38,13 @@ The architecture (section 14) wanted a rename of the whole folder. On old Linux 
 
 `setup/src/update/guard/tests.rs` ends the process at every `crash_point` of the update, in the three layouts (data apart, data in the program folder, the same as a Python edition left it), and compares every file of the player and of the program. A new step between two writes needs its own `crash_point`: the test fails for a point it never meets.
 
-A guard that cannot put things right stays armed and says so in `last-update.json` (`broken`).
+A guard that cannot put things right stays armed and says so in `last-update.json` (`broken`). What it could move is back, and GameCore is started all the same: it may still say so on the TV. An installer that brings a release then repairs the PC: it copies its own version over what is left. An uninstall deletes the plan with the rest.
+
+A return that somebody asks for (`gamecore-setup rollback`) moves nothing when GameCore does not stop. An update refused because of a game keeps the version before the present one, and the way back to it.
+
+## What the TV shows
+
+`SystemSetup::update_notice` covers the screen from before GameCore stops until the interface is back, or the TV would be black for a minute or two.
 
 ## What is believed
 
@@ -56,7 +62,7 @@ gamecore-release-v1\n<asset name>\n<sha256, 64 lowercase hexadecimal>\n
 
 `<asset>.sig` holds the 128 hexadecimal digits. `RELEASE_KEYS` in `signature.rs` is **empty until the owner makes a key**, and then no release is accepted. The development key is in the source; only the Cargo feature `development-key` accepts it, and `fake` implies it. That a release build refuses it is a test which runs only without features: `cargo test -p setup --lib signature::`.
 
-The signature is checked twice, the second time on a copy the player cannot change. The `gamecore-setup` that finishes the update is taken from that copy too, and not from the program folder, which the player may write in old installs. A release older than the installed one is refused, although signed: it has the faults it had.
+The signature is checked twice, the second time on a copy the player cannot change. The `gamecore-setup` that finishes the update is taken from that copy too, and not from the program folder, which the player may write in old installs. A release older than the installed one is refused, although signed: it has the faults it had. One whose `VERSION` is not the tag it was published under is not handed over: it would be offered again for ever.
 
 ## What a release holds
 
@@ -78,7 +84,8 @@ The signature is checked twice, the second time on a copy the player cannot chan
 |---|---|---|
 | New server ready | 180 s | the 60 s of the architecture were shorter than a first start after an update on a slow disk |
 | A game still played | 300 s, then the update gives up | the player ends his game, never the update |
-| Whole first half | 600 s, then the server ends it | it has changed nothing |
+| Second half ready to replace | 600 s after it was started, then the first half gives up | unpacking and trying on a slow disk |
+| Whole first half | 90 min, then the server ends it | more than all its own limits together, the download's hour included: shorter, the page would say "aborted" of an update that goes on |
 | Room | twice the unpacked size | |
 
 At that limit the server ends `gamecore-setup update` alone and not what it started: by then that is the second half, which must live.

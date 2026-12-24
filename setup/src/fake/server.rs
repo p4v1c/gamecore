@@ -11,7 +11,9 @@ use std::{
     time::Duration,
 };
 
-use serde_json::{Value, json};
+use serde_json::json;
+
+use super::Behaviour;
 
 pub struct FakeServer {
     is_over: Arc<AtomicBool>,
@@ -19,8 +21,17 @@ pub struct FakeServer {
 }
 
 impl FakeServer {
-    pub fn start(port: u16, is_ready: bool, session: Value, survivors: Value) -> std::io::Result<Self> {
-        let listener = TcpListener::bind(("127.0.0.1", port))?;
+    pub fn start(port: u16, version: String, behaviour: Behaviour) -> std::io::Result<Self> {
+        // A program another test starts holds a copy of the former socket for an instant.
+        let mut listener = TcpListener::bind(("127.0.0.1", port));
+        for _ in 0..50 {
+            if listener.is_ok() {
+                break;
+            }
+            thread::sleep(Duration::from_millis(20));
+            listener = TcpListener::bind(("127.0.0.1", port));
+        }
+        let listener = listener?;
         listener.set_nonblocking(true)?;
         let is_over = Arc::new(AtomicBool::new(false));
         let stop = is_over.clone();
@@ -28,7 +39,7 @@ impl FakeServer {
             while !stop.load(Ordering::Relaxed) {
                 match listener.accept() {
                     Ok((client, _)) => {
-                        let _ = answer(client, is_ready, &session, &survivors);
+                        let _ = answer(client, &version, &behaviour);
                     }
                     Err(_) => thread::sleep(Duration::from_millis(2)),
                 }
@@ -47,7 +58,7 @@ impl Drop for FakeServer {
     }
 }
 
-fn answer(mut client: TcpStream, is_ready: bool, session: &Value, survivors: &Value) -> std::io::Result<()> {
+fn answer(mut client: TcpStream, version: &String, pc: &Behaviour) -> std::io::Result<()> {
     client.set_nonblocking(false)?;
     client.set_read_timeout(Some(Duration::from_millis(500)))?;
     let mut request = [0; 2048];
@@ -55,10 +66,12 @@ fn answer(mut client: TcpStream, is_ready: bool, session: &Value, survivors: &Va
     let request = String::from_utf8_lossy(request.get(..read).unwrap_or_default()).into_owned();
     let path = request.split_whitespace().nth(1).unwrap_or_default();
     let (status, body) = match path {
-        "/api/ready" if is_ready => ("200 OK", json!({"ready": true})),
+        "/api/ready" if !pc.sick.contains(version) => ("200 OK", json!({"ready": true})),
         "/api/ready" => ("503 Service Unavailable", json!({"ready": false})),
-        "/api/games/session" => ("200 OK", session.clone()),
-        "/api/power/close-games" => ("200 OK", json!({"survivors": survivors})),
+        "/api/games/session" => ("200 OK", pc.session.clone()),
+        "/api/power/close-games" if !pc.is_former => ("200 OK", json!({"survivors": pc.survivors})),
+        "/api/power/close" if pc.is_former && pc.survivors == json!([]) => ("200 OK", json!({"forced": 0})),
+        "/api/power/close" if pc.is_former => ("500 Internal Server Error", json!({})),
         _ => ("404 Not Found", json!({})),
     };
     let body = body.to_string();

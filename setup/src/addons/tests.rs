@@ -198,3 +198,24 @@ fn the_list_is_for_a_program_or_for_a_person() {
     assert!(said.contains("broken"));
     assert!(as_text(&list).contains("installed (update: 1.2 to 1.3) rom-manager"));
 }
+
+#[test]
+fn a_repository_cut_in_the_middle_of_its_swap_comes_back_without_a_network() {
+    let pc = pc(Os::Linux);
+    pc.addon("rom-manager", GOOD);
+    let kept = pc.repository().join(".update/previous");
+    fs::create_dir_all(&kept).unwrap();
+    fs::rename(pc.repository().join("addons"), kept.join("addons")).unwrap();
+    let nowhere = "http://127.0.0.1:1/a.tar.gz";
+    let (done, _) = pc.run(|addons| {
+        let repository = &addons.repository;
+        repository.replace(&|staging| repository.download(nowhere, staging, &|_| {}), &|_| {})
+    });
+    assert!(done.is_err());
+    assert!(pc.repository().join("addons/rom-manager/addon.json").is_file());
+    // And before the network is asked at all.
+    fs::create_dir_all(&kept).unwrap();
+    fs::rename(pc.repository().join("addons"), kept.join("addons")).unwrap();
+    pc.run(|addons| addons.repository.ensure(&|_| {})).0.unwrap();
+    assert!(pc.repository().join("addons/rom-manager/addon.json").is_file());
+}

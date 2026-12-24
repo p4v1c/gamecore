@@ -1,8 +1,13 @@
 //! One install, update or removal at a time, told on `/ws`. Spec 01 §2.7.
 
 use std::{
-    sync::atomic::{AtomicBool, Ordering},
-    time::Duration,
+    cell::Cell,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+    time::{Duration, Instant},
 };
 
 use super::command::{Ended, addon_command, follow};
@@ -15,6 +20,10 @@ use crate::{
 const LIMIT: Duration = Duration::from_secs(600);
 /// For the last words of the command, and its end.
 const MARGIN: Duration = Duration::from_secs(30);
+/// Lines sent before the screens are waited for. `/ws` closes a client that is 256 events behind.
+const LINES_AHEAD: usize = 64;
+/// `/ws` closes a client that takes nothing for two seconds: this one is behind it.
+const SLOWEST_SCREEN: Duration = Duration::from_secs(3);
 
 /// `[a-z0-9][a-z0-9-]*`: it becomes an argument and the name of a folder.
 fn is_name(name: &str) -> bool {
@@ -41,7 +50,16 @@ async fn run(app: App, action: &'static str, name: String) {
         let (inside, of_worker) = (app.clone(), name.clone());
         let work = move || {
             let command = addon_command(&inside, &[action, &of_worker]);
-            Ok::<_, Error>(follow(command, LIMIT, &|line| tell(&inside, line)))
+            let count = Cell::new(0);
+            let on_line = |line| {
+                count.set(count.get() + 1);
+                if count.get() % LINES_AHEAD == 0 {
+                    tell_and_wait(&inside, line);
+                } else {
+                    tell(&inside, line);
+                }
+            };
+            Ok::<_, Error>(follow(command, LIMIT, &on_line))
         };
         let why = match app.workers.run("addon command", LIMIT + MARGIN, work).await {
             Ok(Ended::Well) => None,
@@ -65,6 +83,19 @@ fn tell(app: &App, line: String) {
     app.events.send(&Event::AddonLog { line });
 }
 
+/// Until every screen has taken this line, and so all those before it: a command may say thousands at once.
+fn tell_and_wait(app: &App, line: String) {
+    let mut events = app.events.subscribe();
+    tell(app, line);
+    // The first event since, this line or one just before it. The bus lets go of it when all have taken it.
+    let Ok(frame) = events.try_recv() else { return };
+    drop(events);
+    let end = Instant::now() + SLOWEST_SCREEN;
+    while Arc::strong_count(&frame) > 1 && Instant::now() < end {
+        thread::sleep(Duration::from_millis(1));
+    }
+}
+
 /// Also when the work panics.
 struct Busy<'a>(&'a AtomicBool);
 
@@ -83,11 +114,13 @@ mod tests {
     use std::{fs, process::Command};
 
     use axum::http::{Method, StatusCode};
+    use futures_util::StreamExt;
     use serde_json::{Value, json};
     use tokio::{sync::broadcast::Receiver, time::timeout};
+    use tokio_tungstenite::connect_async;
 
     use super::*;
-    use crate::server::testing::TestServer;
+    use crate::server::{listen, serve, testing::TestServer};
 
     /// Puts a shell script where the installer puts its program.
     fn stand_in(server: &TestServer, script: &str) {
@@ -183,5 +216,29 @@ mod tests {
         let told = |name: &str| command.get_envs().find(|(key, _)| *key == name).unwrap().1.unwrap();
         assert_eq!(told("GAMECORE_DATA"), roots.data.as_os_str());
         assert_eq!(told("GAMECORE_BACKEND_PORT"), "8765");
+    }
+
+    #[tokio::test]
+    async fn a_screen_hears_every_line_of_a_command_that_says_a_lot() {
+        let server = TestServer::start();
+        stand_in(&server, "seq 1 5000");
+        let listener = listen(0).await.unwrap();
+        let address = listener.local_addr().unwrap();
+        tokio::spawn(serve(listener, server.app.clone()));
+        let (mut screen, _) = connect_async(format!("ws://{address}/ws")).await.unwrap();
+        assert_eq!(server.post("/api/addons/roms/install", json!({})).await.status, StatusCode::OK);
+        let mut lines = Vec::new();
+        let done = loop {
+            let said = timeout(Duration::from_secs(20), screen.next()).await.unwrap();
+            let said = said.expect("the screen was thrown out").unwrap();
+            let Ok(mut event) = serde_json::from_slice::<Value>(&said.into_data()) else { continue };
+            match event["event"].as_str() {
+                Some("addon:log") => lines.push(event["data"]["line"].as_str().unwrap().to_owned()),
+                Some("addon:done") => break event["data"].take(),
+                _ => {}
+            }
+        };
+        assert_eq!(done["success"], true);
+        assert_eq!(lines, (1..=5000).map(|number| number.to_string()).collect::<Vec<_>>());
     }
 }

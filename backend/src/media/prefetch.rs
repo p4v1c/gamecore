@@ -74,9 +74,7 @@ pub async fn run(app: App) {
     loop {
         let systems = app.media.prefetch.take();
         if !systems.is_empty() {
-            for system in systems {
-                work_on(&app, system).await;
-            }
+            work_on(&app, systems).await;
         } else if is_migrated {
             app.media.prefetch.wake.notified().await;
         } else {
@@ -104,20 +102,24 @@ async fn queue_all(app: &App) {
 pub async fn emulator_tiles(app: &App) -> Result<Vec<Tile>> {
     let copy = app.clone();
     let tiles = app.workers.run("library", LIST, move || packs::tiles(&copy)).await?;
-    let has_games = |tile: &&Tile| tile.kind.as_deref() == Some("emulator") && tile.roms_path.is_some();
+    let has_games = |tile: &&Tile| !tile.is_app() && tile.roms_path.is_some();
     Ok(tiles.iter().filter(has_games).cloned().collect())
 }
 
-async fn work_on(app: &App, system: SystemId) {
-    let (copy, id) = (app.clone(), system.clone());
-    let games = match app.workers.run("library", LIST, move || new_games(&copy, &id)).await {
-        Ok(games) => games,
-        Err(error) => return log::warn!("{system}: nothing is fetched ahead: {}", error.words()),
-    };
+/// All of them in one batch: the grid of the last console is not to wait for the pictures of the first.
+async fn work_on(app: &App, systems: Vec<SystemId>) {
+    let mut games = Vec::new();
+    for system in systems {
+        let (copy, id) = (app.clone(), system.clone());
+        match app.workers.run("library", LIST, move || new_games(&copy, &id)).await {
+            Ok(new) => games.extend(new),
+            Err(error) => log::warn!("{system}: nothing is fetched ahead: {}", error.words()),
+        }
+    }
     if !games.is_empty() {
         let count = games.len();
         fetch_all(app, games).await;
-        log::info!("{system}: {count} new games looked at");
+        log::info!("{count} new games looked at");
     }
 }
 
@@ -153,20 +155,34 @@ async fn fetch_all(app: &App, games: Vec<Game>) {
 
 /// What the themes draw: the faces of the box, the scenes. Never a scrape: the manifest names them all.
 async fn warm(app: &App, game: &Game) {
-    let folder = game.folder(&app.paths);
-    let Some(manifest) = Manifest::read(&folder).filter(|manifest| manifest.found) else { return };
-    for slug in &app.config.warm_media {
-        let is_missing = manifest
-            .media
-            .get(slug.as_str())
-            .is_some_and(|medium| !medium.blank && files::on_disk(game, app, medium).is_none());
-        if is_missing {
-            wait_for_screen(app).await;
-            if let Err(error) = fetch(app, game, slug).await {
-                log::debug!("{slug} of {}: {}", game.name, error.words());
-            }
+    let lock = app.media.lock(game).await;
+    let copy = (app.clone(), game.clone());
+    let look = move || {
+        let _lock = lock;
+        Ok::<_, io::Error>(not_on_disk(&copy.0, &copy.1))
+    };
+    let missing = app.workers.run("covers", LIST, look).await.unwrap_or_else(|error| {
+        log::debug!("the pictures of {} are not looked at: {}", game.name, error.words());
+        Vec::new()
+    });
+    for slug in missing {
+        wait_for_screen(app).await;
+        if let Err(error) = fetch(app, game, &slug).await {
+            log::debug!("{slug} of {}: {}", game.name, error.words());
         }
     }
+}
+
+/// Those a theme draws that the game has. Blocks.
+fn not_on_disk(app: &App, game: &Game) -> Vec<String> {
+    // Taken over here: a game that has its cover and its text is not scraped again.
+    let folder = game.known_folder(&app.paths);
+    let Some(manifest) = Manifest::read(&folder).filter(|manifest| manifest.found) else { return Vec::new() };
+    let is_missing = |slug: &&String| {
+        let medium = manifest.media.get(slug.as_str());
+        medium.is_some_and(|medium| !medium.blank && files::on_disk(game, app, medium).is_none())
+    };
+    app.config.warm_media.iter().filter(is_missing).cloned().collect()
 }
 
 /// One file of a game, under its lock.

@@ -137,3 +137,29 @@ fn the_pc_a_game_needs_is_asked_once_and_never_offline() {
     manifest(&bench.app, &other, false).unwrap();
     assert!(bench.asked().is_empty());
 }
+
+/// The first game of a series has the same folder name in both editions, and may find another's manifest.
+#[test]
+fn the_manifest_of_another_game_goes_to_its_own_folder() {
+    for has_its_own in [false, true] {
+        let bench = Bench::new(&KEYS);
+        bench.tell(|_| (404, vec![]));
+        let game = |name: &str| bench.game("nes", name, json!({}), Some(b"x"));
+        let (first, third) = (game("Super Mario Bros.nes"), game("Super Mario Bros. 3.nes"));
+        let of_third = |title: &str| {
+            json!({"found": true, "lang": "en", "filename": "/roms/nes/Super Mario Bros. 3.nes",
+                "meta": {"title": title}, "media": {"video": {"file": "video.mp4"}}})
+        };
+        let shared = bench.manifest(&first, of_third("old"));
+        fs::write(shared.join("video.mp4"), "x").unwrap();
+        if has_its_own {
+            bench.manifest(&third, of_third("new"));
+        }
+        let found = manifest(&bench.app, &first, false).unwrap();
+        assert!(!found.found && found.media.is_empty());
+        let wanted = if has_its_own { "new" } else { "old" };
+        assert_eq!(bench.read_manifest(&third).meta.title, wanted);
+        let is_clip_there = third.folder(&bench.app.paths).join("video.mp4").is_file();
+        assert_eq!(is_clip_there, !has_its_own);
+    }
+}

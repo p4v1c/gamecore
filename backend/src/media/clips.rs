@@ -95,7 +95,7 @@ async fn ranked(app: &App) -> Result<Vec<Pick>> {
                 let game = Game::of(&app_, &tile, &listed.filename);
                 let hours = played.get(&(game.system.clone(), game.name.clone()));
                 picks.push(Pick {
-                    folder: game.folder(&app_.paths),
+                    folder: game.known_folder(&app_.paths),
                     display_name: listed.display_name,
                     last_played: hours.and_then(|hours| hours.last.clone()),
                     value: hours.map_or(0.0, |hours| hours.value(now)),

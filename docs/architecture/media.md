@@ -35,8 +35,9 @@ The first that answers wins: the file on the disk, the flat folder of the first 
 The developer id is the same for every GameCore in the world, and it is what gets banned.
 
 - One request at a time, 1.2 s apart, questions and files together. A test times it.
-- 429 and "maximum threads" wait, three tries. Quota used up or sign-in refused: no request for an hour.
+- 429 and "maximum threads" wait, three tries. Quota used up or sign-in refused: no request for an hour, and nobody waits for its turn meanwhile. A 403 for one file is about that file only.
 - The addresses of a manifest are written without the keys. They are put back at the download, for `https` and `screenscraper.fr` only.
+- Files above 384 MiB get no digest. `GAMEMEDIA_HASH_MAX`, which changed that in the present editions, is not read any more: no installer set it.
 - A digest is a proof only when the answer gives it back; otherwise the title is compared too.
 - A flat plate stands for "none": the file is asked from LaunchBox, or the entry becomes `blank`.
 
@@ -48,17 +49,17 @@ Compared on 2026-12-24 with the Python edition over the dump of that day: the 19
 
 A title without one Latin letter normalises to nothing. Its own letters are compared then, and only a near equality is taken.
 
-Folder of a game: the name without its suffix (without two after `.zip`, `.7z`, `.rar`), in lower-case ASCII. The present editions always removed two, so that `Super Mario Bros. 2` and `3` shared one folder. Such a folder goes to the game its manifest names; the others are looked for again.
+Folder of a game: the name without its suffix, in lower-case ASCII. After `.zip`, `.7z` and `.rar` a second one goes too when it looks like one: `game.nds.zip`, but not `Dr. Mario.zip`. The present editions always removed two, so that `Super Mario Bros`, `Super Mario Bros. 2` and `3` shared one folder. Such a folder goes to the game its manifest names, the first time any of them is looked at (`Game::known_folder`); the others are looked for again.
 
 ## Locks and threads
 
-One lock for each game: the second question waits and reads what the first found. Two games never wait for each other, except for ScreenScraper's pace. Searches and downloads run in `Slow::Downloads`, encoding in `Slow::Pictures`, one at a time: a large cover takes 64 MB.
+One lock for each game: the second question waits and reads what the first found. Two games have no lock in common but the turn at ScreenScraper, which one request keeps until its answer or its file is there: an account may only have one at a time. Searches and downloads run in `Slow::Downloads`, which has two places: while a long clip comes from ScreenScraper and another game waits for its turn there, the covers of the other sources wait too. Encoding runs in `Slow::Pictures`, one at a time: a large cover takes 64 MB.
 
 ## When nobody plays
 
 | Task | Starts after | What it does |
 |---|---|---|
-| pictures ahead | 15 s | covers and texts of the new games, three at a time; then the slugs of `GAMECORE_WARM_MEDIA`; once, the PNG covers left by older versions |
+| pictures ahead | 15 s | covers and texts of the new games of every console, three at a time; then the slugs of `GAMECORE_WARM_MEDIA`; once, the PNG covers left by older versions |
 | media index | 60 s | builds the LaunchBox index if it is missing, then looks at every game again. `GAMECORE_MEDIA_INDEX=0` stops it |
 | clips | 180 s, then every 3 h | keeps the clips of the most played games within `GAMECORE_STANDBY_VIDEO_CAP_GB` |
 

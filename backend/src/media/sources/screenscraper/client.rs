@@ -60,11 +60,15 @@ impl Client {
         thread::sleep(time);
     }
 
-    /// Waits for its turn. The next request leaves once the answer is dropped.
-    fn turn(&self) -> MutexGuard<'_, Turn> {
+    /// Waits for its turn. The next request leaves once the answer is dropped. `None`: closed for the hour,
+    /// said at once.
+    fn turn(&self) -> Option<MutexGuard<'_, Turn>> {
         let mut turn = self.turn.lock().unwrap_or_else(PoisonError::into_inner);
+        if turn.is_closed() {
+            return None;
+        }
         self.keep_pace(&mut turn);
-        turn
+        Some(turn)
     }
 
     fn keep_pace(&self, turn: &mut Turn) {
@@ -120,14 +124,14 @@ fn with_keys(app: &App, address: &str) -> Url {
 
 /// One file, at the same pace as the questions.
 pub fn download(app: &App, address: &str, path: &Path) -> Result<(), DownloadError> {
-    let mut turn = app.media.screenscraper.turn();
-    if turn.is_closed() {
-        return Err(DownloadError::Network("ScreenScraper is closed for the hour".into()));
-    }
+    let closed = || DownloadError::Network("ScreenScraper is closed for the hour".into());
+    let mut turn = app.media.screenscraper.turn().ok_or_else(closed)?;
     let url = with_keys(app, address);
     let done = web::to_file(app, &url, Caller::Scraper, MEDIA_LIMIT, web::MEDIA_BYTES, path);
     if let Err(DownloadError::Status { code, .. }) = done
         && closes(code)
+        // Only about this file.
+        && code != 403
     {
         turn.closed_at = Some(SystemTime::now());
     }
@@ -151,10 +155,8 @@ enum Reply {
 /// `None`: the server says it does not know this game.
 pub fn call(app: &App, endpoint: &str, fields: &[(&str, &str)]) -> Answer<Value> {
     let client = &app.media.screenscraper;
-    let mut turn = client.turn();
-    if turn.is_closed() {
-        return Err(Unreachable("quota used up or sign-in refused less than an hour ago".into()));
-    }
+    let closed = || Unreachable("quota used up or sign-in refused less than an hour ago".into());
+    let mut turn = client.turn().ok_or_else(closed)?;
     let fixed = [("softname", "gamecore"), ("output", "json")];
     let pairs = keys(app).into_iter().chain(fixed).chain(fields.iter().copied());
     let url = Url::new(format!("{API}{endpoint}?{}", web::query(pairs)));

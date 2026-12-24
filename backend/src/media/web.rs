@@ -17,7 +17,8 @@ use crate::{
 pub const MEDIA_BYTES: u64 = 128 << 20;
 /// The largest answer in words: the list of consoles has 4 MB, one of libretro's lists 3.
 pub const PAGE_BYTES: u64 = 32 << 20;
-pub const SHORT: Duration = Duration::from_secs(10);
+/// For a whole page over a slow line. A server that sends nothing is given up much sooner.
+const PAGE_LIMIT: Duration = Duration::from_secs(120);
 
 /// A question that could not be asked. Says nothing about the game, so nothing is remembered.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,7 +46,7 @@ const SCRAPER: &[(&str, &str)] = &[("user-agent", "gamescrape/2.0")];
 
 /// One page, in memory. A server that is down, busy or closed to us says nothing about the game.
 pub fn page(app: &App, url: &Url, caller: Caller) -> Answer<Vec<u8>> {
-    match bytes(app, url, caller, SHORT, PAGE_BYTES) {
+    match bytes(app, url, caller, PAGE_LIMIT, PAGE_BYTES) {
         Ok(bytes) => Ok(Some(bytes)),
         Err(DownloadError::Status { code, .. }) if !is_transient(code) => Ok(None),
         Err(error) => Err(Unreachable(format!("{}: {error}", url.host()))),
@@ -148,21 +149,22 @@ pub fn rewritten(address: &str, without: &[&str], with: &[(&str, &str)]) -> Stri
 #[cfg(any(test, feature = "fake"))]
 #[derive(Default)]
 pub struct Pretended {
-    pages: std::sync::Mutex<Option<Box<Pages>>>,
+    pages: std::sync::Mutex<Option<std::sync::Arc<Pages>>>,
     asked: std::sync::Mutex<Vec<(std::time::Instant, String)>>,
 }
 
 /// Gives the status and the body for an address. A status of 0: no connection.
 #[cfg(any(test, feature = "fake"))]
-type Pages = dyn Fn(&str) -> (u16, Vec<u8>) + Send;
+type Pages = dyn Fn(&str) -> (u16, Vec<u8>) + Send + Sync;
 
 #[cfg(any(test, feature = "fake"))]
 impl Pretended {
     fn answer(&self, url: &Url) -> Result<Vec<u8>, DownloadError> {
         let locked = |_| DownloadError::Network("no network".into());
         self.asked.lock().map_err(|_| locked(()))?.push((std::time::Instant::now(), url.reveal().into()));
-        let pages = self.pages.lock().map_err(|_| locked(()))?;
-        match pages.as_ref().map(|pages| pages(url.reveal())) {
+        // Not held while the page is made: two may be asked at once.
+        let pages = self.pages.lock().map_err(|_| locked(()))?.clone();
+        match pages.map(|pages| pages(url.reveal())) {
             Some((200, body)) => Ok(body),
             None | Some((0, _)) => Err(locked(())),
             Some((code, _)) => Err(DownloadError::Status { code, retry_after: None }),
@@ -172,8 +174,8 @@ impl Pretended {
 
 #[cfg(test)]
 impl Pretended {
-    pub fn tell(&self, pages: impl Fn(&str) -> (u16, Vec<u8>) + Send + 'static) {
-        *self.pages.lock().unwrap() = Some(Box::new(pages));
+    pub fn tell(&self, pages: impl Fn(&str) -> (u16, Vec<u8>) + Send + Sync + 'static) {
+        *self.pages.lock().unwrap() = Some(std::sync::Arc::new(pages));
     }
 
     /// The addresses asked since the last call.
@@ -202,6 +204,28 @@ mod tests {
         assert_eq!(rewritten(&clean, &[], &[("devid", "a b")]), format!("{clean}&devid=a+b"));
         assert_eq!(rewritten("https://x/a b%20c", &["devid"], &[]), "https://x/a b%20c");
         assert_eq!(rewritten("https://x/a b%20c?d", &[], &[]), "https://x/a%20b%20c?d=");
+    }
+
+    /// The two tests that count the requests running at once see nothing otherwise.
+    #[test]
+    fn the_pretended_internet_answers_two_at_once() {
+        let web = Pretended::default();
+        let both = std::sync::Barrier::new(2);
+        web.tell(move |_| {
+            both.wait();
+            (404, vec![])
+        });
+        std::thread::scope(|scope| {
+            for _ in 0..2 {
+                scope.spawn(|| web.answer(&Url::new("https://x/a")).unwrap_err());
+            }
+        });
+    }
+
+    /// The largest list of libretro over a line of 50 KB a second.
+    #[test]
+    fn a_slow_line_brings_a_page() {
+        assert!(PAGE_LIMIT.as_secs() * 50_000 >= 3 << 20);
     }
 
     #[test]

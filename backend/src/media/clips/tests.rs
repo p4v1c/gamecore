@@ -189,3 +189,19 @@ fn a_favourite_and_a_valuable_game_tend_to_come_first() {
     assert!(chances.iter().all(|chance| (0.0..=1.0).contains(chance)));
     assert!(chances.iter().any(|chance| *chance < 0.3) && chances.iter().any(|chance| *chance > 0.7));
 }
+
+/// Its clip was in no list and the first to be removed, until a theme asked for the game.
+#[tokio::test]
+async fn a_clip_in_a_folder_of_the_present_edition_is_played() {
+    let bench = Bench::new(&[]);
+    bench.grid(&["nes"]);
+    bench.game("nes", "Dr. Mario.nes", json!({}), Some(b"x"));
+    let former = bench.app.paths.media().join("nes/dr");
+    fs::create_dir_all(&former).unwrap();
+    let content = json!({"found": true, "filename": "/roms/nes/Dr. Mario.nes",
+        "media": {"video": {"file": "video.mp4"}}});
+    fs::write(former.join("game.json"), content.to_string()).unwrap();
+    fs::write(former.join("video.mp4"), "x").unwrap();
+    let list = json!(playlist(&bench.app, HashSet::new()).await.unwrap());
+    assert_eq!(list["videos"][0]["filename"], "Dr. Mario.nes");
+}

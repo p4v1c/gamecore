@@ -51,7 +51,7 @@ impl Bench {
         Self { app, folder }
     }
 
-    pub fn tell(&self, pages: impl Fn(&str) -> (u16, Vec<u8>) + Send + 'static) {
+    pub fn tell(&self, pages: impl Fn(&str) -> (u16, Vec<u8>) + Send + Sync + 'static) {
         self.app.media.web.tell(pages);
     }
 
@@ -71,6 +71,18 @@ impl Bench {
         let mut game = Game::of(&self.app, &tile(system), name);
         game.pack = Some(Arc::new(Pack::read(pack, Os::Linux).unwrap().unwrap()));
         game
+    }
+
+    /// The grid as an install writes it: no row says `kind`.
+    pub fn grid(&self, systems: &[&str]) {
+        let row = |id: &&str| {
+            json!({"id": id, "type": "emulator", "label": id, "platform": "X", "color": "#000000",
+                "iconPath": "", "path": "/bin/x", "args": "", "romsPath": format!("emu/roms/{id}/"),
+                "extensions": ["*.nes"], "libretroSystems": []})
+        };
+        let rows: Vec<Value> = systems.iter().map(row).collect();
+        write_atomically(&self.app.paths.config_file("systems.json"), json!(rows).to_string().as_bytes())
+            .unwrap();
     }
 
     pub fn manifest(&self, game: &Game, content: Value) -> PathBuf {

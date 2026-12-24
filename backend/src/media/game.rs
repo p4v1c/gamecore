@@ -4,7 +4,7 @@
 use std::{
     fs, io,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Mutex, PoisonError},
 };
 
 use sha1::{Digest, Sha1};
@@ -93,10 +93,15 @@ impl Game {
         folder.join(folder_name(&self.name))
     }
 
-    /// The same, after a look at the name the present editions gave it, which several games of a series
-    /// share. It is taken over only by the game it was made for.
+    /// The same, after a look at what the present editions left: they gave one folder to several games of a
+    /// series. It goes to the game its manifest names.
     pub fn known_folder(&self, paths: &Paths) -> PathBuf {
+        // The list of clips comes here without the lock of the game: a manifest just written must not be
+        // taken for the former one.
+        static MOVES: Mutex<()> = Mutex::new(());
+        let _alone = MOVES.lock().unwrap_or_else(PoisonError::into_inner);
         let folder = self.folder(paths);
+        give_to_its_owner(&folder);
         let former = folder.with_file_name(former_folder_name(&self.name));
         if folder != former && !folder.exists() {
             let is_ours = Manifest::read(&former)
@@ -106,6 +111,24 @@ impl Game {
             }
         }
         folder
+    }
+}
+
+/// `Super Mario Bros` has the same folder name in both editions, and may find the manifest of the third there.
+fn give_to_its_owner(folder: &Path) {
+    let Some(found) = Manifest::read(folder) else { return };
+    let owner = text::base_name(&found.filename);
+    let key = folder.file_name().unwrap_or_default();
+    if key == folder_name(owner).as_str() || key != former_folder_name(owner).as_str() {
+        return;
+    }
+    let own = folder.with_file_name(folder_name(owner));
+    if !own.exists() && fs::rename(folder, &own).is_ok() {
+        return;
+    }
+    // It has a newer one, or a file is in use: this one is asked again the day it is wanted.
+    if let Err(error) = Manifest::remove(folder) {
+        log::warn!("{} keeps the manifest of {owner}: {error}", folder.display());
     }
 }
 
@@ -120,9 +143,17 @@ pub fn folder_of_system(system: &str) -> String {
 pub fn folder_name(name: &str) -> String {
     let stem = text::stem(name);
     let is_archive = [".zip", ".7z", ".rar"].contains(&text::suffix(name).to_lowercase().as_str());
-    let stem = if is_archive { text::stem(stem) } else { stem };
+    let stem = if is_archive && has_extension(stem) { text::stem(stem) } else { stem };
     let key = in_ascii(stem);
     if key.is_empty() { hashed(stem) } else { key }
+}
+
+/// `.nds` or `.32x`, but neither the `. 2` nor the `. Mario` of a title.
+fn has_extension(name: &str) -> bool {
+    let suffix = text::suffix(name).trim_start_matches('.');
+    (2..=4).contains(&suffix.len())
+        && suffix.chars().all(|letter| letter.is_ascii_alphanumeric())
+        && suffix.chars().any(|letter| letter.is_ascii_alphabetic())
 }
 
 /// What the present editions call it: two suffixes off, whatever they are.
@@ -163,6 +194,10 @@ mod tests {
             ("Pokémon - Édition Rouge (France).gb", "pokemon-edition-rouge-france", ""),
             ("Super Mario Bros. 2.nes", "super-mario-bros-2", "super-mario-bros"),
             ("Dr. Mario.nes", "dr-mario", "dr"),
+            // In an archive too, where only what looks like a second suffix goes.
+            ("Super Mario Bros. 2.zip", "super-mario-bros-2", "super-mario-bros"),
+            ("Dr. Mario.7z", "dr-mario", "dr"),
+            ("game.32x.zip", "game", "game"),
             ("BLUS12345-Demo Name", "blus12345-demo-name", ""),
             ("ポケモン.gb", "name-c411c94a4696a5ff", "unnamed"),
         ] {

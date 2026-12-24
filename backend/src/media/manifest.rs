@@ -177,6 +177,10 @@ impl Manifest {
         files::write_atomically(&folder.join(FILE), &serde_json::to_vec_pretty(self)?)
     }
 
+    pub fn remove(folder: &Path) -> io::Result<()> {
+        std::fs::remove_file(folder.join(FILE))
+    }
+
     /// Whether it can be served as it is. A former failure is no answer for ever.
     pub fn is_complete(&self, folder: &Path, language: &str, sources: &[&str]) -> bool {
         if !self.found {

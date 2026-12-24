@@ -310,3 +310,31 @@ fn a_name_in_another_script_is_taken_only_when_it_is_the_same() {
         assert_eq!(found.is_some(), is_found, "{name}");
     }
 }
+
+#[test]
+fn a_closed_server_is_not_waited_for() {
+    let bench = Bench::new(&KEYS);
+    bench.tell(|_| (430, vec![]));
+    client::call(&bench.app, "jeuInfos.php", &[]).unwrap_err();
+    bench.app.media.screenscraper.is_hurried.store(false, Ordering::Relaxed);
+    let start = Instant::now();
+    client::call(&bench.app, "jeuInfos.php", &[]).unwrap_err();
+    download(&bench.app, "https://neoclone.screenscraper.fr/a?b=c", &bench.folder.path().join("x"))
+        .unwrap_err();
+    assert_eq!(bench.asked().len(), 1);
+    assert!(start.elapsed() < Duration::from_millis(500));
+}
+
+/// 403 is about that file alone; the others say that the program or the account is refused.
+#[test]
+fn a_refused_file_closes_the_questions_only_when_the_quota_is_used_up() {
+    for (code, wanted) in [(403, 1), (423, 0), (426, 0), (430, 0), (431, 0)] {
+        let bench = Bench::new(&KEYS);
+        bench.tell(move |url| (if url.contains("/a?") { code } else { 404 }, vec![]));
+        let target = bench.folder.path().join("x");
+        download(&bench.app, "https://neoclone.screenscraper.fr/a?b=c", &target).unwrap_err();
+        bench.asked();
+        let _ = client::call(&bench.app, "jeuInfos.php", &[]);
+        assert_eq!(bench.asked().len(), wanted, "{code}");
+    }
+}

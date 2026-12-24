@@ -11,7 +11,7 @@
  * repeat (axisStep). With several pads, the one that last acted deliberately
  * drives the UI (getActiveGamepadIndex).
  * While a game session is active, every event except gp:guide is suppressed,
- * and the poll slows down once the shell has hidden the window.
+ * and the poll slows down once the game's window has the screen.
  */
 import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
@@ -48,7 +48,7 @@ const REPEAT_INTERVAL_MS = 100
 const GUIDE_DOUBLE_PRESS_MS = 1000
 
 /** Behind a game only gp:guide is read here, and the backend watches it too. */
-const HIDDEN_POLL_MS = 100
+const BEHIND_POLL_MS = 100
 
 // Standard mapping indices (matches browser standard gamepad mapping)
 const BTN = {
@@ -408,7 +408,10 @@ export function useGamepad() {
       // theme mid-game.
       if (frameListeners.size) frameListeners.forEach(cb => cb(gp ?? null))
 
-      if (document.hidden && isPlaying()) slowPoll.current = setTimeout(poll, HIDDEN_POLL_MS)
+      // Not `document.hidden`: the shell never throttles its window, whose page says "visible" even hidden.
+      // Until the game's window is up the launch curtain is ours, and drawn.
+      const isBehind = isPlaying() && useStore.getState().awaitingWindow === null
+      if (isBehind) slowPoll.current = setTimeout(poll, BEHIND_POLL_MS)
       else rafId.current = requestAnimationFrame(poll)
     }
 

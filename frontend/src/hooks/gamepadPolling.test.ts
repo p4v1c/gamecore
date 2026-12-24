@@ -34,6 +34,7 @@ const AXIS_PRESS = 0.55
 const AXIS_RELEASE = 0.32
 const REPEAT_DELAY_MS = 275
 const REPEAT_INTERVAL_MS = 100
+const BEHIND_POLL_MS = 100
 
 type PadSpec = { index: number; buttons?: Record<number, boolean>; axes?: number[] }
 
@@ -85,10 +86,14 @@ function harness() {
     seen,
     /** Present these pads to the next poll. */
     connect(...next: (Gamepad | null)[]) { pads = next },
-    /** Run one poll. Returns false if the loop is not running. */
+    /** Run one poll, behind a game the slow one. Returns false if the loop is not running. */
     frame() {
       const cb = pending
-      if (!cb) return false
+      if (!cb) {
+        const waiting = vi.getTimerCount() > 0
+        vi.advanceTimersByTime(BEHIND_POLL_MS)
+        return waiting
+      }
       pending = null
       cb(clock)
       return true
@@ -104,7 +109,8 @@ function harness() {
 let box: ReturnType<typeof harness>
 
 beforeEach(() => {
-  useStore.setState({ sessionGameKey: null, sessionSystemId: null, standby: 'off' })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  useStore.setState({ sessionGameKey: null, sessionSystemId: null, awaitingWindow: null, discordOpen: false, standby: 'off' })
   box = harness()
 })
 
@@ -113,6 +119,7 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
+  vi.useRealTimers()
 })
 
 /** Mount the hook and settle the first frame, which only takes a bearing. */
@@ -196,30 +203,32 @@ describe('buttons', () => {
 })
 
 describe('behind a game', () => {
-  it('reads the pad ten times a second once the window is hidden, and at each frame after', () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
-    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true)
+  // The shell's window is made with backgroundThrottling off: hidden, its page still says it is visible.
+  it('reads the pad ten times a second once the game has the screen, and at each frame after', () => {
+    vi.spyOn(document, 'hidden', 'get').mockReturnValue(false)
     const asked = () => vi.mocked(navigator.getGamepads).mock.calls.length
     const view = start(pad({ index: 0 }))
-    expect(box.running()).toBe(true)                 // hidden, but no game: a wake must not wait
-    useStore.setState({ sessionGameKey: 'zelda.iso', sessionSystemId: 'dolphin' })
+    useStore.setState({ sessionGameKey: 'zelda.iso', sessionSystemId: 'dolphin', awaitingWindow: 'Zelda' })
+    box.frame()
+    expect(box.running()).toBe(true)                 // the curtain is still ours
+    useStore.setState({ awaitingWindow: null })
     box.frame()
     expect(box.running()).toBe(false)
     const before = asked()
     vi.advanceTimersByTime(1000)
     expect(asked() - before).toBe(10)
 
-    hidden.mockReturnValue(false)
+    useStore.setState({ sessionGameKey: null, sessionSystemId: null })
     vi.advanceTimersByTime(100)
     expect(box.running()).toBe(true)
 
-    hidden.mockReturnValue(true)
+    useStore.setState({ discordOpen: true })         // over a suspended game, or over the interface
     box.frame()
+    expect(box.running()).toBe(false)
     view.unmount()
     const last = asked()
     vi.advanceTimersByTime(1000)
     expect(asked()).toBe(last)
-    vi.useRealTimers()
   })
 })
 

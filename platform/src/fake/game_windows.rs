@@ -11,7 +11,7 @@ use std::{
 };
 
 use super::controls::Controls;
-use crate::{Cancel, GameWindows, Look, Picture, Present, Result, Tree};
+use crate::{Cancel, Fullscreen, GameWindows, Look, Picture, Present, Result, Tree};
 
 pub struct FakeGameWindows {
     controls: Arc<Controls>,
@@ -51,7 +51,7 @@ impl GameWindows for FakeGameWindows {
         Ok(false)
     }
 
-    fn activate(&self, _tree: &dyn Tree) -> Result<bool> {
+    fn activate(&self, _tree: &dyn Tree, _how: &Fullscreen) -> Result<bool> {
         self.controls.act("game_windows", "activate")?;
         Ok(true)
     }
@@ -65,19 +65,19 @@ impl GameWindows for FakeGameWindows {
         self.controls.act("game_windows", "minimise")
     }
 
-    fn has_window(&self, tree: &dyn Tree, _classes: &[String]) -> Look<bool> {
+    fn has_window(&self, tree: &dyn Tree, _how: &Fullscreen) -> Look<bool> {
         self.look(tree, || true)
     }
 
-    fn titles(&self, tree: &dyn Tree) -> Look<Vec<String>> {
+    fn titles(&self, tree: &dyn Tree, _how: &Fullscreen) -> Look<Vec<String>> {
         self.look(tree, || vec!["Fake game".to_owned()])
     }
 
-    fn covers_screen(&self, tree: &dyn Tree, _classes: &[String]) -> Look<bool> {
+    fn covers_screen(&self, tree: &dyn Tree, _how: &Fullscreen) -> Look<bool> {
         self.look(tree, || true)
     }
 
-    fn grab(&self, tree: &dyn Tree, _classes: &[String], width: u32, height: u32) -> Look<Picture> {
+    fn grab(&self, tree: &dyn Tree, _how: &Fullscreen, width: u32, height: u32) -> Look<Picture> {
         /// A gradient: neither black nor one flat colour.
         fn shade(at: usize) -> u8 {
             (at % 200) as u8 + 40

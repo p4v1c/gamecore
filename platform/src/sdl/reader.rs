@@ -62,8 +62,11 @@ pub fn run(facts: Arc<dyn PadFacts>, shared: Arc<Shared>, started: &SyncSender<R
             return;
         }
     };
+    let mut reader = Reader { sdl, facts, shared, open: HashMap::new(), ignored: HashSet::new() };
+    // First, so that whoever looks at the pads once this has started sees those that are there.
+    reader.open_new();
     let _ = started.send(Ok(()));
-    Reader { sdl, facts, shared, open: HashMap::new(), ignored: HashSet::new() }.read_for_ever();
+    reader.read_for_ever();
 }
 
 fn start(facts: &dyn PadFacts) -> Result<Sdl2> {

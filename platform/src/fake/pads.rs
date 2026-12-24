@@ -130,6 +130,7 @@ impl FakePads {
             if let Some(bus) = body.get("bus") {
                 new.bus = read_event(bus)?;
             }
+            new.is_pad = body["is_pad"] != false;
             let device = new.device.clone();
             state.pads.retain(|pad| pad.device != device);
             state.pads.push(new);

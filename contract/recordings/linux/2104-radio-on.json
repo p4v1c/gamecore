@@ -1,0 +1,22 @@
+{
+  "group": "wifi",
+  "name": "radio-on",
+  "route": "POST /settings/wifi/radio",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/wifi/radio",
+    "headers": {},
+    "body": {
+      "enabled": true
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "enabled": true
+  },
+  "events": [],
+  "files": {}
+}

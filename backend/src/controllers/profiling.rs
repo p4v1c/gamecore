@@ -166,7 +166,7 @@ fn set_up_one(
         }
         // Not a failure to try again: only a person can put that file right.
         Some(Snapshot::OfAnotherPad(other)) => {
-            log::warn!("{}: the saved mapping of {} is of {other}, not used", pack.id, pad.identity());
+            log::warn!("{}: the saved mapping of {} is of {other}, not used", pack.id, pad.key);
             Ok(PadOutcome::Nothing)
         }
     }

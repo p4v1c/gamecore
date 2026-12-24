@@ -1,0 +1,36 @@
+{
+  "group": "pergame",
+  "name": "supported",
+  "route": "GET /pergame/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/pergame/demostation?rom=DEMO00001-Meadow%20Tales",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "system_id": "demostation",
+    "supported": true,
+    "why": null,
+    "gameId": "DEMO00001",
+    "settings": {},
+    "source": null,
+    "profile": {
+      "available": true,
+      "label": "Meadow Tales",
+      "why": "Without it the sky is missing.",
+      "emulator": ">=1.0",
+      "emulatorVersion": null,
+      "inRange": true,
+      "applied": false,
+      "dismissed": false
+    },
+    "canOpenSettings": true
+  },
+  "events": [],
+  "files": {}
+}

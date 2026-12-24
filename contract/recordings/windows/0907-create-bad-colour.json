@@ -1,0 +1,23 @@
+{
+  "group": "profiles",
+  "name": "create-bad-colour",
+  "route": "POST /profiles",
+  "request": {
+    "method": "POST",
+    "path": "/api/profiles",
+    "headers": {},
+    "body": {
+      "name": "Cedar",
+      "color": "#123456"
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Pick a colour from the list."
+  },
+  "events": [],
+  "files": {}
+}

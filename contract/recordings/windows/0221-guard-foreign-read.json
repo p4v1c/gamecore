@@ -1,0 +1,20 @@
+{
+  "group": "server",
+  "name": "guard-foreign-read",
+  "route": "GET /games/session",
+  "request": {
+    "method": "GET",
+    "path": "/api/games/session",
+    "headers": {
+      "origin": "https://evil.invalid"
+    },
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {},
+  "events": [],
+  "files": {}
+}

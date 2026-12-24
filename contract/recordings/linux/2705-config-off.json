@@ -1,0 +1,38 @@
+{
+  "group": "discord",
+  "name": "config-off",
+  "route": "POST /discord/config",
+  "request": {
+    "method": "POST",
+    "path": "/api/discord/config",
+    "headers": {},
+    "body": {
+      "enabled": false
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "enabled": false,
+    "signed_in": false,
+    "open": false
+  },
+  "events": [
+    {
+      "event": "discord:state",
+      "data": {
+        "enabled": false,
+        "signed_in": false,
+        "open": false
+      }
+    }
+  ],
+  "files": {
+    "config/discord.json": {
+      "enabled": false,
+      "signed_in": false
+    }
+  }
+}

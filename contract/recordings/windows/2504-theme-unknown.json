@@ -1,0 +1,22 @@
+{
+  "group": "web",
+  "name": "theme-unknown",
+  "route": "POST /themes/active",
+  "request": {
+    "method": "POST",
+    "path": "/api/themes/active",
+    "headers": {},
+    "body": {
+      "id": "nothing"
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "no such theme"
+  },
+  "events": [],
+  "files": {}
+}

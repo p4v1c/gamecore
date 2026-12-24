@@ -1,0 +1,24 @@
+{
+  "group": "controllers-capture",
+  "name": "cancel-open",
+  "route": "POST /controllers/mapping/cancel",
+  "pads": [
+    "Invented USB Pad"
+  ],
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/mapping/cancel",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "closed": true
+  },
+  "events": [],
+  "files": {}
+}

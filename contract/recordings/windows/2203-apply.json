@@ -1,0 +1,28 @@
+{
+  "group": "update",
+  "name": "apply",
+  "route": "POST /update/apply",
+  "request": {
+    "method": "POST",
+    "path": "/api/update/apply",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "message": "Update started"
+  },
+  "events": [
+    {
+      "event": "update:log",
+      "data": {
+        "line": "Downloading an invented version"
+      }
+    }
+  ],
+  "files": {}
+}

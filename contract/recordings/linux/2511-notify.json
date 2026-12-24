@@ -1,0 +1,32 @@
+{
+  "group": "web",
+  "name": "notify",
+  "route": "POST /addons/notify",
+  "request": {
+    "method": "POST",
+    "path": "/api/addons/notify",
+    "headers": {},
+    "body": {
+      "event": "rom_uploaded",
+      "data": {
+        "system": "nes"
+      }
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [
+    {
+      "event": "rom_uploaded",
+      "data": {
+        "system": "nes"
+      }
+    }
+  ],
+  "files": {}
+}

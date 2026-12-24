@@ -1,0 +1,20 @@
+{
+  "group": "pergame",
+  "name": "bad-system",
+  "route": "GET /pergame/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/pergame/..%5cnes",
+    "headers": {},
+    "body": null
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Invalid system id"
+  },
+  "events": [],
+  "files": {}
+}

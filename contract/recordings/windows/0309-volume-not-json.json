@@ -1,0 +1,33 @@
+{
+  "group": "audio",
+  "name": "volume-not-json",
+  "route": "POST /settings/audio/volume",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/audio/volume",
+    "headers": {},
+    "body": "{oops"
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "json_invalid",
+        "loc": [
+          "body",
+          1
+        ],
+        "msg": "JSON decode error",
+        "input": {},
+        "ctx": {
+          "error": "Expecting property name enclosed in double quotes"
+        }
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

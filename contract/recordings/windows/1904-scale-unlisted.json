@@ -1,0 +1,22 @@
+{
+  "group": "display",
+  "name": "scale-unlisted",
+  "route": "POST /settings/display/scale",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/display/scale",
+    "headers": {},
+    "body": {
+      "scale": 7
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Scale must be one of 90 %, 100 %, 125 %, 150 %."
+  },
+  "events": [],
+  "files": {}
+}

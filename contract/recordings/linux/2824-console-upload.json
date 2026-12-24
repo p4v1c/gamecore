@@ -1,0 +1,39 @@
+{
+  "group": "bezels",
+  "name": "console-upload",
+  "route": "POST /overlays/{system_id}/consoles/{console_id}",
+  "request": {
+    "method": "POST",
+    "path": "/api/overlays/olddisc/consoles/disc-one",
+    "headers": {},
+    "body": null,
+    "upload": {
+      "name": "bezel.png",
+      "type": "image/png"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "path": "<DATA>/assets/overlays/olddisc.disc-one.png",
+    "size": 385,
+    "hole": {
+      "x": 24,
+      "y": 0,
+      "w": 144,
+      "h": 108,
+      "frame_w": 192,
+      "frame_h": 108
+    }
+  },
+  "events": [],
+  "files": {
+    "assets/overlays/olddisc.disc-one.png": {
+      "sha256": "63bfef7304bf00668d4a42a5a94cdcd558171d61bdc69aa10ee572aec02728ed",
+      "bytes": 385
+    }
+  }
+}

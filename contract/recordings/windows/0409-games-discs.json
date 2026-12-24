@@ -1,0 +1,40 @@
+{
+  "group": "library",
+  "name": "games-discs",
+  "route": "GET /systems/{system_id}/games",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems/olddisc/games",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "filename": "Comet Run (USA).cue",
+      "display_name": "Comet Run",
+      "path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
+      "size": 88,
+      "ext": "CUE"
+    },
+    {
+      "filename": "Lonely Track (USA).bin",
+      "display_name": "Lonely Track",
+      "path": "<DATA>/emu/olddisc/Lonely Track (USA).bin",
+      "size": 38,
+      "ext": "BIN"
+    },
+    {
+      "filename": "Two Moons.m3u",
+      "display_name": "Two Moons",
+      "path": "<DATA>/emu/olddisc/Two Moons.m3u",
+      "size": 46,
+      "ext": "M3U"
+    }
+  ],
+  "events": [],
+  "files": {}
+}

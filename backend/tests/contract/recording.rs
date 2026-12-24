@@ -25,6 +25,9 @@ pub struct Recording {
     pub save: BTreeMap<String, String>,
     #[serde(default)]
     pub prepare: Vec<Preparation>,
+    /// The only pads of the PC in this group, by the names of `fake-pc.json`. `None`: all of them.
+    #[serde(default)]
+    pub pads: Option<Vec<String>>,
     pub request: Request,
     pub status: u16,
     #[serde(default)]

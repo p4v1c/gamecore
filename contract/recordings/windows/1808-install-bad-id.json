@@ -1,0 +1,20 @@
+{
+  "group": "emulators",
+  "name": "install-bad-id",
+  "route": "POST /catalog/{pack_id}/install",
+  "request": {
+    "method": "POST",
+    "path": "/api/catalog/UPPER/install",
+    "headers": {},
+    "body": null
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "invalid pack id"
+  },
+  "events": [],
+  "files": {}
+}

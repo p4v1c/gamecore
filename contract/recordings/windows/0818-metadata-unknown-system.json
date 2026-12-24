@@ -1,0 +1,20 @@
+{
+  "group": "media",
+  "name": "metadata-unknown-system",
+  "route": "GET /metadata/{system_id}/{filename:path}",
+  "request": {
+    "method": "GET",
+    "path": "/api/metadata/nothing/x.nes",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "System not found"
+  },
+  "events": [],
+  "files": {}
+}

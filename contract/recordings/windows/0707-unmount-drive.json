@@ -1,0 +1,23 @@
+{
+  "group": "storage",
+  "name": "unmount-drive",
+  "route": "POST /storage/unmount",
+  "request": {
+    "method": "POST",
+    "path": "/api/storage/unmount",
+    "headers": {},
+    "body": {
+      "device": "R:"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "detail": "Safe to unplug"
+  },
+  "events": [],
+  "files": {}
+}

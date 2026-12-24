@@ -1,0 +1,22 @@
+{
+  "group": "profiles",
+  "name": "edit-bad-theme",
+  "route": "PATCH /profiles/{profile_id}",
+  "request": {
+    "method": "PATCH",
+    "path": "/api/profiles/{newProfile}",
+    "headers": {},
+    "body": {
+      "theme": "nothing"
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "That theme cannot be used."
+  },
+  "events": [],
+  "files": {}
+}

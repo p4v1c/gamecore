@@ -1,0 +1,28 @@
+{
+  "group": "auth-no-password",
+  "name": "login-not-configured",
+  "route": "POST /auth/login",
+  "prepare": [
+    {
+      "remove": "config/auth.json"
+    }
+  ],
+  "request": {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "headers": {},
+    "body": {
+      "password": "x"
+    }
+  },
+  "status": 503,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "error": "auth_not_configured"
+  },
+  "events": [],
+  "files": {}
+}

@@ -139,7 +139,7 @@ async fn set_up(app: &App, due: &Due) -> Option<SetUp> {
             // Also when nothing was written: else it looks like a pass that never was.
             let written =
                 if set_up.written.is_empty() { "no emulator".into() } else { set_up.written.join("; ") };
-            log::info!("player {player} set up ({label}, {}): {written}", due.pad.identity());
+            log::info!("player {player} set up ({label}, {}): {written}", due.pad.key);
             (set_up.given_up.is_empty(), Some(set_up))
         }
         Err(error) => {

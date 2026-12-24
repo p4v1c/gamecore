@@ -1,0 +1,24 @@
+{
+  "group": "auth",
+  "name": "change-empty",
+  "route": "POST /auth/change-password",
+  "request": {
+    "method": "POST",
+    "path": "/api/auth/change-password",
+    "headers": {},
+    "body": {
+      "current": "sandbox-password",
+      "new": ""
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "error": "empty_password"
+  },
+  "events": [],
+  "files": {}
+}

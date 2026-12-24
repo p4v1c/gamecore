@@ -1,0 +1,22 @@
+{
+  "group": "pergame",
+  "name": "open-while-open",
+  "route": "POST /pergame/{system_id}/open",
+  "request": {
+    "method": "POST",
+    "path": "/api/pergame/demostation/open",
+    "headers": {},
+    "body": {
+      "rom": ""
+    }
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "A game is already running"
+  },
+  "events": [],
+  "files": {}
+}

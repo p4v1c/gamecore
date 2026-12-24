@@ -1,0 +1,55 @@
+{
+  "about": "The invented PC behind the recordings. Nothing here exists. The fake PC of `platform` answers from the same facts.",
+  "hostname": "gamecore",
+  "ip": "192.0.2.10",
+  "disk": { "total": 500000000000, "used": 200000000000, "free": 300000000000 },
+  "audio": {
+    "volume": 40,
+    "muted": false,
+    "outputs": [
+      { "id": "49", "name": "Living Room TV (HDMI)", "default": true },
+      { "id": "52", "name": "Invented Headset", "default": false }
+    ]
+  },
+  "display": {
+    "output": "HDMI-1",
+    "modes": [
+      { "width": 3840, "height": 2160, "rate": 60.0 },
+      { "width": 1920, "height": 1080, "rate": 60.0 },
+      { "width": 1280, "height": 720, "rate": 60.0 }
+    ],
+    "current": { "width": 1920, "height": 1080, "rate": 60.0 }
+  },
+  "wifi": {
+    "radio": true,
+    "interface": "wlan0",
+    "guid": "{00000000-0000-0000-0000-00000000WIFI}",
+    "connected": "Invented Home",
+    "networks": [
+      { "ssid": "Invented Home", "signal": 82, "secured": true, "security": "WPA2", "frequency": 5180, "channel": 36, "bssid": "02:00:00:00:01:01", "connected": true },
+      { "ssid": "Invented Home", "signal": 61, "secured": true, "security": "WPA2", "frequency": 2437, "channel": 6, "bssid": "02:00:00:00:01:02", "connected": false },
+      { "ssid": "Cafe: Free", "signal": 47, "secured": false, "security": "Open", "frequency": 2412, "channel": 1, "bssid": "02:00:00:00:01:03", "connected": false },
+      { "ssid": "Neighbour", "signal": 23, "secured": true, "security": "WPA3", "frequency": 5955, "channel": 1, "bssid": "02:00:00:00:01:04", "connected": false }
+    ],
+    "password": "right-password"
+  },
+  "adapters": [
+    { "name": "wlan0", "guid": "{00000000-0000-0000-0000-00000000WIFI}", "kind": "wifi", "connected": true, "virtual": false, "ip": "192.0.2.10", "gateway": "192.0.2.1", "dns": ["192.0.2.1", "192.0.2.53"], "mac": "02:00:00:00:00:10" },
+    { "name": "eth0", "guid": "{00000000-0000-0000-0000-0000000000E0}", "kind": "ethernet", "connected": false, "virtual": false, "ip": "", "gateway": "", "dns": [], "mac": "02:00:00:00:00:11" }
+  ],
+  "bluetooth": [
+    { "mac": "02:00:00:00:00:01", "name": "DualSense Wireless Controller", "connected": true, "paired": true },
+    { "mac": "02:00:00:00:00:02", "name": "Invented Headset", "connected": false, "paired": true },
+    { "mac": "02:00:00:00:00:03", "name": "Invented Speaker", "connected": false, "paired": false },
+    { "mac": "02:00:00:00:00:04", "name": "02-00-00-00-00-04", "connected": false, "paired": false }
+  ],
+  "pads": [
+    { "name": "DualSense Wireless Controller", "vendor": "054c", "product": "0ce6", "bus": 5, "mac": "02:00:00:00:00:01", "guide": true, "battery": 70, "charging": false },
+    { "name": "Invented USB Pad", "vendor": "f00d", "product": "0001", "bus": 3, "mac": "", "guide": false, "battery": null, "charging": false }
+  ],
+  "volumes": [
+    { "device": "/dev/sdx1", "letter": "R:", "label": "Roms Disk", "uuid": "0A1B-2C3D", "fstype": "exfat", "mountpoint": "/run/media/player/Roms Disk", "size": "465.8G" },
+    { "device": "/dev/sdy1", "letter": "", "label": "", "uuid": "11112222-3333", "fstype": "ext4", "mountpoint": "", "size": "29.7G" }
+  ],
+  "usb": { "057e:0337": "Invented Adapter" }
+}

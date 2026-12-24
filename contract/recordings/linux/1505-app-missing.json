@@ -1,0 +1,36 @@
+{
+  "group": "launch",
+  "name": "app-missing",
+  "route": "POST /games/launch",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/launch",
+    "headers": {},
+    "body": {
+      "system_id": "missingapp",
+      "game_key": "missingapp"
+    }
+  },
+  "status": 503,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "missingapp: cannot start '/nowhere/app' — not installed"
+  },
+  "events": [
+    {
+      "event": "standby:exit",
+      "data": {}
+    },
+    {
+      "event": "game:failed",
+      "data": {
+        "game_key": "missingapp",
+        "system_id": "missingapp",
+        "detail": "missingapp: cannot start '/nowhere/app' — not installed"
+      }
+    }
+  ],
+  "files": {}
+}

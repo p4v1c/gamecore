@@ -1,0 +1,34 @@
+{
+  "group": "update",
+  "name": "apply-twice",
+  "route": "POST /update/apply",
+  "request": {
+    "method": "POST",
+    "path": "/api/update/apply",
+    "headers": {},
+    "body": null
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "an update is already running"
+  },
+  "events": [
+    {
+      "event": "update:log",
+      "data": {
+        "line": "Done"
+      }
+    },
+    {
+      "event": "update:done",
+      "data": {
+        "success": true,
+        "code": 0
+      }
+    }
+  ],
+  "files": {}
+}

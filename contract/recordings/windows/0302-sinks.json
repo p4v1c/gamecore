@@ -1,0 +1,29 @@
+{
+  "group": "audio",
+  "name": "sinks",
+  "route": "GET /settings/audio/sinks",
+  "request": {
+    "method": "GET",
+    "path": "/api/settings/audio/sinks",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "id": "49",
+      "name": "Living Room TV (HDMI)",
+      "default": true
+    },
+    {
+      "id": "52",
+      "name": "Invented Headset",
+      "default": false
+    }
+  ],
+  "events": [],
+  "files": {}
+}

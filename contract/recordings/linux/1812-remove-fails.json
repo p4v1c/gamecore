@@ -1,0 +1,42 @@
+{
+  "group": "emulators",
+  "name": "remove-fails",
+  "route": "POST /catalog/{pack_id}/remove",
+  "request": {
+    "method": "POST",
+    "path": "/api/catalog/nes/remove",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "message": "remove nes started"
+  },
+  "events": [
+    {
+      "event": "catalog:log",
+      "data": {
+        "line": "[gamecore-emu] remove nes"
+      }
+    },
+    {
+      "event": "catalog:log",
+      "data": {
+        "line": "[gamecore-emu] FAILED nes: the invented PC refused"
+      }
+    },
+    {
+      "event": "catalog:done",
+      "data": {
+        "action": "remove",
+        "id": "nes",
+        "success": false
+      }
+    }
+  ],
+  "files": {}
+}

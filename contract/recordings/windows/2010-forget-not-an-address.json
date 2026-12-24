@@ -1,0 +1,20 @@
+{
+  "group": "bluetooth",
+  "name": "forget-not-an-address",
+  "route": "DELETE /settings/bluetooth/devices/{mac}",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/settings/bluetooth/devices/--help",
+    "headers": {},
+    "body": null
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Not a Bluetooth address"
+  },
+  "events": [],
+  "files": {}
+}

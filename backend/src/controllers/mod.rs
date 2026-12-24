@@ -95,6 +95,9 @@ pub fn background() -> Vec<Task> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConnectedPad {
     pub device: platform::PadInfo,
+    /// `aa:bb:cc:dd:ee:ff`, or `054c:0ce6` without an address: what settings remember a pad by. Two pads of
+    /// one model without an address are one to them.
+    pub key: String,
     /// The name the system gives, as messages show it.
     pub label: String,
     /// From 1, without a limit; emulators are set up for the first four. `None`: it has just come.
@@ -108,14 +111,9 @@ pub struct ConnectedPad {
 
 impl ConnectedPad {
     fn new(device: platform::PadInfo) -> Self {
-        Self { label: device.name.clone(), device, player: None, sdl_name: None, twin: 0 }
-    }
-
-    /// `aa:bb:cc:dd:ee:ff`, or `054c:0ce6` without an address: what settings remember a pad by. Two pads of
-    /// one model without an address are one to them.
-    pub fn identity(&self) -> String {
-        let model = || format!("{}:{}", names::hex(self.device.vendor), names::hex(self.device.product));
-        self.device.address.clone().unwrap_or_else(model)
+        let model = || format!("{}:{}", names::hex(device.vendor), names::hex(device.product));
+        let key = device.address.clone().unwrap_or_else(model);
+        Self { key, label: device.name.clone(), device, player: None, sdl_name: None, twin: 0 }
     }
 }
 

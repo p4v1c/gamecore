@@ -3,7 +3,7 @@
 
 use std::{cell::Cell, ptr};
 
-use super::{Bind, Controller, EventBytes, Guid, Joystick, Library, Sdl2, c_char, c_int, c_void};
+use super::{Bind, Controller, EventBytes, Guid, Joystick, Library, Result, Sdl2, c_char, c_int, c_void};
 
 /// Its number.
 pub const PAD: i32 = 0;
@@ -96,12 +96,12 @@ extern "C" fn bind_of(_: &Controller, _: c_int) -> Bind {
     Bind { kind: 1, value: OPENED_WITH.get(), _hat_mask: 0 }
 }
 
-pub fn sdl2() -> Sdl2 {
+pub fn sdl2() -> Result<Sdl2> {
     #[cfg(unix)]
     let this = libloading::os::unix::Library::this();
     #[cfg(windows)]
-    let this = libloading::os::windows::Library::this().unwrap();
-    Sdl2 {
+    let this = libloading::os::windows::Library::this().map_err(crate::Error::other)?;
+    Ok(Sdl2 {
         set_hint,
         init,
         quit,
@@ -132,5 +132,5 @@ pub fn sdl2() -> Sdl2 {
         has_button,
         bind_of,
         _library: Library::from(this),
-    }
+    })
 }

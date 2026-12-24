@@ -1,0 +1,22 @@
+{
+  "group": "bluetooth",
+  "name": "pair-not-an-address",
+  "route": "POST /settings/bluetooth/pair",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/bluetooth/pair",
+    "headers": {},
+    "body": {
+      "mac": "nothing\nremove"
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Not a Bluetooth address"
+  },
+  "events": [],
+  "files": {}
+}

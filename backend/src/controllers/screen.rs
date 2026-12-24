@@ -58,7 +58,7 @@ pub fn rows(app: &App) -> Vec<PadRow> {
         let layout = layout_of(app, &pad);
         let battery = batteries.iter().find(|battery| battery.name == pad.device.device.0);
         PadRow {
-            id: pad.identity(),
+            id: pad.key.clone(),
             player: pad.player,
             name: names::for_a_person(app, &pad.device, &name),
             vendor: names::hex(pad.device.vendor),

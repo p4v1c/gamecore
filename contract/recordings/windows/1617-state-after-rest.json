@@ -1,0 +1,22 @@
+{
+  "group": "power",
+  "name": "state-after-rest",
+  "route": "GET /power/state",
+  "request": {
+    "method": "GET",
+    "path": "/api/power/state",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "resting": false,
+    "resumes": 0,
+    "sleeping": false
+  },
+  "events": [],
+  "files": {}
+}

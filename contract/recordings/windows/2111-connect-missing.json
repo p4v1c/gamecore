@@ -1,0 +1,30 @@
+{
+  "group": "wifi",
+  "name": "connect-missing",
+  "route": "POST /settings/wifi/connect",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/wifi/connect",
+    "headers": {},
+    "body": {}
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "ssid"
+        ],
+        "msg": "Field required",
+        "input": {}
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

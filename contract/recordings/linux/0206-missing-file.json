@@ -1,0 +1,20 @@
+{
+  "group": "server",
+  "name": "missing-file",
+  "route": "GET /",
+  "request": {
+    "method": "GET",
+    "path": "/nothing.txt",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Not Found"
+  },
+  "events": [],
+  "files": {}
+}

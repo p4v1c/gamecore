@@ -1,0 +1,71 @@
+{
+  "group": "media",
+  "name": "media-list",
+  "route": "GET /media/{system_id}/{filename:path}",
+  "request": {
+    "method": "GET",
+    "path": "/api/media/nes/Meadow%20Quest%20(USA).nes",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "found": true,
+    "available": true,
+    "source": "screenscraper",
+    "matched_by": "hash",
+    "meta": {
+      "found": true,
+      "title": "Meadow Quest",
+      "description": "An invented adventure.",
+      "year": "1990",
+      "genres": [
+        "Adventure"
+      ],
+      "players": 2,
+      "rating": "",
+      "source": "screenscraper",
+      "lang": "en",
+      "developer": "Nobody",
+      "publisher": "No One",
+      "released": "1990-05-06",
+      "players_label": "1-2",
+      "score": 0.8,
+      "score_count": null,
+      "classifications": {},
+      "platform": "NES",
+      "requirements": {}
+    },
+    "media": {
+      "box-front": {
+        "category": "box",
+        "kind": "image",
+        "region": "us",
+        "cached": true
+      },
+      "screenshot": {
+        "category": "screenshot",
+        "kind": "image",
+        "region": "us",
+        "cached": true
+      },
+      "video": {
+        "category": "video",
+        "kind": "video",
+        "region": "us",
+        "cached": true
+      },
+      "box-3d": {
+        "category": "box",
+        "kind": "image",
+        "region": "us",
+        "cached": false
+      }
+    }
+  },
+  "events": [],
+  "files": {}
+}

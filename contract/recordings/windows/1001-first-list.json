@@ -1,0 +1,111 @@
+{
+  "group": "profiles-first-start",
+  "name": "first-list",
+  "route": "GET /profiles",
+  "save": {
+    "firstProfile": "active"
+  },
+  "prepare": [
+    {
+      "remove": "config/profiles"
+    }
+  ],
+  "request": {
+    "method": "GET",
+    "path": "/api/profiles",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "active": "<firstProfile>",
+    "profiles": [
+      {
+        "id": "<firstProfile>",
+        "name": "",
+        "color": "#b8501b",
+        "avatar": null,
+        "created": "<DATE>",
+        "primary": true
+      }
+    ],
+    "auto_login": false,
+    "palette": [
+      {
+        "color": "#b8501b",
+        "name": "Ember"
+      },
+      {
+        "color": "#127a6d",
+        "name": "Teal"
+      },
+      {
+        "color": "#2563a8",
+        "name": "Blue"
+      },
+      {
+        "color": "#3f7d20",
+        "name": "Green"
+      },
+      {
+        "color": "#b3261e",
+        "name": "Red"
+      },
+      {
+        "color": "#4b5563",
+        "name": "Slate"
+      },
+      {
+        "color": "#a3245c",
+        "name": "Rose"
+      },
+      {
+        "color": "#8a6a00",
+        "name": "Ochre"
+      }
+    ],
+    "separate_saves": [
+      "Nintendo Entertainment System",
+      "PlayStation Portable"
+    ],
+    "shared_saves": [
+      "Demo Station"
+    ]
+  },
+  "events": [],
+  "files": {
+    "bios/README.txt": {
+      "sha256": "2ffce58cde2eff887fc1e35cf0c00e5b1d68db5c4d3ea5e01339f252228a6f28",
+      "bytes": 612
+    },
+    "config/bios-folder.json": {
+      "signature": "[\"v1.2.3\", [\"demostation\", \"gone\", \"nes\", \"nofolder\", \"olddisc\", \"ppsspp\"], []]",
+      "rows": [],
+      "filed": {}
+    },
+    "config/display-timeout-handoff.json": {
+      "windows_timeouts": {
+        "display_ac": 900,
+        "display_dc": 300,
+        "sleep_ac": 1800,
+        "sleep_dc": 900
+      }
+    },
+    "config/profiles/profiles.json": {
+      "active": "<firstProfile>",
+      "profiles": [
+        {
+          "id": "<firstProfile>",
+          "name": "",
+          "color": "#b8501b",
+          "avatar": null,
+          "created": "<DATE>",
+          "primary": true
+        }
+      ]
+    }
+  }
+}

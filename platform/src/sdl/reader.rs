@@ -350,7 +350,7 @@ mod tests {
         *lock(&shared.listener) = Some(sender);
         let facts = crate::fake::machine(std::path::Path::new("."), crate::Os::Linux).pad_facts;
         invented::map_guide_to(5);
-        let sdl = invented::sdl2();
+        let sdl = invented::sdl2().unwrap();
         let mut reader = Reader { sdl, facts, shared, open: HashMap::new(), ignored: HashSet::new() };
         reader.open_new();
 

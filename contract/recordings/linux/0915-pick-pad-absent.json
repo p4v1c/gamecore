@@ -1,0 +1,22 @@
+{
+  "group": "profiles",
+  "name": "pick-pad-absent",
+  "route": "POST /profiles/{profile_id}/controllers",
+  "request": {
+    "method": "POST",
+    "path": "/api/profiles/{newProfile}/controllers",
+    "headers": {},
+    "body": {
+      "id": "02:00:00:00:00:77"
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "That controller is not connected. Turn it on, then try again."
+  },
+  "events": [],
+  "files": {}
+}

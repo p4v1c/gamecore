@@ -1,0 +1,20 @@
+{
+  "group": "media",
+  "name": "cover-unknown-system",
+  "route": "GET /covers/{system_id}/{filename:path}",
+  "request": {
+    "method": "GET",
+    "path": "/api/covers/nothing/x.nes",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "System not found"
+  },
+  "events": [],
+  "files": {}
+}

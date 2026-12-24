@@ -1,0 +1,32 @@
+{
+  "group": "pergame",
+  "name": "close-settings",
+  "route": "POST /games/kill",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/kill",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [
+    {
+      "event": "game:finished",
+      "data": {
+        "game_key": "demostation:settings",
+        "system_id": "demostation",
+        "elapsed": "<RANDOM>",
+        "session": 1
+      }
+    }
+  ],
+  "files": {
+    "config/session.json": null
+  }
+}

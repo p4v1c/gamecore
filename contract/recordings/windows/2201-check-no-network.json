@@ -1,0 +1,21 @@
+{
+  "group": "update",
+  "name": "check-no-network",
+  "route": "GET /update/check",
+  "compare": "shape",
+  "request": {
+    "method": "GET",
+    "path": "/api/update/check",
+    "headers": {},
+    "body": null
+  },
+  "status": 503,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "GitHub unreachable: [Errno -2] Name or service not known"
+  },
+  "events": [],
+  "files": {}
+}

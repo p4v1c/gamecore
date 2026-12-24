@@ -1,0 +1,22 @@
+{
+  "group": "launch",
+  "name": "foreground-unknown",
+  "route": "POST /games/foreground",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/foreground",
+    "headers": {},
+    "body": {
+      "session": 99
+    }
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Nothing is in the background"
+  },
+  "events": [],
+  "files": {}
+}

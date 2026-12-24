@@ -1,0 +1,152 @@
+{
+  "group": "controllers-capture",
+  "name": "start-one-pad",
+  "route": "POST /controllers/mapping/start",
+  "save": {
+    "captureSession": "session"
+  },
+  "pads": [
+    "Invented USB Pad"
+  ],
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/mapping/start",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "session": "<captureSession>",
+    "controller": "Invented USB Pad",
+    "vendor": "f00d",
+    "product": "0001",
+    "guids": [
+      "030000000df000000100000000000000"
+    ],
+    "nodes": [
+      "/dev/input/event90"
+    ],
+    "steps": [
+      {
+        "field": "a",
+        "kind": "button",
+        "label": "A / Cross — the confirm button"
+      },
+      {
+        "field": "b",
+        "kind": "button",
+        "label": "B / Circle — the back button"
+      },
+      {
+        "field": "x",
+        "kind": "button",
+        "label": "X / Square"
+      },
+      {
+        "field": "y",
+        "kind": "button",
+        "label": "Y / Triangle"
+      },
+      {
+        "field": "dpup",
+        "kind": "button",
+        "label": "D-pad up"
+      },
+      {
+        "field": "dpdown",
+        "kind": "button",
+        "label": "D-pad down"
+      },
+      {
+        "field": "dpleft",
+        "kind": "button",
+        "label": "D-pad left"
+      },
+      {
+        "field": "dpright",
+        "kind": "button",
+        "label": "D-pad right"
+      },
+      {
+        "field": "leftshoulder",
+        "kind": "button",
+        "label": "Left shoulder (L1 / LB)"
+      },
+      {
+        "field": "rightshoulder",
+        "kind": "button",
+        "label": "Right shoulder (R1 / RB)"
+      },
+      {
+        "field": "lefttrigger",
+        "kind": "axis",
+        "label": "Left trigger (L2 / LT)"
+      },
+      {
+        "field": "righttrigger",
+        "kind": "axis",
+        "label": "Right trigger (R2 / RT)"
+      },
+      {
+        "field": "back",
+        "kind": "button",
+        "label": "Select / Share / View"
+      },
+      {
+        "field": "start",
+        "kind": "button",
+        "label": "Start / Options / Menu"
+      },
+      {
+        "field": "guide",
+        "kind": "button",
+        "label": "The big centre button (PS / Xbox / Home)"
+      },
+      {
+        "field": "leftstick",
+        "kind": "button",
+        "label": "Press the LEFT stick down (L3)"
+      },
+      {
+        "field": "rightstick",
+        "kind": "button",
+        "label": "Press the RIGHT stick down (R3)"
+      },
+      {
+        "field": "leftx",
+        "kind": "axis",
+        "label": "Left stick — push RIGHT"
+      },
+      {
+        "field": "lefty",
+        "kind": "axis",
+        "label": "Left stick — push DOWN"
+      },
+      {
+        "field": "rightx",
+        "kind": "axis",
+        "label": "Right stick — push RIGHT"
+      },
+      {
+        "field": "righty",
+        "kind": "axis",
+        "label": "Right stick — push DOWN"
+      }
+    ],
+    "optional": [
+      "guide",
+      "leftstick",
+      "lefttrigger",
+      "rightstick",
+      "righttrigger",
+      "rightx",
+      "righty"
+    ]
+  },
+  "events": [],
+  "files": {}
+}

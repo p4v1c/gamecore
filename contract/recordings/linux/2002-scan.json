@@ -1,0 +1,35 @@
+{
+  "group": "bluetooth",
+  "name": "scan",
+  "route": "POST /settings/bluetooth/scan",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/bluetooth/scan",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "found": [
+      {
+        "mac": "02:00:00:00:00:03",
+        "name": "Invented Speaker",
+        "connected": false,
+        "paired": false
+      },
+      {
+        "mac": "02:00:00:00:00:04",
+        "name": "02-00-00-00-00-04",
+        "connected": false,
+        "paired": false
+      }
+    ],
+    "seconds": 10
+  },
+  "events": [],
+  "files": {}
+}

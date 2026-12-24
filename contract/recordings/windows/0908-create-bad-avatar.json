@@ -1,0 +1,23 @@
+{
+  "group": "profiles",
+  "name": "create-bad-avatar",
+  "route": "POST /profiles",
+  "request": {
+    "method": "POST",
+    "path": "/api/profiles",
+    "headers": {},
+    "body": {
+      "name": "Cedar",
+      "avatar": "dragon"
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Unknown avatar."
+  },
+  "events": [],
+  "files": {}
+}

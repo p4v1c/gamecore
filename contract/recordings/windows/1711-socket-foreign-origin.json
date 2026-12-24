@@ -1,0 +1,21 @@
+{
+  "group": "controllers",
+  "name": "socket-foreign-origin",
+  "route": "WEBSOCKET /ws/controllers/mapping",
+  "request": {
+    "method": "WEBSOCKET",
+    "path": "/api/ws/controllers/mapping",
+    "headers": {
+      "origin": "https://evil.invalid"
+    },
+    "body": null
+  },
+  "status": 403,
+  "headers": {},
+  "body": {
+    "closed": 1006,
+    "messages": []
+  },
+  "events": [],
+  "files": {}
+}

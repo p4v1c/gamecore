@@ -1,0 +1,31 @@
+{
+  "group": "media",
+  "name": "standby-clips",
+  "route": "GET /standby/videos",
+  "request": {
+    "method": "GET",
+    "path": "/api/standby/videos",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "videos": [
+      {
+        "system_id": "nes",
+        "filename": "Meadow Quest (USA).nes",
+        "display_name": "Meadow Quest",
+        "system_name": "Nintendo Entertainment System",
+        "last_played": "2025-07-01T10:00:00.500000+00:00",
+        "media_type": "video",
+        "url": "/api/media/nes/Meadow%20Quest%20%28USA%29.nes/media/video"
+      }
+    ],
+    "stills": []
+  },
+  "events": [],
+  "files": {}
+}

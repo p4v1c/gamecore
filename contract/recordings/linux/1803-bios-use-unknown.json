@@ -1,0 +1,22 @@
+{
+  "group": "emulators",
+  "name": "bios-use-unknown",
+  "route": "POST /bios/folder/use",
+  "request": {
+    "method": "POST",
+    "path": "/api/bios/folder/use",
+    "headers": {},
+    "body": {
+      "file": "nothing.bin"
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "This file is not waiting for a choice."
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,4 @@
+[
+  { "args": ["--query"], "out": "Screen 0: minimum 16 x 16, current 1920 x 1080, maximum 32767 x 32767\nHDMI-1 connected primary 1920x1080+0+0 (normal left inverted right x axis y axis) 1600mm x 900mm\n   3840x2160     60.00 +\n   1920x1080     60.00* \n   1280x720      60.00  \nDP-1 disconnected (normal left inverted right x axis y axis)\n" },
+  { "args": ["--output", "HDMI-1", "**"] }
+]

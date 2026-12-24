@@ -26,8 +26,8 @@ pub fn present(app: &App, session: &Arc<Session>) -> watch::Receiver<bool> {
     let (app, session) = (app.clone(), session.clone());
     tokio::spawn(async move {
         let has_window = wait_for_window(&app, &session, FIRST_WINDOW).await;
-        // `game:finished` follows: there is nothing to hide the interface for.
-        if !session.over.is_cancelled() {
+        // One that ends, or is asked to: there is nothing to hide the interface for, and `game:finished` follows.
+        if !app.launch.sessions.is_over(session.run) {
             let event = Event::GamePresented {
                 game: session.plan.game.clone(),
                 session: session.run,

@@ -288,6 +288,11 @@ impl Sessions {
         self.board().slot(run).is_some_and(|slot| slot.is_closing || slot.is_ending)
     }
 
+    /// Whether it is being closed, or has ended.
+    pub fn is_over(&self, run: RunId) -> bool {
+        self.board().slot(run).is_none_or(|slot| slot.is_closing || slot.is_ending)
+    }
+
     /// Those suspended, the last one first.
     pub fn suspended(&self) -> Vec<Arc<Session>> {
         let board = self.board();

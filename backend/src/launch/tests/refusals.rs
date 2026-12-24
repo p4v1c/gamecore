@@ -179,4 +179,12 @@ async fn a_game_that_ended_without_a_window_gets_no_screen() {
     server.pc().happen("game-ends", &Value::Null).unwrap();
     let (names, _) = events_until(&mut client, "game:finished").await;
     assert!(!names.contains(&"game:presented".to_owned()), "{names:?}");
+
+    // Nor one that takes its time to end: the interface would hide for a game that is about to be gone.
+    server.pc().happen("game-refuses-to-close", &json!({"refuses": true})).unwrap();
+    let saves = pack("nes", json!({"savesOnClose": true}));
+    let run = start(&server.app, plan("nes", "b.nes", PlanKind::Game, Some(saves))).await.unwrap();
+    end(&server.app, run, Why::Closed).await.unwrap();
+    let (names, _) = events_until(&mut client, "game:finished").await;
+    assert!(!names.contains(&"game:presented".to_owned()), "{names:?}");
 }

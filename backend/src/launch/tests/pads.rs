@@ -58,6 +58,19 @@ async fn a_game_waits_for_a_pad_that_is_not_set_up_and_no_longer() {
     assert!(begin.elapsed() < Duration::from_secs(7), "{:?}", begin.elapsed());
 }
 
+// spec 04 R47
+#[tokio::test]
+async fn a_pad_that_came_during_the_game_is_set_up_again() {
+    let server = console();
+    watching(&server).await.abort();
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    let waiting = async || controllers::await_profiled(&server.app, Duration::ZERO).await.len();
+    assert_eq!(waiting().await, 0);
+    // There was no pad when the game was closed.
+    crate::launch::ending::KeptSettings::of_files(Vec::new()).put_back(&server.app).await;
+    assert_eq!(waiting().await, 2);
+}
+
 // spec 06 R29
 #[tokio::test]
 async fn a_chord_whose_suspend_fails_kills_nothing() {

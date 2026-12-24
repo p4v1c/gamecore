@@ -172,34 +172,13 @@
     "spec": "05 R57"
   },
   {
-    "recording": "linux/1414-close-settings",
-    "at": [
-      "events",
-      "files.config/session.json"
-    ],
-    "why": "The window of 1412 opens once the library finds its console: there is nothing to close before.",
-    "spec": "04 R27",
-    "until": "library"
-  },
-  {
     "recording": "linux/1412-open",
     "at": [
       "files.config/session.json.launch_args[0]",
       "files.config/session.json.sessions[0].launch_args[0]"
     ],
     "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
-    "spec": "05 §3.1",
-    "until": "library"
-  },
-  {
-    "recording": "windows/1414-close-settings",
-    "at": [
-      "events",
-      "files.config/session.json"
-    ],
-    "why": "The window of 1412 opens once the library finds its console: there is nothing to close before.",
-    "spec": "04 R27",
-    "until": "library"
+    "spec": "05 §3.1"
   },
   {
     "recording": "windows/1412-open",
@@ -207,8 +186,7 @@
       "files.config/session.json.sessions[0].launch_args[0]"
     ],
     "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
-    "spec": "05 §3.1",
-    "until": "library"
+    "spec": "05 §3.1"
   },
   {
     "recording": "windows/1524-emulator-missing",

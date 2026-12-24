@@ -134,6 +134,7 @@ async fn a_suspend_never_ends_the_game() {
     assert!(!asked(&server).contains(&"tree: terminate".to_owned()));
 }
 
+// spec 09 R88
 #[tokio::test]
 async fn the_browser_closes_itself_and_is_never_suspended() {
     let server = console();
@@ -150,6 +151,7 @@ async fn the_browser_closes_itself_and_is_never_suspended() {
     assert_eq!(asked(&server), [""; 0]);
 }
 
+// spec 09 R92
 #[tokio::test]
 async fn who_has_the_screen_gets_the_front() {
     let server = console();

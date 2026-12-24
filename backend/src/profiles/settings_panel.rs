@@ -1,6 +1,10 @@
 //! What the options panel says and does about the settings of one game. Spec 04 §2.3. Everything blocks.
 
-use std::{path::Path, sync::Arc, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    sync::Arc,
+    time::Duration,
+};
 
 use axum::http::StatusCode;
 use platform::LauncherError;
@@ -75,12 +79,16 @@ fn preset_view(app: &App, title: &Title) -> Result<Value> {
     })?)
 }
 
-/// Only a file of this system's folder is opened: a device never answers, and holds the server with it.
 fn title(app: &App, system: &SystemId, pack: &Arc<Pack>, rom: &str) -> Result<Option<Title>> {
     let roms = library::find(app, system).and_then(|tile| tile.roms_path);
-    let roms = roms.and_then(|roms| app.paths.resolve_data_path(&roms));
-    let rom = roms.filter(|_| !rom.is_empty()).and_then(|roms| paths::existing_inside(&roms, rom));
+    let rom = roms.and_then(|roms| rom_in(app, &roms, rom));
     rom.map_or(Ok(None), |rom| Title::of(app, system, pack, &rom))
+}
+
+/// Only a file of this system's folder is opened: a device never answers, and holds the server with it.
+fn rom_in(app: &App, roms: &str, rom: &str) -> Option<PathBuf> {
+    let roms = app.paths.resolve_data_path(roms).filter(|_| !rom.is_empty())?;
+    paths::existing_inside(&roms, rom)
 }
 
 /// Takes the shipped settings off this game, or brings them back.
@@ -138,4 +146,49 @@ pub fn window(app: &App, system: &SystemId) -> Result<LaunchPlan> {
     };
     plan.game.game_key = playtime::settings_key(system);
     Ok(plan)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::server::testing::TestServer;
+
+    // spec 04 R27
+    #[tokio::test]
+    async fn a_system_nobody_knows_is_an_answer_and_a_bad_name_is_not() {
+        let server = TestServer::start();
+        let answer = server.get("/api/pergame/nowhere?rom=a.iso").await;
+        assert_eq!(answer.status, 200);
+        assert_eq!(
+            answer.json(),
+            json!({"system_id": "nowhere", "supported": false, "why": null, "gameId": null, "settings": {},
+                "profile": {"available": false}, "canOpenSettings": false})
+        );
+        assert_eq!(server.get("/api/pergame/a%20b").await.status, 400);
+        for (path, body, status, detail) in [
+            ("profile", json!({"rom": "a", "action": "x"}), 400, "action must be 'remove' or 'restore'"),
+            ("profile", json!({"rom": "a", "action": "remove"}), 404, "This game could not be identified"),
+            ("open", json!({}), 404, "This emulator has no settings window to open"),
+        ] {
+            let refused = server.post(&format!("/api/pergame/nowhere/{path}"), body).await;
+            assert_eq!((refused.status.as_u16(), &refused.json()["detail"]), (status, &json!(detail)));
+        }
+    }
+
+    // spec 04 R28
+    #[test]
+    fn only_a_file_of_the_folder_is_opened() {
+        let server = TestServer::start();
+        let data = &server.app.paths.roots().data;
+        std::fs::create_dir_all(data.join("roms/gc")).unwrap();
+        std::fs::write(data.join("roms/gc/a.iso"), "").unwrap();
+        std::fs::write(data.join("roms/secret"), "").unwrap();
+        let found = |rom: &str| rom_in(&server.app, "roms/gc", rom).is_some();
+        assert!(found("a.iso"));
+        for bad in
+            ["", "../secret", "/dev/null", "/dev/ptmx", "CON", r"\\host\share\a.iso", "C:/a.iso", "b.iso"]
+        {
+            assert!(!found(bad), "{bad:?}");
+        }
+    }
 }

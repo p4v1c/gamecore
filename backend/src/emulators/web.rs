@@ -35,6 +35,11 @@ const STALL: (Duration, u64) = (Duration::from_secs(30), 30 * 1024);
 const WAITS: [Duration; 2] =
     if cfg!(test) { [Duration::ZERO; 2] } else { [Duration::from_secs(2), Duration::from_secs(5)] };
 
+/// Neutral, as in the present editions: it names neither the project nor a person.
+// ponytail: `Downloader` drops the headers when a server sends to another host, so GitHub's file host still
+// sees `GameCore/<version>`; it needs a name per `Fetch` there.
+const CALLER: (&str, &str) = ("user-agent", "emulator-installer/1.0");
+
 /// The body of a page.
 pub fn page(app: &App, address: &str) -> Result<Vec<u8>> {
     let url = Url::new(address);
@@ -44,9 +49,10 @@ pub fn page(app: &App, address: &str) -> Result<Vec<u8>> {
     }
     let host = url.host();
     let hosts = hosts_of(&host);
-    let accept = [("accept", if host == "api.github.com" { "application/vnd.github+json" } else { "*/*" })];
+    let accept = if host == "api.github.com" { "application/vnd.github+json" } else { "*/*" };
+    let headers = [CALLER, ("accept", accept)];
     let fetch =
-        Fetch { url: &url, headers: &accept, limit: PAGE_LIMIT, max_bytes: MAX_PAGE, hosts: Some(&hosts) };
+        Fetch { url: &url, headers: &headers, limit: PAGE_LIMIT, max_bytes: MAX_PAGE, hosts: Some(&hosts) };
     app.http.bytes(&fetch).map_err(|error| failed(&url, &error))
 }
 
@@ -117,7 +123,8 @@ fn transfer(
     }
     let hosts = url.host();
     let hosts = hosts_of(&hosts);
-    let fetch = Fetch { url, headers: &[], limit: FILE_LIMIT, max_bytes: MAX_FILE, hosts: Some(&hosts) };
+    let fetch =
+        Fetch { url, headers: &[CALLER], limit: FILE_LIMIT, max_bytes: MAX_FILE, hosts: Some(&hosts) };
     let (mut since, mut before) = (Instant::now(), 0);
     app.http.to_file(&fetch, path, |done, total| {
         said(done, total);
@@ -162,7 +169,7 @@ fn failed(url: &Url, error: &DownloadError) -> Error {
     })
 }
 
-fn starts_with(path: &Path, magic: &[u8]) -> bool {
+pub fn starts_with(path: &Path, magic: &[u8]) -> bool {
     let mut start = Vec::new();
     let read = File::open(path).and_then(|file| file.take(magic.len() as u64).read_to_end(&mut start));
     read.is_ok() && start == magic

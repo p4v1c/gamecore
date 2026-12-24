@@ -135,7 +135,7 @@ fn row(app: &App, listed: ListedPack, is_on: bool) -> Row {
         installed: is_on,
         present,
         version: program.map(|program| program.version(app)).unwrap_or_default(),
-        restricted: Vec::new(),
+        restricted: listed.restricted,
         is_offered: is_offered(&pack),
         is_removed: listed.is_removed,
         id: pack.id.clone(),
@@ -303,8 +303,8 @@ pub fn verify(run: &mut Run<'_>, asked: &[Arc<Pack>]) {
     for pack in asked {
         let program = with_program_of(app, pack);
         let found = Program::of(app, &program).and_then(|program| {
-            let is_missing = program.state(app) == ProgramState::Missing;
-            Ok((is_missing, program.missing_files(app)?))
+            let state = program.state(app);
+            Ok((state, program.missing_files(app)?))
         });
         match found {
             Err(error) => run.fail(&pack.id, error.words()),
@@ -314,8 +314,12 @@ pub fn verify(run: &mut Run<'_>, asked: &[Arc<Pack>]) {
                     if files.len() > 1 { format!(", and {} more", files.len() - 1) } else { String::new() };
                 run.fail(&pack.id, format!("{first} is missing{more}"));
             }
-            Ok((true, _)) => run.fail(&pack.id, "it is not installed".into()),
-            Ok((false, _)) => run.info(&format!("{}: OK", pack.id)),
+            Ok((ProgramState::Missing, _)) => run.fail(&pack.id, "it is not installed".into()),
+            // No failure: nothing says that it is gone.
+            Ok((ProgramState::Unknown, _)) => {
+                run.info(&format!("{}: ? the system could not say whether it is there", pack.id));
+            }
+            Ok(_) => run.info(&format!("{}: OK", pack.id)),
         }
     }
 }

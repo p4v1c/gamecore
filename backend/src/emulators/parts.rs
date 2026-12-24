@@ -134,8 +134,13 @@ fn magic_of(name: &str) -> Result<&'static [u8]> {
 }
 
 impl Part {
+    /// A page saved under the name of an AppImage is no program.
     pub fn is_present(&self, root: &Path) -> bool {
-        root.join(&self.dir).join(&self.entry).is_file()
+        let entry = root.join(&self.dir).join(&self.entry);
+        match self.kind {
+            PartKind::Archive { .. } => entry.is_file(),
+            PartKind::Program(magic) => entry.is_file() && web::starts_with(&entry, magic),
+        }
     }
 
     /// What is gone of it: an antivirus can delete a file months later.
@@ -143,7 +148,10 @@ impl Part {
         let receipt = store::read_receipt(root, &self.name)?.unwrap_or_default();
         let files: BTreeSet<&String> = receipt.files.iter().chain([&self.entry]).collect();
         let folder = root.join(&self.dir);
-        Ok(files.into_iter().map(|file| folder.join(file)).filter(|file| !file.is_file()).collect())
+        let is_there = |file: &String| {
+            if *file == self.entry { self.is_present(root) } else { folder.join(file).is_file() }
+        };
+        Ok(files.into_iter().filter(|file| !is_there(file)).map(|file| folder.join(file)).collect())
     }
 
     /// Downloads, unpacks and puts in place. Gives the build that is there now.
@@ -162,7 +170,11 @@ impl Part {
         let staged = match self.kind {
             PartKind::Archive { without } => {
                 say(&format!("unpacking {}", build.name));
-                archive::unpack(&file, &staged, without)?
+                let unpacked = archive::unpack(&file, &staged, without)?;
+                for program in &unpacked.programs {
+                    app.machine.packages.allow_running(program)?;
+                }
+                unpacked.folder
             }
             PartKind::Program(_) => {
                 archive::clear(&staged);

@@ -168,6 +168,10 @@ pub fn update(app: &App, store: Option<&Store>, pack: &Pack, say: &mut dyn FnMut
                 Done::new(format!("{id} {} -> {}", text(before), text(after)))
             });
         }
+        Program::System(PackageSource::Flatpak { .. }) => {
+            let message = format!("{id}: Flatpak only tells its newest version when it updates");
+            return Ok(Done::already(message));
+        }
         _ => return Ok(Done::already(format!("{id} is updated with the system"))),
     };
     let mut newer: Vec<(&Part, Build)> = Vec::new();
@@ -264,7 +268,13 @@ fn install_package(
             store.remember_app(app_ids)?;
         }
         // Also for one that is there: its sandbox may not know where the games are.
-        packages.install(source, say).map_err(refused)?;
+        if let Err(error) = packages.install(source, say) {
+            // One the player installs himself later is not ours.
+            if !is_there && packages.is_installed(source) == Some(false) {
+                store.forget_app(app_ids)?;
+            }
+            return Err(refused(error));
+        }
         // Its settings go to the folder of the id that was chosen, which `packs` asks about.
         let _ = app.machine.programs.installed_app(app_ids);
     } else if !is_there {

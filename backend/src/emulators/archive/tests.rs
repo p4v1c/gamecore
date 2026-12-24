@@ -18,6 +18,20 @@ pub fn zip_of<T: AsRef<[u8]>>(files: &[(&str, T)]) -> Vec<u8> {
     zip.finish().unwrap().into_inner()
 }
 
+/// The same, by a Unix program: each file with its rights.
+pub fn programs_zip(files: &[(&str, u32)]) -> Vec<u8> {
+    let mut zip = ZipWriter::new(io::Cursor::new(Vec::new()));
+    for (name, mode) in files {
+        zip.start_file(*name, SimpleFileOptions::default().unix_permissions(*mode)).unwrap();
+        zip.write_all(b"#!").unwrap();
+    }
+    zip.finish().unwrap().into_inner()
+}
+
+fn unpack(archive: &Path, into: &Path, exclude: &[&str]) -> Result<PathBuf> {
+    super::unpack(archive, into, exclude).map(|unpacked| unpacked.folder)
+}
+
 fn zipped(folder: &TempDir, files: &[(&str, &str)]) -> PathBuf {
     let path = folder.path().join("archive.zip");
     fs::write(&path, zip_of(files)).unwrap();

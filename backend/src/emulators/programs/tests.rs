@@ -4,7 +4,10 @@ use platform::Os;
 use serde_json::{Value, json};
 
 use super::*;
-use crate::{emulators::archive::tests::zip_of, server::testing::TestServer};
+use crate::{
+    emulators::archive::tests::{programs_zip, zip_of},
+    server::testing::TestServer,
+};
 
 const API: &str = "https://api.github.com/repos/org/emu/releases/latest";
 const CORES: &str = "https://buildbot.libretro.com/nightly/windows/x86_64/latest/";
@@ -343,6 +346,45 @@ fn an_appimage_has_a_receipt_as_an_archive_has() {
     assert!(pc.install(&duck("../x/Duck.AppImage")).is_err());
 }
 
+// spec 07 R30
+#[test]
+fn a_page_in_the_place_of_an_appimage_is_no_program() {
+    let mut pc = Pc::on(Os::Linux);
+    let duck = pack(
+        Os::Linux,
+        "duck",
+        json!({"provider": "github-asset", "repo": "org/emu", "asset": "emu-*-win.AppImage",
+            "dest": "duck/Duck.AppImage", "magic": "ELF", "mode": "755"}),
+    );
+    fs::create_dir_all(pc.folder("duck")).unwrap();
+    fs::write(pc.folder("duck/Duck.AppImage"), "<html>").unwrap();
+    assert_eq!(state(&pc, &duck), ProgramState::Missing);
+    pc.publish_as("1.0", b"\x7fELF1".to_vec(), "AppImage");
+    assert_eq!(done(pc.install(&duck)).0, "duck 1.0 installed");
+    assert_eq!(
+        (pc.text("duck/Duck.AppImage").as_str(), state(&pc, &duck)),
+        ("\x7fELF1", ProgramState::Installed)
+    );
+}
+
+/// An emulator starts helpers of its own.
+#[test]
+fn what_an_archive_marks_as_a_program_may_run() {
+    let mut pc = Pc::on(Os::Linux);
+    let emu = pack(
+        Os::Linux,
+        "emu",
+        json!({"provider": "github-archive", "repo": "org/emu", "asset": "emu-*-win.zip", "dest": "emu",
+            "entrypoint": "run.sh", "magic": "PK"}),
+    );
+    pc.publish_as("1.0", programs_zip(&[("run.sh", 0o644), ("bin/helper", 0o755), ("readme", 0o644)]), "zip");
+    pc.install(&emu).unwrap();
+    let mut calls = pc.server.pc().calls();
+    calls.retain(|call| call.contains("allow running"));
+    calls.sort();
+    assert_eq!(calls, ["packages: allow running helper", "packages: allow running run.sh"]);
+}
+
 fn flatpak() -> Pack {
     pack(Os::Linux, "ppsspp", json!({"provider": "flatpak", "appIds": ["org.a", "org.b"]}))
 }
@@ -370,6 +412,24 @@ fn a_flatpak_gets_its_sandbox_each_time_and_is_ours_only_when_we_brought_it() {
     pc.app().machine.packages.install(&source, &mut |_| {}).unwrap();
     pc.install(&flatpak()).unwrap();
     assert!(!record.exists());
+}
+
+// spec 07 R43
+#[test]
+fn a_flatpak_that_failed_to_come_is_not_ours_later() {
+    let mut pc = Pc::on(Os::Linux);
+    pc.server.pc().refuse("installs", true);
+    assert!(pc.install(&flatpak()).is_err());
+    assert!(!pc.folder(".receipts/flatpak.org.a.json").exists());
+}
+
+#[test]
+fn a_flatpak_is_not_said_to_be_updated_by_the_system() {
+    let mut pc = Pc::on(Os::Linux);
+    pc.install(&flatpak()).unwrap();
+    let looked = update(pc.app(), None, &flatpak(), &mut |_| {});
+    assert_eq!(done(looked).0, "ppsspp: Flatpak only tells its newest version when it updates");
+    assert_eq!(done(pc.update(&flatpak())).0, "ppsspp is up to date");
 }
 
 // spec 07 R27

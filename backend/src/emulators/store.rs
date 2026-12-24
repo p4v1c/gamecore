@@ -364,6 +364,10 @@ impl Changes {
                 }
                 continue;
             }
+            // Moved away as a file is, all that the player has in it would go with the old version.
+            if dest.join(&path).is_dir() {
+                return Err(Error::conflict(format!("there is a folder where the file {path} goes")));
+            }
             changes.taken_out.push(path.clone());
             changes.put.push(path);
         }

@@ -15,9 +15,11 @@ struct Console {
     server: TestServer,
 }
 
-/// `None` while the package `packs` is not there: then there is no catalogue to install from.
-fn pc() -> Option<Console> {
-    let server = TestServer::on(Os::Windows);
+fn pc() -> Console {
+    pc_with(TestServer::on(Os::Windows))
+}
+
+fn pc_with(server: TestServer) -> Console {
     let pc = Console { server };
     for (order, (id, folder, more)) in [
         ("cube", "dolphin", json!({})),
@@ -36,12 +38,7 @@ fn pc() -> Option<Console> {
     for folder in ["dolphin", "pcsx2", "melonds"] {
         pc.publish(folder, "1.0", &[(&format!("{folder}.exe"), "1")]);
     }
-    let is_ready = !matches!(packs::every_pack(&pc.server.app), Err(error)
-        if error.words() == Error::not_ready().words());
-    if !is_ready {
-        eprintln!("skipped: the package packs is not merged");
-    }
-    is_ready.then_some(pc)
+    pc
 }
 
 impl Console {
@@ -131,7 +128,7 @@ impl Console {
 
 #[test]
 fn an_install_brings_the_program_its_settings_and_its_tile() {
-    let Some(pc) = pc() else { return };
+    let pc = pc();
     let (is_done, lines) = pc.run("install ps2");
     assert!(is_done, "{lines:?}");
     assert_eq!(
@@ -145,7 +142,7 @@ fn an_install_brings_the_program_its_settings_and_its_tile() {
 
 #[test]
 fn wii_alone_gets_the_settings_its_emulator_has_in_the_pack_of_gamecube() {
-    let Some(pc) = pc() else { return };
+    let pc = pc();
     assert!(pc.run("install wii").0);
     assert_eq!(pc.text("dolphin/user/emu.ini"), "ours");
     assert!(!pc.tiles().contains(&"cube".to_owned()), "nobody asked for it");
@@ -154,7 +151,7 @@ fn wii_alone_gets_the_settings_its_emulator_has_in_the_pack_of_gamecube() {
 // spec 07 R45
 #[test]
 fn a_second_install_keeps_the_players_settings_and_downloads_nothing() {
-    let Some(pc) = pc() else { return };
+    let pc = pc();
     pc.run("install all");
     fs::write(pc.file("pcsx2/user/emu.ini"), "mine").unwrap();
     pc.server.app.emulators.web.asked();
@@ -174,7 +171,7 @@ fn a_second_install_keeps_the_players_settings_and_downloads_nothing() {
 // spec 07 R40
 #[test]
 fn one_failure_does_not_stop_the_others() {
-    let Some(pc) = pc() else { return };
+    let pc = pc();
     pc.unpublish("pcsx2");
     let (is_done, lines) = pc.run("install ds ps2 cube");
     assert!(!is_done);
@@ -192,7 +189,7 @@ fn one_failure_does_not_stop_the_others() {
 
 #[test]
 fn a_removed_tile_stays_off_and_the_program_stays_there() {
-    let Some(pc) = pc() else { return };
+    let pc = pc();
     pc.run("install cube wii");
     fs::write(pc.file("dolphin/game.sav"), "mine").unwrap();
     assert!(pc.run("remove wii").0);
@@ -212,7 +209,7 @@ fn a_removed_tile_stays_off_and_the_program_stays_there() {
 
 #[test]
 fn an_update_goes_once_over_each_program_and_touches_no_settings() {
-    let Some(pc) = pc() else { return };
+    let pc = pc();
     pc.run("install cube wii ps2");
     pc.publish("dolphin", "2.0", &[("dolphin.exe", "2")]);
     fs::write(pc.file("dolphin/user/emu.ini"), "mine").unwrap();
@@ -230,17 +227,32 @@ fn an_update_goes_once_over_each_program_and_touches_no_settings() {
 // spec 07 R35
 #[test]
 fn two_installs_never_run_at_once() {
-    let Some(pc) = pc() else { return };
+    let pc = pc();
     let _held = Store::open(&pc.server.app.paths.emulators()).unwrap();
     assert_eq!(pc.run("install ds"), (false, vec!["FAILED: another install is running".to_owned()]));
     assert!(pc.run("list").0);
+}
+
+/// A GameCore may be running on the PC of whoever runs the tests.
+// spec 07 R28
+#[test]
+fn a_fake_pc_asks_nothing_of_a_running_gamecore() {
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let port = listener.local_addr().unwrap().port().to_string();
+    let mut server = TestServer::on(Os::Windows);
+    let config = Config::from(|name| (name == "GAMECORE_BACKEND_PORT").then(|| port.clone()), "v1");
+    server.app = App::new(server.app.paths.roots().clone(), config, server.app.machine.clone());
+    let pc = pc_with(server);
+    assert!(pc.run("install ps2").0 && pc.run("reconfigure ps2").0);
+    assert_eq!(listener.accept().unwrap_err().kind(), std::io::ErrorKind::WouldBlock);
 }
 
 // ── list, reconfigure, verify ──
 
 #[test]
 fn the_list_tells_a_tile_from_a_program() {
-    let Some(pc) = pc() else { return };
+    let pc = pc();
     pc.run("install cube ps2 tv");
     fs::remove_file(pc.file("pcsx2/pcsx2.exe")).unwrap();
     let seen = |id| {
@@ -268,10 +280,22 @@ fn the_list_tells_a_tile_from_a_program() {
     );
 }
 
+#[test]
+fn the_page_is_told_what_of_an_owners_pack_is_left_out() {
+    let pc = pc();
+    let folder = pc.server.app.paths.local_packs().join("own");
+    fs::create_dir_all(&folder).unwrap();
+    let pack = json!({"id": "own", "kind": "app", "label": "Own", "platform": "App", "color": "#000000",
+        "windows": {}, "launch": {"path": "/bin/own"}, "postInstall": [{"run": ["x"]}]});
+    fs::write(folder.join("pack.json"), pack.to_string()).unwrap();
+    assert_eq!((pc.row("own").origin, pc.row("own").restricted), ("local", vec!["postInstall".to_owned()]));
+    assert!(pc.row("ps2").restricted.is_empty());
+}
+
 // spec 07 R45
 #[test]
 fn reconfigure_puts_gamecores_settings_back() {
-    let Some(pc) = pc() else { return };
+    let pc = pc();
     pc.run("install ps2");
     fs::write(pc.file("pcsx2/user/emu.ini"), "broken").unwrap();
     assert!(pc.run("reconfigure ps2").0);
@@ -282,7 +306,7 @@ fn reconfigure_puts_gamecores_settings_back() {
 // spec 07 R38
 #[test]
 fn verify_names_what_an_antivirus_took() {
-    let Some(pc) = pc() else { return };
+    let pc = pc();
     pc.publish("melonds", "1.0", &[("melonds.exe", "1"), ("lib.dll", "1")]);
     pc.run("install ds ps2");
     assert!(pc.run("verify ds ps2").0);
@@ -292,9 +316,26 @@ fn verify_names_what_an_antivirus_took() {
     assert!(lines[0].starts_with("FAILED ds: ") && lines[0].ends_with("lib.dll is missing"), "{lines:?}");
 }
 
+// spec 07 R27
+#[test]
+fn verify_says_when_nobody_can_tell() {
+    let pc = pc_with(TestServer::on(Os::Linux));
+    let home = pc.server.app.paths.shipped_packs().join("psp");
+    fs::create_dir_all(&home).unwrap();
+    let pack = json!({"id": "psp", "kind": "emulator", "label": "PSP", "platform": "psp",
+        "color": "#000000", "order": 9, "linux": {},
+        "install": {"provider": "flatpak", "appIds": ["org.a"]},
+        "launch": {"path": "flatpak", "args": "run org.a"}, "roms": {"dir": "emu/psp", "extensions": []},
+        "perGame": {"supported": false, "why": "Nobody tried."}});
+    fs::write(home.join("pack.json"), pack.to_string()).unwrap();
+    pc.server.pc().refuse("packages", true);
+    let said = (true, vec!["psp: ? the system could not say whether it is there".to_owned()]);
+    assert_eq!(pc.run("verify psp"), said);
+}
+
 #[test]
 fn what_is_typed_wrong_changes_nothing() {
-    let Some(pc) = pc() else { return };
+    let pc = pc();
     for words in [
         "install nope",
         "install ds nope",
@@ -325,7 +366,7 @@ async fn end_of(events: &mut tokio::sync::broadcast::Receiver<Arc<str>>) -> Valu
 // spec 07 R46
 #[tokio::test]
 async fn the_page_has_one_operation_at_a_time_and_its_reason() {
-    let Some(pc) = pc() else { return };
+    let pc = pc();
     let mut events = pc.server.app.events.subscribe();
     // Its place is taken before the answer, and `ps2` waits for this lock.
     let held = Store::open(&pc.server.app.paths.emulators()).unwrap();

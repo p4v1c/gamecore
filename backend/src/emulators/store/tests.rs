@@ -289,6 +289,22 @@ fn a_file_that_cannot_be_moved_rolls_everything_back() {
     assert_eq!(version(&root).as_deref(), Some("1"));
 }
 
+// spec 07 R33
+#[test]
+fn a_folder_of_the_players_is_never_taken_for_a_file() {
+    let broken: Files = &[(".receipts/emu.json", "{broken")];
+    let ours: Files = &[(".receipts/emu.json", r#"{"files": ["data"]}"#)];
+    for receipt in [&[][..], broken, ours] {
+        let (_folder, root) = root();
+        write(&root, &[("emu/a.exe", "old"), ("emu/data/game.sav", "mine")]);
+        write(&root, receipt);
+        let refused = put(&root, &[("a.exe", "2"), ("data", "2")], "2").unwrap_err().words();
+        assert_eq!(refused, "there is a folder where the file data goes");
+        assert_eq!(tree(&root.join("emu")), texts(&[("a.exe", "old"), ("data/game.sav", "mine")]));
+        assert!(!is_unfinished(&root));
+    }
+}
+
 #[test]
 fn a_receipt_that_cannot_be_read_is_not_an_absent_one() {
     let (_folder, root) = first();

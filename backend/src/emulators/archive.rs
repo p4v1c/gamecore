@@ -18,9 +18,6 @@ const SPARE_ROOM: u64 = 200 << 20;
 /// RetroArch, the largest, unpacks to less than 1 GB.
 const MAX_UNPACKED: u64 = 8 << 30;
 const MAX_ENTRIES: usize = 100_000;
-/// Each file is held in memory. The largest program of an emulator has less than 200 MB.
-// ponytail: `platform::files` has no writer that takes a stream; use it when it has one.
-const MAX_FILE: u64 = 1 << 30;
 /// For the dictionary of a 7z, in KiB. RetroArch's asks for 64 MiB.
 const MAX_MEMORY: usize = 1 << 20;
 const SEVENZ_MAGIC: &[u8] = b"7z\xbc\xaf\x27\x1c";
@@ -28,28 +25,35 @@ const SEVENZ_MAGIC: &[u8] = b"7z\xbc\xaf\x27\x1c";
 const REPARSE_POINT: u32 = 0x400;
 const UNIX_KIND: u32 = 0xF000;
 const UNIX_LINK: u32 = 0xA000;
+const MAY_RUN: u32 = 0o111;
 
-/// Empties `into`, unpacks there, and gives the folder that holds the program: most archives wrap it in a
-/// single folder.
-///
-/// `exclude` names folders to leave out, at any depth.
-pub fn unpack(archive: &Path, into: &Path, exclude: &[&str]) -> Result<PathBuf> {
+#[derive(Debug)]
+pub struct Unpacked {
+    /// What holds the program: most archives wrap it in a single folder.
+    pub folder: PathBuf,
+    /// The files a Unix program marked as programs. An emulator starts helpers of its own.
+    pub programs: Vec<PathBuf>,
+}
+
+/// Empties `into` and unpacks there. `exclude` names folders to leave out, at any depth.
+pub fn unpack(archive: &Path, into: &Path, exclude: &[&str]) -> Result<Unpacked> {
     clear(into);
     fs::create_dir_all(into).map_err(|error| unpacked(&error))?;
     let mut start = Vec::new();
     File::open(archive)
         .and_then(|file| file.take(SEVENZ_MAGIC.len() as u64).read_to_end(&mut start))
         .map_err(|error| unpacked(&error))?;
-    if start == SEVENZ_MAGIC {
-        unpack_7z(archive, into, exclude)?;
+    let programs = if start == SEVENZ_MAGIC {
+        unpack_7z(archive, into, exclude)?
     } else {
-        unpack_zip(archive, into, exclude)?;
-    }
+        unpack_zip(archive, into, exclude)?
+    };
     let mut top = fs::read_dir(into)?.collect::<io::Result<Vec<_>>>()?;
-    match (top.pop(), top.is_empty()) {
-        (Some(only), true) if only.file_type()?.is_dir() => Ok(only.path()),
-        _ => Ok(into.to_owned()),
-    }
+    let folder = match (top.pop(), top.is_empty()) {
+        (Some(only), true) if only.file_type()?.is_dir() => only.path(),
+        _ => into.to_owned(),
+    };
+    Ok(Unpacked { folder, programs })
 }
 
 /// Deletes a folder of ours, as far as it can be. A read-only file alone would stop it on Windows.
@@ -152,7 +156,7 @@ fn check(entries: Vec<Entry>, into: &Path, exclude: &[&str]) -> Result<Vec<Optio
     }
     let size = entries.iter().fold(0_u64, |size, entry| size.saturating_add(entry.size));
     need_room(into, size)?;
-    if size > MAX_UNPACKED || entries.iter().any(|entry| entry.size > MAX_FILE) {
+    if size > MAX_UNPACKED {
         return Err(Error::conflict("the archive is larger than allowed"));
     }
     Ok(entries
@@ -164,7 +168,7 @@ fn check(entries: Vec<Entry>, into: &Path, exclude: &[&str]) -> Result<Vec<Optio
         .collect())
 }
 
-fn unpack_zip(archive: &Path, into: &Path, exclude: &[&str]) -> Result<()> {
+fn unpack_zip(archive: &Path, into: &Path, exclude: &[&str]) -> Result<Vec<PathBuf>> {
     let mut zip = ZipArchive::new(File::open(archive)?).map_err(|error| unpacked(&error))?;
     let mut entries = Vec::new();
     for index in 0..zip.len() {
@@ -183,12 +187,13 @@ fn unpack_zip(archive: &Path, into: &Path, exclude: &[&str]) -> Result<()> {
         let mut file = zip.by_index(index).map_err(|error| unpacked(&error))?;
         let size = file.size();
         // Its CRC is checked at its end.
-        writer.write(&path, &mut file, size).map_err(|error| unpacked(&error))?;
+        let may_run = file.unix_mode().is_some_and(|mode| mode & MAY_RUN != 0);
+        writer.write(&path, &mut file, size, may_run).map_err(|error| unpacked(&error))?;
     }
-    Ok(())
+    Ok(writer.programs)
 }
 
-fn unpack_7z(archive: &Path, into: &Path, exclude: &[&str]) -> Result<()> {
+fn unpack_7z(archive: &Path, into: &Path, exclude: &[&str]) -> Result<Vec<PathBuf>> {
     let mut reader =
         ArchiveReader::new_with_memory_limit(File::open(archive)?, Password::empty(), MAX_MEMORY)
             .map_err(|error| unpacked(&error))?;
@@ -210,38 +215,45 @@ fn unpack_7z(archive: &Path, into: &Path, exclude: &[&str]) -> Result<()> {
             // Checked above: the same names.
             let path = file.name.replace('\\', "/");
             if wanted.contains(&path) && !file.is_directory {
-                writer.write(&path, bytes, file.size)?;
+                let mode = if file.has_windows_attributes { file.windows_attributes >> 16 } else { 0 };
+                writer.write(&path, bytes, file.size, mode & MAY_RUN != 0)?;
             }
             Ok(true)
         })
-        .map_err(|error| unpacked(&error))
+        .map_err(|error| unpacked(&error))?;
+    Ok(writer.programs)
 }
 
 struct Writer<'a> {
     into: &'a Path,
     made: HashSet<PathBuf>,
+    programs: Vec<PathBuf>,
 }
 
 impl<'a> Writer<'a> {
     fn new(into: &'a Path) -> Self {
-        Self { into, made: HashSet::new() }
+        Self { into, made: HashSet::new(), programs: Vec::new() }
     }
 
     /// On the disk itself when it returns: the renames of the commit rely on it. `size` is what the archive
     /// announced, and what room was looked for.
-    fn write(&mut self, path: &str, file: &mut dyn Read, size: u64) -> io::Result<()> {
+    fn write(&mut self, path: &str, file: &mut dyn Read, size: u64, may_run: bool) -> io::Result<()> {
         let path = self.into.join(path);
         if let Some(folder) = path.parent()
             && self.made.insert(folder.to_owned())
         {
             fs::create_dir_all(folder)?;
         }
-        let mut bytes = Vec::new();
-        file.take(size + 1).read_to_end(&mut bytes)?;
-        if bytes.len() as u64 != size {
+        // Half a file harms nobody here: nothing leaves this folder before all of it is written.
+        let mut written = File::create(&path)?;
+        if io::copy(&mut file.take(size.saturating_add(1)), &mut written)? != size {
             return Err(io::Error::other("a file has not the size it announced"));
         }
-        files::write_atomically(&path, &bytes)
+        written.sync_all()?;
+        if may_run {
+            self.programs.push(path);
+        }
+        Ok(())
     }
 }
 

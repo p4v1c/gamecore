@@ -31,6 +31,8 @@ impl Packages for FakePackages {
 
     fn install(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()> {
         self.controls.act("packages", format!("install {source:?}"))?;
+        // A PC without a network still knows what it has.
+        self.controls.check("installs")?;
         line("Installing a fake program");
         lock(&self.installed).push(source.clone());
         Ok(())
@@ -64,7 +66,8 @@ impl Packages for FakePackages {
         Ok(false)
     }
 
-    fn allow_running(&self, _file: &Path) -> Result<()> {
-        Ok(())
+    fn allow_running(&self, file: &Path) -> Result<()> {
+        let name = file.file_name().unwrap_or_default().display();
+        self.controls.act("packages", format!("allow running {name}"))
     }
 }

@@ -32,8 +32,13 @@ pub fn command(args: &[String]) -> ExitCode {
     let config = Config::read(&roots.root);
     let app = App::new(roots, config, platform::real());
     match run(&app, args, &mut |line| println!("{line}")) {
-        Ok(is_done) if is_done => ExitCode::SUCCESS,
-        Ok(_) => ExitCode::FAILURE,
+        Ok(is_done) => {
+            // Here and not in `run`, which the tests call: it would reach the GameCore of their PC.
+            if args.first().is_some_and(|command| ["install", "reconfigure"].contains(&command.as_str())) {
+                bind_pads(&app);
+            }
+            if is_done { ExitCode::SUCCESS } else { ExitCode::FAILURE }
+        }
         Err(usage) => {
             eprintln!("gamecore emu: {usage}");
             ExitCode::from(USAGE)
@@ -143,9 +148,6 @@ fn run(app: &App, args: &[String], say: &mut dyn FnMut(&str)) -> std::result::Re
     };
     if let Err(error) = done {
         run.stop(&error);
-    }
-    if matches!(command.as_str(), "install" | "reconfigure") {
-        bind_pads(app);
     }
     Ok(run.failure().is_none())
 }

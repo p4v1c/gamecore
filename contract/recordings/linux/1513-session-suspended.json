@@ -1,0 +1,29 @@
+{
+  "group": "launch",
+  "name": "session-suspended",
+  "route": "GET /games/session",
+  "request": {
+    "method": "GET",
+    "path": "/api/games/session",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "background": [
+      {
+        "game_key": "Comet Run (USA).cue",
+        "system_id": "olddisc",
+        "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
+        "session": 1,
+        "state": "background",
+        "kind": "game"
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

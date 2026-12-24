@@ -1,0 +1,23 @@
+{
+  "group": "library",
+  "name": "logo-pack",
+  "route": "GET /assets/logos/{filename}",
+  "request": {
+    "method": "GET",
+    "path": "/assets/logos/nes.png",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "image/png",
+    "cache-control": "no-cache",
+    "etag": "<ETAG>"
+  },
+  "body": {
+    "sha256": "8b1eaaa0afaf8698348451fa50b4c783e7273813753eac60c65645cd952f67f3",
+    "bytes": 2190
+  },
+  "events": [],
+  "files": {}
+}

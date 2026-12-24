@@ -1,0 +1,24 @@
+{
+  "group": "launch",
+  "name": "no-roms-path",
+  "route": "POST /games/launch",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/launch",
+    "headers": {},
+    "body": {
+      "system_id": "nofolder",
+      "rom_path": "{DATA}/emu/nes/UPPER.NES",
+      "game_key": "UPPER.NES"
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "System has no ROMs path configured"
+  },
+  "events": [],
+  "files": {}
+}

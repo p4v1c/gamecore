@@ -1,0 +1,21 @@
+{
+  "group": "bluetooth",
+  "name": "forget-unknown",
+  "route": "DELETE /settings/bluetooth/devices/{mac}",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/settings/bluetooth/devices/02:00:00:00:00:09",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "message": "Forgotten — pair it again to reconnect"
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,23 @@
+{
+  "group": "web",
+  "name": "logs-report",
+  "route": "POST /logs/ui",
+  "request": {
+    "method": "POST",
+    "path": "/api/logs/ui",
+    "headers": {},
+    "body": {
+      "message": "Invented\nerror",
+      "source": "home.js"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [],
+  "files": {}
+}

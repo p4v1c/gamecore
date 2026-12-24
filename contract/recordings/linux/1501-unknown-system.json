@@ -1,0 +1,24 @@
+{
+  "group": "launch",
+  "name": "unknown-system",
+  "route": "POST /games/launch",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/launch",
+    "headers": {},
+    "body": {
+      "system_id": "nothing",
+      "rom_path": "x",
+      "game_key": "x"
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "System not found"
+  },
+  "events": [],
+  "files": {}
+}

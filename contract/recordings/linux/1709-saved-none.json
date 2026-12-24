@@ -1,0 +1,22 @@
+{
+  "group": "controllers",
+  "name": "saved-none",
+  "route": "GET /controllers/mapping/saved",
+  "request": {
+    "method": "GET",
+    "path": "/api/controllers/mapping/saved",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "saved": [],
+    "file": "<HOME>/.local/share/gamecore/gamecontrollerdb_user.txt"
+  },
+  "events": [],
+  "files": {}
+}

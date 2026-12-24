@@ -1,0 +1,23 @@
+{
+  "group": "audio",
+  "name": "sink-unknown",
+  "route": "POST /settings/audio/sink",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/audio/sink",
+    "headers": {},
+    "body": {
+      "sink": "9999"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "error": "There is no such output."
+  },
+  "events": [],
+  "files": {}
+}

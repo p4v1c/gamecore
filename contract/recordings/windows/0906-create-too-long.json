@@ -1,0 +1,22 @@
+{
+  "group": "profiles",
+  "name": "create-too-long",
+  "route": "POST /profiles",
+  "request": {
+    "method": "POST",
+    "path": "/api/profiles",
+    "headers": {},
+    "body": {
+      "name": "A name far longer than twenty letters"
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Use up to 20 letters, numbers or symbols."
+  },
+  "events": [],
+  "files": {}
+}

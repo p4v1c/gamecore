@@ -1,0 +1,30 @@
+{
+  "group": "profiles",
+  "name": "create-missing-name",
+  "route": "POST /profiles",
+  "request": {
+    "method": "POST",
+    "path": "/api/profiles",
+    "headers": {},
+    "body": {}
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "name"
+        ],
+        "msg": "Field required",
+        "input": {}
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

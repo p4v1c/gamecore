@@ -1,0 +1,29 @@
+{
+  "group": "auth-no-password",
+  "name": "change-not-configured",
+  "route": "POST /auth/change-password",
+  "prepare": [
+    {
+      "remove": "config/auth.json"
+    }
+  ],
+  "request": {
+    "method": "POST",
+    "path": "/api/auth/change-password",
+    "headers": {},
+    "body": {
+      "current": "",
+      "new": "x"
+    }
+  },
+  "status": 503,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "error": "auth_not_configured"
+  },
+  "events": [],
+  "files": {}
+}

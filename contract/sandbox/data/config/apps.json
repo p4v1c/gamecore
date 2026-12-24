@@ -1,0 +1,4 @@
+[
+  { "id": "demoapp", "kind": "app", "type": "application", "label": "Demo App", "platform": "App", "color": "#1f6fb3", "iconPath": "assets/logos/demoapp.png", "path": "@GAME@", "args": "@GAME_ARGS@" },
+  { "id": "missingapp", "kind": "app", "type": "application", "label": "Missing App", "platform": "App", "color": "#800080", "iconPath": "", "path": "/nowhere/app", "args": "" }
+]

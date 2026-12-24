@@ -1,0 +1,26 @@
+{
+  "group": "controllers",
+  "name": "commit-no-capture",
+  "route": "POST /controllers/mapping/commit",
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/mapping/commit",
+    "headers": {},
+    "body": {
+      "bindings": {
+        "a": "b0"
+      },
+      "name": "Pad"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "error": "no capture session is open — start one first"
+  },
+  "events": [],
+  "files": {}
+}

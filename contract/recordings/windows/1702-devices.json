@@ -1,0 +1,42 @@
+{
+  "group": "controllers",
+  "name": "devices",
+  "route": "GET /controllers/devices",
+  "request": {
+    "method": "GET",
+    "path": "/api/controllers/devices",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "devices": [
+      {
+        "system_id": "demostation",
+        "system_label": "Demo Station",
+        "vid_pid": "057e:0337",
+        "class": "adapter",
+        "label": "Invented Adapter",
+        "note": "Plug the adapter in.",
+        "detected_as": "Invented Adapter",
+        "status": "present"
+      },
+      {
+        "system_id": "demostation",
+        "system_label": "Demo Station",
+        "vid_pid": "f00d:0bad",
+        "class": "lightgun",
+        "label": "Invented Gun",
+        "note": "Check the switch of the gun.",
+        "detected_as": "",
+        "status": "absent"
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

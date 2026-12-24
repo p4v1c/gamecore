@@ -1,0 +1,27 @@
+{
+  "group": "library-broken-grid",
+  "name": "systems-unreadable",
+  "route": "GET /systems",
+  "compare": "shape",
+  "prepare": [
+    {
+      "write": "config/systems.json",
+      "text": "[{ not json"
+    }
+  ],
+  "request": {
+    "method": "GET",
+    "path": "/api/systems",
+    "headers": {},
+    "body": null
+  },
+  "status": 500,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Failed to load systems.json: Expecting property name enclosed in double quotes: line 1 column 4 (char 3)"
+  },
+  "events": [],
+  "files": {}
+}

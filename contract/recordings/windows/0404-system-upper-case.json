@@ -1,0 +1,42 @@
+{
+  "group": "library",
+  "name": "system-upper-case",
+  "route": "GET /systems/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems/NES",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "nes",
+    "kind": "emulator",
+    "type": "emulator",
+    "label": "Nintendo Entertainment System",
+    "emulatorName": "RetroArch / mesen",
+    "platform": "NES",
+    "color": "#d32f2f",
+    "iconPath": "assets/logos/nes.png",
+    "path": "<DATA>/emulators/retroarch/retroarch.exe",
+    "args": "--config \"<DATA>/emulators/retroarch/config/nes.cfg\" -L \"<DATA>/emulators/retroarch/cores/mesen_libretro.dll\"",
+    "romsPath": "emu/nes/",
+    "extensions": [
+      "*.nes",
+      "*.unf",
+      "*.unif"
+    ],
+    "libretroSystems": [
+      "Nintendo - Nintendo Entertainment System"
+    ],
+    "ownersNote": "a key no version of GameCore knows",
+    "art": {
+      "console": "/api/systems/nes/art/console?v=<TIME>"
+    }
+  },
+  "events": [],
+  "files": {}
+}

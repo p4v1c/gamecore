@@ -1,0 +1,20 @@
+{
+  "group": "emulators",
+  "name": "catalog-idle",
+  "route": "GET /catalog/busy",
+  "request": {
+    "method": "GET",
+    "path": "/api/catalog/busy",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "busy": false
+  },
+  "events": [],
+  "files": {}
+}

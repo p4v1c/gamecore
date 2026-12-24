@@ -1,0 +1,20 @@
+{
+  "group": "bezels",
+  "name": "picture-none",
+  "route": "GET /overlays/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/overlays/ppsspp",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "No overlay for this system"
+  },
+  "events": [],
+  "files": {}
+}

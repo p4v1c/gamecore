@@ -1,0 +1,24 @@
+{
+  "group": "launch",
+  "name": "second-game-behind",
+  "route": "POST /games/launch",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/launch",
+    "headers": {},
+    "body": {
+      "system_id": "olddisc",
+      "rom_path": "{DATA}/emu/olddisc/Lonely Track (USA).bin",
+      "game_key": "Lonely Track (USA).bin"
+    }
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Another game is still running (Comet Run (USA).cue). Close it before starting a different game"
+  },
+  "events": [],
+  "files": {}
+}

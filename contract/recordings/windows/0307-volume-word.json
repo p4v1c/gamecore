@@ -1,0 +1,32 @@
+{
+  "group": "audio",
+  "name": "volume-word",
+  "route": "POST /settings/audio/volume",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/audio/volume",
+    "headers": {},
+    "body": {
+      "volume": "loud"
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "int_parsing",
+        "loc": [
+          "body",
+          "volume"
+        ],
+        "msg": "Input should be a valid integer, unable to parse string as an integer",
+        "input": "loud"
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

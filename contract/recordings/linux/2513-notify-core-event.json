@@ -1,0 +1,28 @@
+{
+  "group": "web",
+  "name": "notify-core-event",
+  "route": "POST /addons/notify",
+  "request": {
+    "method": "POST",
+    "path": "/api/addons/notify",
+    "headers": {},
+    "body": {
+      "event": "game:started",
+      "data": {}
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [
+    {
+      "event": "game:started",
+      "data": {}
+    }
+  ],
+  "files": {}
+}

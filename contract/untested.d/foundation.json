@@ -1,12 +1,5 @@
 {
   "routes": {
-    "GET /ready": "until python-baseline: its recordings are merged",
-    "GET /sysinfo": "until python-baseline: its recordings are merged",
-    "GET /cover": "until python-baseline: its recordings are merged",
-    "GET /overlay": "until python-baseline: its recordings are merged",
-    "GET /settings/audio": "until python-baseline: its recordings are merged",
-    "POST /settings/audio/sink": "until python-baseline: its recordings are merged",
-    "WEBSOCKET /ws": "until python-baseline: its recordings are merged",
     "GET /covers/{*file}": "a folder of pictures, not a route of the Python editions; backend/src/server/tests.rs reads its headers",
     "GET /assets/overlays/{*file}": "a folder of pictures, served by the same function as the covers",
     "GET /themes/{*file}": "a folder of files, not a route of the Python editions; backend/src/server/tests.rs reads its headers"

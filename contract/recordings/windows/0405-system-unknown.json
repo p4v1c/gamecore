@@ -1,0 +1,20 @@
+{
+  "group": "library",
+  "name": "system-unknown",
+  "route": "GET /systems/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems/nothing",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "System not found"
+  },
+  "events": [],
+  "files": {}
+}

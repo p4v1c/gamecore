@@ -1,0 +1,27 @@
+{
+  "group": "controllers-capture",
+  "name": "commit-nothing",
+  "route": "POST /controllers/mapping/commit",
+  "pads": [
+    "Invented USB Pad"
+  ],
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/mapping/commit",
+    "headers": {},
+    "body": {
+      "bindings": {},
+      "name": "Pad"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "error": "nothing was captured"
+  },
+  "events": [],
+  "files": {}
+}

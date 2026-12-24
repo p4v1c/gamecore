@@ -1,0 +1,32 @@
+{
+  "group": "power",
+  "name": "config-word",
+  "route": "POST /standby/config",
+  "request": {
+    "method": "POST",
+    "path": "/api/standby/config",
+    "headers": {},
+    "body": {
+      "sleep_mins": "never"
+    }
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "int_parsing",
+        "loc": [
+          "body",
+          "sleep_mins"
+        ],
+        "msg": "Input should be a valid integer, unable to parse string as an integer",
+        "input": "never"
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

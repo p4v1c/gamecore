@@ -1,0 +1,20 @@
+{
+  "group": "library",
+  "name": "logo-outside",
+  "route": "GET /assets/logos/{filename}",
+  "request": {
+    "method": "GET",
+    "path": "/assets/logos/..%5c..%5cconfig%5csystems.json",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Not Found"
+  },
+  "events": [],
+  "files": {}
+}

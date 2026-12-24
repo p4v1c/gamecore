@@ -1,0 +1,27 @@
+{
+  "group": "auth",
+  "name": "guess-6",
+  "route": "POST /auth/login",
+  "request": {
+    "method": "POST",
+    "path": "/api/auth/login",
+    "headers": {
+      "x-forwarded-for": "192.0.2.60"
+    },
+    "body": {
+      "password": "6"
+    }
+  },
+  "status": 429,
+  "headers": {
+    "content-type": "application/json",
+    "retry-after": "30"
+  },
+  "body": {
+    "ok": false,
+    "error": "too_many_attempts",
+    "retry_in": 30
+  },
+  "events": [],
+  "files": {}
+}

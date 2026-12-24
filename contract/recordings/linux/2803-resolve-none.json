@@ -1,0 +1,26 @@
+{
+  "group": "bezels",
+  "name": "resolve-none",
+  "route": "GET /overlays/resolve/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/overlays/resolve/ppsspp",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "system_id": "ppsspp",
+    "source": "none",
+    "asset": null,
+    "hole": null,
+    "frame": null,
+    "console": null,
+    "measure": false
+  },
+  "events": [],
+  "files": {}
+}

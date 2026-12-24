@@ -1,0 +1,24 @@
+{
+  "group": "playtime",
+  "name": "game-never-played",
+  "route": "GET /playtime/game/{game_key:path}",
+  "request": {
+    "method": "GET",
+    "path": "/api/playtime/game/nothing.nes?system_id=nes",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "game_key": "nothing.nes",
+    "system_id": "nes",
+    "total_secs": 0,
+    "session_count": 0,
+    "last_played": null
+  },
+  "events": [],
+  "files": {}
+}

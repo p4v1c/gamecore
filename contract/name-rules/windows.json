@@ -1,0 +1,2135 @@
+{
+ "names": [
+  {
+   "name": "Meadow Quest (USA).nes",
+   "parse": {
+    "source": "Meadow Quest (USA).nes",
+    "title": "Meadow Quest",
+    "ext": "nes",
+    "region": "us",
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "USA"
+    ],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "meadowquestnes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Meadow Quest",
+   "id_from_name": "meadowquest",
+   "refused_as_a_game": "",
+   "media_key": "meadow-quest-usa",
+   "stem": "Meadow Quest (USA)",
+   "suffix": ".nes",
+   "cover_name": "Meadow Quest (USA)"
+  },
+  {
+   "name": "Meadow Quest 2 - The Return (Europe) (Rev 1).nes",
+   "parse": {
+    "source": "Meadow Quest 2 - The Return (Europe) (Rev 1).nes",
+    "title": "Meadow Quest 2 - The Return",
+    "ext": "nes",
+    "region": "eu",
+    "languages": [],
+    "disc": null,
+    "revision": "1",
+    "flags": [],
+    "tags": [
+     "Europe",
+     "Rev 1"
+    ],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "meadowquest2thereturnnes",
+   "without_platform": "",
+   "numbers": [
+    2,
+    1
+   ],
+   "display_name": "Meadow Quest 2 - The Return",
+   "id_from_name": "meadowquest2thereturn",
+   "refused_as_a_game": "",
+   "media_key": "meadow-quest-2-the-return-europe-rev-1",
+   "stem": "Meadow Quest 2 - The Return (Europe) (Rev 1)",
+   "suffix": ".nes",
+   "cover_name": "Meadow Quest 2 - The Return (Europe) (Rev 1)"
+  },
+  {
+   "name": "UPPER.NES",
+   "parse": {
+    "source": "UPPER.NES",
+    "title": "UPPER",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "uppernes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "UPPER",
+   "id_from_name": "upper",
+   "refused_as_a_game": "",
+   "media_key": "upper",
+   "stem": "UPPER",
+   "suffix": ".NES",
+   "cover_name": "UPPER"
+  },
+  {
+   "name": ".hidden",
+   "parse": {
+    "source": ".hidden",
+    "title": "",
+    "ext": "hidden",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "hidden",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": ".hidden",
+   "id_from_name": "",
+   "refused_as_a_game": "hidden file",
+   "media_key": "hidden",
+   "stem": ".hidden",
+   "suffix": "",
+   "cover_name": ".hidden"
+  },
+  {
+   "name": "no extension",
+   "parse": {
+    "source": "no extension",
+    "title": "no extension",
+    "ext": "",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "noextension",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "no extension",
+   "id_from_name": "noextension",
+   "refused_as_a_game": "",
+   "media_key": "no-extension",
+   "stem": "no extension",
+   "suffix": "",
+   "cover_name": "no extension"
+  },
+  {
+   "name": "",
+   "parse": {
+    "source": "",
+    "title": "",
+    "ext": "",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "",
+   "id_from_name": "",
+   "refused_as_a_game": "hidden file",
+   "media_key": "unnamed",
+   "stem": "",
+   "suffix": "",
+   "cover_name": ""
+  },
+  {
+   "name": ".",
+   "parse": {
+    "source": ".",
+    "title": "",
+    "ext": "",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "",
+   "id_from_name": "",
+   "refused_as_a_game": "hidden file",
+   "media_key": "unnamed",
+   "stem": "",
+   "suffix": "",
+   "cover_name": ""
+  },
+  {
+   "name": "..",
+   "parse": {
+    "source": "..",
+    "title": "",
+    "ext": "",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "..",
+   "id_from_name": "",
+   "refused_as_a_game": "hidden file",
+   "media_key": "unnamed",
+   "stem": "..",
+   "suffix": "",
+   "cover_name": ".."
+  },
+  {
+   "name": "a.b.c.d",
+   "parse": {
+    "source": "a.b.c.d",
+    "title": "a b c",
+    "ext": "d",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "bcd",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "a.b.c",
+   "id_from_name": "bc",
+   "refused_as_a_game": "",
+   "media_key": "a-b",
+   "stem": "a.b.c",
+   "suffix": ".d",
+   "cover_name": "a.b"
+  },
+  {
+   "name": "game.nds.zip",
+   "parse": {
+    "source": "game.nds.zip",
+    "title": "game",
+    "ext": "nds",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nds"
+    ]
+   },
+   "normalize": "gamendszip",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "game.nds",
+   "id_from_name": "game",
+   "refused_as_a_game": "",
+   "media_key": "game",
+   "stem": "game.nds",
+   "suffix": ".zip",
+   "cover_name": "game"
+  },
+  {
+   "name": "game.zip.nds",
+   "parse": {
+    "source": "game.zip.nds",
+    "title": "game zip",
+    "ext": "nds",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nds"
+    ]
+   },
+   "normalize": "gamezipnds",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "game.zip",
+   "id_from_name": "gamezip",
+   "refused_as_a_game": "",
+   "media_key": "game",
+   "stem": "game.zip",
+   "suffix": ".nds",
+   "cover_name": "game"
+  },
+  {
+   "name": "game.tar.gz",
+   "parse": {
+    "source": "game.tar.gz",
+    "title": "game tar",
+    "ext": "gz",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "gametargz",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "game.tar",
+   "id_from_name": "gametar",
+   "refused_as_a_game": "",
+   "media_key": "game",
+   "stem": "game.tar",
+   "suffix": ".gz",
+   "cover_name": "game"
+  },
+  {
+   "name": "game.7z",
+   "parse": {
+    "source": "game.7z",
+    "title": "game",
+    "ext": "7z",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "arcade"
+    ]
+   },
+   "normalize": "game7z",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "game",
+   "id_from_name": "game",
+   "refused_as_a_game": "",
+   "media_key": "game",
+   "stem": "game",
+   "suffix": ".7z",
+   "cover_name": "game"
+  },
+  {
+   "name": "Game v1.2.iso",
+   "parse": {
+    "source": "Game v1.2.iso",
+    "title": "Game v1.2",
+    "ext": "iso",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "ps2",
+     "psp",
+     "gamecube",
+     "wii",
+     "psx"
+    ]
+   },
+   "normalize": "gamev12iso",
+   "without_platform": "",
+   "numbers": [
+    2
+   ],
+   "display_name": "Game v1.2",
+   "id_from_name": "gamev12",
+   "refused_as_a_game": "",
+   "media_key": "game-v1",
+   "stem": "Game v1.2",
+   "suffix": ".iso",
+   "cover_name": "Game v1"
+  },
+  {
+   "name": "Game.lutris",
+   "parse": {
+    "source": "Game.lutris",
+    "title": "Game",
+    "ext": "lutris",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "gamelutris",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Game",
+   "id_from_name": "game",
+   "refused_as_a_game": "",
+   "media_key": "game",
+   "stem": "Game",
+   "suffix": ".lutris",
+   "cover_name": "Game"
+  },
+  {
+   "name": "Game.toolongsuffix",
+   "parse": {
+    "source": "Game.toolongsuffix",
+    "title": "Game toolongsuffix",
+    "ext": "",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "gametoolongsuffix",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Game",
+   "id_from_name": "gametoolongsuffix",
+   "refused_as_a_game": "",
+   "media_key": "game",
+   "stem": "Game",
+   "suffix": ".toolongsuffix",
+   "cover_name": "Game"
+  },
+  {
+   "name": "Ends with dot.",
+   "parse": {
+    "source": "Ends with dot.",
+    "title": "Ends with dot",
+    "ext": "",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "endswithdot",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Ends with dot.",
+   "id_from_name": "endswithdot",
+   "refused_as_a_game": "",
+   "media_key": "ends-with-dot",
+   "stem": "Ends with dot.",
+   "suffix": "",
+   "cover_name": "Ends with dot."
+  },
+  {
+   "name": "  spaces  .nes",
+   "parse": {
+    "source": "  spaces  .nes",
+    "title": "spaces",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "spacesnes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "spaces",
+   "id_from_name": "spaces",
+   "refused_as_a_game": "",
+   "media_key": "spaces",
+   "stem": "  spaces  ",
+   "suffix": ".nes",
+   "cover_name": "  spaces  "
+  },
+  {
+   "name": "fifa-19.iso",
+   "parse": {
+    "source": "fifa-19.iso",
+    "title": "fifa 19",
+    "ext": "iso",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "ps2",
+     "psp",
+     "gamecube",
+     "wii",
+     "psx"
+    ]
+   },
+   "normalize": "fifa19iso",
+   "without_platform": "",
+   "numbers": [
+    19
+   ],
+   "display_name": "fifa-19",
+   "id_from_name": "fifa19",
+   "refused_as_a_game": "",
+   "media_key": "fifa-19",
+   "stem": "fifa-19",
+   "suffix": ".iso",
+   "cover_name": "fifa-19"
+  },
+  {
+   "name": "one_two-three.sfc",
+   "parse": {
+    "source": "one_two-three.sfc",
+    "title": "one two three",
+    "ext": "sfc",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "snes"
+    ]
+   },
+   "normalize": "onetwothreesfc",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "one_two-three",
+   "id_from_name": "onetwothree",
+   "refused_as_a_game": "",
+   "media_key": "one-two-three",
+   "stem": "one_two-three",
+   "suffix": ".sfc",
+   "cover_name": "one_two-three"
+  },
+  {
+   "name": "Two__Words Here.sfc",
+   "parse": {
+    "source": "Two__Words Here.sfc",
+    "title": "Two Words Here",
+    "ext": "sfc",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "snes"
+    ]
+   },
+   "normalize": "twowordsheresfc",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Two__Words Here",
+   "id_from_name": "twowordshere",
+   "refused_as_a_game": "",
+   "media_key": "two-words-here",
+   "stem": "Two__Words Here",
+   "suffix": ".sfc",
+   "cover_name": "Two__Words Here"
+  },
+  {
+   "name": "Final Fantasy VII (USA) (Disc 1).cue",
+   "parse": {
+    "source": "Final Fantasy VII (USA) (Disc 1).cue",
+    "title": "Final Fantasy VII",
+    "ext": "cue",
+    "region": "us",
+    "languages": [],
+    "disc": 1,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "USA",
+     "Disc 1"
+    ],
+    "systems": [
+     "psx"
+    ]
+   },
+   "normalize": "finalfantasyviicue",
+   "without_platform": "",
+   "numbers": [
+    7,
+    1
+   ],
+   "display_name": "Final Fantasy VII",
+   "id_from_name": "finalfantasyvii",
+   "refused_as_a_game": "",
+   "media_key": "final-fantasy-vii-usa-disc-1",
+   "stem": "Final Fantasy VII (USA) (Disc 1)",
+   "suffix": ".cue",
+   "cover_name": "Final Fantasy VII (USA) (Disc 1)"
+  },
+  {
+   "name": "Final Fantasy VII (USA) (Disk 2) [!].bin",
+   "parse": {
+    "source": "Final Fantasy VII (USA) (Disk 2) [!].bin",
+    "title": "Final Fantasy VII",
+    "ext": "bin",
+    "region": "us",
+    "languages": [],
+    "disc": 2,
+    "revision": null,
+    "flags": [
+     "!"
+    ],
+    "tags": [
+     "USA",
+     "Disk 2",
+     "!"
+    ],
+    "systems": [
+     "psx",
+     "megadrive"
+    ]
+   },
+   "normalize": "finalfantasyviibin",
+   "without_platform": "",
+   "numbers": [
+    7,
+    2
+   ],
+   "display_name": "Final Fantasy VII",
+   "id_from_name": "finalfantasyvii",
+   "refused_as_a_game": "",
+   "media_key": "final-fantasy-vii-usa-disk-2",
+   "stem": "Final Fantasy VII (USA) (Disk 2) [!]",
+   "suffix": ".bin",
+   "cover_name": "Final Fantasy VII (USA) (Disk 2) [!]"
+  },
+  {
+   "name": "Game (CD3).iso",
+   "parse": {
+    "source": "Game (CD3).iso",
+    "title": "Game",
+    "ext": "iso",
+    "region": null,
+    "languages": [],
+    "disc": 3,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "CD3"
+    ],
+    "systems": [
+     "ps2",
+     "psp",
+     "gamecube",
+     "wii",
+     "psx"
+    ]
+   },
+   "normalize": "gameiso",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Game",
+   "id_from_name": "game",
+   "refused_as_a_game": "",
+   "media_key": "game-cd3",
+   "stem": "Game (CD3)",
+   "suffix": ".iso",
+   "cover_name": "Game (CD3)"
+  },
+  {
+   "name": "Legend of Zelda, The - Twilight Princess (USA).iso",
+   "parse": {
+    "source": "Legend of Zelda, The - Twilight Princess (USA).iso",
+    "title": "Legend of Zelda, The - Twilight Princess",
+    "ext": "iso",
+    "region": "us",
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "USA"
+    ],
+    "systems": [
+     "ps2",
+     "psp",
+     "gamecube",
+     "wii",
+     "psx"
+    ]
+   },
+   "normalize": "legendofzeldatwilightprincessiso",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Legend of Zelda, The - Twilight Princess",
+   "id_from_name": "legendofzeldatwilightprincess",
+   "refused_as_a_game": "",
+   "media_key": "legend-of-zelda-the-twilight-princess-usa",
+   "stem": "Legend of Zelda, The - Twilight Princess (USA)",
+   "suffix": ".iso",
+   "cover_name": "Legend of Zelda, The - Twilight Princess (USA)"
+  },
+  {
+   "name": "Bug's Life, A (Europe) (En,Fr,De).bin",
+   "parse": {
+    "source": "Bug's Life, A (Europe) (En,Fr,De).bin",
+    "title": "Bug's Life, A",
+    "ext": "bin",
+    "region": "eu",
+    "languages": [
+     "en",
+     "fr",
+     "de"
+    ],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "Europe",
+     "En,Fr,De"
+    ],
+    "systems": [
+     "psx",
+     "megadrive"
+    ]
+   },
+   "normalize": "bugslifebin",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Bug's Life, A",
+   "id_from_name": "bugslife",
+   "refused_as_a_game": "",
+   "media_key": "bug-s-life-a-europe-en-fr-de",
+   "stem": "Bug's Life, A (Europe) (En,Fr,De)",
+   "suffix": ".bin",
+   "cover_name": "Bug's Life, A (Europe) (En,Fr,De)"
+  },
+  {
+   "name": "Pokémon - Édition Rouge (France) (SGB Enhanced).gb",
+   "parse": {
+    "source": "Pokémon - Édition Rouge (France) (SGB Enhanced).gb",
+    "title": "Pokémon - Édition Rouge",
+    "ext": "gb",
+    "region": "eu",
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [
+     "SGB Enhanced"
+    ],
+    "tags": [
+     "France",
+     "SGB Enhanced"
+    ],
+    "systems": [
+     "gb"
+    ]
+   },
+   "normalize": "pokemoneditionrougegb",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Pokémon - Édition Rouge",
+   "id_from_name": "pokemoneditionrouge",
+   "refused_as_a_game": "",
+   "media_key": "pokemon-edition-rouge-france-sgb-enhanced",
+   "stem": "Pokémon - Édition Rouge (France) (SGB Enhanced)",
+   "suffix": ".gb",
+   "cover_name": "Pokémon - Édition Rouge (France) (SGB Enhanced)"
+  },
+  {
+   "name": "ポケットモンスター 赤 (Japan).gb",
+   "parse": {
+    "source": "ポケットモンスター 赤 (Japan).gb",
+    "title": "ポケットモンスター 赤",
+    "ext": "gb",
+    "region": "jp",
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "Japan"
+    ],
+    "systems": [
+     "gb"
+    ]
+   },
+   "normalize": "gb",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "ポケットモンスター 赤",
+   "id_from_name": "",
+   "refused_as_a_game": "",
+   "media_key": "japan",
+   "stem": "ポケットモンスター 赤 (Japan)",
+   "suffix": ".gb",
+   "cover_name": "ポケットモンスター 赤 (Japan)"
+  },
+  {
+   "name": "Straße (Germany).nes",
+   "parse": {
+    "source": "Straße (Germany).nes",
+    "title": "Straße",
+    "ext": "nes",
+    "region": "eu",
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "Germany"
+    ],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "straenes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Straße",
+   "id_from_name": "strae",
+   "refused_as_a_game": "",
+   "media_key": "strae-germany",
+   "stem": "Straße (Germany)",
+   "suffix": ".nes",
+   "cover_name": "Straße (Germany)"
+  },
+  {
+   "name": "Ｆｕｌｌ Ｗｉｄｔｈ (Japan).nes",
+   "parse": {
+    "source": "Ｆｕｌｌ Ｗｉｄｔｈ (Japan).nes",
+    "title": "Ｆｕｌｌ Ｗｉｄｔｈ",
+    "ext": "nes",
+    "region": "jp",
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "Japan"
+    ],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "fullwidthnes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Ｆｕｌｌ Ｗｉｄｔｈ",
+   "id_from_name": "fullwidth",
+   "refused_as_a_game": "",
+   "media_key": "full-width-japan",
+   "stem": "Ｆｕｌｌ Ｗｉｄｔｈ (Japan)",
+   "suffix": ".nes",
+   "cover_name": "Ｆｕｌｌ Ｗｉｄｔｈ (Japan)"
+  },
+  {
+   "name": "İstanbul (Turkey).nes",
+   "parse": {
+    "source": "İstanbul (Turkey).nes",
+    "title": "İstanbul",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [
+     "Turkey"
+    ],
+    "tags": [
+     "Turkey"
+    ],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "istanbulnes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "İstanbul",
+   "id_from_name": "istanbul",
+   "refused_as_a_game": "",
+   "media_key": "istanbul-turkey",
+   "stem": "İstanbul (Turkey)",
+   "suffix": ".nes",
+   "cover_name": "İstanbul (Turkey)"
+  },
+  {
+   "name": "½ Life ² (USA).url",
+   "parse": {
+    "source": "½ Life ² (USA).url",
+    "title": "½ Life ²",
+    "ext": "url",
+    "region": "us",
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "USA"
+    ],
+    "systems": []
+   },
+   "normalize": "12life2url",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "½ Life ²",
+   "id_from_name": "12life2",
+   "refused_as_a_game": "",
+   "media_key": "12-life-2-usa",
+   "stem": "½ Life ² (USA)",
+   "suffix": ".url",
+   "cover_name": "½ Life ² (USA)"
+  },
+  {
+   "name": "Sonic & Knuckles + Sonic 3.md",
+   "parse": {
+    "source": "Sonic & Knuckles + Sonic 3.md",
+    "title": "Sonic & Knuckles + Sonic 3",
+    "ext": "md",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "megadrive"
+    ]
+   },
+   "normalize": "sonicknucklessonic3md",
+   "without_platform": "",
+   "numbers": [
+    3
+   ],
+   "display_name": "Sonic & Knuckles + Sonic 3",
+   "id_from_name": "sonicknucklessonic3",
+   "refused_as_a_game": "",
+   "media_key": "sonic-knuckles-sonic-3",
+   "stem": "Sonic & Knuckles + Sonic 3",
+   "suffix": ".md",
+   "cover_name": "Sonic & Knuckles + Sonic 3"
+  },
+  {
+   "name": "Game (USA, Europe) (v1.1) (Proto) [b1].z64",
+   "parse": {
+    "source": "Game (USA, Europe) (v1.1) (Proto) [b1].z64",
+    "title": "Game",
+    "ext": "z64",
+    "region": "us",
+    "languages": [],
+    "disc": null,
+    "revision": "1.1",
+    "flags": [
+     "Proto",
+     "b1"
+    ],
+    "tags": [
+     "USA, Europe",
+     "v1.1",
+     "Proto",
+     "b1"
+    ],
+    "systems": [
+     "n64"
+    ]
+   },
+   "normalize": "gamez64",
+   "without_platform": "",
+   "numbers": [
+    1
+   ],
+   "display_name": "Game",
+   "id_from_name": "game",
+   "refused_as_a_game": "",
+   "media_key": "game-usa-europe-v1",
+   "stem": "Game (USA, Europe) (v1.1) (Proto) [b1]",
+   "suffix": ".z64",
+   "cover_name": "Game (USA, Europe) (v1"
+  },
+  {
+   "name": "Game (En+Fr).nes",
+   "parse": {
+    "source": "Game (En+Fr).nes",
+    "title": "Game",
+    "ext": "nes",
+    "region": null,
+    "languages": [
+     "en",
+     "fr"
+    ],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "En+Fr"
+    ],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "gamenes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Game",
+   "id_from_name": "game",
+   "refused_as_a_game": "",
+   "media_key": "game-en-fr",
+   "stem": "Game (En+Fr)",
+   "suffix": ".nes",
+   "cover_name": "Game (En+Fr)"
+  },
+  {
+   "name": "Game (Rev A).nes",
+   "parse": {
+    "source": "Game (Rev A).nes",
+    "title": "Game",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": "a",
+    "flags": [],
+    "tags": [
+     "Rev A"
+    ],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "gamenes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Game",
+   "id_from_name": "game",
+   "refused_as_a_game": "",
+   "media_key": "game-rev-a",
+   "stem": "Game (Rev A)",
+   "suffix": ".nes",
+   "cover_name": "Game (Rev A)"
+  },
+  {
+   "name": "Game (1998)(Someone)(PAL).adf",
+   "parse": {
+    "source": "Game (1998)(Someone)(PAL).adf",
+    "title": "Game",
+    "ext": "adf",
+    "region": "eu",
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [
+     "1998",
+     "Someone"
+    ],
+    "tags": [
+     "1998",
+     "Someone",
+     "PAL"
+    ],
+    "systems": []
+   },
+   "normalize": "gameadf",
+   "without_platform": "",
+   "numbers": [
+    1998
+   ],
+   "display_name": "Game",
+   "id_from_name": "game",
+   "refused_as_a_game": "",
+   "media_key": "game-1998-someone-pal",
+   "stem": "Game (1998)(Someone)(PAL)",
+   "suffix": ".adf",
+   "cover_name": "Game (1998)(Someone)(PAL)"
+  },
+  {
+   "name": "Unclosed (USA.nes",
+   "parse": {
+    "source": "Unclosed (USA.nes",
+    "title": "Unclosed (USA",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "unclosedusanes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Unclosed (USA",
+   "id_from_name": "unclosedusa",
+   "refused_as_a_game": "",
+   "media_key": "unclosed-usa",
+   "stem": "Unclosed (USA",
+   "suffix": ".nes",
+   "cover_name": "Unclosed (USA"
+  },
+  {
+   "name": "Closed) only.nes",
+   "parse": {
+    "source": "Closed) only.nes",
+    "title": "Closed) only",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "closedonlynes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Closed) only",
+   "id_from_name": "closedonly",
+   "refused_as_a_game": "",
+   "media_key": "closed-only",
+   "stem": "Closed) only",
+   "suffix": ".nes",
+   "cover_name": "Closed) only"
+  },
+  {
+   "name": "Nested (one (two)).nes",
+   "parse": {
+    "source": "Nested (one (two)).nes",
+    "title": "Nested )",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [
+     "one (two"
+    ],
+    "tags": [
+     "one (two"
+    ],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "nestednes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Nested )",
+   "id_from_name": "nested",
+   "refused_as_a_game": "",
+   "media_key": "nested-one-two",
+   "stem": "Nested (one (two))",
+   "suffix": ".nes",
+   "cover_name": "Nested (one (two))"
+  },
+  {
+   "name": "[0100216014472000] Something [v0][US].nsp",
+   "parse": {
+    "source": "[0100216014472000] Something [v0][US].nsp",
+    "title": "Something",
+    "ext": "nsp",
+    "region": "us",
+    "languages": [],
+    "disc": null,
+    "revision": "0",
+    "flags": [
+     "0100216014472000"
+    ],
+    "tags": [
+     "0100216014472000",
+     "v0",
+     "US"
+    ],
+    "systems": [
+     "switch"
+    ]
+   },
+   "normalize": "somethingnsp",
+   "without_platform": "",
+   "numbers": [
+    100216014472000
+   ],
+   "display_name": "Something",
+   "id_from_name": "something",
+   "refused_as_a_game": "",
+   "media_key": "0100216014472000-something-v0-us",
+   "stem": "[0100216014472000] Something [v0][US]",
+   "suffix": ".nsp",
+   "cover_name": "[0100216014472000] Something [v0][US]"
+  },
+  {
+   "name": "FIFA 22 Nintendo Switch Legacy Edition [0100216014472000][v0][US].nsp",
+   "parse": {
+    "source": "FIFA 22 Nintendo Switch Legacy Edition [0100216014472000][v0][US].nsp",
+    "title": "FIFA 22 Nintendo Switch Legacy Edition",
+    "ext": "nsp",
+    "region": "us",
+    "languages": [],
+    "disc": null,
+    "revision": "0",
+    "flags": [
+     "0100216014472000"
+    ],
+    "tags": [
+     "0100216014472000",
+     "v0",
+     "US"
+    ],
+    "systems": [
+     "switch"
+    ]
+   },
+   "normalize": "fifa22nintendoswitchlegacyeditionnsp",
+   "without_platform": "FIFA 22 Legacy Edition [0100216014472000][v0][US].nsp",
+   "numbers": [
+    22,
+    100216014472000
+   ],
+   "display_name": "FIFA 22 Nintendo Switch Legacy Edition",
+   "id_from_name": "fifa22nintendoswitchlegacyedition",
+   "refused_as_a_game": "",
+   "media_key": "fifa-22-nintendo-switch-legacy-edition-0100216014472000-v0-us",
+   "stem": "FIFA 22 Nintendo Switch Legacy Edition [0100216014472000][v0][US]",
+   "suffix": ".nsp",
+   "cover_name": "FIFA 22 Nintendo Switch Legacy Edition [0100216014472000][v0][US]"
+  },
+  {
+   "name": "Nintendo Switch.nsp",
+   "parse": {
+    "source": "Nintendo Switch.nsp",
+    "title": "Nintendo Switch",
+    "ext": "nsp",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "switch"
+    ]
+   },
+   "normalize": "nintendoswitchnsp",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Nintendo Switch",
+   "id_from_name": "nintendoswitch",
+   "refused_as_a_game": "",
+   "media_key": "nintendo-switch",
+   "stem": "Nintendo Switch",
+   "suffix": ".nsp",
+   "cover_name": "Nintendo Switch"
+  },
+  {
+   "name": "Mario Kart Wii (USA).wbfs",
+   "parse": {
+    "source": "Mario Kart Wii (USA).wbfs",
+    "title": "Mario Kart Wii",
+    "ext": "wbfs",
+    "region": "us",
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "USA"
+    ],
+    "systems": [
+     "wii"
+    ]
+   },
+   "normalize": "mariokartwiiwbfs",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Mario Kart Wii",
+   "id_from_name": "mariokartwii",
+   "refused_as_a_game": "",
+   "media_key": "mario-kart-wii-usa",
+   "stem": "Mario Kart Wii (USA)",
+   "suffix": ".wbfs",
+   "cover_name": "Mario Kart Wii (USA)"
+  },
+  {
+   "name": "Nintendo Switch Sports.nsp",
+   "parse": {
+    "source": "Nintendo Switch Sports.nsp",
+    "title": "Nintendo Switch Sports",
+    "ext": "nsp",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "switch"
+    ]
+   },
+   "normalize": "nintendoswitchsportsnsp",
+   "without_platform": "Sports.nsp",
+   "numbers": [],
+   "display_name": "Nintendo Switch Sports",
+   "id_from_name": "nintendoswitchsports",
+   "refused_as_a_game": "",
+   "media_key": "nintendo-switch-sports",
+   "stem": "Nintendo Switch Sports",
+   "suffix": ".nsp",
+   "cover_name": "Nintendo Switch Sports"
+  },
+  {
+   "name": "Half-Life 2 - steam.url",
+   "parse": {
+    "source": "Half-Life 2 - steam.url",
+    "title": "Half-Life 2",
+    "ext": "url",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "halflife2steamurl",
+   "without_platform": "",
+   "numbers": [
+    2
+   ],
+   "display_name": "Half-Life 2 - steam",
+   "id_from_name": "halflife2",
+   "refused_as_a_game": "",
+   "media_key": "half-life-2-steam",
+   "stem": "Half-Life 2 - steam",
+   "suffix": ".url",
+   "cover_name": "Half-Life 2 - steam"
+  },
+  {
+   "name": "Half-Life 2 - gog.url",
+   "parse": {
+    "source": "Half-Life 2 - gog.url",
+    "title": "Half-Life 2",
+    "ext": "url",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "halflife2gogurl",
+   "without_platform": "",
+   "numbers": [
+    2
+   ],
+   "display_name": "Half-Life 2 - gog",
+   "id_from_name": "halflife2",
+   "refused_as_a_game": "",
+   "media_key": "half-life-2-gog",
+   "stem": "Half-Life 2 - gog",
+   "suffix": ".url",
+   "cover_name": "Half-Life 2 - gog"
+  },
+  {
+   "name": "Half-Life 2 - Steam.url",
+   "parse": {
+    "source": "Half-Life 2 - Steam.url",
+    "title": "Half-Life 2 - Steam",
+    "ext": "url",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "halflife2steamurl",
+   "without_platform": "",
+   "numbers": [
+    2
+   ],
+   "display_name": "Half-Life 2 - Steam",
+   "id_from_name": "halflife2steam",
+   "refused_as_a_game": "",
+   "media_key": "half-life-2-steam",
+   "stem": "Half-Life 2 - Steam",
+   "suffix": ".url",
+   "cover_name": "Half-Life 2 - Steam"
+  },
+  {
+   "name": "007 - Agent.iso",
+   "parse": {
+    "source": "007 - Agent.iso",
+    "title": "007 - Agent",
+    "ext": "iso",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "ps2",
+     "psp",
+     "gamecube",
+     "wii",
+     "psx"
+    ]
+   },
+   "normalize": "7agentiso",
+   "without_platform": "",
+   "numbers": [
+    7
+   ],
+   "display_name": "007 - Agent",
+   "id_from_name": "7agent",
+   "refused_as_a_game": "",
+   "media_key": "007-agent",
+   "stem": "007 - Agent",
+   "suffix": ".iso",
+   "cover_name": "007 - Agent"
+  },
+  {
+   "name": "Rocky 007 vs 08.iso",
+   "parse": {
+    "source": "Rocky 007 vs 08.iso",
+    "title": "Rocky 007 vs 08",
+    "ext": "iso",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "ps2",
+     "psp",
+     "gamecube",
+     "wii",
+     "psx"
+    ]
+   },
+   "normalize": "rocky7vs8iso",
+   "without_platform": "",
+   "numbers": [
+    7,
+    8
+   ],
+   "display_name": "Rocky 007 vs 08",
+   "id_from_name": "rocky7vs8",
+   "refused_as_a_game": "",
+   "media_key": "rocky-007-vs-08",
+   "stem": "Rocky 007 vs 08",
+   "suffix": ".iso",
+   "cover_name": "Rocky 007 vs 08"
+  },
+  {
+   "name": "Street Fighter II' Turbo.sfc",
+   "parse": {
+    "source": "Street Fighter II' Turbo.sfc",
+    "title": "Street Fighter II' Turbo",
+    "ext": "sfc",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "snes"
+    ]
+   },
+   "normalize": "streetfighteriiturbosfc",
+   "without_platform": "",
+   "numbers": [
+    2
+   ],
+   "display_name": "Street Fighter II' Turbo",
+   "id_from_name": "streetfighteriiturbo",
+   "refused_as_a_game": "",
+   "media_key": "street-fighter-ii-turbo",
+   "stem": "Street Fighter II' Turbo",
+   "suffix": ".sfc",
+   "cover_name": "Street Fighter II' Turbo"
+  },
+  {
+   "name": "Rock'n Roll Racing.sfc",
+   "parse": {
+    "source": "Rock'n Roll Racing.sfc",
+    "title": "Rock'n Roll Racing",
+    "ext": "sfc",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "snes"
+    ]
+   },
+   "normalize": "rocknrollracingsfc",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Rock'n Roll Racing",
+   "id_from_name": "rocknrollracing",
+   "refused_as_a_game": "",
+   "media_key": "rock-n-roll-racing",
+   "stem": "Rock'n Roll Racing",
+   "suffix": ".sfc",
+   "cover_name": "Rock'n Roll Racing"
+  },
+  {
+   "name": "Rock’n Roll Racing.sfc",
+   "parse": {
+    "source": "Rock’n Roll Racing.sfc",
+    "title": "Rock’n Roll Racing",
+    "ext": "sfc",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "snes"
+    ]
+   },
+   "normalize": "rocknrollracingsfc",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Rock’n Roll Racing",
+   "id_from_name": "rocknrollracing",
+   "refused_as_a_game": "",
+   "media_key": "rockn-roll-racing",
+   "stem": "Rock’n Roll Racing",
+   "suffix": ".sfc",
+   "cover_name": "Rock’n Roll Racing"
+  },
+  {
+   "name": "The The.nes",
+   "parse": {
+    "source": "The The.nes",
+    "title": "The The",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "thenes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "The The",
+   "id_from_name": "the",
+   "refused_as_a_game": "",
+   "media_key": "the-the",
+   "stem": "The The",
+   "suffix": ".nes",
+   "cover_name": "The The"
+  },
+  {
+   "name": "An.nes",
+   "parse": {
+    "source": "An.nes",
+    "title": "An",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "nnes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "An",
+   "id_from_name": "n",
+   "refused_as_a_game": "name too short",
+   "media_key": "an",
+   "stem": "An",
+   "suffix": ".nes",
+   "cover_name": "An"
+  },
+  {
+   "name": "Another World.sfc",
+   "parse": {
+    "source": "Another World.sfc",
+    "title": "Another World",
+    "ext": "sfc",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "snes"
+    ]
+   },
+   "normalize": "notherworldsfc",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Another World",
+   "id_from_name": "notherworld",
+   "refused_as_a_game": "",
+   "media_key": "another-world",
+   "stem": "Another World",
+   "suffix": ".sfc",
+   "cover_name": "Another World"
+  },
+  {
+   "name": "A.nes",
+   "parse": {
+    "source": "A.nes",
+    "title": "A",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "nes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "A",
+   "id_from_name": "",
+   "refused_as_a_game": "name too short",
+   "media_key": "a",
+   "stem": "A",
+   "suffix": ".nes",
+   "cover_name": "A"
+  },
+  {
+   "name": "Therapy.nes",
+   "parse": {
+    "source": "Therapy.nes",
+    "title": "Therapy",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "rapynes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Therapy",
+   "id_from_name": "rapy",
+   "refused_as_a_game": "",
+   "media_key": "therapy",
+   "stem": "Therapy",
+   "suffix": ".nes",
+   "cover_name": "Therapy"
+  },
+  {
+   "name": "BLUS12345-Demo Name",
+   "parse": {
+    "source": "BLUS12345-Demo Name",
+    "title": "BLUS12345-Demo Name",
+    "ext": "",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "blus12345demoname",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "BLUS12345-Demo Name",
+   "id_from_name": "blus12345demoname",
+   "refused_as_a_game": "",
+   "media_key": "blus12345-demo-name",
+   "stem": "BLUS12345-Demo Name",
+   "suffix": "",
+   "cover_name": "BLUS12345-Demo Name"
+  },
+  {
+   "name": "DEMO00001-Meadow Tales",
+   "parse": {
+    "source": "DEMO00001-Meadow Tales",
+    "title": "DEMO00001-Meadow Tales",
+    "ext": "",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": []
+   },
+   "normalize": "demo00001meadowtales",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "DEMO00001-Meadow Tales",
+   "id_from_name": "demo00001meadowtales",
+   "refused_as_a_game": "",
+   "media_key": "demo00001-meadow-tales",
+   "stem": "DEMO00001-Meadow Tales",
+   "suffix": "",
+   "cover_name": "DEMO00001-Meadow Tales"
+  },
+  {
+   "name": "folder/inside.nes",
+   "parse": {
+    "source": "folder/inside.nes",
+    "title": "inside",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "folderinsidenes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "inside",
+   "id_from_name": "inside",
+   "refused_as_a_game": "",
+   "media_key": "inside",
+   "stem": "inside",
+   "suffix": ".nes",
+   "cover_name": "inside"
+  },
+  {
+   "name": "back\\slash.nes",
+   "parse": {
+    "source": "back\\slash.nes",
+    "title": "slash",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "backslashnes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "slash",
+   "id_from_name": "slash",
+   "refused_as_a_game": "",
+   "media_key": "slash",
+   "stem": "slash",
+   "suffix": ".nes",
+   "cover_name": "slash"
+  },
+  {
+   "name": "tab\there.nes",
+   "parse": {
+    "source": "tab\there.nes",
+    "title": "tab here",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "tabherenes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "tab\there",
+   "id_from_name": "tabhere",
+   "refused_as_a_game": "",
+   "media_key": "tab-here",
+   "stem": "tab\there",
+   "suffix": ".nes",
+   "cover_name": "tab\there"
+  },
+  {
+   "name": "new\nline.nes",
+   "parse": {
+    "source": "new\nline.nes",
+    "title": "new line",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "newlinenes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "new\nline",
+   "id_from_name": "newline",
+   "refused_as_a_game": "",
+   "media_key": "new-line",
+   "stem": "new\nline",
+   "suffix": ".nes",
+   "cover_name": "new\nline"
+  },
+  {
+   "name": "Dash — Long.nes",
+   "parse": {
+    "source": "Dash — Long.nes",
+    "title": "Dash — Long",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "dashlongnes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Dash — Long",
+   "id_from_name": "dashlong",
+   "refused_as_a_game": "",
+   "media_key": "dash-long",
+   "stem": "Dash — Long",
+   "suffix": ".nes",
+   "cover_name": "Dash — Long"
+  },
+  {
+   "name": "é decomposed.nes",
+   "parse": {
+    "source": "é decomposed.nes",
+    "title": "é decomposed",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "edecomposednes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "é decomposed",
+   "id_from_name": "edecomposed",
+   "refused_as_a_game": "",
+   "media_key": "e-decomposed",
+   "stem": "é decomposed",
+   "suffix": ".nes",
+   "cover_name": "é decomposed"
+  },
+  {
+   "name": "Ⅻ Roman (USA).nes",
+   "parse": {
+    "source": "Ⅻ Roman (USA).nes",
+    "title": "Ⅻ Roman",
+    "ext": "nes",
+    "region": "us",
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "USA"
+    ],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "xiiromannes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Ⅻ Roman",
+   "id_from_name": "xiiroman",
+   "refused_as_a_game": "",
+   "media_key": "xii-roman-usa",
+   "stem": "Ⅻ Roman (USA)",
+   "suffix": ".nes",
+   "cover_name": "Ⅻ Roman (USA)"
+  },
+  {
+   "name": "Final Fantasy XIII-2.iso",
+   "parse": {
+    "source": "Final Fantasy XIII-2.iso",
+    "title": "Final Fantasy XIII-2",
+    "ext": "iso",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "ps2",
+     "psp",
+     "gamecube",
+     "wii",
+     "psx"
+    ]
+   },
+   "normalize": "finalfantasyxiii2iso",
+   "without_platform": "",
+   "numbers": [
+    13,
+    2
+   ],
+   "display_name": "Final Fantasy XIII-2",
+   "id_from_name": "finalfantasyxiii2",
+   "refused_as_a_game": "",
+   "media_key": "final-fantasy-xiii-2",
+   "stem": "Final Fantasy XIII-2",
+   "suffix": ".iso",
+   "cover_name": "Final Fantasy XIII-2"
+  },
+  {
+   "name": "٣ Arabic Digit.nes",
+   "parse": {
+    "source": "٣ Arabic Digit.nes",
+    "title": "٣ Arabic Digit",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "3arabicdigitnes",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "٣ Arabic Digit",
+   "id_from_name": "3arabicdigit",
+   "refused_as_a_game": "",
+   "media_key": "arabic-digit",
+   "stem": "٣ Arabic Digit",
+   "suffix": ".nes",
+   "cover_name": "٣ Arabic Digit"
+  },
+  {
+   "name": "Mega Man X4 (USA).chd",
+   "parse": {
+    "source": "Mega Man X4 (USA).chd",
+    "title": "Mega Man X4",
+    "ext": "chd",
+    "region": "us",
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [
+     "USA"
+    ],
+    "systems": [
+     "psx",
+     "ps2",
+     "saturn",
+     "dreamcast"
+    ]
+   },
+   "normalize": "megamanx4chd",
+   "without_platform": "",
+   "numbers": [],
+   "display_name": "Mega Man X4",
+   "id_from_name": "megamanx4",
+   "refused_as_a_game": "",
+   "media_key": "mega-man-x4-usa",
+   "stem": "Mega Man X4 (USA)",
+   "suffix": ".chd",
+   "cover_name": "Mega Man X4 (USA)"
+  },
+  {
+   "name": "1943 - The Battle of Midway.nes",
+   "parse": {
+    "source": "1943 - The Battle of Midway.nes",
+    "title": "1943 - The Battle of Midway",
+    "ext": "nes",
+    "region": null,
+    "languages": [],
+    "disc": null,
+    "revision": null,
+    "flags": [],
+    "tags": [],
+    "systems": [
+     "nes"
+    ]
+   },
+   "normalize": "1943thebattleofmidwaynes",
+   "without_platform": "",
+   "numbers": [
+    1943
+   ],
+   "display_name": "1943 - The Battle of Midway",
+   "id_from_name": "1943thebattleofmidway",
+   "refused_as_a_game": "",
+   "media_key": "1943-the-battle-of-midway",
+   "stem": "1943 - The Battle of Midway",
+   "suffix": ".nes",
+   "cover_name": "1943 - The Battle of Midway"
+  }
+ ],
+ "ratios": [
+  {
+   "a": "",
+   "b": "",
+   "ratio": 1.0
+  },
+  {
+   "a": "a",
+   "b": "",
+   "ratio": 0.0
+  },
+  {
+   "a": "abc",
+   "b": "abc",
+   "ratio": 1.0
+  },
+  {
+   "a": "abcd",
+   "b": "bcde",
+   "ratio": 0.75
+  },
+  {
+   "a": "meadowquest",
+   "b": "meadowquest2",
+   "ratio": 0.9565217391304348
+  },
+  {
+   "a": "tide",
+   "b": "diet",
+   "ratio": 0.25
+  },
+  {
+   "a": "diet",
+   "b": "tide",
+   "ratio": 0.5
+  },
+  {
+   "a": "finalfantasyvii",
+   "b": "finalfantasyviii",
+   "ratio": 0.967741935483871
+  },
+  {
+   "a": "zeldatwilightprincess",
+   "b": "legendofzeldatwilightprincess",
+   "ratio": 0.84
+  },
+  {
+   "a": "abab",
+   "b": "baba",
+   "ratio": 0.75
+  },
+  {
+   "a": "streetfighteriiturbo",
+   "b": "superstreetfighterii",
+   "ratio": 0.75
+  },
+  {
+   "a": "ポケット",
+   "b": "ポケモン",
+   "ratio": 0.5
+  },
+  {
+   "a": "qabxcd",
+   "b": "abycdf",
+   "ratio": 0.6666666666666666
+  },
+  {
+   "a": "meadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestm",
+   "b": "wquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadow",
+   "ratio": 0.9748743718592965
+  },
+  {
+   "a": "meadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestme",
+   "b": "wquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowq",
+   "ratio": 0.0
+  },
+  {
+   "a": "meadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquest",
+   "b": "uestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestxyz",
+   "ratio": 0.0
+  },
+  {
+   "a": "short",
+   "b": "meadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquestmeadowquest",
+   "ratio": 0.0
+  }
+ ]
+}

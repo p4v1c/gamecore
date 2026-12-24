@@ -1,0 +1,103 @@
+{
+  "group": "profiles",
+  "name": "switch",
+  "route": "PUT /profiles/active",
+  "request": {
+    "method": "PUT",
+    "path": "/api/profiles/active",
+    "headers": {},
+    "body": {
+      "id": "00000000000000b2"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "00000000000000b2",
+    "name": "Comet",
+    "color": "#2563a8",
+    "avatar": null,
+    "created": "2025-02-03T04:05:06+00:00",
+    "theme": "shelf",
+    "controllers": [
+      {
+        "id": "02:00:00:00:00:99",
+        "name": "Old Pad"
+      }
+    ],
+    "ownersNote": "kept"
+  },
+  "events": [
+    {
+      "event": "profiles:changed",
+      "data": {
+        "active": {
+          "id": "00000000000000b2",
+          "name": "Comet",
+          "color": "#2563a8",
+          "avatar": null,
+          "created": "2025-02-03T04:05:06+00:00",
+          "theme": "shelf",
+          "controllers": [
+            {
+              "id": "02:00:00:00:00:99",
+              "name": "Old Pad"
+            }
+          ],
+          "ownersNote": "kept"
+        }
+      }
+    },
+    {
+      "event": "playtime:rekeyed",
+      "data": {
+        "moved": 0
+      }
+    }
+  ],
+  "files": {
+    "config/profiles/profiles.json": {
+      "active": "00000000000000b2",
+      "auto_login": false,
+      "profiles": [
+        {
+          "id": "00000000000000a1",
+          "name": "Maple",
+          "color": "#127a6d",
+          "avatar": "fox",
+          "created": "2025-01-02T03:04:05+00:00",
+          "primary": true,
+          "controllers": [],
+          "theme": "shelf"
+        },
+        {
+          "id": "00000000000000b2",
+          "name": "Comet",
+          "color": "#2563a8",
+          "avatar": null,
+          "created": "2025-02-03T04:05:06+00:00",
+          "theme": "shelf",
+          "controllers": [
+            {
+              "id": "02:00:00:00:00:99",
+              "name": "Old Pad"
+            }
+          ],
+          "ownersNote": "kept"
+        },
+        {
+          "id": "<newProfile>",
+          "name": "Birch",
+          "color": "#a3245c",
+          "avatar": null,
+          "created": "<DATE>",
+          "primary": false,
+          "theme": "shelf",
+          "controllers": []
+        }
+      ]
+    }
+  }
+}

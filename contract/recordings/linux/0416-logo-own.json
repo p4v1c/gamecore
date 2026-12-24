@@ -1,0 +1,23 @@
+{
+  "group": "library",
+  "name": "logo-own",
+  "route": "GET /assets/logos/{filename}",
+  "request": {
+    "method": "GET",
+    "path": "/assets/logos/demoapp.png",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "image/png",
+    "cache-control": "no-cache",
+    "etag": "<ETAG>"
+  },
+  "body": {
+    "sha256": "9604393b26a8a41f48854cdeab7c1d140c22e81252139054d7e5fab98884a3ad",
+    "bytes": 82
+  },
+  "events": [],
+  "files": {}
+}

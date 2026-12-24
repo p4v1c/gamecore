@@ -1,0 +1,39 @@
+{
+  "group": "bezels",
+  "name": "upload",
+  "route": "POST /overlays/{system_id}",
+  "request": {
+    "method": "POST",
+    "path": "/api/overlays/ppsspp",
+    "headers": {},
+    "body": null,
+    "upload": {
+      "name": "bezel.png",
+      "type": "image/png"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "path": "<DATA>/assets/overlays/ppsspp.png",
+    "size": 385,
+    "hole": {
+      "x": 24,
+      "y": 0,
+      "w": 144,
+      "h": 108,
+      "frame_w": 192,
+      "frame_h": 108
+    }
+  },
+  "events": [],
+  "files": {
+    "assets/overlays/ppsspp.png": {
+      "sha256": "63bfef7304bf00668d4a42a5a94cdcd558171d61bdc69aa10ee572aec02728ed",
+      "bytes": 385
+    }
+  }
+}

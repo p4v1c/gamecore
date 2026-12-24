@@ -1,0 +1,74 @@
+{
+  "group": "controllers-capture",
+  "name": "socket-presses",
+  "route": "WEBSOCKET /ws/controllers/mapping",
+  "pads": [
+    "Invented USB Pad"
+  ],
+  "request": {
+    "method": "WEBSOCKET",
+    "path": "/api/ws/controllers/mapping",
+    "headers": {},
+    "body": null
+  },
+  "status": 101,
+  "headers": {},
+  "body": {
+    "closed": 1006,
+    "messages": [
+      {
+        "event": "ready",
+        "data": {
+          "session": "<captureSession>",
+          "nodes": [
+            "sdl0"
+          ]
+        }
+      },
+      {
+        "event": "input",
+        "data": {
+          "binding": "b0",
+          "kind": "button",
+          "signed": "b0",
+          "code": 304,
+          "node": "sdl0",
+          "pressed": true,
+          "value": 1
+        }
+      },
+      {
+        "event": "input",
+        "data": {
+          "binding": "b0",
+          "kind": "button",
+          "signed": "b0",
+          "code": 304,
+          "node": "sdl0",
+          "pressed": false,
+          "value": 0
+        }
+      },
+      {
+        "event": "input",
+        "data": {
+          "binding": "a0",
+          "pressed": true,
+          "kind": "axis",
+          "signed": "+a0",
+          "code": 0,
+          "value": 255,
+          "node": "sdl0"
+        }
+      },
+      {
+        "event": "ended",
+        "data": {
+          "reason": "no input left"
+        }
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

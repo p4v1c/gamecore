@@ -1,0 +1,24 @@
+{
+  "group": "display",
+  "name": "mode-unknown",
+  "route": "POST /settings/display/mode",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/display/mode",
+    "headers": {},
+    "body": {
+      "width": 123,
+      "height": 45,
+      "rate": 6
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "This screen does not offer that mode."
+  },
+  "events": [],
+  "files": {}
+}

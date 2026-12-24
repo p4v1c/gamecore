@@ -151,7 +151,7 @@ mod tests {
         identity(kind, rom, &Checksums::default())
     }
 
-    // spec 02 R33
+    // spec 02 R33; spec 04 R30
     #[test]
     fn a_wii_u_title_is_in_lower_case_and_found_beside_the_program() {
         let folder = tempfile::tempdir().unwrap();
@@ -169,7 +169,7 @@ mod tests {
         assert_eq!(identity_of(GameIdKind::Wiiu, &image), None);
     }
 
-    // spec 02 R34
+    // spec 02 R34; spec 04 R30
     #[test]
     fn a_checksum_covers_the_whole_file_and_follows_it() {
         let folder = tempfile::tempdir().unwrap();
@@ -186,7 +186,7 @@ mod tests {
         assert_eq!(checksums.of(&rom).unwrap(), None);
     }
 
-    // spec 02 R32, R36
+    // spec 02 R32, R36; spec 04 R30
     #[test]
     fn every_kind_has_a_reader_and_none_falls_on_another_file() {
         let folder = tempfile::tempdir().unwrap();

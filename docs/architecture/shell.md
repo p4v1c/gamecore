@@ -10,6 +10,7 @@
 | `browser/` | the browser driven by the pad, also used for Discord and the sign-in page of a Wi-Fi |
 | `discord/` | what Discord adds to the browser (package `discord`) |
 | `tv/` | YouTube and Twitch |
+| `wizard/` | the installer's questions: `GameCore http://127.0.0.1:<port>/?token=...` |
 | `hud-tokens.json` | what a theme may choose in a message; also read by `frontend/` |
 
 It uses no npm module but Electron, and nothing outside its folder: to ship it, copy it without `test/`, `discord/test/`, `node_modules/` and the lock file.

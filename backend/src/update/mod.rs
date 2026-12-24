@@ -9,6 +9,7 @@ mod routes;
 mod run;
 
 use std::{
+    collections::BTreeSet,
     sync::atomic::{AtomicBool, Ordering},
     time::Duration,
 };
@@ -30,6 +31,8 @@ pub use routes::routes;
 struct Delivered {
     /// The version whose themes and tiles are in the player's folder.
     version: String,
+    /// Each comes once: one the player deleted stays away.
+    bezels: BTreeSet<String>,
     #[serde(flatten)]
     unknown: Map<String, Value>,
 }
@@ -80,7 +83,13 @@ pub fn deliver(app: &App) -> Result<()> {
     for remark in crate::packs::merge_grid(app)? {
         log::info!("{remark}");
     }
+    let shipped = crate::packs::shipped_bezels(app);
+    let had = &app.update.delivered.read().bezels;
+    for (name, picture) in shipped.iter().filter(|(name, _)| !had.contains(name)) {
+        deliver::missing_file(picture, &app.paths.overlays().join(name))?;
+    }
     app.update.delivered.change(|delivered| {
+        delivered.bezels.extend(shipped.into_iter().map(|(name, _)| name));
         delivered.version.clone_from(&app.config.version);
         Ok(())
     })

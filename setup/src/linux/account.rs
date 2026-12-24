@@ -95,16 +95,15 @@ impl Step for PlayerAccount {
         also.user
     }
 
-    fn plan(&self, settings: &Settings, _record: &Record) -> Result<Vec<String>> {
+    fn check(&self, settings: &Settings) -> Result<()> {
         let player = &settings.player;
         if player == "root" {
             bail!("GameCore does not run as root: choose the account of a player");
         }
-        let is_there = find(&self.0, player)?.is_some();
         if settings.mode == Mode::Console {
-            return Ok(if is_there { vec![] } else { vec![format!("create the account {player}")] });
+            return Ok(());
         }
-        if !is_there {
+        if find(&self.0, player)?.is_none() {
             bail!(
                 "without console mode, USER_NAME is the account whose desktop opens GameCore, and this PC has no account named {player}"
             );
@@ -116,7 +115,12 @@ impl Step for PlayerAccount {
                 "{player} has no password, and without console mode this PC does not sign in by itself. Give it one first: sudo passwd {player}"
             );
         }
-        Ok(vec![])
+        Ok(())
+    }
+
+    fn plan(&self, settings: &Settings, _record: &Record) -> Result<Vec<String>> {
+        let is_there = find(&self.0, &settings.player)?.is_some();
+        Ok(if is_there { vec![] } else { vec![format!("create the account {}", settings.player)] })
     }
 
     fn apply(&self, settings: &Settings, record: &mut Record, _say: Say) -> Result<()> {
@@ -191,16 +195,15 @@ mod tests {
     #[test]
     fn an_application_needs_an_account_that_can_sign_in() {
         let (folder, pc, fake) = pc();
-        let record = Record::open(folder.path()).unwrap();
         let settings = settings_with(folder.path(), &[("CONSOLE_MODE", "0")]);
         let step = PlayerAccount(pc);
-        assert!(step.plan(&settings, &record).unwrap_err().to_string().contains("no account named player"));
+        assert!(step.check(&settings).unwrap_err().to_string().contains("no account named player"));
         fake.behave(|pc| {
             pc.answers.push(("getent".into(), PLAYER.into()));
             pc.answers.push(("passwd -S".into(), "player L 2026-12-24 0 99999 7 -1".into()));
         });
-        assert!(step.plan(&settings, &record).unwrap_err().to_string().contains("sudo passwd player"));
+        assert!(step.check(&settings).unwrap_err().to_string().contains("sudo passwd player"));
         fake.behave(|pc| pc.answers.last_mut().unwrap().1 = "player P 2026-12-24 0 99999 7 -1".into());
-        assert!(step.plan(&settings, &record).unwrap().is_empty());
+        step.check(&settings).unwrap();
     }
 }

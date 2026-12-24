@@ -82,6 +82,10 @@ pub fn install(system: &Arc<dyn SystemSetup>, request: Request, say: Say) -> Res
     if let Some(unknown) = request.only.iter().find(|name| !all.iter().any(|step| step.name() == *name)) {
         bail!("there is no step named {unknown}");
     }
+    let is_out = |step: &dyn Step| settings.mode == Mode::Application && step.is_console_only();
+    for step in all.iter().filter(|step| !is_out(step.as_ref())) {
+        step.check(&settings)?;
+    }
     let server = Server::new(present_port.unwrap_or(settings.port));
     let was_running = !is_dry_run && server.is_listening();
     let start_again = || {
@@ -106,7 +110,6 @@ pub fn install(system: &Arc<dyn SystemSetup>, request: Request, say: Say) -> Res
     }
 
     // By what is noted, not by the mode of the last install: a change cut in the middle is finished here.
-    let is_out = |step: &dyn Step| settings.mode == Mode::Application && step.is_console_only();
     let mut run = Run {
         settings: &settings,
         record: &mut record,

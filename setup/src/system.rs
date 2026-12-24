@@ -79,6 +79,10 @@ pub trait Step {
         true
     }
 
+    /// What has to be right before anything at all is changed: asked of every step first.
+    fn check(&self, _settings: &Settings) -> Result<()> {
+        Ok(())
+    }
     /// What `apply` would change, one sentence for each. Empty: all is as it should be. Changes nothing.
     fn plan(&self, settings: &Settings, record: &Record) -> Result<Vec<String>>;
     /// Notes in the record each value it replaces, **then** replaces it.

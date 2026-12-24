@@ -4,8 +4,8 @@
 //! the install record, which only administrators write.
 
 use std::{
-    fs::{self, OpenOptions},
-    io::Write,
+    fs::{self, File, OpenOptions},
+    io::{self, Write},
     path::Path,
     thread,
     time::Duration,
@@ -55,6 +55,21 @@ impl Default for Pace {
         let seconds = Duration::from_secs;
         Self { goodbye: seconds(3), stopping: seconds(30), answering: seconds(180) }
     }
+}
+
+/// A file from a folder the player may write to: a link would have an administrator read another one, and a
+/// pipe would hold him for ever.
+fn open_given(path: &Path) -> io::Result<File> {
+    let mut options = OpenOptions::new();
+    options.read(true);
+    #[cfg(target_os = "linux")]
+    {
+        use rustix::fs::OFlags;
+        let flags = (OFlags::NOFOLLOW | OFlags::NONBLOCK).bits();
+        std::os::unix::fs::OpenOptionsExt::custom_flags(&mut options, flags.cast_signed());
+    }
+    let file = options.open(path)?;
+    if file.metadata()?.is_file() { Ok(file) } else { Err(io::Error::other("this is not a file")) }
 }
 
 /// Replaces the installed version by the one in `archive`. What happened is in `last-update.json` too.
@@ -156,13 +171,12 @@ impl Update<'_> {
         let name = release::asset(os);
         // Checked on a copy the player cannot change between the check and the use.
         let archive = folder(self.state).join(name);
-        need_room(
-            &folder(self.state),
-            fs::metadata(given).with_context(|| given.display().to_string())?.len(),
-        )?;
-        fs::copy(given, &archive).map_err(download::full_disk)?;
-        let signed =
-            fs::read_to_string(signature_of(given)).context("the signature of the release is missing")?;
+        let mut source = open_given(given).with_context(|| given.display().to_string())?;
+        need_room(&folder(self.state), source.metadata()?.len())?;
+        io::copy(&mut source, &mut File::create(&archive)?).map_err(download::full_disk)?;
+        let signed = open_given(&signature_of(given))
+            .and_then(io::read_to_string)
+            .context("the signature of the release is missing")?;
         let checked = signature::check(name, &download::sha256(&archive)?, &signed);
         let manifest = checked.and_then(|()| self.unpack(settings, os, &archive)).and_then(|manifest| {
             // From the checked archive, and not from the program folder: in an old install the player may write

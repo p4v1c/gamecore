@@ -3,7 +3,7 @@
     "GET /games": "new: every game of the PC in one answer, for the search; backend/src/library/grid.rs and games/list.rs test what it holds and its budget"
   },
   "rules": {
-    "02 R10": "waits for packs: the library hook of a pack (sync_library, for the PC games) has no function to call yet, so no listing calls one. media::fetch_ahead answers nothing, so its failure cannot reach a listing",
+    "02 R10": "no pack of this version brings a library of games (`roms.source` is refused as it is loaded), and media::fetch_ahead answers nothing, so its failure cannot reach a listing",
     "02 R14": "every route and every call of a feature reads folders on App::workers, whose own tests are in foundation/worker.rs",
     "02 R15": "no route of library takes the name of a game: a picture is looked up among those that were found, and a logo is 02 R24. The routes that take one belong to media, launch and ports, and ask foundation/paths.rs, whose test names both kinds",
     "02 R16": "the same as 02 R15",

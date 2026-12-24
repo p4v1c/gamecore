@@ -38,6 +38,8 @@ pub struct Addons<'a> {
     data: PathBuf,
     player: String,
     port: String,
+    /// `None`: nothing was installed here, and whoever runs this said where GameCore is.
+    settings: Option<Settings>,
     registry: Registry,
     repository: repository::Repository,
     say: Say<'a>,
@@ -66,9 +68,10 @@ impl<'a> Addons<'a> {
         };
         let settings = settings.ok().flatten();
         let player = settings.as_ref().map(|settings| settings.player.clone()).or(system.facts().player);
-        let port = settings.map_or_else(|| "8765".to_owned(), |settings| settings.port.to_string());
+        let port = settings.as_ref().map_or_else(|| "8765".to_owned(), |settings| settings.port.to_string());
         let port = given("GAMECORE_BACKEND_PORT").unwrap_or(port);
-        let addons = Self::at(system, &root, &data, player.unwrap_or_default(), port, say);
+        let mut addons = Self::at(system, &root, &data, player.unwrap_or_default(), port, say);
+        addons.settings = settings;
         // Before any hook is looked for.
         addons.repository.put_back_what_was_cut()?;
         Ok(addons)
@@ -90,6 +93,7 @@ impl<'a> Addons<'a> {
             data: data.to_owned(),
             player,
             port,
+            settings: None,
             registry: Registry::new(data),
             repository: repository::Repository::find(os, data),
             say,
@@ -121,8 +125,7 @@ impl<'a> Addons<'a> {
         check_api(name, manifest.get("api"))?;
         let version = manifest.get("version").and_then(Value::as_str).unwrap_or("?");
         self.line(format!("{doing} '{name}' v{version}"));
-        let is_system = manifest.get("service").and_then(Value::as_str) == Some("system");
-        if is_system && !self.system.is_administrator() {
+        if is_of_the_system(&manifest) && !self.system.is_administrator() {
             bail!("addon '{name}' installs a system service: run this as an administrator");
         }
         let python = self.system.addon_python(&self.data, refresh_python)?;
@@ -246,6 +249,14 @@ impl<'a> Addons<'a> {
         // Made before the hook runs: an addon does not have to know where GameCore keeps its data.
         let own = self.data.join("addons").join(name);
         fs::create_dir_all(&own).with_context(|| own.display().to_string())?;
+        let manifest = registry::read_object(&self.repository.addon(name).join("addon.json"))?;
+        // Its files and its service are the player's, whoever typed the command.
+        let player = self.settings.as_ref().filter(|_| !manifest.is_some_and(|it| is_of_the_system(&it)));
+        if let Some(settings) = player
+            && self.system.is_administrator()
+        {
+            self.system.give_to_player(settings, &own)?;
+        }
         let mut command = self.hook_command(&file)?;
         command
             .current_dir(self.repository.addon(name))
@@ -260,6 +271,9 @@ impl<'a> Addons<'a> {
             .env("PAYLOAD_DIR", env::var_os("PAYLOAD_DIR").unwrap_or_default());
         if let Some(python) = python {
             command.env("GAMECORE_ADDON_PYTHON", python);
+        }
+        if let Some(settings) = player {
+            command = self.system.as_player(settings, command);
         }
         let answer = self
             .system
@@ -321,6 +335,11 @@ pub fn as_text(list: &Value) -> String {
         row("installed", name, &text(entry, "type"), "(not in the repository any more)");
     }
     if lines.is_empty() { "No addons repository and nothing installed.\n".to_owned() } else { lines }
+}
+
+/// It brings a service of the system, and not one of the player's account.
+fn is_of_the_system(manifest: &Map<String, Value>) -> bool {
+    manifest.get("service").and_then(Value::as_str) == Some("system")
 }
 
 fn check_name(name: &str) -> Result<()> {

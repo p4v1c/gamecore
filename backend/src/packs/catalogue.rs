@@ -3,6 +3,7 @@
 
 use std::{
     collections::BTreeSet,
+    path::PathBuf,
     sync::{Arc, PoisonError},
 };
 
@@ -12,6 +13,7 @@ use serde_json::Value;
 
 use super::{
     Pack, PackKind, Tile, backup,
+    loader::Found,
     merge::{Merge, Merged, Newcomers, in_order, launcher_on},
     places,
     tile::icon_path,
@@ -65,6 +67,16 @@ pub fn every_pack(app: &App) -> Result<Vec<ListedPack>> {
             restricted: found.restricted.clone(),
         });
     Ok(listed.collect())
+}
+
+/// The bezel that comes with each pack: its name in the player's folder, and the picture. Blocks.
+pub fn shipped_bezels(app: &App) -> Vec<(String, PathBuf)> {
+    let packs = app.packs.loader.packs(&app.paths, app.machine.capabilities.system);
+    let of_pack = |found: &Found| {
+        let picture = found.folder.join("art/bezel.png");
+        Some((found.pack.overlay.as_ref()?.asset.clone()?, picture)).filter(|(_, picture)| picture.is_file())
+    };
+    packs.values().filter_map(of_pack).collect()
 }
 
 /// Every row of `systems.json` and `apps.json`, in their order, launchers without tokens. Blocks.

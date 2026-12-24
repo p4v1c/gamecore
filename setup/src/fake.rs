@@ -47,6 +47,7 @@ pub struct Behaviour {
     /// The server is the Python edition for Linux: it closes the games on another route.
     pub is_former: bool,
     pub steps: Vec<FakeStep>,
+    pub is_administrator: bool,
     pub defender_lock: Option<&'static str>,
 }
 
@@ -82,6 +83,7 @@ impl FakeSystem {
                 survivors: json!([]),
                 is_former: false,
                 steps: vec![],
+                is_administrator: false,
                 defender_lock: None,
             }),
             asked: Mutex::default(),
@@ -240,7 +242,7 @@ impl SystemSetup for FakeSystem {
     }
 
     fn is_administrator(&self) -> bool {
-        false
+        held(&self.behaviour).is_administrator
     }
 
     fn open_wizard(&self, _release: &Path, address: &str) -> Result<()> {

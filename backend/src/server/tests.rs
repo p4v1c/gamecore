@@ -190,7 +190,7 @@ async fn connect(address: &str) -> Client {
     client
 }
 
-// spec 01 R10, R11, R12
+// spec 01 R10, R11, R12; spec 05 R40
 #[tokio::test]
 async fn a_client_is_told_the_state_then_every_event_in_order() {
     let server = TestServer::start();
@@ -203,6 +203,40 @@ async fn a_client_is_told_the_state_then_every_event_in_order() {
     }
 }
 
+// spec 01 R9
+#[tokio::test]
+async fn a_client_that_connects_during_a_broadcast_misses_nothing() {
+    let server = TestServer::start();
+    let address = listen(&server.app).await;
+    let events = server.app.clone();
+    let sender = tokio::spawn(async move {
+        for resumes in 0..u64::MAX {
+            events.events.send(&Event::PowerResumed { resumes });
+            tokio::time::sleep(Duration::from_millis(1)).await;
+        }
+    });
+    for _ in 0..20 {
+        let mut client = connect(&address).await;
+        let first = next(&mut client).await["data"]["resumes"].as_u64().unwrap();
+        for resumes in first + 1..first + 4 {
+            assert_eq!(next(&mut client).await["data"]["resumes"], resumes);
+        }
+    }
+    sender.abort();
+}
+
+// spec 01 R36
+#[tokio::test]
+async fn a_broken_grid_is_an_error_that_names_its_file() {
+    let server = TestServer::start();
+    let file = server.app.paths.config_file("systems.json");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    std::fs::write(file, "[{,").unwrap();
+    let answer = server.get("/api/systems").await;
+    assert_eq!(answer.status, StatusCode::INTERNAL_SERVER_ERROR);
+    assert!(answer.json()["detail"].as_str().unwrap().contains("systems.json"));
+}
+
 // spec 01 R7
 #[tokio::test]
 async fn a_socket_of_another_site_is_refused() {
@@ -213,7 +247,7 @@ async fn a_socket_of_another_site_is_refused() {
     assert!(connect_async(request).await.is_err());
 }
 
-// spec 01 R8
+// spec 01 R8; spec 05 R41
 #[tokio::test]
 async fn a_client_that_stops_reading_is_dropped_and_the_others_do_not_wait() {
     let server = TestServer::start();

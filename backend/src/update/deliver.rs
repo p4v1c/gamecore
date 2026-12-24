@@ -35,6 +35,14 @@ pub fn themes(shipped: &Path, installed: &Path) -> Result<Vec<String>> {
     Ok(changed)
 }
 
+/// One already there is the player's.
+pub fn missing_file(shipped: &Path, installed: &Path) -> std::io::Result<()> {
+    if installed.symlink_metadata().is_ok() {
+        return Ok(());
+    }
+    files::write_atomically(installed, &fs::read(shipped)?)
+}
+
 /// Strictly, and only when both say their version: one the player changed so that nobody can read it is his.
 fn is_newer(shipped: &Path, present: &Path) -> bool {
     let version = |theme: &Path| {

@@ -85,7 +85,7 @@ fn pack(id: &str, launch: Value) -> Arc<Pack> {
     Arc::new(serde_json::from_value(pack).unwrap())
 }
 
-fn plan(id: &str, key: &str, kind: PlanKind, pack: Option<Arc<Pack>>) -> LaunchPlan {
+pub(super) fn plan(id: &str, key: &str, kind: PlanKind, pack: Option<Arc<Pack>>) -> LaunchPlan {
     LaunchPlan {
         game: GameKey { game_key: key.into(), system_id: SystemId::parse(id).unwrap() },
         kind,

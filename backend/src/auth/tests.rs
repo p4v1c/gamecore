@@ -116,7 +116,7 @@ async fn a_pc_without_a_password_gives_nobody_a_session() {
     assert!(!server.app.paths.config_file("auth_secret").exists());
 }
 
-// spec 01 R20
+// spec 01 R20; spec 09 R57
 #[tokio::test]
 async fn after_the_password_only_a_page_of_this_host_opens() {
     let server = server();

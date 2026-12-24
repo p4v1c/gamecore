@@ -209,8 +209,7 @@ impl Pack {
             .check(pads.target.iter().all(|file| is_inside(file)), "controllers.target: outside config.dest");
         faults
             .check(pads.target.is_empty() || self.config.is_some(), "controllers.target: needs config.dest");
-        let first = pads.multitap.as_ref().map_or(2, |multitap| multitap.from_player);
-        faults.check((2..=4).contains(&first), "controllers.multitap.fromPlayer: 2 to 4");
+        faults.check(pads.multitap.is_none(), "controllers.multitap: not in this version");
     }
 
     /// Names the format has a place for, and no code yet: said when the pack is loaded, never at a launch.
@@ -332,6 +331,7 @@ mod tests {
         assert_eq!(faults(|pack| pack["install"] = install, Os::Windows), Vec::<String>::new());
     }
 
+    // spec 04 R29
     #[test]
     fn each_rule_of_the_fields_is_held() {
         let cases: Vec<(&str, Value, &str)> = vec![
@@ -361,6 +361,13 @@ mod tests {
                 "outside config.dest",
             ),
             ("controllers", json!({"maxPlayers": 1, "strategy": "dolphin"}), "not in this version"),
+            (
+                "controllers",
+                json!({"maxPlayers": 4, "strategy": "none", "multitap": {"section": "Pad", "key": "Multitap",
+                    "value": "1", "offValue": "0", "fromPlayer": 3}}),
+                "multitap: not in this version",
+            ),
+            ("perGame", json!({"supported": true, "path": "@HOME@/x/all.ini"}), "@GAMEID@"),
             (
                 "launch",
                 json!({"path": "x", "requires": [{"check": "firmware", "message": "x"}]}),

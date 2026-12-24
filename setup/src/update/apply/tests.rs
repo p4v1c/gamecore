@@ -315,3 +315,19 @@ fn an_update_refused_by_a_game_keeps_the_way_back() {
     roll_back(&system, &QUICK, &|_| {}).unwrap();
     assert_eq!(snapshot(&system), before);
 }
+
+/// They are in a folder of the player, and an administrator reads them.
+#[cfg(target_os = "linux")]
+#[test]
+fn a_link_or_a_pipe_is_no_archive() {
+    let folder = tempfile::tempdir().unwrap();
+    let system = installed_pc(folder.path(), Layout::Apart, Os::Linux);
+    let archive = archive_of(folder.path(), Os::Linux, "v2.0.0");
+    let real = folder.path().join("real");
+    fs::rename(&archive, &real).unwrap();
+    std::os::unix::fs::symlink(&real, &archive).unwrap();
+    assert!(update(&system, &archive).is_err());
+    fs::remove_file(&archive).unwrap();
+    assert!(std::process::Command::new("mkfifo").arg(&archive).status().unwrap().success());
+    assert!(format!("{:#}", update(&system, &archive).unwrap_err()).contains("this is not a file"));
+}

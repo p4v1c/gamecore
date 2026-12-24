@@ -6,8 +6,23 @@
  * is here is the way out when it does not.
  */
 
-/** A game's save may take 5 s. The menu gives up after 10 (PowerModal.tsx). */
-const SERVER_LIMIT_MS = 8000
+/** Then the server is asked whether it still lives: one that writes a last save is waited for. */
+const PATIENCE_MS = 8000
+/** The longest save (15 s), an emulator that will not leave, and the order itself. */
+const LONGEST_MS = 60000
+
+/** @returns whether the server does it. `false`: it refused, or it hangs. */
+async function serverDoes(backend, route, patience) {
+  const answer = backend.tell(route, {}, LONGEST_MS)
+  for (;;) {
+    let timer
+    const late = new Promise((done) => { timer = setTimeout(done, patience, null) })
+    const done = await Promise.race([answer, late])
+    clearTimeout(timer)
+    if (done !== null) return done
+    if (!(await backend.isReady())) return false
+  }
+}
 
 /** `/f`: one program that will not close leaves the TV on a question no pad answers.
  *  An application asks without it: other programs may hold unsaved work. */
@@ -17,10 +32,10 @@ function command(what, platform, appMode) {
   return `sudo -n /usr/lib/gamecore/gamecore-helper ${verb} || systemctl ${verb}`
 }
 
-function registerPowerIpc({ ipcMain, exec, backend, platform, appMode = false, isDev = false }) {
+function registerPowerIpc({ ipcMain, exec, backend, platform, appMode = false, isDev = false, patience = PATIENCE_MS }) {
   for (const what of ['reboot', 'shutdown']) {
     ipcMain.on(`system:${what}`, async () => {
-      if (await backend.tell(`/api/power/${what}`, {}, SERVER_LIMIT_MS)) return
+      if (await serverDoes(backend, `/api/power/${what}`, patience)) return
       // In development the server is on an invented PC, and this one is somebody's.
       if (isDev) return
       console.warn(`[power] ${what}: the server did not, it is done here`)

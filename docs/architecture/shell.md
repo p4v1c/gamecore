@@ -49,7 +49,7 @@ A page that dies, a page that does not load and a window that is gone start this
 
 ## What it asks of the server
 
-`GET /api/ready`, `POST /api/standby/desktop {"active"}`, `POST /api/games/interface` (the pad, each time the interface comes back), `POST /api/power/reboot` and `POST /api/power/shutdown`. The last two end the games first. When they are refused, or take 8 s, the shell runs the system's command itself: a server that hangs must not keep the PC on.
+`GET /api/ready`, `POST /api/standby/desktop {"active"}`, `POST /api/games/interface` (the pad, each time the interface comes back), `POST /api/power/reboot` and `POST /api/power/shutdown`. The last two end the games first. When they are refused, the shell runs the system's command itself. After 8 s it asks `GET /api/ready`: a server that answers is writing a last save and is waited for, up to a minute; one that hangs must not keep the PC on.
 
 ## `window.gamecore`
 

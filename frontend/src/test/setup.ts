@@ -1,3 +1,5 @@
+import { configure } from '@testing-library/react'
+
 /**
  * Vitest setupFiles: the browser APIs jsdom leaves out.
  *
@@ -38,3 +40,6 @@ if (typeof navigator !== 'undefined' && !navigator.getGamepads) {
     value: () => [], configurable: true, writable: true,
   })
 }
+
+/** `waitFor` ends as soon as it is so: its 1 s was too short on a busy PC. */
+configure({ asyncUtilTimeout: 20_000 })

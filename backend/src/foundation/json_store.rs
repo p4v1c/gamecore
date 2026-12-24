@@ -1,7 +1,8 @@
 //! One settings file of the player, kept in memory. Spec 01 §3.3; architecture §8.
 //!
-//! A file that cannot be read is never treated as an empty one: the first write puts it aside before
-//! replacing it. A write that fails changes nothing in memory.
+//! A file that is not the expected JSON is never treated as an empty one: the first write puts it aside
+//! before replacing it. One that cannot even be read may be good: nothing is written over it, and it is tried
+//! again at the next call. A write that fails changes nothing in memory.
 //!
 //! Every call may touch the disk: call it on a worker.
 
@@ -31,7 +32,7 @@ type Stamp = Option<(SystemTime, u64)>;
 
 struct State<T> {
     value: Arc<T>,
-    /// Of the file as it was last read or written. The outer `None`: never looked at.
+    /// Of the file as it was last read or written. The outer `None`: never read, or not this time.
     stamp: Option<Stamp>,
     problem: Option<String>,
 }
@@ -40,6 +41,7 @@ pub struct JsonStore<T> {
     path: PathBuf,
     /// Brings every value into its range: after a read and before a write.
     repair: fn(&mut T),
+    write: fn(&Path, &[u8]) -> io::Result<()>,
     state: Mutex<State<T>>,
 }
 
@@ -47,7 +49,12 @@ impl<T: Serialize + DeserializeOwned + Default + Clone> JsonStore<T> {
     /// Nothing is read yet. Keep unknown keys of the file with a `#[serde(flatten)]` map in `T`.
     pub fn new(path: PathBuf, repair: fn(&mut T)) -> Self {
         let state = State { value: Arc::default(), stamp: None, problem: None };
-        Self { path, repair, state: Mutex::new(state) }
+        Self { path, repair, write: files::write_atomically, state: Mutex::new(state) }
+    }
+
+    /// The same for a file that holds a secret: only this account can read it.
+    pub fn new_private(path: PathBuf, repair: fn(&mut T)) -> Self {
+        Self { write: files::write_private_atomically, ..Self::new(path, repair) }
     }
 
     pub fn path(&self) -> &Path {
@@ -72,6 +79,9 @@ impl<T: Serialize + DeserializeOwned + Default + Clone> JsonStore<T> {
     /// Changes a copy, writes it, then publishes it. An error of `change` or of the disk changes nothing.
     pub fn change<R>(&self, change: impl FnOnce(&mut T) -> Result<R>) -> Result<R> {
         let mut state = self.fresh();
+        if let (None, Some(problem)) = (&state.stamp, &state.problem) {
+            return Err(self.fault(problem));
+        }
         let mut value = T::clone(&state.value);
         let answer = change(&mut value)?;
         (self.repair)(&mut value);
@@ -82,14 +92,14 @@ impl<T: Serialize + DeserializeOwned + Default + Clone> JsonStore<T> {
             self.put_aside()?;
         }
         crash_point("store:before write");
-        files::write_atomically(&self.path, &bytes).map_err(|error| self.fault(&error))?;
+        (self.write)(&self.path, &bytes).map_err(|error| self.fault(&error))?;
         state.stamp = Some(stamp(&self.path).map_err(|error| self.fault(&error))?);
         state.value = Arc::new(value);
         state.problem = None;
         Ok(answer)
     }
 
-    fn fault(&self, error: &io::Error) -> Error {
+    fn fault(&self, error: &dyn std::fmt::Display) -> Error {
         Error::Failed(anyhow::anyhow!("{}: {error}", self.path.display()))
     }
 
@@ -105,15 +115,22 @@ impl<T: Serialize + DeserializeOwned + Default + Clone> JsonStore<T> {
                 return state;
             }
         };
-        state.stamp = Some(found);
         if found.is_none() {
+            state.stamp = Some(found);
             (state.value, state.problem) = (Arc::default(), None);
             return state;
         }
-        let read = files::read_shared(&self.path)
-            .map_err(|error| error.to_string())
-            .and_then(|bytes| parse::<T>(&bytes));
-        match read {
+        let bytes = match files::read_shared(&self.path) {
+            Ok(bytes) => bytes,
+            Err(error) => {
+                // Without a stamp: it may be readable the next time with the same date and size.
+                state.stamp = None;
+                self.note_problem(&mut state, error.to_string());
+                return state;
+            }
+        };
+        state.stamp = Some(found);
+        match parse::<T>(&bytes) {
             Ok(mut value) => {
                 (self.repair)(&mut value);
                 (state.value, state.problem) = (Arc::new(value), None);
@@ -136,7 +153,12 @@ impl<T: Serialize + DeserializeOwned + Default + Clone> JsonStore<T> {
         let mut name = self.path.file_name().unwrap_or_default().to_owned();
         name.push(format!(".broken-{now}"));
         let bad = files::read_shared(&self.path).map_err(|error| self.fault(&error))?;
-        files::write_atomically(&self.path.with_file_name(name), &bad).map_err(|error| self.fault(&error))?;
+        if parse::<T>(&bad).is_ok() {
+            return Err(self.fault(&"written by another program at this very moment"));
+        }
+        // It may hold a secret, and nobody else needs it.
+        files::write_private_atomically(&self.path.with_file_name(name), &bad)
+            .map_err(|error| self.fault(&error))?;
         crash_point("store:put aside");
         Ok(())
     }
@@ -283,5 +305,60 @@ mod tests {
         assert!(refused.is_err());
         assert_eq!(store.read().minutes, 0);
         assert!(!store.path().exists());
+    }
+
+    #[cfg(unix)]
+    fn set_rights(path: &Path, mode: u32) {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(path, fs::Permissions::from_mode(mode)).unwrap();
+    }
+
+    /// Whoever runs as root reads everything: these tests then say nothing.
+    #[cfg(unix)]
+    fn is_unreadable(path: &Path) -> bool {
+        fs::read(path).is_err()
+    }
+
+    // architecture D9
+    #[cfg(unix)]
+    #[test]
+    fn a_good_file_that_could_not_be_read_for_an_instant_is_not_replaced() {
+        let folder = tempfile::tempdir().unwrap();
+        let store = store(folder.path());
+        fs::write(store.path(), r#"{"minutes": 7, "zoom": 8}"#).unwrap();
+        set_rights(store.path(), 0o000);
+        if !is_unreadable(store.path()) {
+            return;
+        }
+        assert!(matches!(store.load(), Loaded::Unreadable(_)));
+        assert!(set(&store, 1).is_err(), "nobody knows what the file holds");
+        set_rights(store.path(), 0o600);
+        assert_eq!(store.read().minutes, 7, "read again, although its date is the same");
+        set(&store, 1).unwrap();
+        assert!(fs::read_to_string(store.path()).unwrap().contains("\"zoom\": 8"));
+        assert!(aside(folder.path()).is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_private_store_writes_for_this_account_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = tempfile::tempdir().unwrap();
+        let store: JsonStore<Standby> = JsonStore::new_private(folder.path().join("auth.json"), |_| {});
+        set(&store, 1).unwrap();
+        assert_eq!(fs::metadata(store.path()).unwrap().permissions().mode() & 0o777, 0o600);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_copy_of_a_broken_file_is_for_this_account_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let folder = tempfile::tempdir().unwrap();
+        let store = store(folder.path());
+        fs::write(store.path(), "{ torn, with a password").unwrap();
+        set_rights(store.path(), 0o600);
+        set(&store, 1).unwrap();
+        let kept = aside(folder.path()).remove(0);
+        assert_eq!(fs::metadata(kept).unwrap().permissions().mode() & 0o777, 0o600);
     }
 }

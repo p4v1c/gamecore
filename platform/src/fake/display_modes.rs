@@ -8,7 +8,7 @@ use std::sync::{
 use super::controls::{Controls, lock};
 use crate::{DisplayMode, DisplayModes, DisplayState, Os, Result};
 
-const OUTPUT: &str = "HDMI-A-1";
+const OUTPUT: &str = "HDMI-1";
 
 pub struct FakeDisplayModes {
     controls: Arc<Controls>,
@@ -18,7 +18,7 @@ pub struct FakeDisplayModes {
 
 fn modes() -> Vec<DisplayMode> {
     let mode = |(width, height, rate)| DisplayMode { width, height, rate, id: None };
-    [(3840, 2160, 60.0), (1920, 1080, 120.0), (1920, 1080, 60.0)].map(mode).to_vec()
+    [(3840, 2160, 60.0), (1920, 1080, 60.0), (1280, 720, 60.0)].map(mode).to_vec()
 }
 
 impl FakeDisplayModes {
@@ -29,7 +29,7 @@ impl FakeDisplayModes {
             state.store(body["gone"] != false, Ordering::SeqCst);
             Ok(())
         });
-        let current = DisplayMode { width: 3840, height: 2160, rate: 60.0, id: None };
+        let current = DisplayMode { width: 1920, height: 1080, rate: 60.0, id: None };
         Self { controls: controls.clone(), current: Mutex::new(current), is_gone }
     }
 }

@@ -131,8 +131,7 @@ describe('Orbit draws the frame on the picture', () => {
 
   it('nothing sets the class its old ring rules wait for', () => {
     const code = [THEMES, 'src', '../electron'].flatMap(folder => filesUnder(folder, /\.(m?js|tsx?|html)$/))
-    const word = ['using', 'gamepad'].join('-')
-    expect(code.filter(file => read(file).includes(word))).toEqual([])
+    expect(code.filter(file => !file.endsWith('shippedThemes.test.ts') && read(file).includes('using-gamepad'))).toEqual([])
   })
 
   const padRules = rules.filter(([name]) => name.includes('.pad-focus') && !name.includes('using-gamepad'))

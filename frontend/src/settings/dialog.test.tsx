@@ -16,7 +16,7 @@ it('is not answered by the press that opened it, and owns the pad until it close
   let isOpen = false
   const Page = ({ dialog }: { dialog: boolean }) => {
     isOpen = useDialogOpen()
-    return dialog ? createElement(Dialog as React.ComponentType<object>, { title: 'Forget?', actions: [{ id: 'yes', label: 'Yes', run }] }) : null
+    return dialog ? createElement(Dialog as React.ComponentType<Record<string, unknown>>, { title: 'Forget?', actions: [{ id: 'yes', label: 'Yes', run }] }) : null
   }
   const { rerender } = render(<Page dialog />)
   expect(isOpen).toBe(true)

@@ -10,7 +10,6 @@
   {
     "recording": "linux/0814-media-deferred-no-network",
     "at": [
-      "files.emu/gamemedia/nes/meadow-quest-usa/game.json",
       "files.emu/gamemedia/nes/meadow-quest-usa/game.json.media.box-3d.last_error"
     ],
     "why": "The manifest says why the download failed: no connection, not an empty answer.",
@@ -27,7 +26,6 @@
   {
     "recording": "windows/0814-media-deferred-no-network",
     "at": [
-      "files.emu/gamemedia/nes/meadow-quest-usa/game.json",
       "files.emu/gamemedia/nes/meadow-quest-usa/game.json.media.box-3d.last_error"
     ],
     "why": "The manifest says why the download failed: no connection, not an empty answer.",

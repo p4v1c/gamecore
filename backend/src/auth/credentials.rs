@@ -165,6 +165,7 @@ mod tests {
     use platform::roots::Roots;
 
     use super::*;
+    use crate::auth::tests::HEAVY;
 
     const PRESENT_FILE: &str = include_str!("../../../contract/sandbox/present/auth.json");
     const PRESENT_SECRET: &[u8] = include_bytes!("../../../contract/sandbox/present/auth_secret");
@@ -184,6 +185,7 @@ mod tests {
     // spec 01 §2.11: files made by the present edition
     #[test]
     fn a_password_of_the_present_edition_still_opens() {
+        let _heavy = HEAVY.blocking_lock();
         let folder = tempfile::tempdir().unwrap();
         let credentials = credentials(folder.path());
         fs::write(folder.path().join("config/auth.json"), PRESENT_FILE).unwrap();
@@ -229,7 +231,7 @@ mod tests {
     fn a_broken_file_is_no_password_and_no_fault() {
         let folder = tempfile::tempdir().unwrap();
         let credentials = credentials(folder.path());
-        credentials.set("right", false).unwrap();
+        fs::write(folder.path().join("config/auth_secret"), PRESENT_SECRET).unwrap();
         for broken in [&b"\xff\xfe\x00not utf-8"[..], b"{ torn", b"[]", b"{}", b"null", b""] {
             fs::write(folder.path().join("config/auth.json"), broken).unwrap();
             assert!(!credentials.is_set() && !credentials.is_right("right"), "{broken:?}");
@@ -240,6 +242,7 @@ mod tests {
 
     #[test]
     fn a_file_without_a_generation_still_ends_its_sessions() {
+        let _heavy = HEAVY.blocking_lock();
         let folder = tempfile::tempdir().unwrap();
         let credentials = credentials(folder.path());
         credentials.set("first", false).unwrap();
@@ -253,6 +256,7 @@ mod tests {
 
     #[test]
     fn a_reset_changes_the_key_and_an_empty_password_changes_nothing() {
+        let _heavy = HEAVY.blocking_lock();
         let folder = tempfile::tempdir().unwrap();
         let credentials = credentials(folder.path());
         assert!(credentials.set("", true).is_err());

@@ -1,15 +1,28 @@
 //! The routes Caddy and the sign-in page ask, and what the Caddyfile lets through.
 
+use std::fs;
+
+use argon2::{Algorithm, Argon2, Params, PasswordHasher, Version};
 use axum::http::{Method, StatusCode};
 use serde_json::json;
+use tokio::sync::Mutex;
 
 use crate::server::testing::{TestAnswer, TestServer};
 
 const CADDYFILE: &str = include_str!("../../../install/Caddyfile");
 
+/// Held by each test that makes real hashes. They take 64 MB and a whole processor, as in the server, where
+/// they are also made one at a time.
+pub static HEAVY: Mutex<()> = Mutex::const_new(());
+
+/// Its password is `right`. The hash is a light one, whose own parameters are followed.
 fn server() -> TestServer {
+    let light = Argon2::new(Algorithm::Argon2id, Version::V0x13, Params::new(64, 1, 1, None).unwrap());
+    let hash = light.hash_password(b"right").unwrap().to_string();
     let server = TestServer::start();
-    server.app.auth.credentials.set("right", false).unwrap();
+    let file = |name| server.app.paths.config_file(name);
+    fs::write(file("auth.json"), json!({"hash": hash, "generation": 1}).to_string()).unwrap();
+    fs::write(file("auth_secret"), [7; 32]).unwrap();
     server
 }
 
@@ -35,6 +48,7 @@ async fn the_right_password_opens_until_it_is_changed() {
     let answer = verify(&server, &[("cookie", &with)]).await;
     assert_eq!((answer.status, answer.header("x-gc-user")), (StatusCode::NO_CONTENT, "gamecore"));
 
+    let _heavy = HEAVY.lock().await;
     let change = json!({"current": "right", "new": "newer"});
     let changed = server.post("/api/auth/change-password", change).await;
     assert_eq!(changed.status, StatusCode::OK);
@@ -46,7 +60,10 @@ async fn the_right_password_opens_until_it_is_changed() {
 // spec 01 R15, R18
 #[tokio::test]
 async fn guesses_sent_together_are_counted_one_by_one() {
-    let server = server();
+    let _heavy = HEAVY.lock().await;
+    let server = TestServer::start();
+    // The real weight: it is what this is about.
+    server.app.auth.credentials.set("right", false).unwrap();
     let guesses = futures_util::future::join_all((0..20).map(|_| login(&server, "192.0.2.60", "no")));
     let ready = async {
         // One thread runs this test: were a check on it, nothing else would answer meanwhile.
@@ -81,7 +98,7 @@ async fn an_odd_body_or_a_broken_file_is_no_fault_of_the_server() {
         assert_eq!(answer.status, StatusCode::UNAUTHORIZED, "{body}");
         server.app.auth.attempts.lock().unwrap().forget("this PC");
     }
-    std::fs::write(server.app.paths.config_file("auth.json"), b"\xff\xfe").unwrap();
+    fs::write(server.app.paths.config_file("auth.json"), b"\xff\xfe").unwrap();
     assert_eq!(verify(&server, &[]).await.status, StatusCode::UNAUTHORIZED);
     assert_eq!(login(&server, "192.0.2.70", "right").await.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(server.get("/login").await.status, StatusCode::OK);

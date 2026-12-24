@@ -75,7 +75,10 @@ fn ask_once(input: &mut impl BufRead, question: &str) -> io::Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{auth::auth_required, server::testing::TestServer};
+    use crate::{
+        auth::{auth_required, tests::HEAVY},
+        server::testing::TestServer,
+    };
 
     #[test]
     fn the_password_is_asked_until_it_was_typed_twice() {
@@ -87,6 +90,7 @@ mod tests {
     // spec 01 §2.11
     #[test]
     fn a_running_server_sees_the_new_password_at_once() {
+        let _heavy = HEAVY.blocking_lock();
         let server = TestServer::start();
         assert!(!auth_required(&server.app));
         reset(&server.app.paths, "first").unwrap();
@@ -99,6 +103,7 @@ mod tests {
 
     #[test]
     fn a_data_folder_that_is_not_there_is_not_made() {
+        let _heavy = HEAVY.blocking_lock();
         let folder = tempfile::tempdir().unwrap();
         let place = |name: &str| folder.path().join(name);
         let roots =

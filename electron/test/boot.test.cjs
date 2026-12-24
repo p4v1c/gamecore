@@ -206,3 +206,10 @@ test('in development: the page of the development server, in a window, and no re
   await settle(20)
   assert.deepEqual(r.execs, [])
 })
+
+// spec 05 R74
+test('Linux: what lies over a game leaves no line of it at the edges', () => {
+  // Chromium makes a window of exactly the screen's size one pixel smaller there.
+  assert.deepEqual({ ...rig().context.interfaceBounds() }, { x: 0, y: 0, width: 3841, height: 2161 })
+  assert.deepEqual({ ...rig({ platform: 'win32' }).context.interfaceBounds() }, { x: 0, y: 0, width: 3840, height: 2160 })
+})

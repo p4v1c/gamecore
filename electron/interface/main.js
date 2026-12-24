@@ -91,10 +91,12 @@ function createWindow() {
   // Windows signs out: what closes next is no fault.
   win.on('session-end', () => { quitting = true })
 }
-/** The screen the interface is on: the game opens there too. */
+/** The screen the interface is on, for what lies over the game: it opens there too. */
 function interfaceBounds() {
-  const display = mainWindow ? screen.getDisplayMatching(mainWindow.getBounds()) : screen.getPrimaryDisplay()
-  return display.bounds
+  const { bounds } = mainWindow ? screen.getDisplayMatching(mainWindow.getBounds()) : screen.getPrimaryDisplay()
+  // On X11 Chromium makes a window of exactly the screen's size one pixel smaller, and
+  // the game shows along two edges.
+  return IS_WINDOWS ? bounds : { ...bounds, width: bounds.width + 1, height: bounds.height + 1 }
 }
 
 // ---------- the start ----------

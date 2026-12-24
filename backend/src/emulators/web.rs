@@ -11,8 +11,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-use sha2::{Digest, Sha256};
-
 use crate::{
     App,
     foundation::{
@@ -115,7 +113,7 @@ fn transfer(
         let bytes = app.emulators.web.answer(url)?;
         said(bytes.len() as u64, Some(bytes.len() as u64));
         platform::files::write_atomically(path, &bytes).map_err(DownloadError::Disk)?;
-        return Ok(Sha256::digest(&bytes).into());
+        return Ok(<sha2::Sha256 as sha2::Digest>::digest(&bytes).into());
     }
     let hosts = url.host();
     let hosts = hosts_of(&hosts);
@@ -253,7 +251,7 @@ mod tests {
             let (body, _, asked) = fetched(vec![Ok(b"PK<html>".to_vec())], expected);
             assert_eq!((body.unwrap_err().words().as_str(), asked), (why, 1));
         }
-        let own = hex(&Sha256::digest(b"PK")).to_uppercase();
+        let own = hex(&<sha2::Sha256 as sha2::Digest>::digest(b"PK")).to_uppercase();
         let (body, said, _) =
             fetched(vec![Ok(b"PK".to_vec())], Expected { sha256: Some(&own), magic: Some(b"PK") });
         assert_eq!(body.unwrap(), b"PK");

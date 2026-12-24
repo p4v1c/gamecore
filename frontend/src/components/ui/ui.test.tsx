@@ -11,7 +11,7 @@ import { describe, it, expect } from 'vitest'
 import { GLYPHS, Glyph } from './index'
 import { VirtualKeyboard } from './VirtualKeyboard'
 
-// The ids SettingsModal draws a row for, in its order.
+// The settings pages, that a theme's own menu can draw a row for.
 const ROW_IDS = ['wifi', 'audio', 'bluetooth', 'storage', 'standby',
                  'themes', 'catalog', 'bios', 'update', 'desktop']
 // The ids the power menu draws a row for.
@@ -51,6 +51,7 @@ describe('the on-screen keyboard', () => {
     expect(root.contains(screen.getByRole('button', { name: 'SPACE' }))).toBe(true)
   })
 
+  // spec 10 R78
   it('is read from the sofa: no letter under 16 px', () => {
     const { container } = render(<VirtualKeyboard password title="Password" initialValue="a"
       onConfirm={() => {}} onCancel={() => {}} />)

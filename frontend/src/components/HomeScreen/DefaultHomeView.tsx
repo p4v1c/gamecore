@@ -5,10 +5,12 @@
  * bindings) stays in HomeScreen. This file only says what it looks like, which
  * is exactly the seam a theme replaces: same behaviour, different UI.
  */
-import { motion } from 'framer-motion'
+import { spring } from '../ui/ComeAndGo'
 import SystemCard from './SystemCard'
 import type { HomeViewProps } from './types'
 import { PadHints } from '../../lib/padKey'
+
+const SLIDE = `transform 500ms ${spring(280, 30, 500)}`
 
 export default function DefaultHomeView({
   systems, playtime, counts, focusIdx, page, pageCount, cols, rows, perPage,
@@ -68,11 +70,10 @@ export default function DefaultHomeView({
         )}
 
         <div style={{ overflow: 'hidden', width: '100%', willChange: 'transform' }}>
-          <motion.div
-            animate={{ x: pageCount > 1 ? `${-(page / pageCount) * 100}%` : 0 }}
-            transition={{ type: 'spring', stiffness: 280, damping: 30, clamp: true }}
-            style={{ display: 'flex', width: `${Math.max(pageCount, 1) * 100}%` }}
-          >
+          <div style={{
+            display: 'flex', width: `${Math.max(pageCount, 1) * 100}%`,
+            transform: page > 0 ? `translateX(${-(page / pageCount) * 100}%)` : 'none', transition: SLIDE,
+          }}>
             {Array.from({ length: Math.max(pageCount, 1) }).map((_, pi) => (
               <div key={pi} style={{
                 width: `${100 / Math.max(pageCount, 1)}%`, flexShrink: 0,
@@ -91,7 +92,7 @@ export default function DefaultHomeView({
                 ))}
               </div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </div>
 

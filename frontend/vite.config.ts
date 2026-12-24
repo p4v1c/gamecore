@@ -1,9 +1,10 @@
 /// <reference types="vitest" />
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { scriptBudget } from './scriptBudget'
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), scriptBudget()],
   // The test runner shares this config so a test resolves imports exactly the
   // way the bundle does. A second resolver is a second set of answers, and the
   // one that disagrees is always the one not being watched.
@@ -27,7 +28,7 @@ export default defineConfig({
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],
   },
   server: {
-    // The bundled themes live in ../config/themes, outside this package. The
+    // The bundled themes live in ../themes, outside this package. The
     // acceptance test imports one of them — the default UI rebuilt as an
     // ordinary theme — and runs it against the real SDK, which is only worth
     // doing if it is the shipped files being loaded and not a copy.
@@ -41,5 +42,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     emptyOutDir: true,
+    rollupOptions: {
+      // The two windows over a game load a page of their own, a few KB each.
+      input: ['index.html', 'cover.html', 'overlay.html'],
+    },
   },
 })

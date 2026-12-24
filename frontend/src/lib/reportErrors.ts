@@ -1,4 +1,4 @@
-import { api } from '../api'
+import { logs } from '../api/logs'
 
 /**
  * Errors the interface hits, into `logs/ui/ui.log` (POST /api/logs/ui).
@@ -12,7 +12,7 @@ let sent = 0
 export function reportError(message: string, source = ''): void {
   if (sent >= MAX_REPORTS) return
   sent += 1
-  api.logs.ui(message.slice(0, MESSAGE_MAX), source.slice(0, SOURCE_MAX)).catch(() => {})
+  logs.ui(message.slice(0, MESSAGE_MAX), source.slice(0, SOURCE_MAX)).catch(() => {})
 }
 
 /** Uncaught errors and rejected promises. Render errors come from ErrorBoundary. */

@@ -10,10 +10,13 @@ import { profiles } from './profiles'
 import { power } from './power'
 export type { PowerState } from './power'
 import { standbyVideos } from './standby'
+import { media } from './media'
+import { overlays } from './overlays'
+export type { OverlayOption, OverlayChoices, ResolvedOverlay } from './overlays'
 export type { StandbyItem, StandbyPlaylist } from './standby'
 export type { Profile, ProfileController, ProfilesState, ProfileFields } from './profiles'
 
-import { BASE, get, put, post, postDetailed } from './http'
+import { BASE, get, post, postDetailed, sendDetailed } from './http'
 
 export interface SystemEntry {
   id: string
@@ -35,6 +38,8 @@ export interface SystemEntry {
   portsOnly?: boolean
   path?: string
   args?: string
+  /** How many games it lists. Absent on an application. */
+  gameCount?: number
 }
 
 /**
@@ -69,7 +74,7 @@ export interface SessionState {
 }
 
 export interface GameEntry {
-  /** Present on the SDK 6 aggregate library; identifies the source console. */
+  /** The console it belongs to, on every game of `games.all()`. */
   system_id?: string
   filename: string
   display_name: string
@@ -198,6 +203,8 @@ export interface CatalogEntry {
   installed: boolean
   /** Its program is on this PC; null when nobody can tell (Steam, a website). */
   present: boolean | null
+  /** Address of its picture, null when the pack has none. */
+  logo: string | null
   /** What GameCore installed, '' when that build numbers nothing. */
   version: string
   /** Blocks ignored because a local pack is data only (generator.py, services…). */
@@ -282,6 +289,9 @@ export interface SysInfo {
    * `api.bios.list()` is where the per-file detail lives.
    */
   bios: { ok: boolean | null; systems: Record<string, 'ok' | 'absent' | 'mismatch'> }
+  /** Read through `lib/box.ts`, never compared anywhere else. */
+  platform?: 'linux' | 'windows'
+  capabilities?: { bezels?: boolean; restMode?: boolean; wifi?: boolean; desktop?: boolean }
 }
 
 export const api = {
@@ -291,6 +301,8 @@ export const api = {
   },
   games: {
     list: (systemId: string) => get<GameEntry[]>(`/systems/${encodeURIComponent(systemId)}/games`),
+    /** The games of every console, each with its `system_id`, in one answer. */
+    all: () => get<Required<GameEntry>[]>('/games?systems=all'),
     launch: (systemId: string, romPath = '', gameKey = '') =>
       post('/games/launch', { system_id: systemId, rom_path: romPath, game_key: gameKey }),
     /** Ends a run — the one on screen unless another is named. */
@@ -349,12 +361,7 @@ export const api = {
    * Nothing is downloaded before it is asked for, so the first display of a
    * type costs one round trip and every one after it is served from disk.
    */
-  media: {
-    list: (systemId: string, filename: string) =>
-      get<GameMediaIndex>(`/media/${encodeURIComponent(systemId)}/${encodeURIComponent(filename)}`),
-    url: (systemId: string, filename: string, type: string) =>
-      `${BASE}/media/${encodeURIComponent(systemId)}/${encodeURIComponent(filename)}/media/${encodeURIComponent(type)}`,
-  },
+  media,
   playtime: {
     all: () => get<PlaytimeEntry[]>('/playtime'),
     forSystem: (id: string) => get<PlaytimeEntry[]>(`/playtime/system/${encodeURIComponent(id)}`),
@@ -417,7 +424,7 @@ export const api = {
      */
     details: () => get<{ ssid: string; security: string; channel: number; band: string; rate: string }[]>('/settings/wifi/details'),
     connect: (ssid: string, password = '') => post<{ ok: boolean; wrong_password: boolean; error?: string }>('/settings/wifi/connect', { ssid, password }),
-    disconnect: () => fetch(BASE + '/settings/wifi/connect', { method: 'DELETE' }).then(r => r.json()) as Promise<{ ok: boolean; error?: string }>,
+    disconnect: () => sendDetailed<{ ok: boolean; error?: string }>('DELETE', '/settings/wifi/connect'),
     /** Rejects with the backend's sentence (Windows refused, hardware block). */
     setRadio: (enabled: boolean) => postDetailed<{ enabled: boolean | null }>('/settings/wifi/radio', { enabled }),
     /** Captive portal (hotel, train…): is a sign-in page standing in the way? */
@@ -495,6 +502,7 @@ export const api = {
     unmount: (device: string) =>
       postDetailed<{ ok: boolean; detail: string }>('/storage/unmount', { device }),
   },
+  overlays,
   discord,
   logs,
   profiles,

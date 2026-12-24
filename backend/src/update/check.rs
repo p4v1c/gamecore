@@ -1,0 +1,67 @@
+//! Asks GitHub for the newest release.
+
+use std::time::Duration;
+
+use platform::Os;
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    App,
+    foundation::{Error, download::Fetch, errors::Result, url::Url, worker::Slow},
+};
+
+pub const LATEST: &str = "https://api.github.com/repos/p4v1c/gamecore/releases/latest";
+const LIMIT: Duration = Duration::from_secs(10);
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct Answer {
+    update_available: bool,
+    current: String,
+    latest: String,
+    /// Absent when there is nothing newer; empty when the release has no archive for this system.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    download_url: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[serde(default)]
+struct Release {
+    tag_name: String,
+    assets: Vec<Asset>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Asset {
+    name: String,
+    browser_download_url: String,
+}
+
+pub async fn newest(app: &App, url: Url) -> Result<Answer> {
+    let inside = app.clone();
+    let asked = app.workers.run_slow(Slow::Downloads, LIMIT + Duration::from_secs(2), move || {
+        let headers = [("Accept", "application/vnd.github+json")];
+        let fetch = Fetch { url: &url, headers: &headers, limit: LIMIT, max_bytes: 4_000_000, hosts: None };
+        let bytes = inside.http.bytes(&fetch).map_err(|error| anyhow::anyhow!("{error}"))?;
+        Ok::<Release, anyhow::Error>(serde_json::from_slice(&bytes)?)
+    });
+    let release =
+        asked.await.map_err(|error| Error::unavailable(format!("GitHub unreachable: {}", error.words())))?;
+    let current = app.config.version.clone();
+    if number(&release.tag_name) <= number(&current) {
+        return Ok(Answer { update_available: false, current, latest: release.tag_name, download_url: None });
+    }
+    // The names `gamecore-setup` asks for too: installed versions know no other.
+    let wanted = match app.machine.capabilities.system {
+        Os::Linux => "gamecore-ota.tar.gz",
+        Os::Windows => "gamecore-ota.zip",
+    };
+    let found = release.assets.into_iter().find(|asset| asset.name == wanted);
+    let download_url = Some(found.map(|asset| asset.browser_download_url).unwrap_or_default());
+    Ok(Answer { update_available: true, current, latest: release.tag_name, download_url })
+}
+
+/// The first three numbers of a tag. One nobody can read is older than all.
+pub fn number(tag: &str) -> [u64; 3] {
+    let mut numbers = tag.split(|letter: char| !letter.is_ascii_digit()).filter(|digits| !digits.is_empty());
+    [(); 3].map(|()| numbers.next().and_then(|digits| digits.parse().ok()).unwrap_or(0))
+}

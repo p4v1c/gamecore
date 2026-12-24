@@ -5,9 +5,11 @@
  * arrive here as props. This file only says what it looks like, which is the
  * seam a theme replaces: same behaviour, different UI.
  */
-import { motion, AnimatePresence } from 'framer-motion'
+import { ComeAndGo, Moving } from '../ui/ComeAndGo'
 import { fmtTime, fmtDate, hexToRgb, Chip } from '../ui'
 import { formatGameName } from '../../lib/formatGameName'
+import GameList from './GameList'
+import { playtimeKey } from './playtimeKey'
 import type { LibraryViewProps } from './types'
 import { PadHints } from '../../lib/padKey'
 
@@ -17,11 +19,13 @@ export default function DefaultLibraryView({
   onSelect, onSearch, onSort, onLaunch, onBack, onRetry, Cover, Meta,
 }: LibraryViewProps) {
   const rgb = hexToRgb(color)
+  // The list of every console says where each game comes from.
+  const detailSystem = detailGame?.system_id ?? systemId
+  const played = detailGame ? playtime[playtimeKey(detailGame)] : undefined
 
   return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
+    <Moving
+      from={{ opacity: 0 }} ms={300} easing="cubic-bezier(0.25, 0.1, 0.35, 1)"
       style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
     >
       {/* Header */}
@@ -85,8 +89,7 @@ export default function DefaultLibraryView({
 
       {/* Main split */}
       <div style={{ flex: 1, display: 'flex', overflow: 'hidden' }}>
-        {/* Left: game list */}
-        <div style={{ width: 340, flexShrink: 0, overflowY: 'auto', borderRight: '1px solid rgba(255,255,255,0.06)', background: 'rgba(9,9,15,0.3)' }}>
+        <GameList games={games} playtime={playtime} selectedIdx={selectedIdx} color={color} onSelect={onSelect}>
           {loading && (
             <div style={{ padding: 32, textAlign: 'center', color: 'var(--gc-ink-3)', fontSize: 14 }}>
               Loading…
@@ -113,55 +116,14 @@ export default function DefaultLibraryView({
               {totalCount === 0 ? emptyHint ?? 'No ROMs found' : 'No results'}
             </div>
           )}
-          {games.map((g, i) => {
-            const pt = playtime[g.filename]
-            const isSel = i === selectedIdx
-            return (
-              <div
-                key={g.filename}
-                onClick={() => onSelect(i)}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 14, padding: '12px 18px',
-                  cursor: 'pointer', borderBottom: '1px solid rgba(255,255,255,0.04)',
-                  background: isSel ? `rgba(${rgb},0.1)` : 'transparent',
-                  borderLeft: isSel ? `3px solid ${color}` : '3px solid transparent',
-                  transition: 'all 0.15s',
-                }}
-              >
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{
-                    fontSize: 15, fontWeight: 600, whiteSpace: 'nowrap',
-                    overflow: 'hidden', textOverflow: 'ellipsis',
-                    color: isSel ? '#fff' : 'var(--gc-ink-2)',
-                  }}>{formatGameName(g.display_name)}</div>
-                  {g.ext && (
-                    <div style={{ fontSize: 14, color: 'var(--gc-ink-3)', marginTop: 3 }}>
-                      {g.ext}
-                    </div>
-                  )}
-                </div>
-                <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                  <div style={{ fontSize: 15, fontWeight: 600, color: isSel ? color : 'var(--gc-ink-3)' }}>
-                    {pt && pt.total_secs > 0 ? fmtTime(pt.total_secs) : '—'}
-                  </div>
-                  <div style={{ fontSize: 14, color: 'var(--gc-ink-3)', marginTop: 2 }}>
-                    {pt?.last_played ? fmtDate(pt.last_played) : ''}
-                  </div>
-                </div>
-              </div>
-            )
-          })}
-        </div>
+        </GameList>
 
         {/* Right: game detail */}
-        <AnimatePresence mode="wait">
+        <ComeAndGo oneAtATime>
           {detailGame && (
-            <motion.div
-              key={detailGame.filename}
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.25 }}
+            <Moving
+              key={playtimeKey(detailGame)}
+              from={{ opacity: 0 }} ms={250}
               style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', position: 'relative' }}
             >
               {/* Ambient background */}
@@ -185,7 +147,7 @@ export default function DefaultLibraryView({
                     background: `rgba(${rgb},0.15)`,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}>
-                    <Cover filename={detailGame.filename} systemId={systemId} color={color} />
+                    <Cover filename={detailGame.filename} systemId={detailSystem} color={color} />
                   </div>
 
                   {/* Info */}
@@ -196,11 +158,11 @@ export default function DefaultLibraryView({
                     <h2 style={{ fontSize: 30, fontWeight: 900, letterSpacing: -0.5, lineHeight: 1.1, marginBottom: 16 }}>
                       {formatGameName(detailGame.display_name)}
                     </h2>
-                    <Meta systemId={systemId} filename={detailGame.filename} extChip={detailGame.ext ? <Chip label={detailGame.ext} color={color} /> : null} color={color} />
+                    <Meta systemId={detailSystem} filename={detailGame.filename} extChip={detailGame.ext ? <Chip label={detailGame.ext} color={color} /> : null} color={color} />
                     <div style={{ display: 'flex', gap: 24, marginBottom: 28 }}>
                       {[
-                        { l: 'Play time', v: fmtTime(playtime[detailGame.filename]?.total_secs || 0) },
-                        { l: 'Last played', v: fmtDate(playtime[detailGame.filename]?.last_played || null) },
+                        { l: 'Play time', v: fmtTime(played?.total_secs || 0) },
+                        { l: 'Last played', v: fmtDate(played?.last_played || null) },
                       ].map(s => (
                         <div key={s.l}>
                           <div style={{ fontSize: 14, color: 'var(--gc-ink-3)', marginBottom: 4 }}>{s.l}</div>
@@ -227,9 +189,9 @@ export default function DefaultLibraryView({
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </Moving>
           )}
-        </AnimatePresence>
+        </ComeAndGo>
       </div>
 
       {/* Gamepad hint */}
@@ -241,6 +203,6 @@ export default function DefaultLibraryView({
           <PadHints text="↑↓ Navigate · ✕ Play · △ Search · □ Controller · L1/R1 Sort · Options Game options · ○ Back" />
         </span>
       </div>
-    </motion.div>
+    </Moving>
   )
 }

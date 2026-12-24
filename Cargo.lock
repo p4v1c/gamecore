@@ -1717,6 +1717,7 @@ name = "setup"
 version = "0.0.0"
 dependencies = [
  "anyhow",
+ "axum",
  "ed25519-dalek",
  "flate2",
  "getrandom 0.4.4",
@@ -1730,6 +1731,7 @@ dependencies = [
  "subtle",
  "tar",
  "tempfile",
+ "tokio",
  "ureq",
  "windows",
  "zip",

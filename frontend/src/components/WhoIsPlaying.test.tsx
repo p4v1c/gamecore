@@ -28,6 +28,7 @@ const press = (gp: string) => act(() => { window.dispatchEvent(new CustomEvent(g
 afterEach(cleanup)
 beforeEach(() => { calls = []; sessionStorage.clear(); resetBootForTests() })
 
+// spec 10 R72
 it('asks only with two profiles or more', () => {
   expect(shouldAskWhoIsPlaying(null)).toBe(false)
   expect(shouldAskWhoIsPlaying({ active: 'a', profiles: [profile('a', 'Player 1')], palette: [], separate_saves: [] })).toBe(false)
@@ -59,6 +60,7 @@ it('is drawn during the boot, before the boot may end, and answers only after it
   await waitFor(() => expect(calls).toContainEqual(['PUT', '/api/profiles/active']))
 })
 
+// spec 10 R72
 it('asks once and switches on a pick', async () => {
   serve([profile('a', 'Player 1'), profile('b', 'Sam')])
   const { findByText, container } = render(<WhoIsPlaying interactive />)
@@ -82,6 +84,7 @@ it('asks once and switches on a pick', async () => {
   expect(profileReads()).toHaveLength(reads)
 })
 
+// spec 10 R72
 it('does not cover a game the interface restarted under', async () => {
   serve([profile('a', 'Max'), profile('b', 'Sam')], { game_key: 'mario.nds', session: 3, system_id: 'nds' })
   const { container } = render(<WhoIsPlaying interactive />)

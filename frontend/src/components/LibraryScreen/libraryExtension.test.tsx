@@ -51,6 +51,7 @@ describe('the default library', () => {
     expect(container.textContent).toContain('SFC')
   })
 
+  // spec 10 R31
   it('prints nothing for a launcher entry', async () => {
     open('lutris')
     const { container } = render(<LibraryScreen />)

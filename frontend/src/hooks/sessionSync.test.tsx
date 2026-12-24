@@ -43,6 +43,7 @@ const send = (socket: FakeSocket, event: string, data: Record<string, unknown> =
 
 const Host = () => { useWebSocket(); return null }
 
+// spec 10 R2
 it('does not resurrect a game that finishes before its launch HTTP reply', async () => {
   vi.stubGlobal('WebSocket', FakeSocket)
   useStore.setState({ sessionGameKey: null, sessionSystemId: null })
@@ -80,6 +81,7 @@ describe('what a launch tells the shell about the screen', () => {
     expect(claims).toEqual([false, true])
   })
 
+  // spec 10 R14
   it('nothing at all for a game that ends without a window', () => {
     const { claims, socket } = shell()
     send(socket, 'game:started', zelda)
@@ -103,6 +105,7 @@ describe('what a launch tells the shell about the screen', () => {
     expect(claims).toEqual([false, true])
   })
 
+  // spec 10 R8
   it('and once the window is up a late reply does not ask for it again', () => {
     const { claims, socket } = shell()
     send(socket, 'game:started', zelda)
@@ -143,6 +146,7 @@ describe('a session that ended while nobody was connected', () => {
     expect(useStore.getState().sessionGameKey).toBeNull()
   })
 
+  // spec 10 R1
   it('is let go of on the announcement alone, without the HTTP answer', async () => {
     vi.stubGlobal('WebSocket', FakeSocket)
     vi.spyOn(api.standby, 'get').mockRejectedValue(new Error('offline'))
@@ -171,6 +175,7 @@ describe('a session that ended while nobody was connected', () => {
 })
 
 describe('the HTTP answer and the events it may not overrule', () => {
+  // spec 10 R3
   it('does not clear a game that started while it was in flight', async () => {
     vi.stubGlobal('WebSocket', FakeSocket)
     vi.spyOn(api.standby, 'get').mockRejectedValue(new Error('offline'))
@@ -185,6 +190,7 @@ describe('the HTTP answer and the events it may not overrule', () => {
     expect(useStore.getState().sessionGameKey).toBe('new.rom')
   })
 
+  // spec 10 R4
   it('says nothing rather than something wrong when the box does not answer', async () => {
     vi.spyOn(api.games, 'session').mockRejectedValue(new Error('offline'))
     useStore.setState({ sessionGameKey: 'live.iso', sessionSystemId: 'ps2' })

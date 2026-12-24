@@ -115,6 +115,7 @@ describe('the power menu', () => {
     expect(fetchMock).toHaveBeenCalledWith('/api/power/rest', expect.objectContaining({ method: 'POST' }))
   })
 
+  // spec 10 R49
   it('gives the menu back with the reason when Rest mode is refused', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({
       ok: false, status: 503, statusText: 'Service Unavailable',
@@ -129,6 +130,7 @@ describe('the power menu', () => {
     expect(last().options[0].desc).toBe('Rest mode is not set up on this box.')
   })
 
+  // spec 10 R49
   it('stays black when the request dies with the sleep', async () => {
     // Chromium drops every socket as the box goes down: fetch rejects, no status.
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('Failed to fetch') }))

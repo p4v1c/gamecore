@@ -14,6 +14,7 @@ describe('a theme download that fails at boot', () => {
     expect(isFetchFailure(new Error('theme entry must default-export a function'))).toBe(false)
   })
 
+  // spec 10 R55
   it('reloads the page, a limited number of times', () => {
     const reload = vi.fn()
     for (let i = 0; i < FETCH_RELOAD_LIMIT; i++) expect(reloadAfterFetchFailure(reload)).toBe(true)

@@ -1,44 +1,120 @@
 //! The pads: who holds which, their batteries, the gestures GameCore keeps for itself, and the mapping
-//! wizard. Spec 06.
+//! wizard. Spec 06. How it fits together: `docs/architecture/controllers.md`.
 
+mod activity;
+mod autoconfig;
+mod battery;
+mod capture;
+mod gestures;
+pub mod inputs;
+mod leave;
+mod mapping_base;
+mod mapping_line;
+mod names;
+mod profiling;
+mod reconcile;
+mod roster;
 mod routes;
+mod screen;
+mod sdl_answers;
+mod slots;
+mod snapshots;
+mod watch;
 
-use std::{path::PathBuf, process::ExitCode, time::Duration};
+use std::{
+    path::{Path, PathBuf},
+    process::ExitCode,
+    sync::{Mutex, MutexGuard, PoisonError},
+    time::Duration,
+};
 
+use platform::SdlVersion;
 use serde::Serialize;
+use tokio::sync::Notify;
+use tokio_util::sync::CancellationToken;
 
 use crate::{
     App,
-    foundation::{PackId, paths::Paths},
+    foundation::{PackId, json_store::JsonStore, paths::Paths},
     server::Task,
 };
 
 pub use routes::routes;
 
-#[derive(Default)]
-pub struct State {}
+pub struct State {
+    roster: Mutex<roster::Roster>,
+    autoconfig: JsonStore<autoconfig::Switch>,
+    mappings: mapping_base::MappingBase,
+    sdl: sdl_answers::SdlAnswers,
+    capture: capture::Capture,
+    /// Cancelled when the first events of the pads can come. Never, when no pad can be read.
+    reader_started: CancellationToken,
+    /// Cancelled when the first look has given the pads their places, or when nobody will ever look.
+    first_look: CancellationToken,
+    /// A pad came or left, or every one must be set up again.
+    is_changed: Notify,
+    /// Held while one emulator is written, and while the switch is turned: what is the owner's from now on is
+    /// not written any more.
+    writing: Mutex<()>,
+    /// One gesture is answered at a time.
+    answering: tokio::sync::Mutex<()>,
+}
 
 impl State {
-    pub fn new(_paths: &Paths) -> Self {
-        Self::default()
+    pub fn new(paths: &Paths) -> Self {
+        Self {
+            roster: Mutex::default(),
+            autoconfig: autoconfig::store(paths),
+            mappings: mapping_base::MappingBase::new(paths),
+            sdl: sdl_answers::SdlAnswers::default(),
+            capture: capture::Capture::default(),
+            reader_started: CancellationToken::new(),
+            first_look: CancellationToken::new(),
+            is_changed: Notify::new(),
+            writing: Mutex::default(),
+            answering: tokio::sync::Mutex::default(),
+        }
+    }
+
+    /// Never held across a question or a file.
+    fn roster(&self) -> MutexGuard<'_, roster::Roster> {
+        self.roster.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
 /// What runs beside the server for as long as it lives.
 pub fn background() -> Vec<Task> {
-    Vec::new()
+    vec![
+        Task::new("the controllers", watch::watch),
+        Task::new("the players", reconcile::watch),
+        Task::new("the batteries of the controllers", battery::watch),
+    ]
 }
 
 /// One connected pad, and the player who holds it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConnectedPad {
     pub device: platform::PadInfo,
-    /// `aa:bb:cc:dd:ee:ff`, or `054c:0ce6` without an address: the name settings are kept under.
+    /// `aa:bb:cc:dd:ee:ff`, or `054c:0ce6` without an address: what settings remember a pad by. Two pads of
+    /// one model without an address are one to them.
     pub key: String,
-    /// The name shown on the TV.
+    /// The name the system gives, as messages show it.
     pub label: String,
-    /// 1 to 4. `None`: connected after four others.
+    /// From 1, without a limit; emulators are set up for the first four. `None`: it has just come.
     pub player: Option<u8>,
+    /// The name an emulator with SDL3 shows. `None`: nobody knows it. An emulator that finds pads by name must
+    /// then be left alone: a name that is nearly right is a dead pad, and no message says so.
+    pub sdl_name: Option<String>,
+    /// How many pads of the same name are before this one.
+    pub twin: u8,
+}
+
+impl ConnectedPad {
+    fn new(device: platform::PadInfo) -> Self {
+        let model = || format!("{}:{}", names::hex(device.vendor), names::hex(device.product));
+        let key = device.address.clone().unwrap_or_else(model);
+        Self { key, label: device.name.clone(), device, player: None, sdl_name: None, twin: 0 }
+    }
 }
 
 /// A row of `gp:controllers` and of `GET /sysinfo`.
@@ -52,34 +128,87 @@ pub struct PadBattery {
 }
 
 /// Every connected pad, players first. A snapshot: does not block.
-pub fn pads(_app: &App) -> Vec<ConnectedPad> {
-    Vec::new()
+pub fn pads(app: &App) -> Vec<ConnectedPad> {
+    app.controllers.roster().pads().to_vec()
 }
 
 /// The pads whose battery is known. A snapshot: does not block.
-pub fn batteries(_app: &App) -> Vec<PadBattery> {
-    Vec::new()
+pub fn batteries(app: &App) -> Vec<PadBattery> {
+    let roster = app.controllers.roster();
+    if roster.watch != roster::Watch::On {
+        return Vec::new();
+    }
+    // The present levels, and not those of the last change of the roster.
+    let pads = app.machine.pad_reader.pads().into_iter().filter(|pad| pad.is_pad);
+    let row = |pad: platform::PadInfo| {
+        let battery = pad.battery?;
+        Some(PadBattery {
+            player: roster.player_of(&pad),
+            level: battery.percent,
+            charging: battery.charging.unwrap_or(false),
+            name: pad.device.0,
+            label: pad.name,
+        })
+    };
+    pads.filter_map(row).collect()
 }
 
 /// Sets every connected pad up again in every emulator, at the next look at the pads: after a wake, or when an
 /// emulator got new settings. Does not block.
-pub fn request_reprofile(_app: &App) {}
+pub fn request_reprofile(app: &App) {
+    app.controllers.roster().redo();
+    app.controllers.is_changed.notify_one();
+}
 
 /// Waits until every connected pad is set up in the emulators. Gives the labels of those that were not in
-/// time.
-pub async fn await_profiled(_app: &App, _limit: Duration) -> Vec<String> {
-    Vec::new()
+/// time. An emulator reads its settings once, as it starts: written a second later, they are for the next time.
+pub async fn await_profiled(app: &App, limit: Duration) -> Vec<String> {
+    /// Costs a look at a list; what is waited for takes seconds.
+    const LOOK_AGAIN: Duration = Duration::from_millis(100);
+    let settled = async {
+        while !app.controllers.roster().unsettled().is_empty() {
+            tokio::time::sleep(LOOK_AGAIN).await;
+        }
+    };
+    let _ = tokio::time::timeout(limit, settled).await;
+    app.controllers.roster().unsettled()
 }
 
 /// Frees, in this pack's settings only, the places of players who hold no pad.
-pub async fn release_stale_slots(_app: &App, _pack: &PackId, _limit: Duration) {}
-
-/// The file of `SDL_GAMECONTROLLERCONFIG_FILE`: the shipped mappings and the player's own.
-pub fn mapping_file(_app: &App) -> Option<PathBuf> {
-    None
+pub async fn release_stale_slots(app: &App, pack: &PackId, limit: Duration) {
+    reconcile::free_places(app, Some(pack.clone()), limit).await;
 }
 
-/// `gamecore probe-sdl <question> <library>`: asks a foreign SDL in a process of its own.
-pub fn probe_sdl_command(_args: &[String]) -> ExitCode {
-    crate::cli::not_ready()
+/// The file of `SDL_GAMECONTROLLERCONFIG_FILE`: the shipped mappings and the player's own. Blocks.
+pub fn mapping_file(app: &App) -> Option<PathBuf> {
+    app.controllers.mappings.served_file()
 }
+
+/// `gamecore probe-sdl <sdl2|sdl3> <library>`: asks an SDL in a process of its own. JSON on stdout.
+pub fn probe_sdl_command(args: &[String]) -> ExitCode {
+    let question = match args {
+        [version, library] => SdlVersion::named(version).map(|version| (version, library)),
+        _ => None,
+    };
+    let Some((version, library)) = question else {
+        eprintln!("usage: gamecore probe-sdl <sdl2|sdl3> <library>");
+        return ExitCode::from(2);
+    };
+    let answer = platform::sdl::probe(version, Path::new(library)).map(|pads| serde_json::to_string(&pads));
+    match answer {
+        Ok(Ok(json)) => {
+            println!("{json}");
+            ExitCode::SUCCESS
+        }
+        Ok(Err(error)) => complain(&error),
+        Err(error) => complain(&error),
+    }
+}
+
+fn complain(error: &dyn std::fmt::Display) -> ExitCode {
+    eprintln!("gamecore: {error}");
+    ExitCode::FAILURE
+}
+
+#[cfg(test)]
+mod tests;

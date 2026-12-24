@@ -6,7 +6,7 @@
     ],
     "why": "The sandbox of the contract has no catalog/, where the picture of the pack is.",
     "spec": "02 §1.3",
-    "until": "packs"
+    "until": "integration"
   },
   {
     "recording": "linux/0408-games-folders",
@@ -18,22 +18,13 @@
     "spec": "02 §1.2"
   },
   {
-    "recording": "linux/0408-games-folders",
-    "at": [
-      "body[0].display_name"
-    ],
-    "why": "The invented pack demostation keeps its files in @HOME@/demostation, which the new rule on places refuses, so nothing says to read the title in the game.",
-    "spec": "02 §1.2",
-    "until": "packs"
-  },
-  {
     "recording": "linux/0414-logo-pack",
     "at": [
       "status"
     ],
     "why": "The sandbox of the contract has no catalog/, where the logos of the packs are.",
     "spec": "02 §1.3",
-    "until": "packs"
+    "until": "integration"
   },
   {
     "recording": "linux/0415-logo-by-tile-name",
@@ -42,7 +33,7 @@
     ],
     "why": "The sandbox of the contract has no catalog/, where the logos of the packs are.",
     "spec": "02 §1.3",
-    "until": "packs"
+    "until": "integration"
   },
   {
     "recording": "linux/0421-art-pack",
@@ -51,7 +42,7 @@
     ],
     "why": "The sandbox of the contract has no catalog/, where the picture of the pack is.",
     "spec": "02 §1.3",
-    "until": "packs"
+    "until": "integration"
   },
   {
     "recording": "linux/0701-volumes",
@@ -92,16 +83,7 @@
     ],
     "why": "The sandbox of the contract has no catalog/, where the picture of the pack is.",
     "spec": "02 §1.3",
-    "until": "packs"
-  },
-  {
-    "recording": "windows/0408-games-folders",
-    "at": [
-      "body[0].display_name"
-    ],
-    "why": "The invented pack demostation keeps its files in @HOME@/demostation, which the new rule on places refuses, so nothing says to read the title in the game.",
-    "spec": "02 §1.2",
-    "until": "packs"
+    "until": "integration"
   },
   {
     "recording": "windows/0414-logo-pack",
@@ -110,7 +92,7 @@
     ],
     "why": "The sandbox of the contract has no catalog/, where the logos of the packs are.",
     "spec": "02 §1.3",
-    "until": "packs"
+    "until": "integration"
   },
   {
     "recording": "windows/0415-logo-by-tile-name",
@@ -119,7 +101,7 @@
     ],
     "why": "The sandbox of the contract has no catalog/, where the logos of the packs are.",
     "spec": "02 §1.3",
-    "until": "packs"
+    "until": "integration"
   },
   {
     "recording": "windows/0421-art-pack",
@@ -128,7 +110,7 @@
     ],
     "why": "The sandbox of the contract has no catalog/, where the picture of the pack is.",
     "spec": "02 §1.3",
-    "until": "packs"
+    "until": "integration"
   },
   {
     "recording": "windows/0701-volumes",

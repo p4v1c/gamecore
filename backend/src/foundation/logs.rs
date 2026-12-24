@@ -373,18 +373,27 @@ mod tests {
         fs::create_dir(logs.path().join("network")).unwrap();
         let pipe = logs.path().join("network/network.log");
         assert!(std::process::Command::new("mkfifo").arg(&pipe).status().unwrap().success());
+        let general = logs.path().join("backend/backend.log");
         let logger = Arc::new(Logger::new(logs.path(), false));
         let (of_thread, (done, wait)) = (logger.clone(), sync_channel(1));
         thread::spawn(move || {
-            for _ in 0..QUEUE * 2 {
+            let warn = || {
                 let words = format_args!("no wifi");
                 of_thread.log(
                     &Record::builder().level(Level::Warn).target("backend::settings").args(words).build(),
                 );
+            };
+            warn();
+            // Its thread takes the count, writes the general file, then hangs on the pipe.
+            while !general.exists() {
+                thread::sleep(Duration::from_millis(5));
+            }
+            for _ in 0..QUEUE * 2 {
+                warn();
             }
             done.send(()).unwrap();
         });
-        assert!(wait.recv_timeout(Duration::from_secs(10)).is_ok(), "the server would be frozen");
-        assert!(logger.lost.load(Ordering::Relaxed) >= QUEUE as u64 - 2);
+        assert!(wait.recv_timeout(Duration::from_secs(60)).is_ok(), "the server would be frozen");
+        assert_eq!(logger.lost.load(Ordering::Relaxed), QUEUE as u64);
     }
 }

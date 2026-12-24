@@ -1,0 +1,40 @@
+/* The power menu, PS5 control-centre style: a borderless dark panel under
+   the top bar's power icon, big quiet rows, and the one under the cursor
+   lifted into a bright pill. No border, no pointer, no icon plates: the
+   focus is the only shape. The host's markup, settings/power.js. */
+.orbit-app .orbit-power.gcs-pwr-scrim {
+  place-items: start end; padding: 104px 64px 0 0;
+  background: rgba(6, 10, 18, 0.8);
+}
+.orbit-app .orbit-power .gcs-pwr {
+  width: 556px; padding: 18px 20px 16px; border: none; border-radius: 28px;
+  background: rgba(24, 33, 48, 0.94);
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55);
+}
+.orbit-app .orbit-power .gcs-pwr-title { font: 500 18px var(--font-body); color: #b8c2d3; margin: 0 18px 10px; }
+.orbit-app .orbit-power .gcs-pwr-list { gap: 2px; }
+.orbit-app .orbit-power .gcs-pwr-sep { margin: 8px 18px; background: rgba(248, 249, 255, 0.1); }
+.orbit-app .orbit-power .gcs-pwr-row {
+  gap: 20px; padding: 16px 18px; border-radius: 18px;
+  transition: transform 160ms ease-out, background-color 160ms ease-out;
+}
+.orbit-app .orbit-power .gcs-pwr-row::before { display: none; }
+.orbit-app .orbit-power .gcs-pwr-row[data-on="1"] {
+  background: #f8f9ff; color: #101722; transform: scale(1.03);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+.orbit-app .orbit-power .gcs-pwr-icon { width: 32px; height: 32px; color: #d6ddea; }
+.orbit-app .orbit-power .gcs-pwr-row[data-on="1"] .gcs-pwr-icon { color: #101722; }
+.orbit-app .orbit-power .gcs-pwr-text b { font: 500 22px var(--font-display, var(--font-body)); }
+.orbit-app .orbit-power .gcs-pwr-text i { color: #b8c2d3; }
+.orbit-app .orbit-power .gcs-pwr-row[data-on="1"] .gcs-pwr-text i { color: #3b4658; }
+.orbit-app .orbit-power .gcs-pwr-row[data-confirm="1"] b { color: #101722; }
+/* The dark pad-glyph set on the bright pill (DESIGN.md: legibility). */
+.orbit-app .orbit-power .gcs-pwr-row[data-on="1"] {
+  --gc-pad-cross: #1f4fbf; --gc-pad-circle: #b3242d; --gc-pad-square: #9a2672; --gc-pad-triangle: #0f6e52;
+}
+.orbit-app .orbit-power .gcs-pwr-hint { text-align: left; padding: 0 18px; margin-top: 12px; color: #b8c2d3; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-app .orbit-power .gcs-pwr-row[data-on="1"] { transform: none; }
+}

@@ -1,0 +1,94 @@
+/* === Orbit ceremony — the seconds between the interface and the game ====== */
+/*
+ * See views/ceremony.js for what the three moments are and why the host owns
+ * their timing. The durations here MUST agree with TRAVEL_MS / RETURN_MS in
+ * that file, and TRAVEL_MS must agree with `launch.ms` in theme.json — the
+ * host holds the call for exactly that long, so a longer animation is one the
+ * emulator interrupts. test_theme_ceremony.py holds the three together.
+ */
+.orbit-ceremony {
+  position: fixed; inset: 0; pointer-events: none;
+  display: grid; place-items: center; overflow: hidden;
+}
+
+/* The night the box jumps into: Orbit's own background colour, a shade
+   lighter at the centre where the stars come from. Opaque at its last frame,
+   so the game takes over from night blue, never from white. */
+.orbit-ceremony-field {
+  position: absolute; inset: 0;
+  background: radial-gradient(circle at 50% 50%, #0d1830 0%, #070d1a 45%, #04070e 80%);
+  opacity: 0;
+}
+
+/* The streaks: one thin line per star, laid along its own angle from the
+   centre and thrown outwards. The angle, delay and length come from
+   views/ceremony.js (--a, --d, --l, --r). They carry the motion; the field
+   only darkens, so the jump reads as speed rather than as a fade. */
+.orbit-ceremony-stars { position: absolute; inset: 0; }
+.orbit-ceremony-stars i {
+  position: absolute; left: 50%; top: 50%;
+  width: var(--l); height: 2px; margin-top: -1px; border-radius: 1px;
+  background: linear-gradient(90deg, rgba(130, 190, 255, 0), rgba(214, 234, 255, 0.85));
+  transform-origin: 0 50%;
+  transform: rotate(var(--a)) translateX(2vmin) scaleX(0.2);
+  opacity: 0;
+}
+
+/* The return's opening: a thin cool ring, never a filled light. */
+.orbit-ceremony-ring {
+  position: absolute; width: 42vmin; height: 42vmin; border-radius: 50%;
+  border: 1.5px solid rgba(178, 216, 255, 0.8);
+  box-shadow: 0 0 36px rgba(130, 190, 255, 0.35), inset 0 0 24px rgba(130, 190, 255, 0.2);
+  transform: scale(0); opacity: 0;
+}
+
+/* ── going: launch and resume (300 ms of motion, then settled night) ──────── */
+
+.orbit-ceremony[data-dir="away"] .orbit-ceremony-field {
+  animation: orbit-ceremony-night 300ms cubic-bezier(0.55, 0, 0.75, 0.4) forwards;
+}
+.orbit-ceremony[data-dir="away"] .orbit-ceremony-stars i {
+  animation: orbit-ceremony-streak 210ms cubic-bezier(0.5, 0, 0.9, 0.5) var(--d) forwards;
+}
+
+@keyframes orbit-ceremony-night {
+  from { opacity: 0; }
+  60%  { opacity: 0.88; }
+  to   { opacity: 1; }
+}
+@keyframes orbit-ceremony-streak {
+  from { opacity: 0; transform: rotate(var(--a)) translateX(2vmin) scaleX(0.2); }
+  30%  { opacity: 0.9; }
+  to   { opacity: 0; transform: rotate(var(--a)) translateX(var(--r)) scaleX(1); }
+}
+
+/* ── coming back: suspend ─────────────────────────────────────────────────── */
+/* The night opens: the field lifts while the ring runs out from the centre,
+   and the interface is there behind it. Shorter than it looks, because the
+   player asked for their interface back, not for a show. */
+
+.orbit-ceremony[data-dir="back"] .orbit-ceremony-field {
+  animation: orbit-ceremony-dawn 900ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+.orbit-ceremony[data-dir="back"] .orbit-ceremony-ring {
+  animation: orbit-ceremony-open 900ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes orbit-ceremony-dawn {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+@keyframes orbit-ceremony-open {
+  from { transform: scale(0.05); opacity: 0.9; }
+  to   { transform: scale(4.5); opacity: 0; }
+}
+
+/* Somebody who has asked the box not to move things gets the handover without
+   the travel: the night still comes and goes, nothing flies. */
+@media (prefers-reduced-motion: reduce) {
+  .orbit-ceremony-stars { display: none; }
+  .orbit-ceremony-field,
+  .orbit-ceremony-ring { animation-duration: 1ms !important; }
+}
+/* === End Orbit ceremony =================================================== */
+

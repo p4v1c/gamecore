@@ -1,0 +1,59 @@
+{
+  "patterns": {
+    "color": "^#(?:[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$",
+    "length": "^(?:[0-9]|[12][0-9]|3[0-2])px$",
+    "font": "^[a-zA-Z][a-zA-Z0-9 -]*(?:, *[a-zA-Z][a-zA-Z0-9 -]*)*$"
+  },
+  "tokens": {
+    "panel": "color",
+    "border": "color",
+    "text": "color",
+    "radius": "length",
+    "blur": "length",
+    "font": "font",
+    "connected": "color",
+    "disconnected": "color",
+    "warning": "color",
+    "battery-25": "color",
+    "battery-15": "color",
+    "battery-10": "color",
+    "battery-5": "color"
+  },
+  "battery": [
+    {
+      "threshold": 5,
+      "color": "#ff8080",
+      "message": "Battery critical — charge it now."
+    },
+    {
+      "threshold": 10,
+      "color": "#ffad66",
+      "message": "Battery very low — connect a charger."
+    },
+    {
+      "threshold": 15,
+      "color": "#fbd56a",
+      "message": "Battery is running low."
+    },
+    {
+      "threshold": 25,
+      "color": "#a9cfef",
+      "message": "Keep a charger nearby."
+    }
+  ],
+  "lightDefaults": {
+    "text": "#173039",
+    "connected": "#226342",
+    "disconnected": "#55535c",
+    "warning": "#805400",
+    "battery-25": "#385d79",
+    "battery-15": "#805400",
+    "battery-10": "#974109",
+    "battery-5": "#a52839"
+  },
+  "icons": {
+    "gamepad": "M8 11h.01M6.5 9.5v3M15.5 10.5h.01M17.5 12.5h.01M7 17h10a4 4 0 0 0 4-4 4 4 0 0 0-4-4H7a4 4 0 0 0-4 4 4 4 0 0 0 4 4z",
+    "warning": "M12 4 2.8 19.5h18.4zM12 10v4.5M12 17.2h.01",
+    "info": "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5.5M12 7.8h.01"
+  }
+}

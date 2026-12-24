@@ -1,0 +1,6 @@
+[toolchain]
+channel = "1.100.1"
+profile = "minimal"
+components = ["clippy", "rustfmt"]
+# The other system: `cargo check -p platform --target <it>` is part of `npm run check`.
+targets = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"]

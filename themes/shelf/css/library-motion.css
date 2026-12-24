@@ -1,0 +1,196 @@
+/* ── where -425px comes from, and why the box does not fade ───────────────
+   The row is a real row and the gesture has to end IN it, not near it. So the
+   box travels back until it is, to the pixel, one of the spines:
+
+     a spine is 320px tall; the solid is `--h`, 400px on the shelf's screen
+     perspective is 1700px, so an element at depth z draws at 1700 / (1700 - z)
+     320 / 400 = 0.8  ⇒  z = -425px
+
+   At the end of the push the box is therefore the same height, at the same
+   depth, in the same column as its neighbours: it IS a spine on the shelf. The
+   real one is swapped in underneath at that exact moment (the view holds the
+   slot open with `data-gap` for precisely as long as the jacket is in flight),
+   so there is nothing to cross-fade and nothing that pops.
+
+   Which is why no opacity is animated on the way out at all. An earlier version
+   dissolved the box as it went, and it read as the jacket giving up halfway
+   rather than being put away — you never saw it arrive.
+
+   -50px sideways, not -40: the depth divides it. 0.8 × 50 = 40, one rail pitch,
+   which is where the gap is.
+
+   `--tilt` unwinds to 0 over the same interval. A box lying back 5° is a box
+   being shown to you; a box in the row stands straight, like its neighbours.
+
+   And `translateZ(--w / -2)`, which is the whole reason the arithmetic above
+   was not enough on its own. Turning the box a quarter turn about its centre
+   swings the printed spine — the face you end up looking at — a half-width
+   TOWARDS you: at 90° the face that started at x = -w/2 is sitting at z = +w/2.
+   So the solid can be at the row's depth while the only part of it you can see
+   is 144px in front of the row, drawing ~11% too tall next to its neighbours.
+   That was visible: the box that had supposedly gone back on the shelf stayed
+   the tallest thing on it.
+
+   Pushing the solid back by half its own width cancels exactly that, and it has
+   to be `--w` rather than a number because the width is the artwork's: a PS1
+   box and a Mega Drive box do not swing the same distance. The result is that
+   the printed spine lands at the depth the row is at, whatever shape the box
+   is. Every keyframe carries all three functions, including the ones where the
+   translate is zero, so the list interpolates component-wise instead of being
+   flattened to matrices. */
+/* `--lean`: no spine on this shelf stands upright — each is tilted a degree or
+   so by its index — so a box landing perfectly straight between two leaning
+   neighbours looks pressed between them. lib/swap.js gives the carry the lean
+   of the column it is landing in, and takes it off again on the way out.
+
+   The swap itself is no longer keyframes. Keyframes cannot be interrupted, only
+   cancelled, and cancelling is what made a quick d-pad skip the animation:
+   lib/swap.js drives the same three transforms (travel and lean on .cz-carry,
+   the turn and the half-width push-back on .cz-box) from one progress value
+   per jacket, so a box can turn round mid-flight from exactly where it is.
+   At rest the pose is the stylesheet's again — .cz-box below — and the L2 flip
+   keeps its own transition.
+
+   The other two stackings put the jacket away the same way: they have a row,
+   the row has a gap, and the gap is where the jacket goes. Gallery needs only
+   its own `--dive` and `--slide`; stack travels on the other axis and lays the
+   box down with a quarter turn, which lib/swap.js reads from `data-view`. */
+.cz-lib[data-view="gallery"] .cz-hold { --dive: -975px; --slide: 55px; }
+.cz-lib[data-view="stack"]   .cz-hold { --dive: -74px;  --slide: 48px; }
+
+
+/* Cast on the shelf, not attached to the box: a filter on the solid itself
+   would flatten it. */
+.cz-castshadow {
+  position: absolute; left: 50%; top: 50%;
+  width: 380px; height: 46px;
+  transform: translate(-50%, 172px);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(20, 18, 24, 0.34), transparent 78%);
+  filter: blur(7px);
+  transition: opacity 200ms ease;
+}
+.cz-lib[data-view="stack"] .cz-castshadow { opacity: 0; }
+
+.cz-box {
+  --h: clamp(230px, 40vh, 400px);
+  --w: calc(var(--h) * var(--ratio));
+  --d: clamp(15px, calc(var(--w) * 0.13), 38px);
+  --turn: 25deg;
+  --tilt: -5deg;
+
+  position: relative; width: var(--w); height: var(--h);
+  transform-style: preserve-3d;
+  transform: rotateX(var(--tilt)) rotateY(var(--turn));
+
+  /* `width` and `height` are transitioned here on purpose, and removing them
+     was a mistake worth recording. --w is derived from --ratio, which changes
+     the moment a cover measures; without an ease, that change is a snap, and a
+     snap in the middle of the jacket coming out of the shelf is the "it
+     teleports, then sits down correctly" this theme was reported for.
+
+     They were dropped for a perf argument — easing a layout property re-runs
+     layout on the box and its six faces every frame — made without being able
+     to watch the result. The visible cost of removing them was immediate and
+     the invisible gain was speculative. views/box.js remembering each game's
+     proportions is what actually reduces how often this fires; the ease is what
+     makes the remaining times bearable.
+
+     No `will-change: transform` here either. It was added for the same perf
+     argument, on two elements carrying `transform-style: preserve-3d` — a
+     combination that promotes the layer and, depending on the engine, flattens
+     the 3D context. A box that flattens and un-flattens reads as a jump of
+     pose, which is the other half of the same report. */
+  transition: transform 620ms cubic-bezier(0.22, 0.61, 0.36, 1),
+              width 300ms ease, height 300ms ease;
+}
+/* Turning it over carries on the way it was already going, past the opening
+   edge — the gesture of a box in a hand, not a card flip. */
+.cz-box[data-flipped="1"] { transform: rotateX(var(--tilt)) rotateY(calc(var(--turn) + 180deg)); }
+
+.cz-f {
+  position: absolute; left: 50%; top: 50%;
+  overflow: hidden; backface-visibility: hidden;
+  background: var(--board);
+}
+.cz-f > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* The printed faces are cardboard-white until their scan has decoded, not
+   board-black (the black flash this theme was reported for). The front should
+   never show it: lib/swap.js holds a jacket edge-on until its front decodes.
+   It remains for the back, flipped before its scan is in. The fallbacks (no
+   cover, printed reverse) paint their own dark card on top. */
+.cz-f-front, .cz-f-back { background: #E9E6DF; }
+
+.cz-f-front, .cz-f-back { width: var(--w); height: var(--h); }
+.cz-f-front  { transform: translate(-50%, -50%) translateZ(calc(var(--d) / 2)); }
+.cz-f-back   { transform: translate(-50%, -50%) rotateY(180deg) translateZ(calc(var(--d) / 2)); }
+
+.cz-f-spine, .cz-f-edge { width: var(--d); height: var(--h); }
+.cz-f-spine  { transform: translate(-50%, -50%) rotateY(-90deg) translateZ(calc(var(--w) / 2)); }
+.cz-f-edge   { transform: translate(-50%, -50%) rotateY(90deg)  translateZ(calc(var(--w) / 2)); }
+
+.cz-f-top, .cz-f-bottom { width: var(--w); height: var(--d); }
+.cz-f-top    { transform: translate(-50%, -50%) rotateX(90deg)  translateZ(calc(var(--h) / 2)); }
+.cz-f-bottom { transform: translate(-50%, -50%) rotateX(-90deg) translateZ(calc(var(--h) / 2)); }
+
+/* Cardboard: the opening edge folds, the ends catch the light from above. */
+.cz-f-edge {
+  background: linear-gradient(90deg, var(--board-dark), var(--board-lit) 40%, var(--board-dark));
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+.cz-f-top    { background: linear-gradient(180deg, var(--board-lit), var(--board)); }
+.cz-f-bottom { background: var(--board-dark); }
+
+/* Moulded plastic, the keep-case most consoles ship in (`data-case`, set by
+   views/box.js). The opening edge is a rounded wall: dark where it turns into
+   each cover, one soft highlight along its crown, a fine moulding grain, the
+   lip of each cover as an inset line. The ends darken into their corners; the
+   top catches the light from above, the bottom sits in the shelf's shade. */
+.cz-box[data-case="plastic"] .cz-f-edge {
+  background:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px),
+    linear-gradient(90deg, var(--case-plastic-shade), var(--case-plastic) 16%, var(--case-plastic-lit) 40%,
+                    var(--case-plastic-shine) 48%, var(--case-plastic-lit) 56%, var(--case-plastic) 80%, var(--case-plastic-shade));
+  box-shadow: inset 0 0 0 1px rgba(23, 22, 26, 0.35),
+              inset 3px 0 0 -1px rgba(255, 255, 255, 0.22), inset -3px 0 0 -1px rgba(255, 255, 255, 0.22),
+              inset 4px 0 0 -1px rgba(23, 22, 26, 0.18), inset -4px 0 0 -1px rgba(23, 22, 26, 0.18),
+              inset 0 10px 8px -8px rgba(23, 22, 26, 0.45), inset 0 -10px 8px -8px rgba(23, 22, 26, 0.5);
+}
+.cz-box[data-case="plastic"] .cz-f-top {
+  background: linear-gradient(180deg, var(--case-plastic), var(--case-plastic-lit) 45%, var(--case-plastic) 85%, var(--case-plastic-shade));
+  box-shadow: inset 0 0 0 1px rgba(23, 22, 26, 0.3), inset 8px 0 8px -8px rgba(23, 22, 26, 0.4), inset -8px 0 8px -8px rgba(23, 22, 26, 0.4);
+}
+.cz-box[data-case="plastic"] .cz-f-bottom {
+  background: linear-gradient(180deg, var(--case-plastic-shade), var(--case-plastic) 50%, var(--case-plastic-shade));
+  box-shadow: inset 0 0 0 1px rgba(23, 22, 26, 0.4);
+}
+
+/* Same correction on the solid's spine face — `--d` wide by `--h` tall, so a
+   landscape band needs the same quarter turn. */
+.cz-f-spine > img[data-wide="1"] {
+  position: absolute; left: 50%; top: 50%;
+  width: var(--h); height: var(--d);
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.cz-f-spine[data-scan="0"] {
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(90deg, var(--board-dark), var(--board-lit) 55%, var(--board-dark));
+}
+.cz-f-spine[data-scan="0"] .cz-spine-name { margin: 12px 0; }
+
+.cz-noart {
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 10px; padding: 22px; text-align: center;
+  background: linear-gradient(160deg, var(--board-lit), var(--board-dark));
+}
+.cz-noart-name {
+  font-family: var(--font-display); font-size: 19px; font-weight: 700;
+  line-height: 1.25; color: #EDEAE3;
+}
+.cz-noart-note {
+  font-family: var(--font-body, inherit); font-variant-numeric: tabular-nums; font-size: 14px; color: rgba(237, 234, 227, 0.78);
+}
+

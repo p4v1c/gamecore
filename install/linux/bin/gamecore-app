@@ -1,0 +1,7 @@
+#!/bin/sh
+# Opens GameCore, or goes back to it from the desktop of a console: gamecore-app [--close]
+case ${1:-} in
+    "") exec /usr/lib/gamecore/gamecore-session open ;;
+    --close) exec /usr/lib/gamecore/gamecore-session close ;;
+    *) echo "usage: gamecore-app [--close]" >&2; exit 2 ;;
+esac

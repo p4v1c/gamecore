@@ -1,0 +1,16 @@
+# After a trip to the desktop, the next start of the PC is GameCore again. Before the display manager, which
+# reads its settings once.
+[Unit]
+Description=GameCore, back to the console after a trip to the desktop
+After=local-fs.target
+Before=display-manager.service
+ConditionPathExists=/var/lib/gamecore/rearm-console
+
+[Service]
+Type=oneshot
+ExecStart=/usr/lib/gamecore/gamecore-session select gamecore --force
+# Whatever happened: one that stays would do this at every start.
+ExecStopPost=/usr/bin/rm -f /var/lib/gamecore/rearm-console
+
+[Install]
+WantedBy=graphical.target

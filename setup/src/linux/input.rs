@@ -1,0 +1,111 @@
+//! The pads: the group that may read them, and the rules that give them to it.
+
+use anyhow::Result;
+
+use super::{file_steps::text, former, pc::Pc, written::Wanted};
+use crate::{
+    record::Record,
+    settings::Settings,
+    system::{Say, Step},
+};
+
+pub struct Input(pub Pc);
+
+const IN_GROUP: &str = "in-group";
+
+fn rules() -> [Wanted; 1] {
+    [Wanted::new("/etc/udev/rules.d/99-gamecore-input.rules", text!("99-gamecore-input.rules"))]
+}
+
+impl Input {
+    fn is_in_group(&self, settings: &Settings) -> Result<bool> {
+        let groups = self.0.ask("id", &["-nG", "--", &settings.player])?;
+        Ok(groups.stdout.split_whitespace().any(|group| group == "input"))
+    }
+
+    fn tell_udev(&self) -> Result<()> {
+        self.0.must("udevadm", &["control", "--reload-rules"])?;
+        self.0.must("udevadm", &["trigger"]).map(drop)
+    }
+}
+
+impl Step for Input {
+    fn name(&self) -> &'static str {
+        "input"
+    }
+
+    fn label(&self) -> &'static str {
+        "Pads"
+    }
+
+    fn is_recorded(&self, record: &Record) -> bool {
+        record.step(self.name()).is_some() || former::is_set(record, "INPUT_GROUP_ADDED")
+    }
+
+    fn plan(&self, settings: &Settings, _record: &Record) -> Result<Vec<String>> {
+        let mut plan = self.0.differing(&rules());
+        if !self.is_in_group(settings)? {
+            plan.push(format!("let {} read the pads (group input)", settings.player));
+        }
+        Ok(plan)
+    }
+
+    fn apply(&self, settings: &Settings, record: &mut Record, _say: Say) -> Result<()> {
+        let was_in = self.is_in_group(settings)?;
+        record.note(self.name(), IN_GROUP, was_in && !former::is_set(record, "INPUT_GROUP_ADDED"))?;
+        if !was_in {
+            self.0.must("usermod", &["-aG", "input", &settings.player])?;
+        }
+        self.0.write_all(self.name(), record, &rules())?;
+        self.tell_udev()
+    }
+
+    fn undo(&self, record: &Record, _say: Say) -> Result<()> {
+        self.0.put_back(self.name(), record)?;
+        let was_in = match record.step(self.name()).and_then(|noted| noted.get(IN_GROUP)?.as_bool()) {
+            Some(was_in) => was_in,
+            None => !former::is_set(record, "INPUT_GROUP_ADDED"),
+        };
+        if !was_in && let Some(player) = record.setting("ConsoleUser") {
+            // Refused when somebody took the account out of it since.
+            self.0.ask("gpasswd", &["-d", player, "input"])?;
+        }
+        self.tell_udev()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::linux::testing::{pc, quiet, settings};
+
+    #[test]
+    fn the_group_goes_only_when_we_gave_it() {
+        for (groups, is_taken_back) in [("player wheel", true), ("player input", false)] {
+            let (folder, pc, fake) = pc();
+            fake.behave(|pc| pc.answers.push(("id -nG".into(), groups.into())));
+            let (step, settings) = (Input(pc.clone()), settings(folder.path()));
+            let mut record = Record::open(folder.path()).unwrap();
+            record.set_settings(settings.to_keep()).unwrap();
+            step.apply(&settings, &mut record, &quiet).unwrap();
+            assert_eq!(
+                fake.asked().iter().any(|line| line.ends_with("usermod -aG input player")),
+                is_taken_back
+            );
+            step.undo(&record, &quiet).unwrap();
+            assert_eq!(
+                fake.asked().iter().any(|line| line.ends_with("gpasswd -d player input")),
+                is_taken_back
+            );
+            assert!(!pc.file("/etc/udev/rules.d/99-gamecore-input.rules").exists());
+        }
+    }
+
+    #[test]
+    fn nobody_outside_the_group_reads_a_keyboard_or_a_pad() {
+        let text = text!("99-gamecore-input.rules");
+        for rule in text.lines().filter(|line| !line.starts_with('#')) {
+            assert!(rule.contains("MODE=\"0660\", GROUP=\"input\""), "{rule}");
+        }
+    }
+}

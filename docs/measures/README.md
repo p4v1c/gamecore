@@ -5,6 +5,8 @@ The same script and steps for the four editions: Python and Rust, Linux and Wind
 ## Conditions
 
 - One VM on at a time, same processors and memory for both editions of a system, nothing else at work on the PC, on mains power.
+- No internet: a present edition that finds one downloads its media index at the start, and that would be measured. The VM stays reachable, so refuse it to the server: `PYTHONPATH=<this repository>/contract/python/no_network` for a Python edition.
+- On Windows, in the signed-in session: over SSH no game can start. End the installed console first; a VM draws its interface with the processor.
 - Same sandbox (`contract/make-sandbox.mjs`), small and large (2000 more games).
 - At least 5 runs. The table gives the median, the lowest and the highest; the JSON file keeps every run.
 - A file of results is never written over. A VM is not a real PC: compare editions, not absolute values.

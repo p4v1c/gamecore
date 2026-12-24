@@ -2,6 +2,7 @@
   "group": "launch",
   "name": "interface",
   "route": "POST /games/interface",
+  "compare": "shape",
   "request": {
     "method": "POST",
     "path": "/api/games/interface",

@@ -37,8 +37,9 @@ function readFiles({ data, home }) {
       if (!item.isFile()) continue
       const path = join(item.parentPath, item.name)
       const name = prefix + relative(root, path).replaceAll('\\', '/')
-      // Logs carry the time in their names; the database is compared by what the routes say of it.
-      if (name.startsWith('logs/') || /\.db(-journal)?$/.test(name)) continue
+      // Logs carry the time in their names; the database is compared by what the routes say of it;
+      // gamecontrollerdb.txt is made again from the pads' list and gamecontrollerdb_user.txt, with their dates inside.
+      if (name.startsWith('logs/') || /\.db(-journal)?$|gamecontrollerdb\.txt$/.test(name)) continue
       try { files.set(name, readFileSync(path)) } catch { /* removed while we were reading */ }
     }
   }

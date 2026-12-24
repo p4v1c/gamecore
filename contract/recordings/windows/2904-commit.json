@@ -48,10 +48,6 @@
   },
   "events": [],
   "files": {
-    "config/gamecontrollerdb.txt": {
-      "sha256": "48641728bfc85574388c308232bb51514b2cc5adc670b2cecd91b05d6f13ff33",
-      "bytes": 602270
-    },
     "config/gamecontrollerdb_user.txt": {
       "sha256": "2f3050ba4f3c693f93323e0be5b5e6c4e5eb9ef91119e1c46c9730878ffe28cf",
       "bytes": 160

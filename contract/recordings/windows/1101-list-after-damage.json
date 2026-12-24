@@ -95,10 +95,6 @@
         "sleep_dc": 900
       }
     },
-    "config/gamecontrollerdb.txt": {
-      "sha256": "5a489f09e567e1f37a77580768b06b52573bc0157b37a1a29e26e95187f33dba",
-      "bytes": 602107
-    },
     "config/profiles/profiles.json": {
       "active": "<firstProfile>",
       "profiles": [

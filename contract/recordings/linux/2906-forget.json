@@ -23,10 +23,6 @@
   },
   "events": [],
   "files": {
-    "~/.local/share/gamecore/gamecontrollerdb.txt": {
-      "sha256": "f0613d4de999e0da1c1bde43c5333ff0df859455087e7952d70627e568f2487f",
-      "bytes": 599867
-    },
     "~/.local/share/gamecore/gamecontrollerdb_user.txt": {
       "sha256": "a72552afb1f477cf48a66d0adb356a6e14cbce23a5f862634e39a3f4bf1f6a69",
       "bytes": 75

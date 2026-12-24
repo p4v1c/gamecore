@@ -1,0 +1,38 @@
+{
+  "group": "start",
+  "name": "ready",
+  "route": "GET /ready",
+  "request": {
+    "method": "GET",
+    "path": "/api/ready",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ready": true,
+    "state": "ready",
+    "steps": {
+      "database": "done",
+      "session": "done",
+      "playtime_repair": "done",
+      "screen": "done",
+      "power": "done"
+    },
+    "since_start_s": 4.405
+  },
+  "events": [],
+  "files": {
+    "bios/README.txt": {
+      "sha256": "1243f48a79cfad9d32089f2601f44cadb83f4a73582c8935f3dc7897589c4980",
+      "bytes": 598
+    },
+    "~/.local/share/gamecore/gamecontrollerdb.txt": {
+      "sha256": "0a6aaa6a45ed3d84d71fa3184b9fcc7d803e2e3c9f66fe368b8f89c199b425ef",
+      "bytes": 599846
+    }
+  }
+}

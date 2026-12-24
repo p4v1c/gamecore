@@ -1,0 +1,9 @@
+[
+  { "args": ["get-volume", "@DEFAULT_AUDIO_SINK@"], "out": "Volume: 0.40\n" },
+  { "args": ["set-volume", "@DEFAULT_AUDIO_SINK@", "*"] },
+  { "args": ["set-mute", "@DEFAULT_AUDIO_SINK@", "0"] },
+  { "args": ["set-default", "49"] },
+  { "args": ["set-default", "52"] },
+  { "args": ["set-default", "*"], "err": "Object '9999' not found\n", "code": 3 },
+  { "args": ["status"], "out": "PipeWire 'pipewire-0' [1.6.7, player@gamecore, cookie:1]\n └─ Clients:\n        33. WirePlumber                         [1.6.7, player@gamecore, pid:1]\n\nAudio\n ├─ Devices:\n │      41. Invented Audio                      [alsa]\n │  \n ├─ Sinks:\n │  *   49. Living Room TV (HDMI)               [vol: 0.40]\n │      52. Invented Headset                    [vol: 1.00]\n │  \n ├─ Sources:\n │  *   50. Invented Microphone                 [vol: 1.00]\n │  \n └─ Streams:\n\nVideo\n ├─ Devices:\n ├─ Sinks:\n │      60. Invented Capture                    [vol: 1.00]\n └─ Streams:\n" }
+]

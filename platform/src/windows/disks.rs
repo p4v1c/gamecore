@@ -14,8 +14,10 @@ use windows::{
     Win32::{
         Devices::DeviceAndDriverInstallation::{
             CM_Get_Parent, CM_Request_Device_EjectW, CR_SUCCESS, DIGCF_DEVICEINTERFACE, DIGCF_PRESENT,
-            HDEVINFO, PNP_VETO_TYPE, SP_DEVICE_INTERFACE_DATA, SP_DEVICE_INTERFACE_DETAIL_DATA_W,
-            SP_DEVINFO_DATA, SetupDiDestroyDeviceInfoList, SetupDiEnumDeviceInterfaces, SetupDiGetClassDevsW,
+            HDEVINFO, PNP_VETO_TYPE, PNP_VetoDevice, PNP_VetoDriver, PNP_VetoLegacyDevice,
+            PNP_VetoLegacyDriver, PNP_VetoOutstandingOpen, PNP_VetoWindowsApp, PNP_VetoWindowsService,
+            SP_DEVICE_INTERFACE_DATA, SP_DEVICE_INTERFACE_DETAIL_DATA_W, SP_DEVINFO_DATA,
+            SetupDiDestroyDeviceInfoList, SetupDiEnumDeviceInterfaces, SetupDiGetClassDevsW,
             SetupDiGetDeviceInterfaceDetailW,
         },
         Foundation::HANDLE,
@@ -85,13 +87,7 @@ impl Disks for WindowsDisks {
         if answer == CR_SUCCESS && veto.0 == 0 {
             return Ok("Safe to unplug".to_owned());
         }
-        Err(DiskError::Busy(match veto.0 {
-            6 => DiskHolder::Program,
-            5 => DiskHolder::System,
-            4 => DiskHolder::Driver,
-            1 => DiskHolder::Unknown(None),
-            _ => DiskHolder::Unknown(Some(answer.0)),
-        }))
+        Err(DiskError::Busy(holder_of(veto, answer.0)))
     }
 
     fn is_same_device(&self, a: &str, b: &str) -> bool {
@@ -100,6 +96,19 @@ impl Disks for WindowsDisks {
 
     fn saves_risk(&self, fstype: &str) -> Option<SavesRisk> {
         WITHOUT_JOURNAL.contains(&fstype).then_some(SavesRisk::NoJournal)
+    }
+}
+
+/// `answer`: the code for a veto that names nobody. The present edition had one name for another's number.
+#[expect(non_upper_case_globals, reason = "the names Windows gives them")]
+fn holder_of(veto: PNP_VETO_TYPE, answer: u32) -> DiskHolder {
+    match veto {
+        // The driver of a disk says the second for a file that is still open.
+        PNP_VetoOutstandingOpen | PNP_VetoDevice | PNP_VetoWindowsApp => DiskHolder::Program,
+        PNP_VetoWindowsService => DiskHolder::System,
+        PNP_VetoDriver | PNP_VetoLegacyDriver => DiskHolder::Driver,
+        PNP_VetoLegacyDevice => DiskHolder::Unknown(None),
+        _ => DiskHolder::Unknown(Some(answer)),
     }
 }
 
@@ -309,6 +318,20 @@ mod tests {
     fn sizes_are_written_as_on_the_other_system() {
         for (bytes, wanted) in [(0, "0B"), (500_107_862_016, "465.8G"), (2_000_398_934_016, "1.8T")] {
             assert_eq!(size_text(bytes), wanted);
+        }
+    }
+
+    #[test]
+    fn the_one_who_refuses_an_eject_is_named() {
+        for (veto, wanted) in [
+            (5, DiskHolder::Program),
+            (6, DiskHolder::Program),
+            (4, DiskHolder::System),
+            (7, DiskHolder::Driver),
+            (1, DiskHolder::Unknown(None)),
+            (0, DiskHolder::Unknown(Some(23))),
+        ] {
+            assert_eq!(holder_of(PNP_VETO_TYPE(veto), 23), wanted, "{veto}");
         }
     }
 }

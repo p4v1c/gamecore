@@ -23,10 +23,10 @@ pub async fn watch(app: App) {
         // "Could not tell" is no departure: the disks seen last stay known.
         match super::list(&app).await {
             Ok(live) => {
-                seen = Some(match &seen {
-                    Some(seen) => pass(&app, seen, live).await,
+                seen = match &seen {
+                    Some(seen) => Some(pass(&app, seen, live).await),
                     None => start(&app, live).await,
-                });
+                };
             }
             Err(error) => log::warn!("the disks cannot be listed: {}", error.words()),
         }
@@ -36,7 +36,8 @@ pub async fn watch(app: App) {
 
 /// Links the disks that are already mounted, without a word: a message at every start teaches a player to
 /// ignore the one that matters. A disk that is not mounted is left out, so that the first pass sees it arrive.
-pub async fn start(app: &App, live: Vec<Disk>) -> Seen {
+/// `None`: not done, to be asked again. An empty answer would announce every disk.
+pub async fn start(app: &App, live: Vec<Disk>) -> Option<Seen> {
     let of_worker = app.clone();
     let link = move || {
         links::drop_leftovers(&of_worker.paths, &live);
@@ -45,9 +46,15 @@ pub async fn start(app: &App, live: Vec<Disk>) -> Seen {
         }
         Ok::<_, Error>(live)
     };
-    let live = on_worker(app, link).await.unwrap_or_default();
+    let live = match on_worker(app, link).await {
+        Ok(live) => live,
+        Err(error) => {
+            log::warn!("the links of the disks are not made: {}", error.words());
+            return None;
+        }
+    };
     app.library.lists.forget_all();
-    index(live.into_iter().filter(|disk| disk.mountpoint.is_some()))
+    Some(index(live.into_iter().filter(|disk| disk.mountpoint.is_some())))
 }
 
 fn index(disks: impl IntoIterator<Item = Disk>) -> Seen {
@@ -78,8 +85,16 @@ pub async fn pass(app: &App, seen: &Seen, live: Vec<Disk>) -> Seen {
     }
     for disk in came {
         let device = disk.device.clone();
-        if let Some(mounted) = arrive(app, disk).await {
-            now.insert(device, mounted);
+        match arrive(app, disk).await {
+            Ok(Some(mounted)) => {
+                now.insert(device, mounted);
+            }
+            Ok(None) => {}
+            Err(error) => {
+                // Not seen yet: the next look finds it again.
+                log::warn!("{device} has no link yet: {}", error.words());
+                now.remove(&device);
+            }
         }
     }
     if !gone.is_empty() || now != *seen {
@@ -88,8 +103,9 @@ pub async fn pass(app: &App, seen: &Seen, live: Vec<Disk>) -> Seen {
     now
 }
 
-/// Mounts it, links it, says it. Gives it as it is then.
-async fn arrive(app: &App, disk: Disk) -> Option<Disk> {
+/// Mounts it, links it, says it. Gives it as it is then, or `None` for one that is not mounted: that is said,
+/// and not tried again.
+async fn arrive(app: &App, disk: Disk) -> Result<Option<Disk>> {
     let failed = |detail: String| {
         log::warn!("{} is not mounted: {detail}", disk.device);
         let (device, label) = (disk.device.clone(), disk.label.clone());
@@ -102,11 +118,11 @@ async fn arrive(app: &App, disk: Disk) -> Option<Disk> {
             Ok(Ok(_)) => {}
             Ok(Err(error)) => {
                 failed(words(&error, &disk.device));
-                return None;
+                return Ok(None);
             }
             Err(error) => {
                 failed(error.words());
-                return None;
+                return Ok(None);
             }
         }
     }
@@ -124,18 +140,10 @@ async fn arrive(app: &App, disk: Disk) -> Option<Disk> {
         }
         Ok::<_, Error>(Some((disk.clone(), row)))
     };
-    match on_worker(app, link).await {
-        Ok(Some((disk, row))) => {
-            log::info!("{} is mounted at {}", disk.device, mountpoint_text(&disk));
-            app.events.send(&Event::StorageMounted(row));
-            Some(disk)
-        }
-        Ok(None) => None,
-        Err(error) => {
-            failed(error.words());
-            None
-        }
-    }
+    let Some((disk, row)) = on_worker(app, link).await? else { return Ok(None) };
+    log::info!("{} is mounted at {}", disk.device, mountpoint_text(&disk));
+    app.events.send(&Event::StorageMounted(row));
+    Ok(Some(disk))
 }
 
 /// The game first: a player whose disk has just gone needs to know what it cost.
@@ -267,7 +275,7 @@ mod tests {
         let mut client = app.events.subscribe();
         let live = || app.machine.disks.list().unwrap();
 
-        let seen = start(app, live()).await;
+        let seen = start(app, live()).await.unwrap();
         assert_eq!(news(&mut client), Vec::<String>::new(), "a start says nothing");
         assert_eq!(names(&server), ["roms-disk"]);
 
@@ -333,5 +341,31 @@ mod tests {
         let heard = tokio::time::timeout(EVERY * 4, client.recv()).await;
         assert!(heard.unwrap().unwrap().contains("storage:mounted"));
         watching.abort();
+    }
+
+    #[tokio::test]
+    async fn a_list_that_fails_while_a_disk_arrives_is_asked_again() {
+        let server = TestServer::start();
+        let app = &server.app;
+        let mut client = app.events.subscribe();
+        let mut live = app.machine.disks.list().unwrap();
+        live.retain(|disk| disk.mountpoint.is_some());
+        server.pc().refuse("disks", true);
+        let seen = pass(app, &Seen::new(), live.clone()).await;
+        server.pc().refuse("disks", false);
+        pass(app, &seen, live).await;
+        assert_eq!(names(&server), ["roms-disk"]);
+        assert_eq!(news(&mut client), ["storage:mounted"]);
+    }
+
+    #[tokio::test]
+    async fn a_start_that_could_not_link_is_done_again() {
+        let server = TestServer::start();
+        let app = &server.app;
+        for _ in 0..3 {
+            let hang = || Ok::<_, Error>(std::thread::sleep(Duration::from_secs(1)));
+            app.workers.run("disks", Duration::from_millis(50), hang).await.unwrap_err();
+        }
+        assert!(start(app, app.machine.disks.list().unwrap()).await.is_none());
     }
 }

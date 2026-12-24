@@ -48,6 +48,7 @@ pub struct Split {
     pub owner: PackId,
     /// Where each game goes, by its file name.
     pub games: BTreeMap<String, PackId>,
+    /// What is filed under a game, then the game itself.
     pub moves: Vec<Move>,
     pub kept: Vec<Kept>,
     /// The hours: a name, and its new system.
@@ -58,6 +59,10 @@ impl Split {
     /// The old tile stays while a game is left in its folder.
     pub fn keeps_tile(&self) -> bool {
         self.kept.iter().any(|kept| kept.is_game)
+    }
+
+    fn is_kept(&self, name: &str) -> bool {
+        self.kept.iter().any(|kept| kept.path.file_name().is_some_and(|it| it == name))
     }
 }
 
@@ -81,6 +86,7 @@ pub fn plan(paths: &Paths, packs: &Packs, grid: &[Value]) -> Result<Vec<Split>> 
             hours: Vec::new(),
         };
         plan_folder(paths, tile, old, &new, &by_extension, &mut split)?;
+        find_moved(paths, &new, &mut split);
         plan_bezels(paths, &mut split);
         plan_hours(paths, &by_extension, &mut split)?;
         splits.push(split);
@@ -140,13 +146,13 @@ fn plan_folder(
             keep(split, rom.path, "on another disk".to_owned(), companions);
             continue;
         }
-        split.moves.push(Move { from: rom.path.clone(), to: folder.join(&rom.name), what: "rom" });
         for companion in companions {
             let is_save = text::suffix(&companion.name).eq_ignore_ascii_case(".sav");
             let what = if is_save { "save" } else { "companion" };
             split.moves.push(Move { to: folder.join(&companion.name), from: companion.path, what });
         }
         split.moves.extend(filed_under(paths, &old.id, target, &rom.path, &rom.name));
+        split.moves.push(Move { to: folder.join(&rom.name), from: rom.path, what: "rom" });
         split.games.insert(rom.name, target.id.clone());
     }
     split.kept.extend(others.into_iter().map(|entry| Kept {
@@ -158,6 +164,18 @@ fn plan_folder(
     let mut seen = BTreeSet::new();
     split.moves.retain(|step| seen.insert(step.from.clone()));
     Ok(())
+}
+
+/// The games a run that was cut has moved: their hours and their choice of bezel may still have to follow.
+fn find_moved(paths: &Paths, new: &[&Pack], split: &mut Split) {
+    for pack in new {
+        let folder = paths.resolve_data_path(&written_folder(pack));
+        for entry in folder.and_then(|folder| games::children(&folder).ok()).into_iter().flatten() {
+            if !split.is_kept(&entry.name) {
+                split.games.entry(entry.name).or_insert_with(|| pack.id.clone());
+            }
+        }
+    }
 }
 
 fn keep(split: &mut Split, rom: PathBuf, why: String, companions: Vec<games::Entry>) {
@@ -225,7 +243,7 @@ fn plan_hours(paths: &Paths, by_extension: &BTreeMap<String, PackId>, split: &mu
     let settings = format!("{}:settings", split.old);
     for name in names_with_hours(&paths.config_file("playtime.db"), &split.old)? {
         // A game that is no more on the disk follows its extension. One that stays keeps its hours.
-        let stays = split.kept.iter().any(|kept| kept.path.file_name().is_some_and(|it| it == name.as_str()));
+        let stays = split.is_kept(&name);
         let by_name = || by_extension.get(&text::suffix(&name).to_lowercase()).filter(|_| !stays);
         let target =
             if name == settings { Some(&split.owner) } else { split.games.get(&name).or_else(by_name) };

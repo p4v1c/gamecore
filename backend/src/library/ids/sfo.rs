@@ -1,6 +1,6 @@
 //! `PARAM.SFO`: the table where a PS3, PS4 or PSP game names itself. Little endian.
 
-use std::{collections::HashMap, fs::File, io::Read, path::Path};
+use std::{collections::HashMap, io::Read, path::Path};
 
 /// A real one holds some sixty short values. Entries may all name the same bytes: 1500 of them made 3 GB of
 /// a file of 1 MB.
@@ -18,7 +18,7 @@ pub type Table = HashMap<String, String>;
 
 pub fn read(path: &Path) -> Table {
     let mut bytes = Vec::new();
-    let read = File::open(path).and_then(|file| file.take(MAX_FILE_BYTES + 1).read_to_end(&mut bytes));
+    let read = super::open_file(path).and_then(|file| file.take(MAX_FILE_BYTES + 1).read_to_end(&mut bytes));
     if read.is_err() {
         return Table::new();
     }
@@ -127,7 +127,7 @@ mod tests {
         let path = folder.path().join("PARAM.SFO");
         std::fs::write(&path, build(&[("TITLE", "x")])).unwrap();
         assert_eq!(read(&path).len(), 1);
-        File::options().write(true).open(&path).unwrap().set_len(512 << 20).unwrap();
+        std::fs::File::options().write(true).open(&path).unwrap().set_len(512 << 20).unwrap();
         assert!(read(&path).is_empty());
     }
 

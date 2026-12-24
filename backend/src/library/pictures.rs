@@ -144,7 +144,7 @@ mod tests {
         assert_eq!(read(logo(paths, &tiles, "gba.png")).as_deref(), Some("own"));
     }
 
-    // spec 02 R15, R16, R24
+    // spec 02 R24
     #[test]
     fn a_logo_name_cannot_leave_its_folder() {
         let server = TestServer::start();

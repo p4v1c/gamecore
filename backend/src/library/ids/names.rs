@@ -150,16 +150,13 @@ mod tests {
         }
     }
 
-    /// Every name Python was asked about, when `python-baseline` has brought its answers.
+    /// Every name Python was asked about.
     #[test]
     fn python_s_recorded_answers_are_given() {
         let folder = std::env::var("GAMECORE_CONTRACT_DIR")
             .unwrap_or_else(|_| concat!(env!("CARGO_MANIFEST_DIR"), "/../contract").to_owned());
         for (system, slashes) in [("linux", &['/'][..]), ("windows", &['/', '\\'][..])] {
-            let Ok(text) = std::fs::read_to_string(format!("{folder}/name-rules/{system}.json")) else {
-                eprintln!("no recorded answers for {system}");
-                continue;
-            };
+            let text = std::fs::read_to_string(format!("{folder}/name-rules/{system}.json")).unwrap();
             let answers: Value = serde_json::from_str(&text).unwrap();
             for row in answers["names"].as_array().unwrap() {
                 let whole = row["name"].as_str().unwrap();

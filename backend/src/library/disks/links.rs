@@ -97,17 +97,20 @@ pub fn unlink(paths: &Paths, disk: &Disk) {
     }
 }
 
-/// Drops what the last session left: links that lead nowhere, and links to a whole disk that is not one of
-/// `live`. Windows gives the letter of an absent disk to another one, whose files would then be listed.
+/// Drops what the last session left: links that lead nowhere, links to a whole disk that is not one of `live`,
+/// and links to one of `live` under a name that is not its own. Windows gives the letter of an absent disk to
+/// another one, whose files would then be listed.
 pub fn drop_leftovers(paths: &Paths, live: &[Disk]) {
-    let is_live = |target: &Path| {
-        live.iter().filter_map(|disk| disk.mountpoint.as_deref()).any(|place| is_same_place(place, target))
-    };
     for entry in fs::read_dir(paths.volumes()).into_iter().flatten().flatten() {
         let link = entry.path();
         // A real folder is the owner's, and so is a link to a folder that is there.
         let Ok(target) = files::link_target(&link) else { continue };
-        if !is_live(&target) && (target.parent().is_none() || !target.is_dir()) {
+        let is_here = |disk: &&Disk| disk.mountpoint.as_deref().is_some_and(|at| is_same_place(at, &target));
+        let is_left = match live.iter().find(is_here) {
+            Some(disk) => !slugs(disk).iter().any(|slug| entry.file_name() == slug.as_str()),
+            None => target.parent().is_none() || !target.is_dir(),
+        };
+        if is_left {
             remove(&link);
         }
     }
@@ -115,7 +118,7 @@ pub fn drop_leftovers(paths: &Paths, live: &[Disk]) {
 
 fn remove(link: &Path) {
     match files::unlink_dir(link) {
-        Ok(()) => log::info!("{}: its disk is gone, link dropped", link.display()),
+        Ok(()) => log::info!("{}: no more the link of a disk, dropped", link.display()),
         Err(error) => log::warn!("{} could not be dropped: {error}", link.display()),
     }
 }
@@ -251,5 +254,19 @@ mod tests {
         fs::remove_dir_all(gone.mountpoint.as_ref().unwrap()).unwrap();
         drop_leftovers(&place.paths, std::slice::from_ref(&live));
         assert_eq!(place.names(), ["here", "nas"]);
+    }
+
+    // spec 02 §4.5, the open defect of a letter given to another disk
+    #[test]
+    fn a_letter_that_is_now_of_another_external_disk_loses_its_old_link() {
+        let place = place();
+        // Last session the disk `Games` was at this place; today it holds the disk `Films`.
+        let films = place.disk("Films", "2");
+        let games = Disk { label: "Games".into(), uuid: "1".into(), ..films.clone() };
+        link(&place.paths, &games, &[]).unwrap();
+        let live = [films];
+        drop_leftovers(&place.paths, &live);
+        link(&place.paths, &live[0], &live).unwrap();
+        assert_eq!(place.names(), ["films"]);
     }
 }

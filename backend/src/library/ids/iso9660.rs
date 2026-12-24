@@ -32,7 +32,7 @@ struct Extent {
 impl Image {
     /// `None`: not an image this reader knows, a compressed one for example.
     pub fn open(path: &Path) -> io::Result<Option<Self>> {
-        let mut file = File::open(path)?;
+        let mut file = super::open_file(path)?;
         let bytes = file.metadata()?.len();
         for (sector_bytes, first_byte) in LAYOUTS {
             file.seek(SeekFrom::Start(u64::from(VOLUME_SECTOR) * sector_bytes + first_byte))?;

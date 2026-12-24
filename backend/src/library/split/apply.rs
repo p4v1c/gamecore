@@ -16,32 +16,65 @@ use crate::{
 /// Gives one line for each thing done or left.
 pub fn move_files(split: &mut Split) -> Vec<String> {
     let mut said = Vec::new();
-    let mut stays: Option<String> = None;
+    let mut waiting = Vec::new();
     for step in std::mem::take(&mut split.moves) {
-        if step.what == "rom" {
-            stays = None;
-        }
-        // What is filed under a game stays with it.
-        let why = match &stays {
-            Some(_) => Some("its game stays".to_owned()),
-            None => rename(&step).err().map(|error| error.to_string()),
-        };
-        let Move { from, to, what } = &step;
-        match why {
-            None => said.push(format!("MOVED {what} {} -> {}", from.display(), to.display())),
-            Some(why) => {
-                said.push(format!("KEPT {what} {}: {why}", from.display()));
-                if *what == "rom" {
-                    let name = from.file_name().unwrap_or_default().to_string_lossy().into_owned();
-                    split.games.remove(&name);
-                    split.hours.retain(|(key, _)| *key != name);
-                    split.kept.push(Kept { path: from.clone(), why, is_game: true });
-                    stays = Some(name);
-                }
-            }
+        let is_game = step.what == "rom";
+        waiting.push(step);
+        if is_game {
+            move_game(&std::mem::take(&mut waiting), split, &mut said);
         }
     }
+    // Of no game: the frames of a console.
+    for step in &waiting {
+        said.push(account(step, rename(step).err().as_ref()));
+    }
     said
+}
+
+/// A game and what is filed under it, the game last: cut short, the next run still finds it in the old folder
+/// and goes on. Its save goes with it or stays with it.
+fn move_game(steps: &[Move], split: &mut Split, said: &mut Vec<String>) {
+    let mut moved = Vec::new();
+    let mut lines = Vec::new();
+    for step in steps {
+        let error = match rename(step) {
+            Ok(()) => {
+                moved.push(step);
+                None
+            }
+            Err(error) if ["rom", "save", "companion"].contains(&step.what) => {
+                let why = format!("{} cannot be moved: {error}", step.from.display());
+                said.extend(moved.into_iter().filter_map(put_back));
+                return keep_game(steps, &why, split, said);
+            }
+            Err(error) => Some(error),
+        };
+        lines.push(account(step, error.as_ref()));
+    }
+    said.extend(lines);
+}
+
+fn account(Move { from, to, what }: &Move, error: Option<&io::Error>) -> String {
+    match error {
+        None => format!("MOVED {what} {} -> {}", from.display(), to.display()),
+        Some(error) => format!("KEPT {what} {}: {error}", from.display()),
+    }
+}
+
+/// Gives a line when it could not be done.
+fn put_back(step: &Move) -> Option<String> {
+    let back = Move { from: step.to.clone(), to: step.from.clone(), what: step.what };
+    let error = rename(&back).err()?;
+    Some(format!("LEFT {} {}, whose game stays in the old folder: {error}", step.what, step.to.display()))
+}
+
+fn keep_game(steps: &[Move], why: &str, split: &mut Split, said: &mut Vec<String>) {
+    said.extend(steps.iter().map(|step| format!("KEPT {} {}: {why}", step.what, step.from.display())));
+    let Some(game) = steps.last() else { return };
+    let name = game.from.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    split.games.remove(&name);
+    split.hours.retain(|(key, _)| *key != name);
+    split.kept.push(Kept { path: game.from.clone(), why: why.to_owned(), is_game: true });
 }
 
 fn rename(step: &Move) -> io::Result<()> {
@@ -67,14 +100,20 @@ pub fn move_hours(database: &Database, split: &Split) -> Result<Vec<String>> {
             let is_settings = *key == format!("{}:settings", split.old);
             let new_key = if is_settings { format!("{system}:settings") } else { key.clone() };
             let row = Row { old: &split.old, key, new: system, new_key: &new_key };
-            let left = row.rename(&change, "playtime")? + row.rename(&change, "profile_playtime")?;
-            if left == 0 {
+            let (total, profiles) =
+                (row.rename(&change, "playtime")?, row.rename(&change, "profile_playtime")?);
+            if total.moved + profiles.moved > 0 {
                 if has_sessions {
                     row.rename(&change, "sessions")?;
                 }
                 said.push(format!("MOVED playtime {}/{key} -> {system}/{new_key}", split.old));
-            } else {
-                said.push(format!("KEPT playtime {}/{key}: {system} already has a row", split.old));
+            }
+            let left = total.left + profiles.left;
+            if left > 0 {
+                said.push(format!(
+                    "KEPT playtime {}/{key}: {left} row(s), {system} already has them",
+                    split.old
+                ));
             }
         }
         change.commit()?;
@@ -89,18 +128,24 @@ struct Row<'a> {
     new_key: &'a str,
 }
 
+struct Renamed {
+    moved: usize,
+    /// The rows that could not follow.
+    left: usize,
+}
+
 impl Row<'_> {
-    /// Gives how many rows could not follow.
-    fn rename(&self, change: &Transaction<'_>, table: &str) -> rusqlite::Result<usize> {
+    fn rename(&self, change: &Transaction<'_>, table: &str) -> rusqlite::Result<Renamed> {
         let (old, new) = (self.old.as_str(), self.new.as_str());
-        change.execute(
+        let moved = change.execute(
             &format!(
                 "UPDATE OR IGNORE {table} SET system_id = ?1, game_key = ?2 WHERE system_id = ?3 AND game_key = ?4"
             ),
             params![new, self.new_key, old, self.key],
         )?;
         let count = format!("SELECT count(*) FROM {table} WHERE system_id = ?1 AND game_key = ?2");
-        change.query_row(&count, params![old, self.key], |row| row.get::<_, i64>(0)).map(|left| left as usize)
+        let left: i64 = change.query_row(&count, params![old, self.key], |row| row.get(0))?;
+        Ok(Renamed { moved, left: left as usize })
     }
 }
 

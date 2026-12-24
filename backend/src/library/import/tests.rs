@@ -140,8 +140,7 @@ fn names_this_system_refuses_are_changed_and_none_is_lost() {
     for name in ["Zelda: Oracle.gbc", "Zelda_ Oracle.gbc", "tetris.gb", "Tetris.gb"] {
         put(&folder.path().join("userdata/emu/gb").join(name), name);
     }
-    let source = folder.path().join("userdata");
-    let plan = plan::make(&source, &folder.path().join("to"), &|name| name.replace(':', "_"));
+    let plan = plan::make(&order(&folder, false), &|name| name.replace(':', "_"));
     let to: Vec<&str> = plan.copies.iter().map(|copy| copy.to.as_str()).collect();
     let wanted = [
         "emu/gb/Tetris.gb",
@@ -160,7 +159,7 @@ fn a_link_is_reported_and_not_followed() {
     put(&folder.path().join("usb/game.iso"), "iso");
     fs::create_dir(order.source.join("volumes")).unwrap();
     files::link_dir(&order.source.join("volumes/USB"), &folder.path().join("usb")).unwrap();
-    let plan = plan::make(&order.source, &order.dest, &str::to_owned);
+    let plan = plan::make(&order, &str::to_owned);
     assert_eq!(plan.links, ["volumes/USB"]);
     assert!(!plan.copies.iter().any(|copy| copy.from.contains("game.iso")));
 }
@@ -217,4 +216,103 @@ fn the_words_of_the_command_are_read() {
     for wrong in ["", "--apply", "/a /b", "/a --to", "/a --force"] {
         assert!(read(wrong).is_none(), "{wrong}");
     }
+}
+
+// library.md I5, I8
+#[test]
+fn a_file_copied_with_its_old_paths_is_repaired_by_the_next_run() {
+    let folder = linux_pc();
+    let order = order(&folder, true);
+    let name = "config/per-game/melonds/game.json";
+    let to = order.dest.join(name);
+    fs::create_dir_all(to.parent().unwrap()).unwrap();
+    platform::fake(folder.path(), Os::Windows).disks.copy_file(&order.source.join(name), &to).unwrap();
+    import(&order).unwrap();
+    assert!(!read(to).contains("/userdata/"));
+    assert!(read(order.dest.join(ASIDE).join(name)).contains("/userdata/"));
+}
+
+// library.md I5, I8
+#[test]
+fn a_cut_between_the_original_and_the_file_with_new_paths_is_finished() {
+    let folder = linux_pc();
+    let order = order(&folder, true);
+    import(&order).unwrap();
+    let to = order.dest.join("config/per-game/melonds/game.json");
+    let whole = read(to.clone());
+    fs::remove_file(&to).unwrap();
+    import(&order).unwrap();
+    assert_eq!(read(to), whole);
+}
+
+// library.md I8
+#[test]
+fn a_second_run_after_a_good_one_has_nothing_to_say() {
+    let folder = linux_pc();
+    let order = order(&folder, true);
+    put(&order.dest.join("config/theme.json"), "mine");
+    import(&order).unwrap();
+    let again = import(&order).unwrap();
+    assert!(again.contains("Copied: 0 file(s) to their place, 0 to"), "{again}");
+    assert!(!again.contains("NOT copied"), "{again}");
+}
+
+// library.md I4
+#[test]
+fn a_journal_never_lands_beside_the_database_of_another_pc() {
+    let folder = linux_pc();
+    let order = order(&folder, true);
+    let source = order.source.join("config/playtime.db");
+    // Linux was cut in the middle of a write: its journal is left beside its database.
+    let connection = rusqlite::Connection::open(&source).unwrap();
+    connection
+        .execute_batch(
+            "PRAGMA cache_size = 1; BEGIN; CREATE TABLE more (x);
+             WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 3000)
+             INSERT INTO more SELECT hex(randomblob(200)) FROM n;",
+        )
+        .unwrap();
+    let journal = order.source.join("config/playtime.db-journal");
+    let (database, hot) = (fs::read(&source).unwrap(), fs::read(&journal).unwrap());
+    drop(connection);
+    fs::write(&source, database).unwrap();
+    fs::write(&journal, hot).unwrap();
+    // This PC has played already.
+    let own = order.dest.join("config/playtime.db");
+    fs::create_dir_all(own.parent().unwrap()).unwrap();
+    rusqlite::Connection::open(&own)
+        .unwrap()
+        .execute_batch(
+            "CREATE TABLE mine (k TEXT);
+             WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500)
+             INSERT INTO mine SELECT 'hours of this PC ' || i FROM n;",
+        )
+        .unwrap();
+    import(&order).unwrap();
+    assert!(!order.dest.join("config/playtime.db-journal").exists());
+    assert!(order.dest.join(ASIDE).join("config/playtime.db-journal").is_file());
+    let connection = rusqlite::Connection::open(&own).unwrap();
+    let count = connection.query_row("SELECT count(*) FROM mine", [], |row| row.get::<_, i64>(0));
+    let check = connection.query_row("PRAGMA integrity_check", [], |row| row.get::<_, String>(0));
+    assert_eq!((count.unwrap(), check.unwrap().as_str()), (500, "ok"));
+}
+
+// library.md I2
+#[test]
+fn a_database_cut_in_a_write_comes_with_its_journal_which_goes_first() {
+    let folder = linux_pc();
+    let order = order(&folder, true);
+    put(&order.source.join("config/playtime.db-journal"), "journal");
+    let names = || {
+        let plan = plan::make(&order, &str::to_owned);
+        let copies = plan.copies.into_iter().map(|copy| copy.to);
+        copies.filter(|name| name.contains("playtime")).collect::<Vec<_>>()
+    };
+    assert_eq!(names(), ["config/playtime.db-journal", "config/playtime.db"]);
+    // Cut between the two.
+    let journal = order.dest.join("config/playtime.db-journal");
+    fs::create_dir_all(journal.parent().unwrap()).unwrap();
+    let machine = platform::fake(folder.path(), Os::Windows);
+    machine.disks.copy_file(&order.source.join("config/playtime.db-journal"), &journal).unwrap();
+    assert_eq!(names(), ["config/playtime.db"]);
 }

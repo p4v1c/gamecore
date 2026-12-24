@@ -2,7 +2,6 @@
 //! the titles and the settings alike, so that a game never has two identities. Spec 02 §1.9, 03 §2.11.
 
 use std::{
-    fs::File,
     io::{Read, Seek, SeekFrom},
     path::{Path, PathBuf},
     sync::LazyLock,
@@ -12,6 +11,7 @@ use regex::bytes::Regex;
 
 use super::{
     iso9660::{Image, MAX_FILE_BYTES},
+    open_file,
     sfo::{self, Table},
 };
 use crate::{foundation::text, packs::LocalFormat};
@@ -37,7 +37,7 @@ pub fn icon(format: LocalFormat, rom: &Path) -> Option<Vec<u8>> {
 
 fn read_limited(path: &Path) -> Option<Vec<u8>> {
     let mut bytes = Vec::new();
-    File::open(path).ok()?.take(MAX_FILE_BYTES + 1).read_to_end(&mut bytes).ok()?;
+    open_file(path).ok()?.take(MAX_FILE_BYTES + 1).read_to_end(&mut bytes).ok()?;
     (bytes.len() as u64 <= MAX_FILE_BYTES).then_some(bytes)
 }
 
@@ -88,7 +88,7 @@ fn read_in_image(rom: &Path, inner: &str) -> Option<Vec<u8>> {
 }
 
 fn gamecube_id(rom: &Path) -> Option<String> {
-    let mut file = File::open(rom).ok()?;
+    let mut file = open_file(rom).ok()?;
     if [".rvz", ".wia"].contains(&suffix_of(rom).as_str()) {
         let mut magic = [0; 4];
         file.read_exact(&mut magic).ok()?;
@@ -147,7 +147,7 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let path = folder.path().join("ICON0.PNG");
         write(&path, b"icon");
-        File::options().write(true).open(&path).unwrap().set_len(MAX_FILE_BYTES + 1).unwrap();
+        fs::File::options().write(true).open(&path).unwrap().set_len(MAX_FILE_BYTES + 1).unwrap();
         assert_eq!(icon(LocalFormat::Ps3, folder.path()), None);
     }
 

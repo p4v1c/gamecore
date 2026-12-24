@@ -44,10 +44,14 @@ pub fn list(app: &App, tile: &Tile) -> Arc<[Game]> {
     }
     let is_on_our_disk = files::is_same_disk(&app.paths.roots().data, &folder).unwrap_or(false);
     let draft = Draft::new(made_for, &folder, is_on_our_disk);
-    let scan = scan::scan(&folder, &rules, ask_port).unwrap_or_else(|error| {
-        log::debug!("{}: {error}", folder.display());
-        scan::Scan { shown: Vec::new(), descriptors: Vec::new(), ports: Vec::new() }
-    });
+    let scan = match scan::scan(&folder, &rules, ask_port) {
+        Ok(scan) => scan,
+        Err(error) => {
+            // Not kept: a folder that can be read again has the same date.
+            log::debug!("{}: {error}", folder.display());
+            return Arc::default();
+        }
+    };
     let games: Arc<[Game]> =
         scan.shown.into_iter().map(|shown| describe(shown, &rules, format, shows_extension)).collect();
     if app.library.lists.keep(&tile.id, draft, scan.descriptors, scan.ports, games.clone()) {
@@ -214,5 +218,19 @@ mod tests {
         let start = Instant::now();
         assert_eq!(count(), 2000);
         assert!(start.elapsed() < Duration::from_millis(15), "{:?}", start.elapsed());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_folder_that_could_not_be_read_for_an_instant_is_read_again() {
+        use std::os::unix::fs::PermissionsExt;
+        let server = TestServer::start();
+        let nes = tile(&server, "nes", &["Meadow.nes"]);
+        let folder = server.app.paths.roots().data.join("emu/nes");
+        std::thread::sleep(Duration::from_millis(2100));
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0)).unwrap();
+        assert!(names(&server, &nes).is_empty());
+        fs::set_permissions(&folder, fs::Permissions::from_mode(0o755)).unwrap();
+        assert_eq!(names(&server, &nes), ["Meadow.nes"]);
     }
 }

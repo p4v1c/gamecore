@@ -30,6 +30,29 @@ pub fn without_old(grid: &[Value], splits: &[Split]) -> Vec<Value> {
     grid.iter().filter(|row| split_of(row, splits).is_none()).cloned().collect()
 }
 
+/// `now`, with the replaced tiles of `before` that are not in it, each after the successors it already has.
+pub fn with_taken_off(before: Vec<Value>, now: Vec<Value>, packs: &Packs) -> Vec<Value> {
+    let is_known = |id: &str| before.iter().any(|row| id_of(row) == id);
+    let (mut rest, mut added): (Vec<Value>, Vec<Value>) =
+        now.into_iter().partition(|row| is_known(id_of(row)));
+    let mut rows = Vec::new();
+    for row in &before {
+        if let Some(at) = rest.iter().position(|it| id_of(it) == id_of(row)) {
+            // The owner may have changed it since.
+            rows.push(rest.remove(at));
+            continue;
+        }
+        let old = PackId::parse(id_of(row)).and_then(|id| packs.get(&id));
+        let Some(old) = old.filter(|pack| !pack.superseded_by.is_empty()) else { continue };
+        let is_new = |it: &mut Value| old.superseded_by.iter().any(|id| id.as_str() == id_of(it));
+        rows.extend(added.extract_if(.., is_new));
+        rows.push(row.clone());
+    }
+    rows.extend(rest);
+    rows.extend(added);
+    rows
+}
+
 /// `full`: the grid with its new tiles, at the end. Puts them, and the old tiles that stay, in their place.
 pub fn in_place(grid: &[Value], mut full: Vec<Value>, splits: &[Split], added: &[PackId]) -> Vec<Value> {
     let mut take = |id: &str| full.iter().position(|row| id_of(row) == id).map(|at| full.remove(at));

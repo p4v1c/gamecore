@@ -144,12 +144,17 @@ impl Pc {
         fs::write(path, bytes).unwrap();
     }
 
+    /// As the file says it.
+    fn grid(&self) -> Vec<Value> {
+        read_rows(&self.paths.config_file(GRID)).unwrap()
+    }
+
     fn plan(&self) -> Vec<Split> {
-        plan::plan(&self.paths, &self.packs, &read_grid(&self.paths).unwrap()).unwrap()
+        plan::plan(&self.paths, &self.packs, &read_grid(&self.paths, &self.packs).unwrap()).unwrap()
     }
 
     fn apply(&self) -> Vec<String> {
-        let grid = read_grid(&self.paths).unwrap();
+        let grid = read_grid(&self.paths, &self.packs).unwrap();
         let mut splits = self.plan();
         carry_out(&self.paths, &self.database, &self.packs, &self.removed, &grid, &mut splits, &|new| {
             self.add_tiles(new)
@@ -159,7 +164,7 @@ impl Pc {
 
     /// As `packs` does it: at the end, and not while an old tile holds the games.
     fn add_tiles(&self, new: &[PackId]) -> Result<Vec<String>> {
-        let mut grid = read_grid(&self.paths)?;
+        let mut grid = self.grid();
         assert!(!grid.iter().any(|row| ["dolphin", "mgba"].contains(&tiles::id_of(row))));
         grid.extend(new.iter().map(|id| tile(id.as_str(), &[])));
         apply::write_json(&self.paths.config_file("systems.json"), &grid.into())?;
@@ -167,7 +172,7 @@ impl Pc {
     }
 
     fn tiles(&self) -> Vec<String> {
-        let grid = read_grid(&self.paths).unwrap();
+        let grid = self.grid();
         grid.iter().map(|row| row["id"].as_str().unwrap().to_owned()).collect()
     }
 
@@ -198,6 +203,17 @@ impl Pc {
     }
 }
 
+/// Where everything is, without the database's own files.
+fn places(pc: &Pc) -> (BTreeSet<PathBuf>, [Vec<(String, String)>; 3], Value) {
+    let root = &pc.paths.roots().data;
+    let names = pc.everything().into_iter().map(|(path, _)| path.strip_prefix(root).unwrap().to_owned());
+    (
+        names.filter(|name| !name.starts_with("config/playtime.db")).collect(),
+        ["playtime", "profile_playtime", "sessions"].map(|table| pc.hours(table)),
+        pc.json("config/bezel-choices.json"),
+    )
+}
+
 fn pairs(rows: &[(&str, &str)]) -> Vec<(String, String)> {
     rows.iter().map(|(a, b)| ((*a).to_owned(), (*b).to_owned())).collect()
 }
@@ -207,7 +223,7 @@ fn pairs(rows: &[(&str, &str)]) -> Vec<(String, String)> {
 fn a_plan_writes_nothing_and_names_every_save() {
     let pc = Pc::new();
     let before = pc.everything();
-    let grid = read_grid(&pc.paths).unwrap();
+    let grid = pc.grid();
     let said = describe(&pc.paths, &pc.packs, &pc.removed, &grid, &pc.plan()).unwrap().join("\n");
     assert_eq!(pc.everything(), before);
     assert!(said.contains("8 game(s) and 2 .sav file(s)") && said.contains("Dry run"), "{said}");
@@ -377,10 +393,72 @@ fn a_tile_the_owner_took_off_does_not_come_back() {
 #[test]
 fn tiles_that_cannot_be_added_leave_the_grid_as_it_was() {
     let pc = Pc::new();
-    let grid = read_grid(&pc.paths).unwrap();
+    let grid = pc.grid();
     let fail = |_: &[PackId]| Err(Error::not_ready());
     carry_out(&pc.paths, &pc.database, &pc.packs, &pc.removed, &grid, &mut pc.plan(), &fail).unwrap_err();
-    assert_eq!(read_grid(&pc.paths).unwrap(), grid);
+    assert_eq!(pc.grid(), grid);
     pc.apply();
     assert_eq!(pc.tiles(), ["azahar", "gamecube", "wii", "gb", "gba", "gbc"]);
+}
+
+// spec 02 R69, R72
+#[test]
+fn a_cut_after_any_rename_loses_nothing() {
+    let start = || {
+        let pc = Pc::new();
+        pc.put(
+            "config/bezel-choices.json",
+            br#"{"dolphin": {"mariokartwii": "none"}, "mgba": {"red": "none"}}"#,
+        );
+        pc
+    };
+    let whole = start();
+    let count: usize = whole.plan().iter().map(|split| split.moves.len()).sum();
+    whole.apply();
+    for done in 0..=count {
+        let pc = start();
+        for step in pc.plan().into_iter().flat_map(|split| split.moves).take(done) {
+            fs::create_dir_all(step.to.parent().unwrap()).unwrap();
+            fs::rename(&step.from, &step.to).unwrap();
+        }
+        // The power comes back, the command is typed again.
+        pc.apply();
+        assert_eq!(places(&pc), places(&whole), "cut after {done} of {count}");
+    }
+}
+
+#[test]
+fn a_cut_between_two_writes_of_the_grid_keeps_every_tile() {
+    for is_added in [false, true] {
+        let pc = Pc::new();
+        pc.put("emu/dolphin/Unknown.iso", &[0; 64]);
+        let cut = |new: &[PackId]| -> Result<Vec<String>> {
+            if is_added {
+                pc.add_tiles(new)?;
+            }
+            panic!("power cut")
+        };
+        let grid = pc.grid();
+        let run = || carry_out(&pc.paths, &pc.database, &pc.packs, &pc.removed, &grid, &mut pc.plan(), &cut);
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(run)).unwrap_err();
+        assert!(!pc.tiles().contains(&"dolphin".to_owned()));
+        pc.apply();
+        assert_eq!(pc.tiles(), ["azahar", "gamecube", "wii", "dolphin", "gb", "gba", "gbc"], "{is_added}");
+        assert!(!pc.paths.config_file(GRID_BEFORE).exists());
+    }
+}
+
+#[test]
+fn a_row_that_moved_is_said_when_another_profile_s_stays() {
+    let pc = Pc::new();
+    pc.database
+        .run(|connection| connection.execute("INSERT INTO playtime VALUES ('Red.gb', 'gb', 1, 1, NULL)", []))
+        .unwrap();
+    let said = pc.apply().join("\n");
+    assert!(
+        said.contains("MOVED playtime mgba/Red.gb") && said.contains("KEPT playtime mgba/Red.gb"),
+        "{said}"
+    );
+    assert_eq!(pc.hours("profile_playtime"), pairs(&[("gb", "Red.gb")]));
+    assert_eq!(pc.hours("sessions"), pairs(&[("gb", "Red.gb")]));
 }

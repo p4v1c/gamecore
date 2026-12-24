@@ -20,6 +20,7 @@ use crate::foundation::{Error, errors::Result, text};
 const USAGE: &str = "usage: gamecore import-data <folder> [--to <folder>] [--apply] [--linux-root /userdata]";
 /// Where the files go that must not be used as they are.
 const ASIDE: &str = "linux-import";
+const DATABASE: &str = "config/playtime.db";
 
 struct Order {
     source: PathBuf,
@@ -66,7 +67,7 @@ fn read_order(args: &[String], own_data: PathBuf) -> Option<Order> {
 fn run(order: &Order, machine: &platform::Machine) -> Result<String> {
     let Order { source, dest, .. } = order;
     check(source, dest)?;
-    let plan = plan::make(source, dest, &|name| machine.programs.safe_file_name(name));
+    let plan = plan::make(order, &|name| machine.programs.safe_file_name(name));
     if !order.is_apply {
         return Ok(report::text(order, &plan, &[]));
     }

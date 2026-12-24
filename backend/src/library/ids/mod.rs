@@ -49,6 +49,14 @@ pub fn read(
     }
 }
 
+/// A game brings its own files. Opening a pipe among them would wait for ever.
+pub fn open_file(path: &Path) -> io::Result<File> {
+    if !path.metadata()?.is_file() {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, "not a file"));
+    }
+    File::open(path)
+}
+
 fn some_text(text: &str) -> Option<String> {
     (!text.is_empty()).then(|| text.to_owned())
 }
@@ -88,7 +96,7 @@ fn written_id(format: LocalFormat, key: &str, rom: &Path) -> Option<String> {
 /// In lower case, as Cemu names its files: in the other case it walks past them without a word.
 fn wiiu_title(path: &Path) -> Option<String> {
     let mut content = Vec::new();
-    File::open(path).ok()?.take(MAX_WIIU_BYTES + 1).read_to_end(&mut content).ok()?;
+    open_file(path).ok()?.take(MAX_WIIU_BYTES + 1).read_to_end(&mut content).ok()?;
     if content.len() as u64 > MAX_WIIU_BYTES {
         return None;
     }
@@ -99,11 +107,11 @@ fn wiiu_title(path: &Path) -> Option<String> {
 impl Checksums {
     /// The CRC-32 of the whole file: two games of a series share long stretches. `None`: too large, or a folder.
     fn of(&self, rom: &Path) -> io::Result<Option<String>> {
-        let mut file = File::open(rom)?;
-        let found = file.metadata()?;
+        let found = rom.metadata()?;
         if !found.is_file() || found.len() > MAX_HASHED_BYTES {
             return Ok(None);
         }
+        let mut file = File::open(rom)?;
         let key = (rom.to_owned(), found.len(), found.modified()?);
         if let Some(known) = self.0.lock().unwrap_or_else(PoisonError::into_inner).get(&key) {
             return Ok(Some(known.clone()));
@@ -206,5 +214,35 @@ mod tests {
         assert_eq!(ids.title.unwrap(), "Meadow™ 3: Tales Game of the Year");
         assert_eq!(ids.search_title.unwrap(), "Meadow 3: Tales");
         assert_eq!((ids.game_id.unwrap(), ids.serial.unwrap()), ("DEMO00001".into(), "DEMO00001".into()));
+    }
+
+    /// Opening a pipe waits for somebody to write in it: three of them held every request of the grid.
+    #[cfg(unix)]
+    #[test]
+    fn a_pipe_is_never_opened() {
+        let folder = tempfile::tempdir().unwrap();
+        let pipe = |name: &str| {
+            let path = folder.path().join(name);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            assert!(std::process::Command::new("mkfifo").arg(&path).status().unwrap().success());
+            path
+        };
+        for name in ["PARAM.SFO", "ICON0.PNG", "meta/meta.xml", "sce_sys/param.sfo", "sce_sys/icon0.png"] {
+            pipe(name);
+        }
+        let roms = [folder.path().to_owned(), pipe("a.iso"), pipe("a.bin")];
+        let (done, wait) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            for rom in roms {
+                for kind in KINDS.into_iter().filter(|kind| *kind != GameIdKind::Filename) {
+                    assert_eq!(identity_of(kind, &rom), None);
+                }
+                for format in [LocalFormat::Ps3, LocalFormat::Ps4, LocalFormat::Psp] {
+                    assert!(formats::icon(format, &rom).is_none());
+                }
+            }
+            done.send(()).unwrap();
+        });
+        wait.recv_timeout(Duration::from_secs(10)).expect("a pipe was opened");
     }
 }

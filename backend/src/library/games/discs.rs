@@ -2,7 +2,6 @@
 
 use std::{
     collections::{BTreeMap, HashMap},
-    fs::File,
     io::{self, Read},
     path::{Path, PathBuf},
     sync::LazyLock,
@@ -11,7 +10,7 @@ use std::{
 use regex::Regex;
 
 use super::scan::{Entry, matches_any};
-use crate::foundation::text;
+use crate::{foundation::text, library::ids};
 
 const DESCRIPTORS: [&str; 6] = [".cue", ".gdi", ".m3u", ".ccd", ".mds", ".toc"];
 const TRACKS: [&str; 4] = [".bin", ".img", ".iso", ".raw"];
@@ -63,12 +62,8 @@ fn stem_key(name: &str) -> String {
 }
 
 fn read_start(path: &Path) -> io::Result<String> {
-    // Opening a pipe would wait for ever.
-    if !path.metadata()?.is_file() {
-        return Ok(String::new());
-    }
     let mut content = Vec::new();
-    File::open(path)?.take(MAX_DESCRIPTOR_BYTES).read_to_end(&mut content)?;
+    ids::open_file(path)?.take(MAX_DESCRIPTOR_BYTES).read_to_end(&mut content)?;
     Ok(String::from_utf8_lossy(&content).into_owned())
 }
 
@@ -188,7 +183,7 @@ mod tests {
         content.resize(MAX_DESCRIPTOR_BYTES as usize, b' ');
         content.extend(b"FILE \"Far.bin\" BINARY");
         fs::write(&path, content).unwrap();
-        File::options().write(true).open(&path).unwrap().set_len(2 << 30).unwrap();
+        fs::File::options().write(true).open(&path).unwrap().set_len(2 << 30).unwrap();
         assert_eq!(shown(folder.path(), &DISCS), ["Far.bin", "Huge.cue"]);
         assert_eq!(read_start(&path).unwrap().len() as u64, MAX_DESCRIPTOR_BYTES);
     }

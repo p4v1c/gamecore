@@ -15,6 +15,8 @@ use crate::{
     packs::{self, Tile},
 };
 
+/// What reads the folders of games: a disk that hangs, or a file nobody expected, costs the lists only.
+pub const GAMES: &str = "games";
 /// A disk that sleeps takes some seconds to answer.
 pub const LIMIT: Duration = Duration::from_secs(20);
 /// The home screen waits for the counts no longer than this: a tile is worth more than its number.
@@ -129,5 +131,16 @@ mod tests {
         assert!(rows[2].get("gameCount").is_none() && rows[0]["mine"] == 1 && rows[0]["art"] == json!({}));
         let every = json!(every_game(&server.app, &tiles));
         assert_eq!((&every[0]["filename"], &every[0]["system_id"]), (&json!("a.nes"), &json!("nes")));
+    }
+
+    #[tokio::test]
+    async fn folders_of_games_that_hang_do_not_hold_the_grid_and_its_logos() {
+        let server = TestServer::start();
+        for _ in 0..3 {
+            let hang = || Ok::<_, Error>(std::thread::sleep(Duration::from_secs(2)));
+            server.app.workers.run(GAMES, Duration::from_millis(50), hang).await.unwrap_err();
+        }
+        assert_eq!(server.get("/api/games?systems=all").await.status.as_u16(), 503);
+        assert_eq!(server.get("/assets/logos/absent.png").await.status.as_u16(), 404);
     }
 }

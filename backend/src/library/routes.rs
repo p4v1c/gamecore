@@ -43,7 +43,7 @@ async fn get_system(State(app): State<App>, Path(id): Path<String>) -> Result<Js
 async fn get_games(State(app): State<App>, Path(id): Path<String>) -> Result<Json<Vec<Game>>> {
     let of_worker = app.clone();
     let list = move || Ok::<_, Error>(games::list(&of_worker, &grid::tile(&of_worker, &id)?).to_vec());
-    app.workers.run("library", grid::LIMIT, list).await.map(Json)
+    app.workers.run(grid::GAMES, grid::LIMIT, list).await.map(Json)
 }
 
 #[derive(Deserialize)]
@@ -60,7 +60,7 @@ async fn get_every_game(
     }
     let of_worker = app.clone();
     let list = move || Ok::<_, Error>(grid::every_game(&of_worker, &packs::tiles(&of_worker)?));
-    app.workers.run("library", grid::LIMIT, list).await.map(Json)
+    app.workers.run(grid::GAMES, grid::LIMIT, list).await.map(Json)
 }
 
 async fn get_picture(

@@ -9,7 +9,12 @@ mod open;
 mod plan;
 mod tiles;
 
-use std::{collections::BTreeSet, path::PathBuf, process::ExitCode};
+use std::{
+    collections::BTreeSet,
+    fs,
+    path::{Path, PathBuf},
+    process::ExitCode,
+};
 
 use platform::{files, roots::Roots};
 use serde_json::Value;
@@ -21,6 +26,9 @@ use crate::{
     packs,
 };
 
+const GRID: &str = "systems.json";
+/// There only while the grid is being written.
+const GRID_BEFORE: &str = "systems.before-split.json";
 const USAGE: &str = "usage: gamecore split-systems [--data <folder>] [--apply]";
 
 pub fn command(args: &[String]) -> ExitCode {
@@ -65,7 +73,7 @@ fn run(app: &App, is_apply: bool) -> Result<Vec<String>> {
     let listed = packs::every_pack(app)?;
     let removed = listed.iter().filter(|it| it.is_removed).map(|it| it.pack.id.to_string()).collect();
     let packs: Packs = listed.into_iter().map(|it| (it.pack.id.clone(), it.pack)).collect();
-    let grid = read_grid(&app.paths)?;
+    let grid = read_grid(&app.paths, &packs)?;
     let mut splits = plan::plan(&app.paths, &packs, &grid)?;
     if splits.is_empty() {
         return Ok(vec!["Nothing to split: no tile of the grid became several.".to_owned()]);
@@ -76,7 +84,7 @@ fn run(app: &App, is_apply: bool) -> Result<Vec<String>> {
     let open = open::emulators(app, &splits, &packs)?;
     if !open.is_empty() {
         return Err(Error::conflict(format!(
-            "an emulator is running, close the game first:\n  {}",
+            "an emulator is running, or its program cannot be checked. Close the game first:\n  {}",
             open.join("\n  ")
         )));
     }
@@ -86,13 +94,24 @@ fn run(app: &App, is_apply: bool) -> Result<Vec<String>> {
     Ok(said)
 }
 
-fn read_grid(paths: &Paths) -> Result<Vec<Value>> {
-    let bytes = files::read_shared(&paths.config_file("systems.json"))?;
-    serde_json::from_slice(&bytes)
-        .map_err(|error| Error::invalid(format!("systems.json is damaged: {error}")))
+/// The grid, with the tiles that a run cut between two of its writes had taken off.
+fn read_grid(paths: &Paths, packs: &Packs) -> Result<Vec<Value>> {
+    let grid = read_rows(&paths.config_file(GRID))?;
+    let before = paths.config_file(GRID_BEFORE);
+    if !before.try_exists()? {
+        return Ok(grid);
+    }
+    Ok(tiles::with_taken_off(read_rows(&before)?, grid, packs))
 }
 
-/// The grid last: cut short, the next run still finds the old tile and goes on. `add` puts tiles on the grid.
+fn read_rows(path: &Path) -> Result<Vec<Value>> {
+    let bytes = files::read_shared(path)?;
+    let name = path.file_name().unwrap_or_default().display();
+    serde_json::from_slice(&bytes).map_err(|error| Error::invalid(format!("{name} is damaged: {error}")))
+}
+
+/// The grid last: cut short, the next run still finds the old tile, or the copy that names it, and goes on.
+/// `add` puts tiles on the grid.
 fn carry_out(
     paths: &Paths,
     database: &Database,
@@ -109,19 +128,24 @@ fn carry_out(
     }
     said.extend(apply::edit_settings(paths, splits, packs, true)?);
 
-    let file = paths.config_file("systems.json");
+    let file = paths.config_file(GRID);
     let write = |rows: Vec<Value>| apply::write_json(&file, &Value::Array(rows));
     let new = tiles::missing(grid, splits, packs, removed);
-    // ponytail: three writes, and a power cut between them loses the old tile, not its games. One write when
-    // `packs` can replace a tile by others.
+    // `packs` adds no tile whose games an old one still holds: the old ones leave first, and are written
+    // beside the grid until the last write.
+    let before = paths.config_file(GRID_BEFORE);
+    apply::write_json(&before, &grid.into())?;
     write(tiles::without_old(grid, splits))?;
-    match add(&new).and_then(|_| read_grid(paths)) {
+    let added = add(&new).and_then(|_| read_rows(&file));
+    match added {
         Ok(full) => write(tiles::in_place(grid, full, splits, &new))?,
         Err(error) => {
             write(grid.to_vec())?;
+            fs::remove_file(&before)?;
             return Err(error);
         }
     }
+    fs::remove_file(&before)?;
     said.extend(tiles::notes(splits, &new));
     Ok(said)
 }

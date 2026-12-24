@@ -9,12 +9,13 @@ use std::{
 
 use platform::files;
 
-use super::ASIDE;
+use super::{ASIDE, DATABASE, Order, apply};
 use crate::foundation::text;
 
 /// Of Linux only. Carried over, but not put to use.
-const LINUX_ONLY: [(&str, &str); 11] = [
+const LINUX_ONLY: [(&str, &str); 12] = [
     ("config/systems.json", "the tiles of Linux, with its launchers; the packs bring those of this PC"),
+    ("config/systems.before-split.json", "the tiles of Linux, left by a split that was cut"),
     ("config/apps.json", "the application tiles of Linux; the packs bring those of this PC"),
     ("config/session.json", "a game that was running on Linux"),
     ("config/addons.json", "addons of Linux; install them again"),
@@ -52,15 +53,28 @@ pub struct Plan {
 }
 
 /// `safe_name`: a name this system accepts for a file.
-pub fn make(source: &Path, dest: &Path, safe_name: &dyn Fn(&str) -> String) -> Plan {
-    let mut walk = Walk { dest, safe_name, plan: Plan::default() };
-    walk.folder(source, "", "");
+pub fn make(order: &Order, safe_name: &dyn Fn(&str) -> String) -> Plan {
+    let mut walk = Walk { order, safe_name, has_own_hours: has_own_hours(order), plan: Plan::default() };
+    walk.folder(&order.source, "", "");
+    // Its journal first: a database without the journal of a write that was cut is a damaged one.
+    walk.plan.copies.sort_by_key(|copy| copy.from == DATABASE);
     walk.plan
 }
 
+/// SQLite plays back a journal into whatever database is beside it: the files of Linux go to their place all
+/// together, or none does.
+fn has_own_hours(order: &Order) -> bool {
+    ["", "-journal", "-wal", "-shm"].iter().any(|end| {
+        let name = format!("{DATABASE}{end}");
+        let own = order.dest.join(&name);
+        own.symlink_metadata().is_ok() && !is_same(&order.source.join(&name), &own)
+    })
+}
+
 struct Walk<'a> {
-    dest: &'a Path,
+    order: &'a Order,
     safe_name: &'a dyn Fn(&str) -> String,
+    has_own_hours: bool,
     plan: Plan,
 }
 
@@ -108,11 +122,22 @@ impl Walk<'_> {
     fn file(&mut self, source: PathBuf, from: String, to: String, size: u64) {
         let linux_only = LINUX_ONLY.iter().find(|(path, _)| Path::new(&from).starts_with(path));
         let mut why = linux_only.map(|(_, why)| *why);
+        if self.has_own_hours && from.starts_with(DATABASE) {
+            why = Some(ALREADY_THERE);
+        }
         let aside = under(ASIDE, &to);
-        if is_same(&source, &self.dest.join(if why.is_some() { &aside } else { &to })) {
+        let (place, place_aside) = (self.order.dest.join(&to), self.order.dest.join(&aside));
+        let is_there = files::long_path(&place).symlink_metadata().is_ok();
+        // Copied by an earlier run, or put aside by it: beside a file of this PC, or as the original of one
+        // whose paths were changed.
+        if (why.is_some() || is_there) && is_same(&source, &place_aside) {
             return;
         }
-        if why.is_none() && files::long_path(&self.dest.join(&to)).symlink_metadata().is_ok() {
+        if why.is_none() && is_same(&source, &place) {
+            if !self.speaks_of_linux(&source, &to) {
+                return;
+            }
+        } else if why.is_none() && is_there {
             why = Some(ALREADY_THERE);
         }
         if let Some(why) = why {
@@ -121,14 +146,20 @@ impl Walk<'_> {
         self.plan.bytes += size;
         self.plan.copies.push(FileCopy { from, source, to: if why.is_some() { aside } else { to } });
     }
+
+    /// Copied as it was, by a run that was given another `--linux-root` for example.
+    fn speaks_of_linux(&self, source: &Path, to: &str) -> bool {
+        apply::is_settings(to)
+            && apply::with_new_paths(self.order, source).is_ok_and(|moved| moved.bytes.is_some())
+    }
 }
 
 fn under(folder: &str, name: &str) -> String {
     if folder.is_empty() { name.to_owned() } else { format!("{folder}/{name}") }
 }
 
-/// Copied by an earlier run. Settings and saves are read too.
-fn is_same(a: &Path, b: &Path) -> bool {
+/// Settings and saves are read too.
+pub fn is_same(a: &Path, b: &Path) -> bool {
     let about = |path: &Path| -> io::Result<(u64, SystemTime)> {
         let about = fs::metadata(files::long_path(path))?;
         Ok((about.len(), about.modified()?))

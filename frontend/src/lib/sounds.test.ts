@@ -238,6 +238,7 @@ describe('a theme that ships an audio file', () => {
 
 describe('Rest mode', () => {
   // A running context holds an audio stream, and a Modern Standby PC stays busy for it.
+  // spec 10 R52
   it('suspends the context and keeps it suspended until the wake', async () => {
     const s = await load()
     const calls: string[] = []

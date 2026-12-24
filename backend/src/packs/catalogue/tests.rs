@@ -7,7 +7,7 @@ use super::{
     super::testing::{console, id, shipped, write_local},
     *,
 };
-use crate::server::testing::TestServer;
+use crate::{emulators::testing::pretend_installed, server::testing::TestServer};
 
 fn config(server: &TestServer, name: &str) -> PathBuf {
     server.app.paths.config_file(name)
@@ -33,6 +33,7 @@ fn with_packs() -> TestServer {
         &json!({"id": "tube", "kind": "app", "label": "Tube", "platform": "App", "color": "#ff0000",
             "launch": {"path": "/bin/tube"}}),
     );
+    pretend_installed(&server.app, &id("gamecube"));
     server
 }
 
@@ -219,6 +220,9 @@ fn a_pack_installed_by_the_other_system_makes_no_tile() {
         let server = TestServer::on(system);
         let install = json!({"provider": "flatpak", "appIds": ["org.example.X"]});
         write_local(&server, "x", &console("x", json!({"windows": null, "install": install})));
+        if is_there {
+            pretend_installed(&server.app, &id("x"));
+        }
         merge_grid(&server.app).unwrap();
         assert_eq!(tiles(&server.app).unwrap().iter().any(|tile| tile.id.as_str() == "x"), is_there);
     }

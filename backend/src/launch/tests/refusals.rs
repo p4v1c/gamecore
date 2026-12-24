@@ -155,7 +155,7 @@ async fn a_launch_says_what_it_does_in_order() {
     let run =
         start(&server.app, plan("nes", "a.nes", PlanKind::Game, Some(pack("nes", json!({}))))).await.unwrap();
     let (names, shown) = events_until(&mut client, "game:presented").await;
-    assert_eq!(names, ["game:loading", "game:started", "game:presented"]);
+    assert_eq!(names, ["standby:exit", "game:loading", "game:started", "game:presented"]);
     assert_eq!(shown, json!({"game_key": "a.nes", "system_id": "nes", "session": run, "window": true}));
     let (_, ready) = events_until(&mut client, "game:ready").await;
     assert_eq!(ready["reason"], "painted");

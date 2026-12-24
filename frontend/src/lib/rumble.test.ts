@@ -14,6 +14,11 @@
  * that seems broken.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+/** The pad that drives the interface: useGamepad decides, useGamepad.test.ts covers it. */
+let active: number | null = 0
+vi.mock('../hooks/useGamepad', () => ({ getActiveGamepadIndex: () => active }))
+
 import {
   clearThemeRumble, rumble, rumbleForGpEvent, rumbleSettings, setThemeRumble,
 } from './rumble'
@@ -34,6 +39,7 @@ function padWithActuator() {
 }
 
 beforeEach(() => {
+  active = 0
   localStorage.clear()
   clearThemeRumble()
   vi.unstubAllGlobals()
@@ -130,6 +136,16 @@ describe('a pattern is bounded, not trusted', () => {
     // 50 played, then the 20ms gap the theme asked for.
     expect(effects[1].startDelay).toBe(70)
   })
+})
+
+it('vibrates the pad that acts, not the first of the list', () => {
+  const first = vi.fn(async () => {}), second = vi.fn(async () => {})
+  vi.stubGlobal('navigator', { getGamepads: () => [
+    { vibrationActuator: { playEffect: first } }, { vibrationActuator: { playEffect: second } }] })
+  active = 1
+  rumble({ duration: 50 })
+  expect(second).toHaveBeenCalledTimes(1)
+  expect(first).not.toHaveBeenCalled()
 })
 
 describe('no pad, no crash', () => {

@@ -2,7 +2,7 @@
  * One layout, three surfaces — the seam, tested where it can actually break.
  *
  * The settings screen and the power menu used to live under
- * `config/themes/_shared/` and be imported by relative path from each theme.
+ * a folder of the themes and be imported by relative path from each theme.
  * They are host code now, handed to themes through `sdk.defaults`, and drawn by
  * the built-in UI directly.
  *
@@ -55,12 +55,12 @@ describe('the seam themes reach the shared screens through', () => {
     expect((s.defaults as Record<string, unknown>).createPowerView).toBe(defaults.createPowerView)
   })
 
-  it('gives a surface no extra class when it asks for no skin', () => {
+  it('gives a surface no extra class when it asks for no skin', async () => {
     // A theme passes no skin: its own stylesheet colours the screen from
     // `:root`, and an unasked-for class here could outrank it.
     const Screen = defaults.createSettings(sdk(), {}, {}) as React.ComponentType<{ onClose: () => void }>
     const { container } = render(<Screen onClose={() => {}} />)
-    expect(container.querySelector('.gcs-set')?.className).toBe('gcs-set')
+    await waitFor(() => expect(container.querySelector('.gcs-set')?.className).toBe('gcs-set'))
   })
 })
 
@@ -90,6 +90,7 @@ describe('the built-in settings screen', () => {
     expect(container.querySelector('.gcs-set.gcs-skin-default')).toBeTruthy()
   })
 
+  // spec 10 R60
   it('opens even when nothing on the box answers', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new Error('no box') }))
     const { container } = render(<SettingsScreen onClose={() => {}} />)

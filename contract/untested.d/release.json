@@ -1,0 +1,9 @@
+{
+  "rules": {
+    "11 R99": "scripts/theme-versions.test.mjs, where check-tree does not look",
+    "11 R109": "scripts/next-version.test.mjs, where check-tree does not look",
+    "11 R110": "scripts/next-version.test.mjs, where check-tree does not look",
+    "11 R111": "scripts/workflows.test.mjs, where check-tree does not look",
+    "11 R112": "scripts/package.test.mjs, where check-tree does not look. The sources of the interface are not shipped any more: nothing is built on the player's PC"
+  }
+}

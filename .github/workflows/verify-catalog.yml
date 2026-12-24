@@ -1,0 +1,47 @@
+name: Verify the catalogue upstream
+
+# Weekly and never on a push: a slow GitHub must not turn a build red. A finding opens one issue, or adds to the
+# open one: nobody reads a red mark in a tab.
+on:
+  schedule:
+    - cron: '17 4 * * 1' # Mondays, 04:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Ask upstream for everything the packs install
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          code=0
+          node scripts/verify-catalog.mjs > report.txt 2>&1 || code=$?
+          cat report.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+      - name: Say it in the open issue, or in a new one
+        if: steps.verify.outputs.code != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          printf 'Some packs name a download that is gone. A new console cannot install them.\n\n```\n%s\n```\n\n%s\n' \
+            "$(tail -c 50000 report.txt)" "$RUN" > body.md
+          open=$(gh issue list --label catalogue-upstream --state open --json number --jq '.[0].number // empty')
+          if [ -n "$open" ]; then
+            gh issue comment "$open" --body-file body.md
+          else
+            gh label create catalogue-upstream --force
+            gh issue create --title 'Catalogue: a download is gone' --label catalogue-upstream --body-file body.md
+          fi

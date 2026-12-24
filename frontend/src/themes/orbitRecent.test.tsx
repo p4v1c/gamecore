@@ -9,25 +9,25 @@ const systems = [
   { id: 'youtube', kind: 'app', label: 'YouTube', platform: 'Web' },
   { id: 'twitch', type: 'application', label: 'Twitch', platform: 'Media' },
 ]
-const games = Array.from({ length: 8 }, (_, i) => ({ filename: `Game ${i}.iso`, display_name: `Game ${i}`, path: `/test/${i}.iso` }))
+const games = Array.from({ length: 8 }, (_, i) => ({ system_id: 'rpcs3', filename: `Game ${i}.iso`, display_name: `Game ${i}`, path: `/test/${i}.iso` }))
 const history = games.map((g, i) => ({ system_id: 'rpcs3', game_key: g.filename,
   last_played: `2026-09-${String(20 - i).padStart(2, '0')}T12:00:00Z`, total_secs: 100 }))
 
 async function recent(entries: unknown[]) {
   const { createHomeHooks } = await load('views/home/hooks')
-  const list = vi.fn(async (_id: string) => games)
-  const sdk = { ui: React, api: { playtime: { all: async () => entries }, games: { list } },
+  const all = vi.fn(async () => games)
+  const sdk = { ui: React, api: { playtime: { all: async () => entries }, games: { all } },
     format: { gameName: (s: string) => s }, system: { onWsEvent: () => () => {} } }
   const { useRecent } = createHomeHooks(sdk, {}, {})
   const hook = renderHook(() => useRecent(systems))
   await waitFor(() => expect(hook.result.current).toHaveLength(6))
-  return { rows: hook.result.current as { kind: string; systemId: string; gameKey: string; title: string }[], list }
+  return { rows: hook.result.current as { kind: string; systemId: string; gameKey: string; title: string }[], all }
 }
 
 it('does not reserve home slots for unused apps when six games were used more recently', async () => {
-  const { rows, list } = await recent(history)
+  const { rows, all } = await recent(history)
   expect(rows.map(r => r.title)).toEqual(['Game 0', 'Game 1', 'Game 2', 'Game 3', 'Game 4', 'Game 5'])
-  expect(list.mock.calls).toEqual([['rpcs3']])
+  expect(all).toHaveBeenCalledTimes(1)
 })
 
 it('ranks apps by actual usage among games within the same six slots', async () => {

@@ -1,0 +1,3 @@
+#!/bin/sh
+# What this PC opens when it starts: gamecore-session-select status|gamecore|desktop
+exec /usr/lib/gamecore/gamecore-session select "$@"

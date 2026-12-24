@@ -1,0 +1,3 @@
+#!/bin/sh
+# Installs, updates and removes GameCore: gamecore-setup help
+exec /usr/lib/gamecore/gamecore-setup "$@"

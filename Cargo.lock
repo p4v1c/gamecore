@@ -737,12 +737,9 @@ dependencies = [
 name = "helper"
 version = "0.0.0"
 dependencies = [
- "ed25519-dalek",
- "flate2",
  "rustix",
  "serde_json",
- "sha2",
- "tar",
+ "tempfile",
 ]
 
 [[package]]

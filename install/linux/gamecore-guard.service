@@ -1,0 +1,14 @@
+# There while GameCore is being replaced: puts one whole version back when the PC was cut.
+[Unit]
+Description=GameCore, repairing a cut update
+After=local-fs.target
+Before=gamecore-backend.service display-manager.service
+RequiresMountsFor=@ROOT@
+ConditionPathExists=/var/lib/gamecore/update/plan.json
+
+[Service]
+Type=oneshot
+ExecStart=/var/lib/gamecore/update/gamecore-setup guard
+
+[Install]
+WantedBy=multi-user.target graphical.target

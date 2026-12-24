@@ -1,0 +1,3 @@
+# A pad or a Bluetooth adapter plugged in later may wake the PC too. The program decides what is a pad.
+ACTION=="add", SUBSYSTEM=="input", KERNEL=="input[0-9]*", RUN+="/usr/lib/gamecore/gamecore-wake-setup --device %S%p"
+ACTION=="add", SUBSYSTEM=="bluetooth", ENV{DEVTYPE}=="host", RUN+="/usr/lib/gamecore/gamecore-wake-setup --device %S%p"

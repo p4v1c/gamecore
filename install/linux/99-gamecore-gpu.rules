@@ -1,0 +1,2 @@
+# An AMD card at its full clock: between two scenes it slows down, and the game stutters.
+SUBSYSTEM=="drm", KERNEL=="card[0-9]*", DRIVERS=="amdgpu", ATTR{device/power_dpm_force_performance_level}="high"

@@ -88,6 +88,17 @@ test('it hides with its game, and comes back under the cover', () => {
 })
 
 // spec 05 R79
+test('a page that comes back without a game takes the bezel of the one before down', () => {
+  const { ipc, windows } = rig()
+  ipc['overlay:show'](PSP)
+  ipc['shell:session-screen']({ owned: true })
+  assert.ok(!windows[0].destroyed)
+  // The game ended while the page was away: it never hears the stop.
+  ipc['shell:session-screen']({ owned: false })
+  assert.ok(windows[0].destroyed)
+})
+
+// spec 05 R79
 test('the interface comes back when the bezel leaves, not over a game', () => {
   for (const owned of [false, true]) {
     const { ipc, main, state } = rig()

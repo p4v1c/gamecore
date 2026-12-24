@@ -80,6 +80,8 @@ function register({ app, ipcMain, screen, getWindow, sessionOwnsScreen, raiseCov
     const win = getWindow()
     if (win && !sessionOwnsScreen()) win.show()
   })
+  // A game that ended while the page was away: the page that comes back has no stop to relay.
+  ipcMain.on('shell:session-screen', (_, { owned }) => { if (!owned) bezel.close() })
   // A TV that changes mode. `screen` does not answer before the app is ready.
   app.whenReady().then(() => {
     for (const event of ['display-metrics-changed', 'display-added', 'display-removed']) screen.on(event, bezel.refit)

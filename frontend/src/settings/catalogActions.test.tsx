@@ -54,6 +54,7 @@ async function shared() {
   const onLeave = vi.fn()
   const { container } = render(createElement(Page, { active: true, onLeave }))
   await waitFor(() => expect(container.querySelector('.gcs-grp')).toBeTruthy())
+  await act(async () => {})   // the rows are drawn before the page listens for them
   await press('confirm', 'dpad-down')
   const rows = () => [...container.querySelectorAll('.gcs-pack')].map(r => r.textContent)
   return { container, rows, onLeave }

@@ -17,3 +17,5 @@ ExecStart=@ROOT@/shell/GameCore --ozone-platform=x11
 Restart=on-failure
 RestartSec=3
 TimeoutStopSec=10
+# Electron crashes when its helpers are told to end at the same time as itself.
+KillMode=mixed

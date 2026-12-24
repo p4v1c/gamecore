@@ -257,6 +257,8 @@ mod tests {
         assert!(server.contains("\nRestart=always\n") && server.contains("\nStartLimitIntervalSec=0\n"));
         let interface = text!("gamecore-ui.service");
         assert!(interface.contains("\nRestart=on-failure\nRestartSec=3\n"));
+        // Told to end with its helpers, Electron dumps its memory and "failed" is what stays.
+        assert!(interface.contains("\nKillMode=mixed\n"));
     }
 
     #[test]

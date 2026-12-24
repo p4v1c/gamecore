@@ -99,4 +99,22 @@ None shows in a recording, so none is in `contract/differences.d/`.
 
 ## Tried and not tried
 
-`setup/src/linux/testing.rs` gives a PC in a folder: files are real, programs answer what the test says. The machine GameCore-Manjaro shows the rest.
+`setup/src/linux/testing.rs` gives a PC in a folder: files are real, programs answer what the test says.
+
+In the machine GameCore-Manjaro (Plasma, btrfs, 2026-12-24), with a development release:
+
+| Tried | Seen |
+|---|---|
+| dry run | lists every change, changes nothing |
+| install, restart | the home screen without a hand |
+| interface, server, window manager, session killed | all back within 20 s |
+| desktop once, restart | Plasma, then GameCore again |
+| application: open, open twice, close | server and Caddy live with it |
+| update as an application, return on the console | the interface comes back by itself |
+| power cut between two renames | the guard gives the old version back, whole |
+| archive with a byte more, link to `/etc/shadow` in its place | refused |
+| uninstall with `--remove-packages`, restart | the sign-in screen of before |
+
+After an uninstall there stay: `/userdata`, the packages something else needs now, the graphics driver, Caddy's own `/var/lib/caddy`, and an empty `/var/lib/gamecore/setup.lock` (the lock is held until the program ends).
+
+Not tried: a real NVIDIA, AMD or Intel card, KWin for X11 (Manjaro does not offer it any more), real sleep and waking by a pad, a PC that a Python edition installed (only its files, in the tests), the emulators, the password and the addons, whose code was not in the trial's release.

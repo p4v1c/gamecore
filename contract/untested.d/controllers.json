@@ -1,8 +1,8 @@
 {
   "routes": {},
   "rules": {
-    "06 R18": "until packs: packs::pads::release writes the files; which packs and players are asked is tested in profiling.rs and roster_tests.rs",
-    "06 R19": "until packs: the multitap is in the settings of the emulators, written by packs::pads",
+    "06 R18": "packs::pads::release writes the files and has its own tests; which packs and players are asked is tested in profiling.rs and roster_tests.rs",
+    "06 R19": "until emulators: no ported pack has a multitap; it is written by packs::pads",
     "06 R29": "until launch: leave.rs answers a failed suspend with `failed` and has no call that ends a game; a test needs a game in front",
     "06 R31": "needs a real SDL: seen in the Manjaro machine with an invented pad, two presses 100 ms apart gave one gp:guide",
     "06 R35": "until launch: a test needs the browser in front",
@@ -10,7 +10,7 @@
     "06 R44": "no index is counted from the kernel's keys any more: SDL gives its own",
     "06 R53": "the guard of the server is before every route: contract/recordings/*/1711-socket-foreign-origin and backend/src/server/tests.rs",
     "06 R58": "which Flatpak branch starts is asked by platform::Programs, not by the controllers",
-    "06 R60": "until packs: inputs.rs takes the library of the emulator; the pack that finds none must refuse",
+    "06 R60": "until emulators: no ported pack asks an SDL of its own yet; inputs.rs takes the library of the emulator; the pack that finds none must refuse",
     "06 R66": "platform/src/sdl/probe.rs asks each time in a new process; a test needs a real SDL"
   }
 }

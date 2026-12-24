@@ -273,7 +273,13 @@ mod tests {
         }
         pack["label"] = format!("The {}", pack["id"].as_str().unwrap()).into();
         let pack = Arc::new(Pack::read(pack, Os::Linux).unwrap().unwrap());
-        ListedPack { pack, origin: PackOrigin::Shipped, logo: None, is_removed: false }
+        ListedPack {
+            pack,
+            origin: PackOrigin::Shipped,
+            logo: None,
+            is_removed: false,
+            restricted: Vec::new(),
+        }
     }
 
     fn emulators() -> Vec<ListedPack> {

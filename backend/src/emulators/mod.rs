@@ -99,7 +99,7 @@ pub mod testing {
                 for part in parts {
                     let file = app.paths.emulators().join(part.dir).join(part.entry);
                     std::fs::create_dir_all(file.parent().unwrap()).unwrap();
-                    std::fs::write(file, "").unwrap();
+                    platform::files::write_atomically(&file, b"").unwrap();
                 }
             }
         }

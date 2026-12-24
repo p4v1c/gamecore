@@ -1,6 +1,6 @@
 //! What nobody vouched for: archives, wrong folders.
 
-use std::{fs, io::Read, process::Command};
+use std::fs;
 
 use crate::{
     bios::{
@@ -82,43 +82,27 @@ fn a_hostile_or_damaged_archive_is_a_sentence_and_the_rest_goes_on() {
     assert!(!pc.dropped(".work").exists());
 }
 
-const HUGE: &str = "GAMECORE_TEST_HUGE_ZIP";
-const MEMBER: u64 = 128 << 20;
-
-/// Not a test of its own: the process the next one measures. Its peak is of one zip then, not of every test.
-#[test]
-fn opens_a_huge_member() {
-    let Some(zip) = std::env::var_os(HUGE).map(std::path::PathBuf::from) else { return };
-    let limits = super::Limits { spare_room: 0, ..super::Limits::default() };
-    let mut opened = super::Opened::new(zip.with_file_name("work"), &limits);
-    let members = opened.unpack("huge.zip", &zip).unwrap();
-    assert_eq!(fs::metadata(&members[0].1).unwrap().len(), MEMBER);
-    let status = fs::read_to_string("/proc/self/status").unwrap_or_default();
-    println!("{}", status.lines().find(|line| line.starts_with("VmHWM:")).unwrap_or_default());
-}
-
-/// A dropped game, or a bomb: the server must live through it. Measured where the system tells it, on Linux.
+/// A game, or a bomb: a member is held in memory, and the server must live through it.
 // spec 07 R65
 #[test]
-fn a_huge_member_does_not_go_through_the_memory() {
-    let folder = tempfile::tempdir().unwrap();
-    let zip = folder.path().join("huge.zip");
-    let mut writer = zip::ZipWriter::new(fs::File::create(&zip).unwrap());
-    writer.start_file("disc.iso", zip::write::SimpleFileOptions::default()).unwrap();
-    std::io::copy(&mut std::io::repeat(0).take(MEMBER), &mut writer).unwrap();
-    writer.finish().unwrap();
-    let ended = Command::new(std::env::current_exe().unwrap())
-        .args(["--exact", "--nocapture", "bios::intake::tests::opens_a_huge_member"])
-        .env(HUGE, &zip)
-        .output()
-        .unwrap();
-    let said = String::from_utf8_lossy(&ended.stdout);
-    assert!(ended.status.success(), "{said}");
-    let peak = said.split_once("VmHWM:").and_then(|(_, rest)| rest.split_whitespace().next());
-    if let Some(peak) = peak {
-        let kilobytes: u64 = peak.parse().unwrap();
-        assert!(kilobytes << 10 < MEMBER / 2, "it took {kilobytes} kB");
+fn a_huge_member_is_left_in_its_zip() {
+    let mut pc = Console::new();
+    pc.watcher.limits.member = 1000;
+    let zip = zip_of(&[("game.iso", "0".repeat(5000)), ("k", keys())]);
+    let rows = pc.drop(&[("a.zip", &zip), ("b.zip", &zip_of(&[("game.iso", "0".repeat(5000))]))]);
+    assert_eq!(of(&rows, "a.zip").outcome, Outcome::Filed);
+    assert!(rows.iter().any(|row| row.reason == "1 other file in it: not known to GameCore."), "{rows:?}");
+    let nothing = "Nothing in it is a BIOS, firmware or key file GameCore knows.";
+    assert_eq!(of(&rows, "b.zip").reason, nothing);
+
+    // One that lies about its size, in the list of members and before its content.
+    let mut lying = zip_of(&[("game.iso", "0".repeat(5000))]);
+    for (mark, at) in [(b"PK\x01\x02", 24), (b"PK\x03\x04", 22)] {
+        let head = lying.windows(4).position(|bytes| bytes == mark).unwrap();
+        lying[head + at..head + at + 4].copy_from_slice(&10_u32.to_le_bytes());
     }
+    assert_eq!(of(&pc.drop(&[("lying.zip", &lying)]), "lying.zip").outcome, Outcome::Unknown);
+    assert!(super::Limits::default().member <= 256 << 20);
 }
 
 #[test]

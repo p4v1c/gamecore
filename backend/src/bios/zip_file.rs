@@ -70,15 +70,17 @@ pub struct Opened<'a> {
     folder: PathBuf,
     bytes: u64,
     files: usize,
+    /// Members too big to be anything GameCore knows, left where they are.
+    pub skipped: usize,
 }
 
 impl<'a> Opened<'a> {
     pub fn new(folder: PathBuf, limits: &'a Limits) -> Self {
-        Self { limits, folder, bytes: limits.unpacked, files: 0 }
+        Self { limits, folder, bytes: limits.unpacked, files: 0, skipped: 0 }
     }
 
     pub fn is_used(&self) -> bool {
-        self.files > 0
+        self.files > 0 || self.skipped > 0
     }
 
     pub fn clear(&self) {
@@ -107,6 +109,10 @@ impl<'a> Opened<'a> {
             }
             let size = entry.size();
             drop(entry);
+            if size > self.limits.member {
+                self.skipped += 1;
+                continue;
+            }
             self.files += 1;
             if self.files > self.limits.files {
                 return Err(self.too_many());
@@ -114,16 +120,21 @@ impl<'a> Opened<'a> {
             if files::disk_space(&self.folder)?.free < size.saturating_add(self.limits.spare_room) {
                 return Err(Fault::Later("not enough free space to open it".into()));
             }
-            let file = self.folder.join(self.files.to_string());
-            // One byte more than what is left: a header can lie about the size. Never through the memory: a
-            // dropped game has gigabytes.
-            let mut content = zip.by_index(index)?.take(self.bytes.saturating_add(1));
-            let written = io::copy(&mut content, &mut File::create(&file)?)?;
+            // One byte more than what is left: a header can lie about the size.
+            let most = self.bytes.min(self.limits.member);
+            let mut content = Vec::with_capacity(usize::try_from(size).unwrap_or_default());
+            zip.by_index(index)?.take(most.saturating_add(1)).read_to_end(&mut content)?;
+            let written = content.len() as u64;
             let Some(left) = self.bytes.checked_sub(written) else {
                 let limit = self.limits.unpacked >> 30;
                 return Err(Fault::Refused(format!("It expands to more than {limit} GB.")));
             };
             self.bytes = left;
+            if written > self.limits.member {
+                return Err(Fault::damaged());
+            }
+            let file = self.folder.join(self.files.to_string());
+            files::write_atomically(&file, &content)?;
             members.push((format!("{name}/{member}"), file));
         }
         Ok(members)

@@ -51,7 +51,7 @@ Files that are not on the receipt are the player's (saves, settings): an update 
 
 ## Archives
 
-`archive.rs` reads zip and 7z. Names that lead out of the folder on **either** system are refused (`..`, `C:x`, `CON`, `a:b`, a name that ends with a dot), links too, and there are limits on the number of files, their size and the memory of a 7z. Files go straight to `.staging`, each flushed: they need no atomic write there. Those an archive marks as programs may run once unpacked.
+`archive.rs` reads zip and 7z. Names that lead out of the folder on **either** system are refused (`..`, `C:x`, `CON`, `a:b`, a name that ends with a dot), links too, and there are limits on the number of files, their size and the memory. Each file is written with `write_atomically`: slow (35 s for RetroArch on an SSD), because `platform::files` has no writer that takes a stream. The files an archive marks as programs may run once unpacked.
 
 **Decision P7: `sevenz-rust2` stays, `7zr.exe` is not needed.** Tried on RetroArch 1.22.2 (LZMA2 with BCJ2, 202 MB): 14 808 files, each with the same SHA-256 as the output of 7-Zip 26.02. To try a new version by hand, see the ignored test of `archive/tests.rs`.
 

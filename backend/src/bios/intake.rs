@@ -27,6 +27,11 @@ pub struct Limits {
     pub file: u64,
     /// What one dropped archive may unpack to, with those inside it.
     pub unpacked: u64,
+    /// Of one member, which is held in memory. A DSi NAND, the largest file that is known, has 240 MB; a
+    /// game in a zip has gigabytes.
+    // ponytail: a zip in a zip above it is not opened; no limit is needed once `platform::files` has a
+    // writer that takes a stream.
+    pub member: u64,
     /// The list of members of a zip: all of it is read in memory.
     pub members_size: u64,
     /// Left on the disk, whatever an archive holds.
@@ -42,6 +47,7 @@ impl Default for Limits {
             rows: 100,
             file: 2 << 30,
             unpacked: 4 << 30,
+            member: 256 << 20,
             members_size: 4 << 20,
             spare_room: 1 << 30,
             depth: 3,
@@ -190,7 +196,7 @@ fn recognise_one(
             missed += 1;
         }
     }
-    Ok((found, missed))
+    Ok((found, missed + archive.skipped))
 }
 
 fn starts_with(path: &Path, magic: &[u8]) -> bool {

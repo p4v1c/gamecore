@@ -18,6 +18,9 @@ const SPARE_ROOM: u64 = 200 << 20;
 /// RetroArch, the largest, unpacks to less than 1 GB.
 const MAX_UNPACKED: u64 = 8 << 30;
 const MAX_ENTRIES: usize = 100_000;
+/// Each file is held in memory. The largest program of an emulator has less than 200 MB.
+// ponytail: `platform::files` has no writer that takes a stream; use it when it has one.
+const MAX_FILE: u64 = 1 << 30;
 /// For the dictionary of a 7z, in KiB. RetroArch's asks for 64 MiB.
 const MAX_MEMORY: usize = 1 << 20;
 const SEVENZ_MAGIC: &[u8] = b"7z\xbc\xaf\x27\x1c";
@@ -156,7 +159,7 @@ fn check(entries: Vec<Entry>, into: &Path, exclude: &[&str]) -> Result<Vec<Optio
     }
     let size = entries.iter().fold(0_u64, |size, entry| size.saturating_add(entry.size));
     need_room(into, size)?;
-    if size > MAX_UNPACKED {
+    if size > MAX_UNPACKED || entries.iter().any(|entry| entry.size > MAX_FILE) {
         return Err(Error::conflict("the archive is larger than allowed"));
     }
     Ok(entries
@@ -244,12 +247,12 @@ impl<'a> Writer<'a> {
         {
             fs::create_dir_all(folder)?;
         }
-        // Half a file harms nobody here: nothing leaves this folder before all of it is written.
-        let mut written = File::create(&path)?;
-        if io::copy(&mut file.take(size.saturating_add(1)), &mut written)? != size {
+        let mut bytes = Vec::new();
+        file.take(size + 1).read_to_end(&mut bytes)?;
+        if bytes.len() as u64 != size {
             return Err(io::Error::other("a file has not the size it announced"));
         }
-        written.sync_all()?;
+        files::write_atomically(&path, &bytes)?;
         if may_run {
             self.programs.push(path);
         }

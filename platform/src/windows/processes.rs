@@ -56,7 +56,7 @@ impl Processes for WindowsProcesses {
     }
 
     /// The name alone tells the job from every other: 128 random bits, gone with the boot. The pid and its
-    /// date are for the present edition, after a downgrade.
+    /// date are for the Python edition, after a downgrade.
     fn reopen(&self, saved: &SavedTree, _command: &[OsString]) -> Option<Box<dyn Tree>> {
         let name = saved.job.as_ref()?;
         let job = Job::open(name)?;

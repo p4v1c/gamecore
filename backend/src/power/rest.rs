@@ -28,7 +28,7 @@ const LONGEST_SLEEP: Duration = Duration::from_secs(365 * 24 * 3600);
 const REOPEN_AFTER: Duration = if cfg!(test) { Duration::from_secs(2) } else { Duration::from_secs(60) };
 /// The program of the system has its own limit inside this one.
 const OFF_LIMIT: Duration = Duration::from_secs(70);
-/// What Discord gets to save its sign-in, as in the present editions.
+/// What Discord gets to save its sign-in, as in the Python editions.
 const DISCORD_PATIENCE: Duration = Duration::from_secs(3);
 const LEAVING: &str = "GameCore is closing.";
 const GOING_OFF: &str = "The box is turning off.";

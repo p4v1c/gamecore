@@ -1,6 +1,9 @@
 //! Text rules that must give what Python gave: names and dates made with them are on the players' disks.
 
+use std::sync::LazyLock;
+
 use jiff::{Timestamp, tz::TimeZone};
+use regex::Regex;
 
 /// Python's `Path(name).suffix`: from the last dot, unless it is the first or the last character.
 pub fn suffix(name: &str) -> &str {
@@ -20,6 +23,34 @@ pub fn stem(name: &str) -> &str {
 /// The last component of a path written with either slash.
 pub fn base_name(path: &str) -> &str {
     path.rsplit(['/', '\\']).next().unwrap_or(path)
+}
+
+/// A number in the digits of any script, in ASCII and without zeros in front.
+pub fn plain_number(digits: &str) -> String {
+    let digits: String = digits.chars().map(ascii_digit).collect();
+    let short = digits.trim_start_matches('0');
+    if short.is_empty() { "0".to_owned() } else { short.to_owned() }
+}
+
+#[expect(clippy::unwrap_used, reason = "a constant pattern, compiled by the tests")]
+static DIGIT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^\d$").unwrap());
+
+/// The digits of every script stand in Unicode ten by ten, zero first.
+fn ascii_digit(digit: char) -> char {
+    if digit.is_ascii() {
+        return digit;
+    }
+    let is_digit =
+        |code: u32| char::from_u32(code).is_some_and(|other| DIGIT.is_match(other.encode_utf8(&mut [0; 4])));
+    let before = (1..10).take_while(|back| is_digit(u32::from(digit).saturating_sub(*back))).count();
+    char::from_digit(before as u32, 10).unwrap_or('0')
+}
+
+/// Whether Windows would look for this path on another PC, and send it the player's password: `\\pc`, with
+/// either slash, or `\??\UNC\pc`.
+pub fn is_network_path(path: &str) -> bool {
+    let path = path.replace('\\', "/");
+    path.starts_with("//") || path.starts_with("/??")
 }
 
 /// A date as the playtime tables hold it. They are compared as text, so the shape never changes:
@@ -64,6 +95,16 @@ mod tests {
             ("", "", ""),
         ] {
             assert_eq!((stem(name), suffix(name)), (wanted_stem, wanted_suffix), "{name:?}");
+        }
+    }
+
+    #[test]
+    fn another_pc_is_known_by_its_path() {
+        for path in [r"\\pc\a", "//pc/a", r"\/pc\a", r"/\pc/a", r"\??\UNC\pc\a"] {
+            assert!(is_network_path(path), "{path}");
+        }
+        for path in ["/pc/a", r"C:\a", r"\a", "", "?"] {
+            assert!(!is_network_path(path), "{path}");
         }
     }
 

@@ -1,5 +1,5 @@
 //! The one thread that calls SDL: it opens each pad as it arrives, keeps a snapshot, and sends what is
-//! pressed. Port of the present `platform/gamepads.py`. Spec 06 §1.1.
+//! pressed. Port of the Python `platform/gamepads.py`. Spec 06 §1.1.
 
 use std::{
     collections::{HashMap, HashSet},

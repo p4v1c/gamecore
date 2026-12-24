@@ -223,7 +223,7 @@ fn write_lines(lines: &Receiver<Message>, files: &Files, lost: &AtomicU64) {
     }
 }
 
-/// As the present edition writes them.
+/// As the Python edition writes them.
 fn level_name(level: Level) -> &'static str {
     match level {
         Level::Error => "ERROR",

@@ -210,7 +210,7 @@ fn filed_under(paths: &Paths, old: &PackId, new: &Pack, rom: &Path, name: &str) 
         add(paths.covers(), format!("{stem}{suffix}"), "cover");
     }
     add(paths.metadata(), format!("{stem}.json"), "metadata");
-    // As the present editions named it, and as this one does.
+    // As the Python editions named it, and as this one does.
     let folders = BTreeSet::from([names::media_key(name), media::folder_name(name)]);
     for folder in folders {
         add(paths.media(), folder, "media");

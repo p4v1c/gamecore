@@ -79,7 +79,7 @@ pub fn write(scheme: &GUID, timer: &Timer, seconds: u32) -> Result<()> {
     done(code, timer.name)
 }
 
-/// As the notes of the present edition write it: `381b4222-f694-41f0-9685-ff5bb260df2e`.
+/// As the notes of the Python edition write it: `381b4222-f694-41f0-9685-ff5bb260df2e`.
 pub fn name(scheme: &GUID) -> String {
     format!("{scheme:?}").to_ascii_lowercase()
 }

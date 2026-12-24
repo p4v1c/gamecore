@@ -1,6 +1,6 @@
 //! `playtime.db`: who played what, and for how long. Spec 01 §3.4.
 //!
-//! The present edition must still open this file: same tables, same text dates, no WAL. Its `sessions` table
+//! The Python edition must still open this file: same tables, same text dates, no WAL. Its `sessions` table
 //! was never written; it is left where it exists and not created.
 
 use std::{
@@ -106,7 +106,7 @@ fn is_of_the_disk(error: &rusqlite::Error) -> bool {
     )
 }
 
-/// The shape of the tables is their version: the present edition writes no number.
+/// The shape of the tables is their version: the Python edition writes no number.
 fn upgrade(connection: &mut Connection) -> rusqlite::Result<()> {
     // Dropped without a commit, it rolls back: nobody ever sees half a schema.
     let change = connection.transaction()?;

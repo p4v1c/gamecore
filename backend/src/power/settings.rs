@@ -103,7 +103,7 @@ mod tests {
         assert_eq!(settings.screensaver_mins, 1);
     }
 
-    /// The present server took these values as they were: the wake stopped before the screen came back.
+    /// The Python server took these values as they were: the wake stopped before the screen came back.
     #[test]
     fn a_file_written_by_hand_breaks_nothing() {
         let settings = read(json!({"enabled": "no", "screensaver_mins": null, "wake_settle_secs": "soon"}));

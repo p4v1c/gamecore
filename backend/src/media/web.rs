@@ -48,7 +48,7 @@ const SCRAPER: &[(&str, &str)] = &[("user-agent", "gamescrape/2.0")];
 pub fn page(app: &App, url: &Url, caller: Caller) -> Answer<Vec<u8>> {
     match bytes(app, url, caller, PAGE_LIMIT, PAGE_BYTES) {
         Ok(bytes) => Ok(Some(bytes)),
-        Err(DownloadError::Status { code, .. }) if !is_transient(code) => Ok(None),
+        Err(DownloadError::Status(code)) if !is_transient(code) => Ok(None),
         Err(error) => Err(Unreachable(format!("{}: {error}", url.host()))),
     }
 }
@@ -167,7 +167,7 @@ impl Pretended {
         match pages.map(|pages| pages(url.reveal())) {
             Some((200, body)) => Ok(body),
             None | Some((0, _)) => Err(locked(())),
-            Some((code, _)) => Err(DownloadError::Status { code, retry_after: None }),
+            Some((code, _)) => Err(DownloadError::Status(code)),
         }
     }
 }

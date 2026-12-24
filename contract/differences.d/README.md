@@ -1,4 +1,4 @@
-One JSON file per package: every answer that is not the one of the present edition any more, and why.
+One JSON file per package: every answer that is not the one of the Python edition any more, and why.
 
 ```json
 [

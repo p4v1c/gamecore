@@ -22,12 +22,8 @@ use std::{fs, io, path::Path, sync::Arc};
 
 use tokio::sync::Mutex;
 
-use crate::{
-    foundation::{json_store::JsonStore, paths::Paths},
-    server::Task,
-};
+use crate::foundation::{json_store::JsonStore, paths::Paths};
 
-pub use declared_saves::has_separate_saves;
 pub use game_settings::apply_game_settings;
 pub use late_saves::wait_late_saves;
 pub use people::{active, remember_theme};
@@ -65,9 +61,4 @@ fn make_folder(path: &Path) -> io::Result<()> {
         Err(error) if error.kind() != io::ErrorKind::AlreadyExists => Err(error),
         _ => Ok(()),
     }
-}
-
-/// What runs beside the server for as long as it lives.
-pub fn background() -> Vec<Task> {
-    Vec::new()
 }

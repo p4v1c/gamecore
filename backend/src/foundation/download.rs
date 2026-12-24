@@ -38,10 +38,7 @@ pub struct Fetch<'a> {
 #[derive(Debug)]
 pub enum DownloadError {
     /// The server's own answer: 403, 404, 429.
-    Status {
-        code: u16,
-        retry_after: Option<Duration>,
-    },
+    Status(u16),
     /// Led to a host nobody asked for.
     Refused(String),
     TooBig,
@@ -55,7 +52,7 @@ pub enum DownloadError {
 impl fmt::Display for DownloadError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Self::Status { code, .. } => write!(f, "the server answered {code}"),
+            Self::Status(code) => write!(f, "the server answered {code}"),
             Self::Refused(host) => write!(f, "led to {host}, which is not allowed"),
             Self::TooBig => f.write_str("the file is larger than allowed"),
             Self::TimedOut => f.write_str("the server did not answer in time"),
@@ -176,13 +173,7 @@ impl Downloader {
                     Some(location) => url = url.join(location),
                     None => return Err(DownloadError::Network("a redirect without an address".into())),
                 },
-                code => {
-                    let retry_after = header("retry-after").and_then(|seconds| seconds.trim().parse().ok());
-                    return Err(DownloadError::Status {
-                        code,
-                        retry_after: retry_after.map(Duration::from_secs),
-                    });
-                }
+                code => return Err(DownloadError::Status(code)),
             }
         }
         Err(DownloadError::Network("too many redirects".into()))
@@ -303,12 +294,8 @@ mod tests {
 
     #[test]
     fn the_answer_of_the_server_is_told() {
-        let (url, _server) = server(vec![answer("429 Too Many\r\nRetry-After: 7", "")]);
-        let Err(DownloadError::Status { code, retry_after }) = Downloader::new("v1").bytes(&fetch(&url))
-        else {
-            panic!("an error is expected");
-        };
-        assert_eq!((code, retry_after), (429, Some(Duration::from_secs(7))));
+        let (url, _server) = server(vec![answer("429 Too Many", "")]);
+        assert!(matches!(Downloader::new("v1").bytes(&fetch(&url)), Err(DownloadError::Status(429))));
     }
 
     #[test]

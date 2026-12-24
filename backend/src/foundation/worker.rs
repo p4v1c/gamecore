@@ -184,10 +184,6 @@ impl Deadline {
         Self { end: Instant::now() + limit, is_closed: Arc::default() }
     }
 
-    pub fn remaining(&self) -> Duration {
-        self.end.saturating_duration_since(Instant::now())
-    }
-
     /// Runs the write, unless it is too late. `None`: nothing was written.
     pub fn commit<T>(&self, write: impl FnOnce() -> T) -> Option<T> {
         let is_closed = self.is_closed.lock().unwrap_or_else(PoisonError::into_inner);

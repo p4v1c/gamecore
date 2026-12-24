@@ -25,7 +25,7 @@ use crate::{
     server::Task,
 };
 
-pub use ids::names::{media_key, normalize, title_in};
+pub use ids::names::identity;
 pub use routes::routes;
 
 #[derive(Default)]
@@ -101,11 +101,6 @@ pub fn icon(app: &App, tile: &Tile, rom: &Path) -> Option<Vec<u8>> {
 
 fn pack_of(app: &App, tile: &Tile) -> Option<std::sync::Arc<Pack>> {
     packs::pack(app, &PackId::parse(&tile.id.as_str().to_lowercase())?)
-}
-
-/// The next `list` reads the folder again.
-pub fn forget_list(app: &App, system: &SystemId) {
-    app.library.lists.forget(system);
 }
 
 /// `gamecore split-systems`: moves the games of a tile that became several.

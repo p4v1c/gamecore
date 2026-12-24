@@ -3,6 +3,8 @@
 //! `-autoboot_script` there runs a Lua script, whatever its file is called, and Lua starts programs. The text
 //! of `-autoboot_command` can leave its quotes and do the same. So only a game and its media pass.
 
+use crate::foundation::text;
+
 pub const SUFFIX: &str = ".cmd";
 /// The size of MAME's own buffer for the line.
 const LONGEST: usize = 4096;
@@ -38,15 +40,15 @@ pub fn names_a_game(line: &[u8]) -> bool {
     line.len() <= LONGEST && words.all(is_harmless)
 }
 
-/// Those of Python's `str.split`, which the present edition uses, and the quote.
+/// Those of Python's `str.split`, which the Python edition uses, and the quote.
 fn is_blank(letter: char) -> bool {
     letter.is_whitespace() || matches!(letter, '"' | '\x1c'..='\x1f')
 }
 
 fn is_harmless(word: &str) -> bool {
     match word.strip_prefix('-') {
-        // The address of another computer.
-        None => !word.starts_with(r"\\") && !word.starts_with("//"),
+        // `-rp` takes several folders.
+        None => !word.split(';').any(text::is_network_path),
         Some("") => true,
         Some(option) => {
             let option = option.to_ascii_lowercase();
@@ -89,6 +91,11 @@ mod tests {
             "pong -aviwrite C:/x",
             r"pong -rp \\evil.example\roms",
             "pong -rp //evil.example/roms",
+            r"pong -rp x;\\evil.example\roms",
+            "pong -rp x;//evil.example/roms",
+            r"pong -rp \/evil.example/roms",
+            r"pong -cart1 /\evil.example\a.zip",
+            r"pong -rp \??\UNC\evil.example\roms",
             &long,
         ];
         for line in refused {

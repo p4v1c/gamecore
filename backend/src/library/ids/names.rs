@@ -65,31 +65,19 @@ pub fn title_in(file_name: &str) -> String {
 }
 
 /// A title without accents, blanks, marks nor leading article: two spellings of a game give one text.
+///
+/// `media/matching/names.rs` has a twin, which wants its brackets on one line. Both are names of files on the
+/// players' disks, each checked against Python's answers: neither changes, alone or not.
 pub fn normalize(title: &str) -> String {
     let plain: String = title.nfkd().filter(|letter| canonical_combining_class(*letter) == 0).collect();
     let plain = without_tags(&plain.to_lowercase(), " ");
     let plain = ARTICLE_BEHIND.replace(&plain, "$2 $1");
-    let plain = NUMBER.replace_all(&plain, |found: &Captures<'_>| {
-        let digits = found[0].chars().map(ascii_digit).collect::<String>();
-        let short = digits.trim_start_matches('0');
-        if short.is_empty() { "0".to_owned() } else { short.to_owned() }
-    });
+    let plain = NUMBER.replace_all(&plain, |found: &Captures<'_>| text::plain_number(&found[0]));
     let mut plain = plain.into_owned();
     plain.retain(|letter| matches!(letter, 'a'..='z' | '0'..='9'));
     // In this order, and `anotherworld` does become `notherworld`: files are named so.
     let article = ["the", "a", "an"].into_iter().find_map(|article| plain.strip_prefix(article));
     article.map(str::to_owned).unwrap_or(plain)
-}
-
-/// The digits of every script stand in Unicode ten by ten, zero first.
-fn ascii_digit(digit: char) -> char {
-    if digit.is_ascii() {
-        return digit;
-    }
-    let is_digit =
-        |code: u32| char::from_u32(code).is_some_and(|other| NUMBER.is_match(other.encode_utf8(&mut [0; 4])));
-    let before = (1..10).take_while(|back| is_digit(u32::from(digit).saturating_sub(*back))).count();
-    char::from_digit(before as u32, 10).unwrap_or('0')
 }
 
 /// The identity of a game that has nothing but its name. `None` when nothing is left of it: a file called

@@ -24,7 +24,6 @@ use platform::Places;
 use crate::{
     App,
     foundation::{PackId, errors::Result, json_store::JsonStore, paths::Paths, worker::Deadline},
-    server::Task,
 };
 
 pub use catalogue::{
@@ -36,7 +35,7 @@ pub use pack::*;
 pub use plan::{LaunchPlan, PlanKind, PortScript, launch_plan};
 pub use routes::routes;
 pub use seed::{check_place, config_folder, seed_files_present, write_seed};
-pub use tile::{Tile, TileConsole, TileFullscreen, TileUsb};
+pub use tile::{Tile, TileConsole, TileFullscreen};
 
 pub struct State {
     loader: loader::Loader,
@@ -78,11 +77,6 @@ fn places(app: &App, app_ids: &[String]) -> Places {
         home: roots.home.clone(),
         app_ids: app_ids.to_vec(),
     }
-}
-
-/// What runs beside the server for as long as it lives.
-pub fn background() -> Vec<Task> {
-    Vec::new()
 }
 
 /// Blocks the first time.

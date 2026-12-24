@@ -71,18 +71,27 @@ pub fn playtime(app: &App, scope: Scope) -> Result<Vec<PlayRow>> {
     })
 }
 
-/// Adds one session to the active profile. A crash at the start and the settings window of an emulator are
+/// Adds one session to the profile that started it, or to the active one when that one is gone. A crash at the start and the settings window of an emulator are
 /// not play.
-pub fn add_playtime(app: &App, game: &GameKey, played: Duration, ended: ZonedDateTime) -> Result<()> {
+pub fn add_playtime(
+    app: &App,
+    player: Option<&str>,
+    game: &GameKey,
+    played: Duration,
+    ended: ZonedDateTime,
+) -> Result<()> {
     if played.as_secs() <= SHORTEST || game.game_key == settings_key(&game.system_id) {
         return Ok(());
     }
-    let active = people::active(app)?;
+    let player = match player.and_then(|id| people::find(app, id).ok()) {
+        Some(player) => player,
+        None => people::active(app)?,
+    };
     let ended = text::utc_text(ended.timestamp());
     let (key, system) = (&game.game_key, game.system_id.as_str());
     let secs = i64::try_from(played.as_secs())?;
     app.db.run(|connection| {
-        if active.primary {
+        if player.primary {
             connection.execute(
                 "INSERT INTO playtime (game_key, system_id, total_secs, session_count, last_played)
                  VALUES (?1, ?2, ?3, 1, ?4)
@@ -98,7 +107,7 @@ pub fn add_playtime(app: &App, game: &GameKey, played: Duration, ended: ZonedDat
                  ON CONFLICT (profile_id, system_id, game_key) DO UPDATE SET
                      total_secs = total_secs + excluded.total_secs,
                      session_count = session_count + 1, last_played = excluded.last_played",
-                params![key, system, secs, ended, active.id.as_str()],
+                params![key, system, secs, ended, player.id.as_str()],
             )
         }
     })?;
@@ -120,7 +129,7 @@ mod tests {
     }
 
     fn play(app: &App, game: &GameKey, secs: u64, ended: &str) {
-        add_playtime(app, game, Duration::from_secs(secs), ended.parse().unwrap()).unwrap();
+        add_playtime(app, None, game, Duration::from_secs(secs), ended.parse().unwrap()).unwrap();
     }
 
     fn totals(app: &App, scope: Scope) -> Vec<(String, u64, u64)> {

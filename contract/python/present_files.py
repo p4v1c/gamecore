@@ -1,6 +1,6 @@
-"""Make `sandbox/present/`: the files that only the present edition can make. Run once with its Python.
+"""Make `sandbox/present/`: the files that only the Python edition can make. Run once with its Python.
 
-    present_files.py <code root of the present edition> <out folder>
+    present_files.py <code root of the Python edition> <out folder>
 
 The password is `sandbox-password`; the secret is the text below. Neither protects anything.
 """

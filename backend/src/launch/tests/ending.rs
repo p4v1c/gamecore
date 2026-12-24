@@ -44,7 +44,7 @@ async fn a_dead_game_holds_no_place_and_the_next_one_has_its_own_number() {
     assert_eq!(running(&server).await["session"], 2);
 }
 
-// spec 05 R27; 04 R43
+// spec 05 R27, spec 04 R43
 #[tokio::test]
 async fn a_suspended_game_is_woken_to_be_closed() {
     let server = console();
@@ -151,7 +151,7 @@ async fn a_game_that_will_not_end_is_named_and_may_be_closed_again() {
     assert_eq!(ask(&server, "kill", json!(null)).await.0, 200);
 }
 
-// spec 05 R30; 04 R47
+// spec 05 R30, spec 04 R47
 #[tokio::test]
 async fn the_settings_come_back_as_they_were_at_the_close() {
     let server = console();

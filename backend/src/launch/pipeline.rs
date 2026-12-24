@@ -19,7 +19,7 @@ use super::{
 };
 use crate::{
     App, bezels, discord,
-    foundation::{Error, Event, GameKey, RunId, SystemId, errors::Result},
+    foundation::{Error, Event, GameKey, RunId, SystemId, errors::Result, text},
     packs::{self, LaunchPlan, PlanKind, Tile},
     ports, power,
 };
@@ -96,17 +96,13 @@ fn check_rom(app: &App, tile: &Tile, rom: &Path) -> Result<()> {
     let folder = tile.roms_path.as_deref().and_then(|path| app.paths.resolve_data_path(path));
     let folder = folder.ok_or_else(|| Error::bad_request("System has no ROMs path configured"))?;
     // Windows sends the player's password to the PC a path names, as soon as it is looked at.
+    let is_on_network = |path: &Path| text::is_network_path(&path.to_string_lossy());
     let is_elsewhere = is_on_network(rom) && !is_on_network(&folder);
     let inside = || Some(real_path(rom)?.starts_with(real_path(&folder)?));
     if is_elsewhere || inside() != Some(true) {
         return Err(Error::refused(StatusCode::FORBIDDEN, "ROM path is outside the system's ROMs directory"));
     }
     Ok(())
-}
-
-fn is_on_network(path: &Path) -> bool {
-    let path = path.to_string_lossy();
-    path.replace('\\', "/").starts_with("//")
 }
 
 /// With every link followed, as far as the path exists: a pulled disk has its own sentence.
@@ -171,6 +167,9 @@ async fn run(
     let claim = Arc::new(claim);
     let (of_task, claim_of_task) = (app.clone(), claim.clone());
     let work = tokio::spawn(async move {
+        // A refusal too must be read, and asked from the home network the TV may be dark: it would also swallow
+        // the button that leaves the game.
+        let _ = tokio::time::timeout(LIMIT, power::wake(&of_task)).await;
         let (plan, held) = plan.await?;
         prepare_and_start(&of_task, &claim_of_task, plan, held).await
     });
@@ -194,8 +193,6 @@ async fn run(
 
 async fn prepare_and_start(app: &App, claim: &Claim, plan: LaunchPlan, held: Option<File>) -> Result<()> {
     preparation::check(app, &plan).await?;
-    // Asked from the home network, the TV may be dark: it would swallow the button that leaves the game.
-    let _ = tokio::time::timeout(LIMIT, power::wake(app)).await;
     let (of_worker, processes) = (app.clone(), app.machine.processes.clone());
     let most = app.workers.run("games", LIMIT, move || {
         Ok::<_, Error>(of_worker.launch.sessions.most(|| processes.installed_memory()))
@@ -221,7 +218,7 @@ async fn prepare_and_start(app: &App, claim: &Claim, plan: LaunchPlan, held: Opt
         });
     }
     app.events.send(&Event::GameStarted { game: session.plan.game.clone(), session: session.run });
-    power::on_session(app, true);
+    power::on_session(app);
     let shown = window::present(app, &session);
     if let Some(cover) = cover {
         tokio::spawn(cover::follow(app.clone(), cover, session.clone(), shown));
@@ -242,7 +239,5 @@ mod tests {
         let here = folder.path().canonicalize().unwrap();
         assert_eq!(real_path(&folder.path().join("disk/a.nes")), Some(here.join("disk/a.nes")));
         assert_eq!(real_path(&folder.path().join("disk/../../a.nes")), None);
-        assert!(is_on_network(Path::new(r"\\pc\share\a.nes")) && is_on_network(Path::new("//pc/a")));
-        assert!(!is_on_network(Path::new("/pc/a")));
     }
 }

@@ -20,8 +20,9 @@ use crate::{
     power, profiles,
 };
 
-/// For a program that was asked to leave. RetroArch takes half a second, melonDS one and a half.
-const LEAVES: Duration = Duration::from_secs(3);
+/// For a program that was asked to leave. RetroArch takes half a second and melonDS one and a half, on a fast
+/// disk: cut short, the save is lost, and one that is ready sooner is not waited for.
+const LEAVES: Duration = Duration::from_secs(6);
 /// DuckStation holds a save for 5 s of the game's time: this is for a PC that runs it at a third of its speed.
 const LATE_SAVE: Duration = Duration::from_secs(15);
 /// After it was ended by force.
@@ -212,7 +213,7 @@ pub async fn finish(app: &App, session: &Arc<Session>, kept: Option<KeptSettings
         });
     }
     if sessions.front().is_none() {
-        power::on_session(app, false);
+        power::on_session(app);
     }
 }
 
@@ -229,9 +230,9 @@ pub async fn release_saves(app: &App, run: RunId) {
 }
 
 async fn record(app: &App, session: &Arc<Session>, played: Duration) {
-    let (of_worker, game) = (app.clone(), session.plan.game.clone());
+    let (of_worker, game, player) = (app.clone(), session.plan.game.clone(), session.player.clone());
     let recorded = app.workers.run("playtime", LIMIT, move || {
-        profiles::add_playtime(&of_worker, &game, played, jiff::ZonedDateTime::now())
+        profiles::add_playtime(&of_worker, player.as_deref(), &game, played, jiff::ZonedDateTime::now())
     });
     if let Err(error) = recorded.await {
         log::error!("{}: its play time is lost: {}", session.plan.game.game_key, error.words());

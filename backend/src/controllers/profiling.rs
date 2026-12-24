@@ -324,7 +324,7 @@ mod tests {
         assert!(!packs[1].can_release() && packs[2].can_release());
     }
 
-    // spec 06 R64
+    // spec 06 R64, spec 07 R50
     #[test]
     fn a_replaced_pack_without_its_tile_is_left_out() {
         let retired = |grid: Option<&HashSet<String>>| {

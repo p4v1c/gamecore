@@ -15,7 +15,7 @@ use crate::{Result, roots::Roots};
 pub enum PortPermission {
     Allowed,
     NotAllowed,
-    /// Windows: allowed only when the SHA-256 of its content is in the owner's list.
+    /// Windows, and a Linux disk that keeps no permissions: allowed only when the SHA-256 of its content is in the owner's list.
     IfListed,
 }
 

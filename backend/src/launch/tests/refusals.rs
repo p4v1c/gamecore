@@ -83,7 +83,9 @@ async fn a_game_whose_disk_was_pulled_is_refused_with_a_sentence() {
     let detail = "gone is not there any more. If it is on a USB disk, plug the disk in again.";
     let answer = launch(&server, game(&server, "nes/disk/gone.nes")).await;
     assert_eq!(answer, (424, json!({"detail": detail})));
-    assert_eq!(events_until(&mut client, "game:failed").await.1["detail"], detail);
+    let (names, told) = events_until(&mut client, "game:failed").await;
+    // spec 08 R16: on a dark TV nobody would read why.
+    assert_eq!((&names[0], &told["detail"]), (&"standby:exit".into(), &json!(detail)));
     assert!(!server.pc().calls().iter().any(|call| call.contains("spawn")));
 }
 
@@ -126,7 +128,7 @@ async fn a_closed_gate_refuses_with_its_sentence() {
     assert_eq!(launch(&server, app("tv")).await.0, 200);
 }
 
-// spec 05 R6
+// spec 05 R6, spec 08 R84
 #[tokio::test]
 async fn a_missing_accessory_is_said_and_the_game_starts() {
     let server = console();
@@ -139,7 +141,7 @@ async fn a_missing_accessory_is_said_and_the_game_starts() {
         udev_rule: None,
     };
     // The first one is plugged in the fake PC.
-    with_usb.usb = vec![device("057e:0337"), device("1111:2222")];
+    with_usb.usb = vec![device("057E:0337"), device("1111:2222")];
     let mut client = server.app.events.subscribe();
     start(&server.app, plan("wii", "a.iso", PlanKind::Game, Some(Arc::new(with_usb)))).await.unwrap();
     let (_, told) = events_until(&mut client, "game:notice").await;
@@ -235,4 +237,19 @@ async fn nobody_changes_profile_while_a_launch_is_prepared() {
     drop(claim);
     let switched = server.ask(Method::PUT, "/api/profiles/active", &[], switch.into()).await;
     assert_eq!((switched.status.as_u16(), &switched.json()["id"]), (200, &second));
+}
+
+// The next server would not know of the game: a second one would start beside it, on the same saves.
+#[tokio::test]
+async fn a_game_that_cannot_be_written_down_does_not_start() {
+    let server = console();
+    let path = server.app.paths.config_file("session.json");
+    // Something no file can take the place of, on both systems.
+    std::fs::create_dir_all(path.join("in the way")).unwrap();
+    let (status, body) = launch(&server, app("tv")).await;
+    assert_eq!(status, 503);
+    assert_eq!(body["detail"], "TV could not start: GameCore cannot write on its disk. It may be full.");
+    assert!(!server.pc().calls().iter().any(|call| call.contains("spawn")));
+    std::fs::remove_dir_all(&path).unwrap();
+    assert_eq!(launch(&server, app("tv")).await.0, 200);
 }

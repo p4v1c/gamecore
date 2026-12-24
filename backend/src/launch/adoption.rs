@@ -28,7 +28,7 @@ pub async fn adopt(app: &App) {
     }
     // Also when nothing was found, which takes the old file away.
     session_file::save(app).await;
-    power::on_session(app, app.launch.sessions.front().is_some());
+    power::on_session(app);
 }
 
 /// Blocks.

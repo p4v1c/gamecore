@@ -99,7 +99,7 @@ impl Disks for WindowsDisks {
     }
 }
 
-/// `answer`: the code for a veto that names nobody. The present edition had one name for another's number.
+/// `answer`: the code for a veto that names nobody. The Python edition had one name for another's number.
 #[expect(non_upper_case_globals, reason = "the names Windows gives them")]
 fn holder_of(veto: PNP_VETO_TYPE, answer: u32) -> DiskHolder {
     match veto {

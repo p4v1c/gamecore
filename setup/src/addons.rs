@@ -45,12 +45,6 @@ pub struct Addons<'a> {
     say: Say<'a>,
 }
 
-/// `[a-z0-9][a-z0-9-]*`: it becomes a folder name and an argument.
-pub fn is_name(name: &str) -> bool {
-    let is_plain = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
-    name.bytes().next().is_some_and(is_plain) && name.bytes().all(|byte| is_plain(byte) || byte == b'-')
-}
-
 impl<'a> Addons<'a> {
     /// The folders come from the caller, else from the install record, and are never guessed: a wrong one
     /// would be written in every addon's service.
@@ -237,7 +231,7 @@ impl<'a> Addons<'a> {
     }
 
     fn has_hook(&self, name: &str, hook: &str) -> bool {
-        is_name(name) && self.hook_file(name, hook).is_file()
+        platform::is_addon_name(name) && self.hook_file(name, hook).is_file()
     }
 
     fn run_hook(&self, name: &str, hook: &str, python: Option<&Path>) -> Result<()> {
@@ -343,7 +337,7 @@ fn is_of_the_system(manifest: &Map<String, Value>) -> bool {
 }
 
 fn check_name(name: &str) -> Result<()> {
-    if is_name(name) { Ok(()) } else { bail!("invalid addon name '{name}'") }
+    if platform::is_addon_name(name) { Ok(()) } else { bail!("invalid addon name '{name}'") }
 }
 
 fn check_api(name: &str, declared: Option<&Value>) -> Result<()> {

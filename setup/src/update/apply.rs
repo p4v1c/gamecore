@@ -12,7 +12,7 @@ use std::{
 };
 
 use anyhow::{Context, Result, bail};
-use platform::{Os, crash_point};
+use platform::{Os, crash_point, version_key};
 
 use super::{
     fetch::{installed, need_room, signature_of, version_of},
@@ -27,7 +27,7 @@ use crate::{
     command::command,
     download,
     lock::Lock,
-    release::{self, Manifest, version_key},
+    release::{self, Manifest},
     server::{Health, Server, wait},
     settings::{Mode, Settings},
     signature,
@@ -375,6 +375,10 @@ pub fn roll_back(system: &dyn SystemSetup, pace: &Pace, say: Say) -> Result<()> 
         || release::version_in(&plan.previous())? != Some(plan.from.clone())
     {
         bail!("the version kept beside {} is not the one before it", spoken(&present));
+    }
+    // Its server, its services and its start are not those of this one, and nothing would put them back.
+    if !plan.previous().join(release::MANIFEST).is_file() {
+        bail!("{} is the Python edition: there is no way back to it", spoken(&plan.from));
     }
     let manifest = fs::read_to_string(settings.root.join(release::MANIFEST))?;
     let manifest: Manifest = serde_json::from_str(&manifest)?;

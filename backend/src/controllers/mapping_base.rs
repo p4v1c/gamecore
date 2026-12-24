@@ -238,7 +238,7 @@ mod tests {
         assert!(text.find("a:b5").unwrap() < text.find("a:b0").unwrap(), "{text}");
     }
 
-    /// The bytes of the present edition's own file.
+    /// The bytes of the Python edition's own file.
     #[test]
     fn the_file_is_written_as_the_present_edition_writes_it() {
         let (_folder, base) = base();

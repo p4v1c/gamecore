@@ -19,7 +19,6 @@ use crate::{
     App,
     foundation::{PackId, errors::Result, paths::Paths},
     packs::{self, Pack},
-    server::Task,
 };
 
 pub use programs::install_cpp_runtime;
@@ -36,11 +35,6 @@ impl State {
     pub fn new(_paths: &Paths) -> Self {
         Self::default()
     }
-}
-
-/// What runs beside the server for as long as it lives.
-pub fn background() -> Vec<Task> {
-    Vec::new()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -4,7 +4,7 @@
 //! The owner's values are in `.primary.json`, written before the emulator's file changes: a power cut
 //! between the two leaves something to give back. The file and the option are its key, not the pack: gb, gbc
 //! and gba share one file, and what the start of one kept is what the start of another gives back. The
-//! present edition reads and writes the same file.
+//! Python edition reads and writes the same file.
 
 use std::{
     collections::BTreeMap,
@@ -133,14 +133,14 @@ pub fn give_back(store: &JsonStore<OwnValues>, options: &[SaveOption]) -> Result
 }
 
 /// A folder of the profiles is never the owner's choice: `.primary.json` was lost, or this is melonDS after
-/// the present edition, which remembers nothing for it.
+/// the Python edition, which remembers nothing for it.
 fn is_of_a_profile(store: &JsonStore<OwnValues>, value: &str) -> bool {
     store.path().parent().is_some_and(|root| {
         leads_into(value, &files::path_for_emulator(root)) || leads_into(value, &root.to_string_lossy())
     })
 }
 
-/// Bare, quoted, or with the escapes of JSON and TOML, which the present Windows edition writes.
+/// Bare, quoted, or with the escapes of JSON and TOML, which the Windows edition in Python writes.
 fn leads_into(value: &str, root: &str) -> bool {
     let value = value.trim();
     let bare = || value.trim_matches(['"', '\'']).to_owned();

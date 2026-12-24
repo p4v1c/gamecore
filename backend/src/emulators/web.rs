@@ -35,7 +35,7 @@ const STALL: (Duration, u64) = (Duration::from_secs(30), 30 * 1024);
 const WAITS: [Duration; 2] =
     if cfg!(test) { [Duration::ZERO; 2] } else { [Duration::from_secs(2), Duration::from_secs(5)] };
 
-/// Neutral, as in the present editions: it names neither the project nor a person.
+/// Neutral, as in the Python editions: it names neither the project nor a person.
 const CALLER: (&str, &str) = ("user-agent", "emulator-installer/1.0");
 
 /// The body of a page.
@@ -143,7 +143,7 @@ fn hosts_of(host: &str) -> Vec<&str> {
 /// Whether the same request may work in a moment.
 fn is_the_network(error: &DownloadError) -> bool {
     match error {
-        DownloadError::Status { code, .. } => *code >= 500,
+        DownloadError::Status(code) => *code >= 500,
         // Stopped by us: it had stalled.
         DownloadError::Network(_) | DownloadError::TimedOut | DownloadError::Stopped => true,
         _ => false,
@@ -153,7 +153,7 @@ fn is_the_network(error: &DownloadError) -> bool {
 fn failed(url: &Url, error: &DownloadError) -> Error {
     let host = url.host();
     Error::conflict(match error {
-        DownloadError::Status { code, .. } => {
+        DownloadError::Status(code) => {
             let path = url.reveal().split_once(&host).map_or("", |(_, path)| path);
             format!("{host} answered {code} for {path}")
         }
@@ -209,7 +209,7 @@ impl Pretended {
         match answer.unwrap_or(Err(0)) {
             Ok(body) => Ok(body),
             Err(0) => Err(DownloadError::Network("no network".into())),
-            Err(code) => Err(DownloadError::Status { code, retry_after: None }),
+            Err(code) => Err(DownloadError::Status(code)),
         }
     }
 

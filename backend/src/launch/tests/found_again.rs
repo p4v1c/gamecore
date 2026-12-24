@@ -1,3 +1,5 @@
+use axum::http::Method;
+
 use super::*;
 
 // spec 05 R35, R37, R38
@@ -73,4 +75,43 @@ async fn the_file_follows_what_runs() {
     assert_eq!(file(&server).unwrap()["state"], "background");
     end(&server.app, RunId(1), Why::Closed).await.unwrap();
     assert_eq!(file(&server), None);
+}
+
+// An application may stay open while the profile changes; so may the server that follows it.
+#[tokio::test]
+async fn hours_go_to_who_opened_the_application() {
+    use crate::profiles::{Scope, playtime};
+    let server = console();
+    let first = server.get("/api/profiles/active").await.json()["id"].as_str().unwrap().to_owned();
+    server
+        .ask(
+            Method::PATCH,
+            &format!("/api/profiles/{first}"),
+            &[],
+            json!({"name": "Maple"}).to_string().into(),
+        )
+        .await;
+    let robin = server.post("/api/profiles", json!({"name": "Robin"})).await.json()["id"].clone();
+    let switch = async |id: &Value| {
+        let answer =
+            server.ask(Method::PUT, "/api/profiles/active", &[], json!({"id": id}).to_string().into()).await;
+        assert_eq!(answer.status, 200, "{}", answer.json());
+    };
+    switch(&robin).await;
+    launch(&server, app("tv")).await;
+    suspend(&server.app).await.unwrap();
+    switch(&json!(first)).await;
+
+    // Opened two minutes ago.
+    let path = server.app.paths.config_file("session.json");
+    let mut rows = file(&server).unwrap();
+    let started_at = rows["sessions"][0]["started_at"].as_f64().unwrap();
+    rows["sessions"][0]["started_at"] = json!(started_at - 120.0);
+    std::fs::write(&path, rows.to_string()).unwrap();
+    let again = started_again(&server);
+    adopt(&again).await.unwrap();
+    end(&again, RunId(1), Why::Closed).await.unwrap();
+    assert!(playtime(&again, Scope::ActiveProfile).unwrap().is_empty());
+    switch(&robin).await;
+    assert_eq!(playtime(&server.app, Scope::ActiveProfile).unwrap()[0].total_secs, 120);
 }

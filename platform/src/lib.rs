@@ -4,6 +4,7 @@
 //! under the same name. The backend holds one `Machine` and never asks which system it runs on: what differs
 //! is data, in `Capabilities`.
 
+mod agreements;
 mod command;
 mod crash;
 mod error;
@@ -25,6 +26,7 @@ use std::sync::Arc;
 
 use serde::Serialize;
 
+pub use agreements::{is_addon_name, version_key};
 pub use command::{Answer, ask};
 pub use crash::crash_point;
 pub use error::{Error, Result};

@@ -6,7 +6,6 @@ use anyhow::{Context, Result, bail};
 use serde_json::{Map, Value};
 
 use crate::{
-    addons::is_name,
     command::command,
     record::Record,
     release,
@@ -97,5 +96,5 @@ fn installed(data: &std::path::Path) -> Result<Vec<String>> {
     };
     let known: Map<String, Value> =
         serde_json::from_slice(&bytes).with_context(|| path.display().to_string())?;
-    Ok(known.into_iter().map(|(name, _)| name).filter(|name| is_name(name)).collect())
+    Ok(known.into_iter().map(|(name, _)| name).filter(|name| platform::is_addon_name(name)).collect())
 }

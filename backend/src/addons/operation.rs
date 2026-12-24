@@ -19,15 +19,10 @@ use crate::{
 const LIMIT: Duration = Duration::from_secs(600);
 /// For the last words of the command, and its end.
 const MARGIN: Duration = Duration::from_secs(30);
-/// `[a-z0-9][a-z0-9-]*`: it becomes an argument and the name of a folder.
-fn is_name(name: &str) -> bool {
-    let is_plain = |byte: u8| byte.is_ascii_lowercase() || byte.is_ascii_digit();
-    name.bytes().next().is_some_and(is_plain) && name.bytes().all(|byte| is_plain(byte) || byte == b'-')
-}
 
 /// Answers at once: how it ended is told by `addon:done`, always.
 pub fn start(app: &App, action: &'static str, name: String) -> Result<()> {
-    if !is_name(&name) {
+    if !platform::is_addon_name(&name) {
         return Err(Error::bad_request("invalid addon name"));
     }
     // Asked and taken in one step: two requests of the same instant would both find it free.

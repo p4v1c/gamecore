@@ -106,7 +106,7 @@ async fn a_version_put_back_is_told_and_another_story_is_not() {
     let server = TestServer::start();
     let folder = server.app.paths.roots().state.join("update");
     fs::create_dir_all(&folder).unwrap();
-    // As the present Windows edition writes it, with more than is read.
+    // As the Windows edition in Python writes it, with more than is read.
     for (from, result, failed) in [
         ("v1.2.3", "rolled-back", Some("v2.0.0")),
         ("v1.2.3", "failed", Some("v2.0.0")),

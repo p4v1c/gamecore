@@ -391,5 +391,5 @@ async fn the_page_has_one_operation_at_a_time_and_its_reason() {
     );
     assert_eq!(pc.server.post("/api/catalog/dolphin/install", Value::Null).await.status, 404);
     let rows = pc.server.get("/api/catalog").await.json();
-    assert_eq!(rows[0]["id"], "tv", "applications come first, as in the present editions");
+    assert_eq!(rows[0]["id"], "tv", "applications come first, as in the Python editions");
 }

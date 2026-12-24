@@ -14,7 +14,7 @@ mod tests;
 
 use std::sync::Mutex;
 
-use crate::{App, foundation::paths::Paths, server::Task};
+use crate::foundation::paths::Paths;
 
 use attempts::Attempts;
 use credentials::Credentials;
@@ -31,14 +31,4 @@ impl State {
     pub fn new(paths: &Paths) -> Self {
         Self { credentials: Credentials::new(paths), attempts: Mutex::default() }
     }
-}
-
-/// What runs beside the server for as long as it lives.
-pub fn background() -> Vec<Task> {
-    Vec::new()
-}
-
-/// Whether a password was set. Without one the home network gets nothing. Blocks.
-pub fn auth_required(app: &App) -> bool {
-    app.auth.credentials.is_set()
 }

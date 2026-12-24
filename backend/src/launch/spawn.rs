@@ -10,9 +10,9 @@ use super::{
 };
 use crate::{
     App, controllers,
-    foundation::{Error, crash_point, errors::Result, log_files, worker::Deadline},
+    foundation::{Error, config, crash_point, errors::Result, log_files, worker::Deadline},
     packs::LaunchPlan,
-    profiles::Placement,
+    profiles::{self, Placement},
 };
 
 /// An old disk may have to spin up for the program.
@@ -23,14 +23,22 @@ const PAD_NAMES: &str = "SDL_GAMECONTROLLERCONFIG_FILE";
 pub async fn start(app: &App, claim: &Claim, plan: LaunchPlan, placement: Placement) -> Result<Arc<Session>> {
     let name = session_name()?;
     let started_at = now();
+    let of_worker = app.clone();
+    let player = app.workers.run("playtime", LIMIT, move || profiles::active(&of_worker)).await;
+    let player = player.ok().map(|profile| profile.id.to_string());
     let named = SavedTree { job: Some(name.clone()), ..SavedTree::default() };
-    claim.write_intent(Row::new(&plan, claim.run, named, started_at));
-    session_file::save(app).await;
+    claim.write_intent(Row::new(&plan, claim.run, named, started_at, player.clone()));
+    session_file::write(app).await.map_err(|_| {
+        let label = &plan.label;
+        Error::unavailable(format!(
+            "{label} could not start: GameCore cannot write on its disk. It may be full."
+        ))
+    })?;
     crash_point("launch:intent");
 
     let tree = spawn(app, &plan, placement, name).await?;
     crash_point("launch:spawned");
-    let session = claim.open(plan, tree, started_at);
+    let session = claim.open(plan, tree, started_at, player);
     session_file::save(app).await;
     crash_point("launch:saved");
     log::info!("{} runs, session {}", session.plan.game.game_key, session.run.0);
@@ -103,6 +111,7 @@ fn command(app: &App, plan: &LaunchPlan, placement: Placement, name: String) -> 
     set.extend(placement.env.into_iter().map(|(name, value)| (name.into(), value.into())));
     set.extend(plan.env.set.iter().cloned());
     remove.extend(plan.env.remove.iter().cloned());
+    remove.extend(config::SECRETS.map(OsString::from));
     Launch {
         program: plan.program.clone(),
         args: plan.args.clone(),
@@ -111,5 +120,23 @@ fn command(app: &App, plan: &LaunchPlan, placement: Placement, name: String) -> 
         log: log_files::open_launch(&logs, system, &plan.game.game_key, &line),
         as_user: plan.as_user,
         held_script: plan.port.as_ref().and_then(|port| port.sha256),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{foundation::config, launch::tests::plan, packs::PlanKind, server::testing::TestServer};
+
+    // An emulator may send its environment away with the report of a crash.
+    #[test]
+    fn a_program_is_not_given_the_keys_of_the_picture_services() {
+        let server = TestServer::start();
+        let placement = Placement { run: crate::foundation::RunId(1), env: Vec::new() };
+        let plan = plan("nes", "a.nes", PlanKind::Game, None);
+        let removed = command(&server.app, &plan, placement, "x".into()).env.remove;
+        for name in config::SECRETS {
+            assert!(removed.iter().any(|removed| removed == name), "{name}");
+        }
     }
 }

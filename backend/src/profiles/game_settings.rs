@@ -36,7 +36,7 @@ const BACKUP: &str = ".bak-pergame";
 /// Section, key, value.
 type Settings = BTreeMap<String, Map<String, Value>>;
 
-/// What GameCore holds for one game. The keys are in the order the present edition writes them.
+/// What GameCore holds for one game. The keys are in the order the Python edition writes them.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Record {
@@ -125,7 +125,15 @@ impl Title {
 
     /// A damaged one is a game without settings.
     pub fn record(&self) -> Arc<Record> {
-        self.record.read()
+        if self.has_no_folder() { Arc::default() } else { self.record.read() }
+    }
+
+    /// No game of this console has a record yet. Its store would take that for an unplugged disk, which takes
+    /// `config/` away too.
+    fn has_no_folder(&self) -> bool {
+        let mut folders = self.record.path().ancestors().skip(1);
+        let is_there = |folder: Option<&Path>| folder.is_some_and(Path::is_dir);
+        !is_there(folders.next()) && is_there(folders.nth(1))
     }
 
     /// An empty one is no file.
@@ -149,6 +157,9 @@ impl Title {
     }
 
     fn known(&self) -> Result<Record> {
+        if self.has_no_folder() {
+            return Ok(Record::default());
+        }
         match self.record.load() {
             Loaded::Good(record) => Ok((*record).clone()),
             Loaded::Missing => Ok(Record::default()),

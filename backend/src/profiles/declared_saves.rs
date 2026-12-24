@@ -15,7 +15,7 @@ use super::{
 };
 use crate::{
     App,
-    foundation::{PackId, SystemId, errors::Result, text},
+    foundation::{SystemId, errors::Result, text},
     packs::{self, LaunchPlan, Pack, PackKind, PlacedSaves, PlanKind, PortScript, ProfileSaves, SaveKey},
     ports,
 };
@@ -171,12 +171,6 @@ fn is_separate(saves: Option<&ProfileSaves>) -> bool {
     matches!(saves, Some(ProfileSaves::Named(_) | ProfileSaves::Placed(_)))
 }
 
-/// Whether the saves of this system follow the profile. Blocks.
-pub fn has_separate_saves(app: &App, system: &SystemId) -> bool {
-    let owner = PackId::parse(&system.as_str().to_lowercase()).and_then(|pack| packs::owner(app, &pack));
-    owner.is_some_and(|owner| is_separate(owner.profile_saves.as_ref()))
-}
-
 /// The systems whose saves follow the profile, then the emulators whose saves are for everybody.
 pub fn labels(app: &App) -> (Vec<String>, Vec<String>) {
     match packs::every_pack(app) {
@@ -267,7 +261,7 @@ mod tests {
         assert_eq!(found.options[0].value_in(&folder).unwrap(), Some(written));
     }
 
-    // spec 04 R41; the digits are those of the present edition
+    // spec 04 R41; the digits are those of the Python edition
     #[cfg(unix)]
     #[test]
     fn the_folder_of_a_port_keeps_its_name() {

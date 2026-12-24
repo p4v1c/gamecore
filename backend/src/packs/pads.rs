@@ -11,7 +11,6 @@ mod tests;
 use std::{
     io,
     path::{Path, PathBuf},
-    sync::Arc,
     time::Duration,
 };
 
@@ -19,14 +18,13 @@ use platform::{Os, SdlQuestion, SdlVersion, files};
 
 use super::{
     LaunchPlan, Pack, PadBehaviour, backup,
-    merge::in_order,
     seed::{check_place, config_folder},
-    settings_alone, tiles,
+    settings_alone,
 };
 use crate::{
     App,
     controllers::{self, ConnectedPad},
-    foundation::{PackId, errors::Result, worker::Deadline},
+    foundation::{errors::Result, worker::Deadline},
 };
 
 /// The copy of an emulator's settings from before GameCore wrote a pad in them.
@@ -43,26 +41,6 @@ pub enum PadOutcome {
     Skipped(String),
     /// This emulator reads pads by itself, is not installed, or has these lines already.
     Nothing,
-}
-
-/// The packs whose emulator is told about the pads, in the order they are set up.
-///
-/// An old pack that others took over is there only while its tile is.
-pub fn profiled(app: &App) -> Vec<Arc<Pack>> {
-    let packs = app.packs.loader.packs(&app.paths, app.machine.capabilities.system);
-    // A grid that cannot be read leaves nobody out.
-    let on_grid = tiles(app).ok();
-    let has_tile = |id: &PackId| {
-        on_grid.as_ref().is_none_or(|tiles| tiles.iter().any(|tile| tile.id.as_str() == id.as_str()))
-    };
-    let mut profiled: Vec<Arc<Pack>> = in_order(&packs)
-        .into_iter()
-        .filter(|pack| behaviour(pack).is_some() && (pack.superseded_by.is_empty() || has_tile(&pack.id)))
-        .filter_map(|pack| packs.get(&pack.id).map(|found| found.pack.clone()))
-        .collect();
-    let order = |pack: &Pack| pack.controllers.as_ref().and_then(|pads| pads.order).unwrap_or(u32::MAX);
-    profiled.sort_by(|a, b| (order(a), &a.id).cmp(&(order(b), &b.id)));
-    profiled
 }
 
 /// Sets one player's pad up.
@@ -105,13 +83,6 @@ pub fn release(
     let new = retroarch::without(&settings.text, player)?;
     let is_done = matches!(settings.write(app, &new, deadline)?, Write::Done);
     Ok(is_done.then(|| format!("{}: released P{player}", pack.id)).into_iter().collect())
-}
-
-/// The block the player changed by hand in the emulator, to give it back later. Written as player 1's.
-pub fn capture(app: &App, pack: &Pack, player: u8) -> Result<Option<String>> {
-    let Some(settings) = Settings::of(app, pack, player)? else { return Ok(None) };
-    let block = retroarch::block_of(&settings.text, player)?;
-    Ok((!block.is_empty()).then_some(block))
 }
 
 /// Gives a block of player 1 to this player.

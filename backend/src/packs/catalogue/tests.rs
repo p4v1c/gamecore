@@ -159,7 +159,7 @@ fn the_logo_a_tile_names_is_the_one_of_its_pack() {
     assert_eq!(logos, [logo("ppsspp"), logo("nes"), None, logo("vector")]);
 }
 
-/// The rows both present editions ship, with the launcher of each.
+/// The rows both Python editions ship, with the launcher of each.
 fn old_grid(system: Os) -> Value {
     let (python, script, folder, core, psp) = match system {
         Os::Linux => (

@@ -5,8 +5,7 @@ use std::{pin::Pin, sync::Arc, time::Duration};
 use tokio::task::JoinSet;
 
 use crate::{
-    App, addons, auth, bezels, bios, controllers, discord, emulators, foundation::log_files, launch, library,
-    logs, media, packs, ports, power, profiles, settings, themes, update,
+    App, bezels, bios, controllers, discord, foundation::log_files, launch, library, media, power, update,
 };
 
 type Run = Arc<dyn Fn(App) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync>;
@@ -32,23 +31,14 @@ impl Task {
 fn every_task() -> Vec<Task> {
     let mut tasks = vec![Task::new("log files", cap_logs)];
     for feature in [
-        addons::background,
-        auth::background,
         bezels::background,
         bios::background,
         controllers::background,
         discord::background,
-        emulators::background,
         launch::background,
         library::background,
-        logs::background,
         media::background,
-        packs::background,
-        ports::background,
         power::background,
-        profiles::background,
-        settings::background,
-        themes::background,
         update::background,
     ] {
         tasks.extend(feature());

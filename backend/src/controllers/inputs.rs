@@ -109,6 +109,7 @@ pub struct PadInputs {
     controls: BTreeMap<String, Input>,
 }
 
+#[cfg_attr(not(test), expect(dead_code, reason = "no pack that keeps raw numbers sets its pads up yet"))]
 impl PadInputs {
     /// By the names of SDL: `a`, `dpup`, `leftx`.
     pub fn get(&self, control: &str) -> Option<Input> {

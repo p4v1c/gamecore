@@ -93,19 +93,11 @@ fn known(app: &App, game: &Game) -> Option<Option<PathBuf>> {
         .ok()
         .and_then(|bytes| serde_json::from_slice(&bytes).ok())
         .unwrap_or_default();
-    (is_young && !has_unasked(&told.tiers_tried, &sources(app, game))).then_some(None)
+    (is_young && !has_unasked(&told.tiers_tried, &scrape::sources_of(app, game))).then_some(None)
 }
 
 fn on_disk(app: &App, game: &Game) -> Option<PathBuf> {
     SUFFIXES.iter().map(|suffix| game.cover(&app.paths, suffix)).find(|path| path.is_file())
-}
-
-fn sources(app: &App, game: &Game) -> Vec<&'static str> {
-    let mut sources = if scrape::can_ask(app, game) { scrape::sources(app) } else { Vec::new() };
-    if thegamesdb::is_configured(app, game.scraper().tgdb_id) {
-        sources.push(thegamesdb::NAME);
-    }
-    sources
 }
 
 /// Goes through the sources, the surest first. One that cannot be asked leaves no trace of the search: the

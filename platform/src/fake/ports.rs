@@ -5,8 +5,13 @@ use std::{
     collections::HashMap,
     fs::{self, File},
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, PoisonError},
+    sync::{
+        Arc, Mutex, PoisonError,
+        atomic::{AtomicBool, Ordering},
+    },
 };
+
+use serde_json::Value;
 
 use super::controls::Controls;
 use crate::{
@@ -17,11 +22,19 @@ use crate::{
 pub struct FakePorts {
     controls: Arc<Controls>,
     given: Mutex<HashMap<PathBuf, bool>>,
+    /// The games are on exFAT, where every file has the executable bit.
+    is_without_permissions: Arc<AtomicBool>,
 }
 
 impl FakePorts {
     pub fn new(controls: &Arc<Controls>) -> Self {
-        Self { controls: controls.clone(), given: Mutex::default() }
+        let is_without_permissions = Arc::<AtomicBool>::default();
+        let of_event = is_without_permissions.clone();
+        controls.on("disk-without-permissions", Value::Null, move |_| {
+            of_event.store(true, Ordering::SeqCst);
+            Ok(())
+        });
+        Self { controls: controls.clone(), given: Mutex::default(), is_without_permissions }
     }
 
     fn is_windows(&self) -> bool {
@@ -43,7 +56,7 @@ impl Ports for FakePorts {
 
     fn permission(&self, script: &Path) -> Result<PortPermission> {
         self.controls.check("ports")?;
-        if self.is_windows() {
+        if self.is_windows() || self.is_without_permissions.load(Ordering::SeqCst) {
             return Ok(PortPermission::IfListed);
         }
         let given = self.given.lock().unwrap_or_else(PoisonError::into_inner).get(script).copied();

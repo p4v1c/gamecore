@@ -5,7 +5,7 @@
 //! moved, not even for a moment: the games inside RPCS3 can weigh hundreds of gigabytes.
 //!
 //! What is not finished stays in the dot folders, on the same disk, so that every move is a rename. The
-//! folders, the receipts and the journal are those of the present Windows edition.
+//! folders, the receipts and the journal are those of the Windows edition in Python.
 
 use std::{
     collections::{BTreeSet, HashSet},

@@ -5,7 +5,6 @@ use std::{ffi::OsStr, fs, path::Path};
 use platform::{crash_point, files};
 use serde_json::Value;
 
-use super::check::number;
 use crate::foundation::errors::Result;
 
 /// Installs those that are missing, replaces those the release has newer, and gives their names.
@@ -48,7 +47,7 @@ fn is_newer(shipped: &Path, present: &Path) -> bool {
     let version = |theme: &Path| {
         let manifest: Value =
             serde_json::from_slice(&files::read_shared(&theme.join("theme.json")).ok()?).ok()?;
-        manifest.get("version")?.as_str().filter(|version| !version.is_empty()).map(number)
+        manifest.get("version")?.as_str().filter(|version| !version.is_empty()).map(platform::version_key)
     };
     matches!((version(shipped), version(present)), (Some(shipped), Some(present)) if shipped > present)
 }

@@ -217,7 +217,7 @@ fn install_one(run: &mut Run<'_>, store: &Store, pack: &Arc<Pack>) {
     run.fail(id, format!("its tile could not be added ({why})"));
 }
 
-/// Steps the packs of the present editions may name, and that no code answers to yet.
+/// Steps the packs of the Python editions may name, and that no code answers to yet.
 fn not_applied(pack: &Pack) -> Vec<&'static str> {
     [
         ("postInstall", !pack.post_install.is_empty()),

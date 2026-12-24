@@ -42,7 +42,7 @@ use crate::{
     server::Task,
 };
 
-pub use game::{folder_name, folder_of_system, former_folder_name};
+pub use game::{folder_name, folder_of_system};
 pub use routes::routes;
 
 #[derive(Default)]

@@ -32,6 +32,8 @@ pub struct Session {
     pub tree: Arc<dyn Tree>,
     /// Seconds since 1970, as the file keeps it.
     pub started_at: f64,
+    /// The profile that started it: an application stays open when another one takes over.
+    pub player: Option<String>,
     /// Set when the session is over and its saves are back.
     pub over: CancellationToken,
     /// Ends the wait for its first window: it is over, or was suspended meanwhile.
@@ -136,12 +138,19 @@ impl Claim {
     }
 
     /// The program runs: it has the screen.
-    pub fn open(&self, plan: LaunchPlan, tree: Arc<dyn Tree>, started_at: f64) -> Arc<Session> {
+    pub fn open(
+        &self,
+        plan: LaunchPlan,
+        tree: Arc<dyn Tree>,
+        started_at: f64,
+        player: Option<String>,
+    ) -> Arc<Session> {
         let session = Arc::new(Session {
             run: self.run,
             plan,
             tree,
             started_at,
+            player,
             over: CancellationToken::new(),
             window_wait: Cancel::default(),
         });
@@ -361,6 +370,7 @@ impl Sessions {
             plan: found.plan,
             tree,
             started_at: found.started_at,
+            player: found.player,
             over: CancellationToken::new(),
             window_wait: Cancel::default(),
         });
@@ -385,8 +395,8 @@ impl Sessions {
     pub fn rows(&self) -> Vec<Row> {
         let board = self.board();
         let row = |slot: &Slot| {
-            let Session { run, plan, tree, started_at, .. } = &*slot.session;
-            let mut row = Row::new(plan, *run, tree.saved(), *started_at);
+            let Session { run, plan, tree, started_at, player, .. } = &*slot.session;
+            let mut row = Row::new(plan, *run, tree.saved(), *started_at, player.clone());
             row.state = slot.state;
             row.suspended_at = slot.clock.suspended_at;
             row.suspended = slot.clock.suspended;

@@ -5,30 +5,7 @@
     "POST /update/apply": "it would replace the program that records; backend/src/update/tests.rs starts a program that plays the updater"
   },
   "rules": {
-    "11 R29": "until setup-windows: the rights on the data folder are its step",
-    "11 R30": "until setup-windows: it makes the state folder",
-    "11 R31": "until setup-windows: a registry value of its own",
-    "11 R34": "until setup-windows: Caddy is a pinned download there",
-    "11 R35": "until setup-windows: the firewall step",
-    "11 R36": "until setup-windows: the network step",
-    "11 R37": "until setup-windows: the SSH step",
-    "11 R38": "until setup-windows: the power step",
-    "11 R39": "until setup-windows: the Defender step; the wizard only shows the lock",
-    "11 R40": "until setup-windows: the quiet boot step",
-    "11 R41": "until setup-windows: the quiet boot step",
-    "11 R42": "until setup-windows: the location step",
-    "11 R43": "until setup-windows: the lockdown step",
-    "11 R44": "until setup-windows: the Bluetooth step",
-    "11 R45": "until setup-windows: its steps write the registry",
-    "11 R57": "until setup-windows: gamecore-session",
-    "11 R58": "until setup-windows: gamecore-session",
-    "11 R59": "until setup-windows: gamecore-session",
-    "11 R60": "until setup-windows: the shell step and gamecore-session",
-    "11 R61": "until setup-windows: its shortcut",
-    "11 R63": "until setup-windows: gamecore-session",
-    "11 R64": "until setup-windows: gamecore-session",
-    "11 R65": "until setup-windows: the automatic sign-in step",
-    "11 R86": "no packages of a language are beside the program any more; the version before is kept whole, which the tests of the cut points show",
-    "11 R105": "until setup-windows: the uninstall of its own steps"
+    "11 R37": "it switches a service of Windows and a rule of its firewall, which the invented PC does not have; tried by hand only where SSH was on already",
+    "11 R86": "no packages of a language are beside the program any more; the version before is kept whole, which the tests of the cut points show"
   }
 }

@@ -216,5 +216,4 @@ fn is_same(a: &PadInfo, b: &PadInfo) -> bool {
 }
 
 #[cfg(test)]
-#[path = "roster_tests.rs"]
 mod tests;

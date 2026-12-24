@@ -22,7 +22,7 @@ use super::{
 use crate::{
     archive, download,
     record::Record,
-    release::{self, version_key},
+    release,
     server::Server,
     settings::Settings,
     signature,
@@ -84,7 +84,7 @@ pub fn update(system: &dyn SystemSetup, request: &Request, say: Say) -> Result<b
     let found = download::text(&request.latest, MAX_TEXT)?;
     let found: Release = serde_json::from_str(&found).context("GitHub's answer is not a release")?;
     say(Said::Line(format!("Installed: {}. Newest: {}.", spoken(&current), spoken(&found.tag_name))));
-    if version_key(&found.tag_name) <= version_key(&current) && !request.is_forced {
+    if platform::version_key(&found.tag_name) <= platform::version_key(&current) && !request.is_forced {
         say(Said::Line("GameCore is up to date.".to_owned()));
         return Ok(false);
     }

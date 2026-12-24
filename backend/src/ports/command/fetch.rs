@@ -3,7 +3,7 @@
 //! Only files the archive brought are replaced or deleted: the receipt names them. The rest is the player's. A
 //! run that is cut leaves a receipt without a hash, so the next one does it all again.
 //
-// ponytail: the store of `emulators` would undo a cut install. Its receipts are not those of the present
+// ponytail: the store of `emulators` would undo a cut install. Its receipts are not those of the Python
 // `gamecore-port`, and a person runs this command and runs it again.
 
 use std::{
@@ -40,7 +40,7 @@ const LARGEST: u64 = 4 << 30;
 /// A PC misbehaves on a full disk.
 const SPARE_ROOM: u64 = 200 << 20;
 
-/// `.receipts/<id>.json`, as the present edition writes it.
+/// `.receipts/<id>.json`, as the Python edition writes it.
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(default)]
 struct Receipt {

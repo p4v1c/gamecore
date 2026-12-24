@@ -112,7 +112,7 @@ impl Pc {
         pc
     }
 
-    /// As the present edition makes it, `sessions` and all.
+    /// As the Python edition makes it, `sessions` and all.
     fn fill_database(&self) {
         let connection = Connection::open(self.paths.config_file("playtime.db")).unwrap();
         let columns =

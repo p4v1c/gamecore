@@ -47,7 +47,7 @@ pub async fn newest(app: &App, url: Url) -> Result<Answer> {
     let release =
         asked.await.map_err(|error| Error::unavailable(format!("GitHub unreachable: {}", error.words())))?;
     let current = app.config.version.clone();
-    if number(&release.tag_name) <= number(&current) {
+    if platform::version_key(&release.tag_name) <= platform::version_key(&current) {
         return Ok(Answer { update_available: false, current, latest: release.tag_name, download_url: None });
     }
     // The names `gamecore-setup` asks for too: installed versions know no other.
@@ -58,10 +58,4 @@ pub async fn newest(app: &App, url: Url) -> Result<Answer> {
     let found = release.assets.into_iter().find(|asset| asset.name == wanted);
     let download_url = Some(found.map(|asset| asset.browser_download_url).unwrap_or_default());
     Ok(Answer { update_available: true, current, latest: release.tag_name, download_url })
-}
-
-/// The first three numbers of a tag. One nobody can read is older than all.
-pub fn number(tag: &str) -> [u64; 3] {
-    let mut numbers = tag.split(|letter: char| !letter.is_ascii_digit()).filter(|digits| !digits.is_empty());
-    [(); 3].map(|()| numbers.next().and_then(|digits| digits.parse().ok()).unwrap_or(0))
 }

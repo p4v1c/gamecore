@@ -247,7 +247,7 @@ fn a_removal_cut_short_can_be_ended_or_repaired() {
     assert_eq!(tree(&root.join("emu")), texts(&[("save", "mine")]));
 }
 
-/// `present/` was made by the installer of the present Windows edition, cut after its fifth rename.
+/// `present/` was made by the installer of the Windows edition in Python, cut after its fifth rename.
 // spec 07 R34
 #[test]
 fn an_update_the_present_edition_left_is_undone() {

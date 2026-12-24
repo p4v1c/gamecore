@@ -143,6 +143,32 @@ fn on_linux_the_same_questions_set_the_executable_bit() {
     assert!(pc.run(&["remove", "snes9x/Zelda.sh"], "").refusal().contains("is not an allowed game"));
 }
 
+// Every file of an exFAT disk has the executable bit.
+#[test]
+fn on_a_linux_disk_without_permissions_the_list_decides() {
+    let pc = Pc::on(Os::Linux);
+    pc.app().machine.fake.as_ref().unwrap().happen("disk-without-permissions", &Value::Null).unwrap();
+    let script = pc.shelf.file("snes9x/Sent.sh", "#!/bin/sh\n# allowed\n./sent\n");
+    assert!(!pc.is_port(&script));
+    assert_eq!(pc.run(&["allow", "snes9x/Sent.sh"], "y\n").answer, Ok(0));
+    assert!(pc.is_port(&script));
+    fs::write(&script, "#!/bin/sh\n./other\n").unwrap();
+    assert!(!pc.is_port(&script));
+    fs::write(&script, "#!/bin/sh\n# allowed\n./sent\n").unwrap();
+    assert_eq!(pc.run(&["remove", "snes9x/Sent.sh"], "").answer, Ok(0));
+    assert!(!pc.is_port(&script));
+}
+
+// Its line in the list stays behind when it is moved to a disk that keeps permissions.
+#[test]
+fn both_permissions_of_a_moved_script_are_taken_back() {
+    let pc = Pc::on(Os::Linux);
+    let script = pc.shelf.file("snes9x/Moved.sh", "# allowed\n");
+    pc.shelf.allow(&script);
+    assert_eq!(pc.run(&["remove", "snes9x/Moved.sh"], "").answer, Ok(0));
+    assert!(!pc.is_port(&script) && !pc.is_allowed(&script));
+}
+
 // spec 02 R67
 #[test]
 fn a_changed_file_is_asked_about_again() {

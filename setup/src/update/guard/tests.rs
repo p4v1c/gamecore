@@ -136,7 +136,9 @@ fn a_cut_while_the_version_before_comes_back_changes_nothing_to_the_end() {
     let mut all = points(&["update:undone", "update:told"]);
     all.extend(moves("undo", &["without", "after"]));
     for does in ["update a sick one", "roll back"] {
-        for layout in LAYOUTS {
+        // Nobody asks to go back to the Python edition.
+        let asked = |layout: &Layout| does != "roll back" || *layout != Layout::Former;
+        for layout in LAYOUTS.into_iter().filter(asked) {
             let mut met = 0;
             for point in &all {
                 let folder = tempfile::tempdir().unwrap();

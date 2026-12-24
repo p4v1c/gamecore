@@ -76,7 +76,7 @@ async fn a_refusal_names_who_gave_it_and_silence_is_none() {
     let kept: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
     assert_eq!(kept, json!({"found": false, "tiers_tried": ["launchbox", "thegamesdb"]}));
     assert_eq!(ask(&bench, &game).await.1, 0);
-    // One of the present edition: both sources of manifests, not TheGamesDB.
+    // One of the Python edition: both sources of manifests, not TheGamesDB.
     put(&bench, &game, &json!({"found": false, "tiers_tried": ["gamemedia"]}));
     assert_eq!(ask(&bench, &game).await.1, 1);
 }

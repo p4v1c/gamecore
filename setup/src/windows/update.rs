@@ -180,6 +180,8 @@ pub fn refresh(system: &dyn SystemSetup, root: &Path) -> Result<()> {
 /// From here on, a start of the PC first puts right what a power cut left: nobody can type at a console.
 pub fn set_guard(is_on: bool) -> Result<()> {
     if !is_on {
+        // The end of every repair: a PC that was unplugged in an update starts GameCore by itself, not by us.
+        let_winlogon_restart_the_shell()?;
         return tasks::delete(GUARD_TASK);
     }
     let state = state_dir();

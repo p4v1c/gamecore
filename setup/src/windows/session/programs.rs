@@ -20,7 +20,10 @@ use crate::{
     server::{Health, Server, wait},
     windows::{
         steps::caddy,
-        win32::{processes::Child, screen, services, signals},
+        win32::{
+            processes::{self, Child},
+            screen, services, signals,
+        },
     },
 };
 
@@ -29,8 +32,6 @@ const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const SHELL_LIMIT: Duration = Duration::from_secs(10);
 const WEB_ACCESS_TRIES: u32 = 5;
 const WEB_ACCESS_EVERY: Duration = Duration::from_secs(30);
-
-windows::core::link!("kernel32.dll" "system" fn GetTickCount64() -> u64);
 
 struct Started {
     child: Child,
@@ -101,9 +102,7 @@ pub fn supervisor(environment: &Environment) -> Supervisor<'_> {
 }
 
 pub fn since_the_start_of_the_pc() -> String {
-    // SAFETY: a plain call.
-    let up = Duration::from_millis(unsafe { GetTickCount64() });
-    format!("{:.1} s after the start of the PC", up.as_secs_f64())
+    format!("{:.1} s after the start of the PC", processes::since_the_start_of_the_pc().as_secs_f64())
 }
 
 /// One line in the log: where the time of a start goes.

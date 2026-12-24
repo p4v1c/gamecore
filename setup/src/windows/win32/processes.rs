@@ -33,6 +33,13 @@ use super::{
     text::{from_wide, wide},
 };
 
+windows::core::link!("kernel32.dll" "system" fn GetTickCount64() -> u64);
+
+pub fn since_the_start_of_the_pc() -> Duration {
+    // SAFETY: a plain call.
+    Duration::from_millis(unsafe { GetTickCount64() })
+}
+
 pub struct Running {
     pub pid: u32,
     /// Who started it. That one may have ended long ago.

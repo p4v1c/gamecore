@@ -8,8 +8,9 @@ use anyhow::{Context, Result, bail};
 use super::desktop_trip::{Real, open_the_desktop};
 use crate::{
     command::command,
+    lock::Lock,
     windows::{
-        folders, state_dir,
+        folders, running, state_dir,
         win32::shell::{asks_yes, delete_at_next_start, run_as_administrator, tell},
     },
 };
@@ -31,7 +32,12 @@ pub fn remove() -> Result<()> {
     let own = std::env::current_exe()?;
     if own.parent() != Some(&folder) {
         let source = own.parent().context("this program has no folder")?;
-        copy(source, &folder)?;
+        if let Err(error) = copy(source, &folder) {
+            tell(
+                "GameCore was not removed. Restart the PC, then uninstall it again from the settings of Windows.",
+            );
+            return Err(error);
+        }
         command(&folder.join("gamecore-session.exe"))?.arg("uninstall-now").current_dir(&folder).spawn()?;
         return Ok(());
     }
@@ -55,6 +61,10 @@ pub fn remove() -> Result<()> {
 fn copy(source: &Path, folder: &Path) -> Result<()> {
     // Empty, and ours alone: what is in it runs with every right.
     if folder.exists() {
+        // The last words of an uninstall from before stay on the screen until somebody closes them, and Windows
+        // keeps a program that runs. One still at work holds the lock.
+        drop(Lock::take(&state_dir())?);
+        running::end_all(folder)?;
         fs::remove_dir_all(folder).with_context(|| folder.display().to_string())?;
     }
     folders::protect(folder, true)?;

@@ -12,7 +12,7 @@ use std::{
     sync::Arc,
 };
 
-use platform::crash_point;
+use platform::{crash_point, files};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 
 use super::settings_text::{Entry, read_file, write_file};
@@ -79,7 +79,8 @@ pub fn place(store: &JsonStore<OwnValues>, options: &[(SaveOption, Option<String
             if let Some(value) = value {
                 let id = option.id();
                 if !known.contains_key(&id) {
-                    own.insert(id, option.entry().read(&text));
+                    let found = option.entry().read(&text);
+                    own.insert(id, found.filter(|found| !is_of_a_profile(store, found)));
                 }
                 changed = option.entry().write(&changed, Some(value));
             }
@@ -109,6 +110,8 @@ pub fn give_back(store: &JsonStore<OwnValues>, options: &[SaveOption]) -> Result
         for option in &options {
             if let Some(own) = known.get(&option.id()) {
                 changed = option.entry().write(&changed, own.as_deref());
+            } else if option.entry().read(&changed).is_some_and(|found| is_of_a_profile(store, &found)) {
+                changed = option.entry().write(&changed, None);
             }
         }
         let changed = with_defaults(changed, options.iter().copied());
@@ -127,6 +130,15 @@ pub fn give_back(store: &JsonStore<OwnValues>, options: &[SaveOption]) -> Result
         }
     }
     Ok(())
+}
+
+/// A folder of the profiles is never the owner's choice: `.primary.json` was lost, or this is melonDS after
+/// the present edition, which remembers nothing for it.
+fn is_of_a_profile(store: &JsonStore<OwnValues>, value: &str) -> bool {
+    store.path().parent().is_some_and(|root| {
+        let inside = value.trim().trim_start_matches('"').strip_prefix(&files::path_for_emulator(root));
+        inside.is_some_and(|rest| rest.starts_with(['/', '\\']))
+    })
 }
 
 fn by_file<T>(rows: &[T], option: impl Fn(&T) -> &SaveOption) -> BTreeMap<&Path, Vec<&T>> {
@@ -231,6 +243,23 @@ mod tests {
         fs::write(emulator.store.path(), kept).unwrap();
         give_back(&emulator.store, &[saves, states]).unwrap();
         assert_eq!(emulator.text(), "saves = \"/é\"\n");
+    }
+
+    #[test]
+    fn a_folder_of_a_profile_is_never_taken_for_the_owner_s() {
+        let left = |emulator: &Emulator| {
+            let folder = files::path_for_emulator(&emulator.folder.path().join("saves/b2/melonds"));
+            fs::write(emulator.folder.path().join("emu.ini"), format!("[Instance0]\nPath = \"{folder}\"\n"))
+        };
+        let emulator = Emulator::with("");
+        let path = emulator.option(Some("Instance0"), "Path");
+        left(&emulator).unwrap();
+        emulator.give_back(&path).unwrap();
+        assert_eq!(emulator.text(), "[Instance0]\n");
+        left(&emulator).unwrap();
+        emulator.place(&path, "\"/ana\"").unwrap();
+        emulator.give_back(&path).unwrap();
+        assert_eq!(emulator.text(), "[Instance0]\n");
     }
 
     // spec 04 R39

@@ -17,7 +17,7 @@ use super::{
 use crate::{
     App,
     foundation::{PackId, SystemId, errors::Result, text},
-    packs::{self, LaunchPlan, Pack, PackKind, PlacedSaves, PlanKind, PortScript, ProfileSaves},
+    packs::{self, LaunchPlan, Pack, PackKind, PlacedSaves, PlanKind, PortScript, ProfileSaves, SaveKey},
 };
 
 /// The folder of who plays, in the options of a pack.
@@ -75,9 +75,8 @@ pub fn declared(app: &App, plan: &LaunchPlan) -> Result<Option<Declared>> {
 pub fn of_pack(app: &App, pack: &Pack, program: &Path) -> Result<Option<Declared>> {
     let saves = match &pack.profile_saves {
         None | Some(ProfileSaves::Shared(_)) => return Ok(None),
-        Some(ProfileSaves::Named(name)) => {
-            return Err(anyhow::anyhow!("{}: no code places the saves of {name:?}", pack.id).into());
-        }
+        // Pads carry no profile: the other windows of melonDS keep its own places.
+        Some(ProfileSaves::Named(_)) => &melonds_saves(),
         Some(ProfileSaves::Placed(saves)) => saves,
     };
     let PlacedSaves { keys, dirs, empty_save } = saves;
@@ -110,6 +109,20 @@ pub fn of_pack(app: &App, pack: &Pack, program: &Path) -> Result<Option<Declared
         empty_save: empty_save.clone(),
         port_folder: None,
     }))
+}
+
+/// The only pack that names its saves this way. Both options are for its first window.
+fn melonds_saves() -> PlacedSaves {
+    let key = |key: &str| SaveKey {
+        config: Some("melonDS.toml".to_owned()),
+        path: None,
+        section: Some("Instance0".to_owned()),
+        key: key.to_owned(),
+        value: Some(TOKEN.to_owned()),
+        default: None,
+        quote: true,
+    };
+    PlacedSaves { keys: ["SaveFilePath", "SavestatePath"].map(key).to_vec(), ..PlacedSaves::default() }
 }
 
 /// By the plan, which holds the header as it was allowed: the file may have changed since.
@@ -247,6 +260,19 @@ mod tests {
         };
         assert_eq!(of("/usr/bin/flatpak"), home.join("emu/saves"));
         assert_eq!(of("/usr/bin/mgba-qt"), home.join("saves"));
+    }
+
+    #[test]
+    fn the_saves_of_melonds_are_two_options_of_its_first_window() {
+        let server = TestServer::start();
+        let pack = pack("melonds", json!({"profileSaves": "per-instance"}));
+        let found = of_pack(&server.app, &pack, Path::new("/usr/bin/flatpak")).unwrap().unwrap();
+        let ids: Vec<_> = found.options.iter().map(|wanted| wanted.option.key.as_str()).collect();
+        assert_eq!(ids, ["SaveFilePath", "SavestatePath"]);
+        assert!(found.options.iter().all(|wanted| wanted.option.file.ends_with("emu/config/melonDS.toml")));
+        let folder = server.folder.path().join("robin");
+        let written = format!("\"{}\"", files::path_for_emulator(&folder));
+        assert_eq!(found.options[0].value_in(&folder).unwrap(), Some(written));
     }
 
     // spec 04 R41; the digits are those of the present edition

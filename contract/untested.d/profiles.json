@@ -1,0 +1,12 @@
+{
+  "rules": {
+    "04 R15": "the connection belongs to the foundation: backend/src/foundation/database.rs tests it as 01 R31 to R33",
+    "04 R18": "the tables belong to the foundation: backend/src/foundation/database.rs tests it as 01 R31 to R33",
+    "04 R29": "until packs: a pack is refused where it is read",
+    "04 R30": "until library: it reads the identity of a game",
+    "04 R43": "until launch: it asks, waits and kills; `wait_late_saves` and `release_saves` are tested here",
+    "04 R44": "until launch: it holds the one end of a session",
+    "04 R46": "until packs: the two patterns are data of the DuckStation pack, and its seed keeps the log on",
+    "04 R47": "until launch: it keeps the emulator's settings file and gives it back before `release_saves`"
+  }
+}

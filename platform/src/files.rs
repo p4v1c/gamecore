@@ -95,6 +95,13 @@ fn write_beside(path: &Path, from: &mut dyn Read, is_private: bool) -> io::Resul
     Ok(size)
 }
 
+/// Opens a file that is there to be locked, and leaves what is in it.
+///
+/// Windows locks a file only for who may read or write it, and refuses who may only append.
+pub fn open_lock(path: &Path) -> io::Result<File> {
+    File::options().read(true).append(true).create(true).open(path)
+}
+
 /// Copies a file of any size to `to`, with its date and rights. Under another name until it is whole: a
 /// copy cut short is never taken for the file. Nothing is written over.
 pub fn copy_file(from: &Path, to: &Path) -> io::Result<()> {

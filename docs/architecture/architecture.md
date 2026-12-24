@@ -352,7 +352,7 @@ Not promised, and never to be written in a manual: a save still in an emulator's
 
 `catalog/<id>/`: `pack.json`, `logo.png`, `art/`, `seed/` (`seed/linux`, `seed/windows` where they differ), `tests/fixtures/`. Nothing in it is run.
 
-- The Rust structs **are** the schema: `deny_unknown_fields`; `check-packs --schema` prints it for editors.
+- The Rust structs **are** the schema: `deny_unknown_fields`. `check-packs` names each fault of a folder of packs.
 - Fields that differ are in `linux: {}` and `windows: {}` (`install, launch, config, bios.dir, perGame.path, sandbox, packages, services`). No block for a system: the pack does not exist there. A flat field of an old local pack is read as the block of the running system; its old `launch.args` is recognised by `launch.formerArgs`.
 - An unknown field or name skips the pack at load, with a reason. Never at launch.
 

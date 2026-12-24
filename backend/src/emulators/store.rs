@@ -86,7 +86,7 @@ impl Store {
                 .map_err(|error| Error::conflict(format!("{} cannot be made: {error}", root.display())))?;
         }
         // Only its existence and its lock matter: nothing is written in it.
-        let lock = File::options().append(true).create(true).open(root.join(LOCK))?;
+        let lock = files::open_lock(&root.join(LOCK))?;
         let mut tries = LOCK_TRIES;
         while let Err(refused) = lock.try_lock() {
             match refused {

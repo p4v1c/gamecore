@@ -17,7 +17,6 @@ use serde_json::{Map, Value};
 use crate::{
     App,
     foundation::{json_store::JsonStore, paths::Paths},
-    server::Task,
 };
 
 pub use routes::routes;
@@ -36,11 +35,6 @@ impl State {
             is_busy: AtomicBool::new(false),
         }
     }
-}
-
-/// What runs beside the server for as long as it lives.
-pub fn background() -> Vec<Task> {
-    Vec::new()
 }
 
 /// Whether this addon is in `config/addons.json`. Blocks.

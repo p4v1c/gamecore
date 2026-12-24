@@ -5,7 +5,8 @@ What the two Python editions answered, kept as files. The Rust server must answe
 | File | What it is |
 |---|---|
 | `requests.json` | Every request, by group. Each group gets a new sandbox and a new server; its requests are sent in order |
-| `routes.json` | The routes of the two present editions, by package |
+| `added.json` | What an answer has more than theirs, by route, with the reason. `differences.d/` is for what is not the same |
+| `routes.json` | The routes of the two Python editions, by package |
 | `recordings/<system>/<gg><rr>-<name>.json` | Answer, events and changed files of request `rr` of group `gg` |
 | `name-rules/<system>.json` | Python's answers for the rules on names |
 | `make-sandbox.mjs`, `sandbox/` | An invented player's data. Same bytes each time |

@@ -48,7 +48,7 @@ bash gamecore-installer install --dry-run     what it would change
 
 Only files git knows are taken: what lies about in a working copy stays there.
 
-`/api/dev` is kept out by the search for `TRIAL_WORDS`: no step starts the server of a release to ask it. Nor does any step open the window of an installer. The present Windows edition does that on GitHub; here it is a trial by hand ([TESTING.md](../TESTING.md)) until the wizard is in both installers.
+`/api/dev` is kept out by the search for `TRIAL_WORDS`: no step starts the server of a release to ask it. Nor does any step open the window of an installer. The Windows edition in Python does that on GitHub; here it is a trial by hand ([TESTING.md](../TESTING.md)) until the wizard is in both installers.
 
 ## A version
 

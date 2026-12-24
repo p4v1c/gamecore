@@ -75,10 +75,7 @@ fn ask_once(input: &mut impl BufRead, question: &str) -> io::Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        auth::{auth_required, tests::HEAVY},
-        server::testing::TestServer,
-    };
+    use crate::{auth::tests::HEAVY, server::testing::TestServer};
 
     #[test]
     fn the_password_is_asked_until_it_was_typed_twice() {
@@ -92,12 +89,12 @@ mod tests {
     fn a_running_server_sees_the_new_password_at_once() {
         let _heavy = HEAVY.blocking_lock();
         let server = TestServer::start();
-        assert!(!auth_required(&server.app));
+        assert!(!server.app.auth.credentials.is_set());
         reset(&server.app.paths, "first").unwrap();
         let credentials = &server.app.auth.credentials;
         let cookie = credentials.new_cookie().unwrap();
         reset(&server.app.paths, "second").unwrap();
-        assert!(auth_required(&server.app));
+        assert!(server.app.auth.credentials.is_set());
         assert!(!credentials.is_cookie_good(&cookie) && credentials.is_right("second"));
     }
 

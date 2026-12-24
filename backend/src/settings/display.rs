@@ -22,7 +22,6 @@ use crate::{
         paths::Paths,
     },
     launch::{self, SessionView},
-    server::Task,
 };
 
 pub use routes::routes;
@@ -84,10 +83,6 @@ impl State {
             scale: JsonStore::new(paths.config_file("ui-scale.json"), only_listed),
         }
     }
-}
-
-pub fn background() -> Vec<Task> {
-    Vec::new()
 }
 
 /// `None`: no screen, or a system that does not say. The page then shows no mode.

@@ -367,5 +367,4 @@ fn signed_axis(index: u8, value: i16, rest: i16) -> String {
 }
 
 #[cfg(test)]
-#[path = "capture_tests.rs"]
 pub mod tests;

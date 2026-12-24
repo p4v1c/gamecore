@@ -179,3 +179,17 @@ fn a_record_of_the_present_edition_is_read_and_undone() {
     assert_eq!(pc.text().as_deref(), Some("[Video]\nSky = false\n"));
     assert_eq!(pc.record().unwrap(), json!({"dismissed": true, "note": "kept"}));
 }
+
+// The store would log a disk that was pulled, at the first launch of every new console.
+#[test]
+fn a_console_without_a_record_yet_is_not_a_pulled_disk() {
+    let pc = pc(">=1");
+    pc.install_version_1();
+    let game = pc.game();
+    assert!(game.has_no_folder() && *game.record() == Record::default());
+    pc.start_game();
+    assert!(!game.has_no_folder() && !game.record().settings.is_empty());
+    let config = pc.server.app.paths.config();
+    fs::rename(&config, config.with_extension("away")).unwrap();
+    assert!(!game.has_no_folder());
+}

@@ -226,7 +226,7 @@ fn a_release_the_version_before_cannot_follow_says_so_and_has_no_way_back() {
 
 #[test]
 fn the_version_before_comes_back_when_somebody_asks_and_only_once() {
-    for layout in LAYOUTS {
+    for layout in LAYOUTS.into_iter().filter(|layout| *layout != Layout::Former) {
         let folder = tempfile::tempdir().unwrap();
         let system = installed_pc(folder.path(), layout, Os::Linux);
         let before = snapshot(&system);
@@ -239,6 +239,18 @@ fn the_version_before_comes_back_when_somebody_asks_and_only_once() {
         // And forward again.
         update(&system, &good(folder.path())).unwrap();
     }
+}
+
+// The first update of a PC that had the Python edition keeps it aside: its services are gone.
+#[test]
+fn there_is_no_way_back_to_the_python_edition() {
+    let folder = tempfile::tempdir().unwrap();
+    let system = installed_pc(folder.path(), Layout::Former, Os::Linux);
+    update(&system, &good(folder.path())).unwrap();
+    let before = snapshot(&system);
+    let error = roll_back(&system, &QUICK, &|_| {}).unwrap_err().to_string();
+    assert!(error.contains("Python edition"), "{error}");
+    assert_eq!(snapshot(&system), before);
 }
 
 // spec 11 R87

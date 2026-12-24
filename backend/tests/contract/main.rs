@@ -55,7 +55,11 @@ async fn replay(name: &str, system: Os) {
         for recording in &recordings {
             let found = differences(recording, &server.replay(recording).await);
             let is_new = found.added.iter().filter(|place| !added.is_wanted(&recording.route, place));
-            unknown.extend(is_new.map(|place| format!("{}: {place} is new", recording.route)));
+            unknown.extend(
+                is_new.map(|place| {
+                    format!("{}: {place} is new: say why in contract/added.json", recording.route)
+                }),
+            );
             match accepted.judge(&recording.file, &found.list) {
                 Ok(true) => listed += 1,
                 Ok(false) => same += 1,

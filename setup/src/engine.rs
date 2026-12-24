@@ -19,7 +19,7 @@ use crate::{
     },
 };
 
-/// What a script that started the installer reads. The numbers are those of the present Windows edition.
+/// What a script that started the installer reads. The numbers are those of the Windows edition in Python.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Outcome {
     Complete = 0,

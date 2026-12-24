@@ -55,7 +55,6 @@ pub enum Why {
     Closed,
     Sleep,
     PowerOff,
-    Update,
     /// GameCore is left for the desktop, or removed.
     Leaving,
 }

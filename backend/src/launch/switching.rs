@@ -41,7 +41,7 @@ pub async fn suspend(app: &App) -> Result<()> {
     }
     session_file::save(app).await;
     announce(app, session.run);
-    power::on_session(app, false);
+    power::on_session(app);
     raise_interface_after(app).await;
     Ok(())
 }
@@ -98,7 +98,7 @@ async fn bring_back(app: &App, run: Option<RunId>) -> Result<()> {
         announce(app, outgoing.run);
     }
     announce(app, session.run);
-    power::on_session(app, true);
+    power::on_session(app);
     raise_game(app, &session).await;
     Ok(())
 }
@@ -111,7 +111,7 @@ async fn put_back(app: &App, outgoing: &Arc<Session>) {
     }
     session_file::save(app).await;
     announce(app, outgoing.run);
-    power::on_session(app, is_back);
+    power::on_session(app);
     if is_back {
         raise_game(app, outgoing).await;
     } else {

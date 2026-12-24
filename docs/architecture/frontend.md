@@ -53,7 +53,7 @@ One loop reads the pad at each frame and sends `gp:*` events on `window`; `onGp(
 
 ## The socket: `hooks/useWebSocket.ts`
 
-One socket on `/ws`, opened again every 3 s. After a reconnection the state is read again over HTTP: an event may have been missed.
+One socket on `/ws`, opened again every half second. After a reconnection the state is read again over HTTP: an event may have been missed.
 
 | Event | Effect |
 |---|---|

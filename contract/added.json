@@ -22,6 +22,8 @@
     "files.config/session.json.sessions[].session": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
     "files.config/session.json.sessions[].job": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
     "files.config/session.json.sessions[].port": "One session.json for both systems, with every field of both: a present edition put back finds its game.",
+    "files.config/session.json.profile": "Who started it: an application stays open under the next player, and its hours are not his.",
+    "files.config/session.json.sessions[].profile": "Who started it: an application stays open under the next player, and its hours are not his.",
     "files.emu/gamemedia/nes/meadow-quest-usa/game.json": "The background search for pictures writes it when it gets there, beside any request."
   },
   "GET /catalog": {
@@ -78,6 +80,7 @@
     "files.config/gamecontrollerdb_user.txt": "The player's mappings are filed in DATA on Linux too."
   },
   "POST /games/launch": {
+    "events.standby:exit": "The screen is lit before a refusal too: asked from a phone, the TV may be dark.",
     "events.game:presented": "The game's window is in front: the interface unlocks the pad then, and not after a guess."
   },
   "POST /pergame/{system_id}/open": {

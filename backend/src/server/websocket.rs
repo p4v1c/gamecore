@@ -20,7 +20,7 @@ use crate::{App, bezels, discord, foundation::Event, launch};
 
 /// A client that takes nothing for this long is closed. It comes back and is told where things are.
 const SEND: Duration = Duration::from_secs(2);
-/// As the present edition. A client that did not answer the last one is gone.
+/// As the Python edition. A client that did not answer the last one is gone.
 const PING: Duration = Duration::from_secs(20);
 /// Clients have nothing to say here.
 const LONGEST_MESSAGE: usize = 64 * 1024;

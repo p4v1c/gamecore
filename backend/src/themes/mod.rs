@@ -8,10 +8,7 @@ mod routes;
 #[cfg(test)]
 mod tests;
 
-use crate::{
-    foundation::{json_store::JsonStore, paths::Paths},
-    server::Task,
-};
+use crate::foundation::{json_store::JsonStore, paths::Paths};
 
 pub use choice::{active, check, choose, shipped};
 pub use routes::routes;
@@ -28,9 +25,4 @@ impl State {
     pub fn new(paths: &Paths) -> Self {
         Self { choice: JsonStore::new(paths.config_file("theme.json"), |_| {}) }
     }
-}
-
-/// What runs beside the server for as long as it lives.
-pub fn background() -> Vec<Task> {
-    Vec::new()
 }

@@ -84,7 +84,7 @@ async fn a_note_of_the_other_system_is_dropped_without_writing() {
     assert!(!console.calls().iter().any(|call| call.contains("idle timers")));
 }
 
-/// The note as the present Linux edition writes it.
+/// The note as the Linux edition in Python writes it.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_note_of_the_present_edition_is_given_back() {
     let console = Console::on(Os::Linux);

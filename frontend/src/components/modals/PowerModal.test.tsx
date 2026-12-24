@@ -42,9 +42,10 @@ describe('the power menu', () => {
   })
 
   it('leads with closing GameCore when it is an application, and offers no Rest mode', () => {
-    const quit = vi.fn()
+    vi.useFakeTimers()
+    const quit = vi.fn(), close = vi.fn()
     vi.stubGlobal('gamecore', { appMode: true, quit })
-    vi.stubGlobal('close', vi.fn())   // jsdom would take the document away
+    vi.stubGlobal('close', close)   // jsdom would take the document away
     render(<PowerModal onClose={() => {}} />)
     expect(screen.queryByText('Rest mode')).toBeNull()
     expect(screen.getByText('Close GameCore')).toBeTruthy()
@@ -52,6 +53,11 @@ describe('the power menu', () => {
     expect(quit).not.toHaveBeenCalled()
     press('gp:confirm')
     expect(quit).toHaveBeenCalledOnce()
+    // The shell takes the window away once the games are saved.
+    expect(close).not.toHaveBeenCalled()
+    act(() => { vi.advanceTimersByTime(30_000) })
+    expect(useStore.getState().powerPending).toBe('desktop')
+    vi.useRealTimers()
   })
 
   it('puts the cursor on closing GameCore even when the session row leads', () => {

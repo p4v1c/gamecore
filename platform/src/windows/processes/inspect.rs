@@ -64,7 +64,7 @@ pub fn boot_id() -> String {
     if asked.is_ok() { number.to_string() } else { String::new() }
 }
 
-/// Seconds since 1970, to the millisecond, as the present edition writes them. Empty: no such process.
+/// Seconds since 1970, to the millisecond, as the Python edition writes them. Empty: no such process.
 pub fn start_time(pid: u32) -> String {
     let Ok(process) = open(pid, PROCESS_QUERY_LIMITED_INFORMATION) else { return String::new() };
     let mut times = [FILETIME::default(); 4];

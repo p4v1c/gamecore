@@ -1,6 +1,6 @@
 // Send `requests.json` to a present (Python) server and keep its answers. In a test VM only: see README.md.
 //
-//   node contract/record.mjs --root <code of the present edition> --python <its python> --work <new folder> [--only <group>]
+//   node contract/record.mjs --root <code of the Python edition> --python <its python> --work <new folder> [--only <group>]
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { chmodSync, copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs'

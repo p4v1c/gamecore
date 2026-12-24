@@ -41,7 +41,7 @@ pub fn config_folder(app: &App, pack: &Pack, program: &Path) -> Result<PathBuf> 
     expand(app, pack, written)
 }
 
-/// Without `.` and `..`, by the text alone: these paths are keys in files made by the present edition.
+/// Without `.` and `..`, by the text alone: these paths are keys in files made by the Python edition.
 pub fn plain(path: &Path) -> PathBuf {
     let mut plain = PathBuf::new();
     for part in path.components() {

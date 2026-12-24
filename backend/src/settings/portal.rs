@@ -26,7 +26,6 @@ use crate::{
     },
     launch,
     packs::{LaunchPlan, PlanKind},
-    server::Task,
 };
 
 pub use routes::routes;
@@ -60,10 +59,6 @@ impl State {
     fn demo(&self) -> MutexGuard<'_, Demo> {
         self.demo.lock().unwrap_or_else(PoisonError::into_inner)
     }
-}
-
-pub fn background() -> Vec<Task> {
-    Vec::new()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

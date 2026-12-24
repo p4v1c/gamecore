@@ -8,10 +8,7 @@ use std::{
 use axum::http::StatusCode;
 use platform::{files, roots::Roots};
 
-use super::{
-    errors::{Error, Result},
-    text,
-};
+use super::errors::{Error, Result};
 
 /// The folder names are on every installed PC: they never change.
 #[derive(Debug, Clone)]
@@ -68,8 +65,6 @@ impl Paths {
         shipped_data = "backend/data",
         /// The built interface.
         interface = "frontend/dist",
-        /// The names other programs call: `gamecore-addon`, `gamecore-emu`.
-        commands = "install/bin",
     }
 
     /// What installs, updates and removes GameCore and its addons.
@@ -126,11 +121,6 @@ pub fn existing_inside(root: &Path, name: &str) -> Option<PathBuf> {
     found.starts_with(root.canonicalize().ok()?).then_some(found)
 }
 
-/// That path, or the bare last component: never the path a request spelled.
-pub fn inside_or_name(root: &Path, name: &str) -> PathBuf {
-    existing_inside(root, name).unwrap_or_else(|| PathBuf::from(text::base_name(name)))
-}
-
 #[cfg(test)]
 mod tests {
     use std::fs;
@@ -180,7 +170,6 @@ mod tests {
         for name in ["../secret", "out/secret", "/etc/hostname", "missing.nes", "a/../../secret"] {
             assert_eq!(existing_inside(&roms, name), None, "{name}");
         }
-        assert_eq!(inside_or_name(&roms, "../secret"), Path::new("secret"));
     }
 
     #[test]

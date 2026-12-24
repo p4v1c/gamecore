@@ -41,7 +41,7 @@ export function createSession(sdk) {
 
   /** Real artwork or none at all — never a stand-in dressed as a cover.
    *
-   * A game's `gameKey` IS its ROM filename (routers/games.py), so the cover
+   * A game's `gameKey` IS its ROM filename (backend/src/launch/pipeline.rs), so the cover
    * endpoint takes it directly. An application has no cover: its pack's logo,
    * served under its id (catalog/<id>/logo.png), then `Image`'s initials.
    */

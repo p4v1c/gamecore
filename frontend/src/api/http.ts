@@ -28,7 +28,7 @@ export async function post<T>(path: string, body?: unknown): Promise<T> {
 }
 
 /**
- * A POST whose FastAPI `detail` survives into the thrown Error.
+ * A POST whose `detail` survives into the thrown Error.
  *
  * `post()` above throws "409 Conflict", which is exactly the generic failure
  * the storage screen must not show: Windows refuses an eject while a game is

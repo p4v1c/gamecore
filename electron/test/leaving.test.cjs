@@ -51,15 +51,16 @@ test('the server is told before the desktop is there, and again at the next star
   }
 })
 
-test('a server that hangs holds the player five seconds at most', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] })
-  let quits = 0
-  const leaving = leaveToDesktop({ quit: () => { quits += 1 }, announce: () => new Promise(() => {}), platform: 'win32', env: {} })
-  t.mock.timers.tick(4999)
-  assert.equal(quits, 0)
-  t.mock.timers.tick(1)
-  await leaving
-  assert.equal(quits, 1)
+// spec 09 R12
+test('a server that still writes a last save is waited for, and one that hangs is not', async () => {
+  for (const isAlive of [true, false]) {
+    let answers, looks = 0
+    const order = []
+    const backend = { tell: () => new Promise((done) => { answers = done }),
+      isReady: async () => { if (++looks === 3) { order.push('saved'); answers(true) } return isAlive } }
+    await leaveToDesktop({ quit: () => order.push('quit'), backend, platform: 'win32', env: {}, patience: 5 })
+    assert.deepEqual(order, isAlive ? ['saved', 'quit'] : ['quit'])
+  }
 })
 
 // spec 09 R13 // spec 09 R24

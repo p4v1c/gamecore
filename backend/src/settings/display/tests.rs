@@ -132,7 +132,7 @@ async fn a_mode_is_kept_by_the_system_once_confirmed() {
 async fn a_wake_puts_the_confirmed_mode_back() {
     let server = TestServer::start();
     let file = server.app.paths.config_file("display.json");
-    // As the present edition writes it.
+    // As the Python edition writes it.
     let write = |width: u32, height: u32, output: &str| {
         let text = format!(
             "{{\n  \"width\": {width},\n  \"height\": {height},\n  \"rate\": 60.0,\n  \"output\": \"{output}\"\n}}\n"

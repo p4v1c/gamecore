@@ -5,7 +5,7 @@ use std::path::Path;
 use platform::Os;
 use serde::Serialize;
 
-use super::{is_name, repository::Repository};
+use super::repository::Repository;
 use crate::system::Say;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -51,7 +51,7 @@ fn in_repository(repository: &Repository) -> Vec<Offered> {
     let read = |(path, manifest): (std::path::PathBuf, anyhow::Result<serde_json::Map<_, _>>)| {
         let manifest = manifest.ok()?;
         let text = |key: &str| manifest.get(key).and_then(serde_json::Value::as_str).unwrap_or_default();
-        let name = path.parent()?.file_name()?.to_str().filter(|name| is_name(name))?;
+        let name = path.parent()?.file_name()?.to_str().filter(|name| platform::is_addon_name(name))?;
         Some(Offered {
             name: name.to_owned(),
             label: Some(text("label")).filter(|label| !label.is_empty()).unwrap_or(name).to_owned(),
@@ -87,6 +87,6 @@ mod tests {
         let (found, warning) = offered(Os::Linux, folder.path(), &|_| {});
         let shown: Vec<_> = found.iter().map(|addon| (addon.label.as_str(), addon.default)).collect();
         assert_eq!((shown, warning), (vec![("plain", false), ("ROMs", true)], None));
-        assert!(KNOWN.iter().all(|(name, ..)| is_name(name)));
+        assert!(KNOWN.iter().all(|(name, ..)| platform::is_addon_name(name)));
     }
 }

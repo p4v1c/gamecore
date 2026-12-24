@@ -159,11 +159,11 @@ async fn say_missing_accessory(app: &App, plan: &LaunchPlan) {
     // What cannot be listed is not missing.
     let Ok(present) = app.workers.run("usb", HOOK, move || usb.inventory()).await else { return };
     let sentence = |device: &UsbDevice| {
-        let label = device.label.as_deref().unwrap_or(&device.vid_pid);
+        let label = device.label.as_deref().filter(|label| !label.is_empty()).unwrap_or(&device.vid_pid);
         format!("{label} ({}) is not plugged in. {}", device.vid_pid, device.note)
     };
-    let missing: Vec<_> =
-        pack.usb.iter().filter(|device| !present.contains_key(&device.vid_pid)).map(sentence).collect();
+    let is_missing = |device: &&UsbDevice| !present.contains_key(&device.vid_pid.to_lowercase());
+    let missing: Vec<_> = pack.usb.iter().filter(is_missing).map(sentence).collect();
     if !missing.is_empty() {
         notice(app, plan, format!("{}: {}", plan.label, missing.join(" ")));
     }

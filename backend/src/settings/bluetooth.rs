@@ -13,9 +13,7 @@ use crate::{
     foundation::{
         errors::{Error, Result},
         log_files::mask_mac,
-        paths::Paths,
     },
-    server::Task,
 };
 
 pub use routes::routes;
@@ -26,19 +24,6 @@ const LIMIT: Duration = Duration::from_secs(12);
 /// More than the 25 s the system gives a device, twice: it is paired, then connected.
 const NEGOTIATION: Duration = Duration::from_secs(60);
 const NO_ANSWER: &str = "The device did not answer in time";
-
-#[derive(Default)]
-pub struct State {}
-
-impl State {
-    pub fn new(_paths: &Paths) -> Self {
-        Self::default()
-    }
-}
-
-pub fn background() -> Vec<Task> {
-    Vec::new()
-}
 
 /// Nothing but an address reaches the system.
 fn parse(address: &str) -> Result<Mac> {

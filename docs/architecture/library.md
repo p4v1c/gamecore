@@ -56,7 +56,7 @@ Looked at every three seconds. Each disk gets a link `volumes/<label>`, which a 
 
 A disk pulled under a game names the game in `storage:lost`, sent before `storage:removed`, also when the game is suspended. A list that cannot be read is not a departure, and a disk that arrives meanwhile is looked at again.
 
-Corrected in the words for a refused eject on Windows: the present edition says "Windows is using it" for a file a program has open, and names a driver for a service.
+Corrected in the words for a refused eject on Windows: the Python edition says "Windows is using it" for a file a program has open, and names a driver for a service.
 
 ## `gamecore split-systems [--data <folder>] [--apply]`
 

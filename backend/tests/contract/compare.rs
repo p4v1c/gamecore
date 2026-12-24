@@ -23,7 +23,7 @@ pub struct Differences {
     is_shape_enough: bool,
     /// Each with its place, `body.profiles[0].name`, and how.
     pub list: Vec<(String, String)>,
-    /// What the present edition does not say: `body.profiles[].name`, `events.audio:changed`,
+    /// What the Python edition does not say: `body.profiles[].name`, `events.audio:changed`,
     /// `files.config/theme.json`.
     pub added: BTreeSet<String>,
 }

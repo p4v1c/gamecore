@@ -8,25 +8,9 @@ mod mame;
 mod permission;
 mod plan;
 
-use crate::{foundation::paths::Paths, server::Task};
-
 pub use command::port_command;
 pub use header::save_folder_name;
 pub use plan::{hold, plan, ready};
-
-#[derive(Default)]
-pub struct State {}
-
-impl State {
-    pub fn new(_paths: &Paths) -> Self {
-        Self::default()
-    }
-}
-
-/// What runs beside the server for as long as it lives.
-pub fn background() -> Vec<Task> {
-    Vec::new()
-}
 
 #[cfg(test)]
 mod tests;

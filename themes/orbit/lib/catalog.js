@@ -219,11 +219,11 @@ export function onFavouritesChange(fn) {
  *
  * A playtime row and a suspended session are both keyed by the ROM FILENAME,
  * which is not a title. Everywhere the library is involved the backend has
- * already run `clean_name` and handed the UI a `display_name`; from a key alone
+ * already run `describe` and handed the UI a `display_name`; from a key alone
  * the same two steps have to happen here — drop the extension, drop the
  * bracketed and parenthesised tags — before `sdk.format.gameName`. Without it
  * the rail is the one place in the interface that calls a game by its file.
- * Kept in step with backend/services/rom_scanner.py on purpose.
+ * Kept in step with backend/src/library/games/list.rs on purpose.
  */
 export const titleFromKey = (sdk, key) => sdk.format.gameName(
   String(key || '').replace(/\.[^.]+$/, '').replace(/[([{][^)\]}]*[)\]}]/g, '').trim())

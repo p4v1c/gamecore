@@ -1,4 +1,5 @@
-//! Linux: ports. The permission of a script is its executable bit: a file sent over the network has none.
+//! Linux: ports. The permission of a script is its executable bit: a file sent over the network has none. Where
+//! the disk keeps no permissions, it is the list of `gamecore port`, as on Windows.
 
 use std::{
     fs::{self, File, Permissions},
@@ -12,6 +13,19 @@ use crate::{
 
 const EXECUTABLE: u32 = 0o111;
 const READABLE: u32 = 0o444;
+/// The disks a system or a home lies on, by the numbers of `statfs(2)`. One that is not here needs the list.
+const KEEPS_THE_BIT: [i64; 10] = [
+    0xEF53,      // ext2, ext3, ext4
+    0x9123_683E, // btrfs
+    0x5846_5342, // xfs
+    0xF2F5_2010, // f2fs
+    0x2FC1_2FC1, // zfs
+    0xCA45_1A4E, // bcachefs
+    0x3153_464A, // jfs
+    0xF15F,      // ecryptfs
+    0x794C_7630, // overlay
+    0x0102_1994, // tmpfs
+];
 
 #[derive(Default)]
 pub struct LinuxPorts;
@@ -26,11 +40,10 @@ impl Ports for LinuxPorts {
     }
 
     fn permission(&self, script: &Path) -> Result<PortPermission> {
-        Ok(if is_executable(&fs::metadata(script)?) {
-            PortPermission::Allowed
-        } else {
-            PortPermission::NotAllowed
-        })
+        Ok(judged(
+            is_executable(&fs::metadata(script)?),
+            rustix::fs::statfs(script).map_err(std::io::Error::from)?.f_type,
+        ))
     }
 
     /// On the open file: one put in its place meanwhile gets nothing.
@@ -57,7 +70,7 @@ impl Ports for LinuxPorts {
         linux_script::expand(written, script, home)
     }
 
-    /// `env` also runs a script without a first line that names its shell. The present edition knows a port
+    /// `env` also runs a script without a first line that names its shell. The Python edition knows a port
     /// by this program in `session.json`.
     fn command(&self, script: &Path) -> PortCommand {
         PortCommand { program: "/usr/bin/env".into(), args: vec![script.into()] }
@@ -79,6 +92,15 @@ impl Ports for LinuxPorts {
 
     fn command_desk(&self, found: Roots, _args: &[String]) -> Result<PortDesk> {
         Ok(PortDesk::Here { roots: found, is_own_window: false })
+    }
+}
+
+/// `disk`: the number of its file system. On exFAT, NTFS and most of the network every file has the bit.
+fn judged(is_executable: bool, disk: i64) -> PortPermission {
+    match is_executable {
+        false => PortPermission::NotAllowed,
+        true if KEEPS_THE_BIT.contains(&disk) => PortPermission::Allowed,
+        true => PortPermission::IfListed,
     }
 }
 
@@ -113,6 +135,19 @@ mod tests {
         assert_eq!(LinuxPorts.permission(&script), Ok(PortPermission::NotAllowed));
         assert_eq!(LinuxPorts.permission(folder.path()), Ok(PortPermission::NotAllowed));
         assert!(LinuxPorts.permission(&folder.path().join("gone.sh")).is_err());
+    }
+
+    // On exFAT every file has the bit: whatever a phone sends would run.
+    #[test]
+    fn the_bit_says_nothing_on_a_disk_that_does_not_keep_it() {
+        const EXFAT: i64 = 0x2011_BAB0;
+        const NTFS3: i64 = 0x7366_746e;
+        const FUSE: i64 = 0x6573_5546;
+        for disk in [EXFAT, NTFS3, FUSE] {
+            assert_eq!(judged(true, disk), PortPermission::IfListed);
+            assert_eq!(judged(false, disk), PortPermission::NotAllowed);
+        }
+        assert_eq!(judged(true, 0xEF53), PortPermission::Allowed);
     }
 
     #[test]

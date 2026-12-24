@@ -180,7 +180,7 @@ async fn nobody_chose_and_the_built_in_look_was_chosen_are_two_things() {
     assert_eq!(answer, (StatusCode::OK, json!({"ok": true, "active": null})));
     assert_eq!(&*events.try_recv().unwrap(), r#"{"event":"theme:changed","data":{"active":null}}"#);
     assert_eq!(active(&server.app), None);
-    // As the present edition wrote it, and read by a server that has just started.
+    // As the Python edition wrote it, and read by a server that has just started.
     let again = TestServer::start();
     add(&again, "shelf", json!({}));
     for (written, wanted) in [

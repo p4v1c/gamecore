@@ -82,7 +82,7 @@ mod tests {
         }
     }
 
-    /// Written by the present edition.
+    /// Written by the Python edition.
     #[test]
     fn a_file_of_the_present_edition_is_read() {
         let (_folder, store) =

@@ -5,7 +5,7 @@
 | why it is made so, the rules, the folders | [architecture.md](architecture.md) |
 | how to add something | [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 | how one feature works | the file of its name in this folder, written with the feature |
-| the differences with the present editions | `contract/differences.d/` |
+| the differences with the Python editions | `contract/differences.d/` |
 | the rules that were bugs once | `contract/rules.json`; `node scripts/check-tree.mjs --rules` shows those without a test |
 
 Each feature adds `<feature>.md` here. The folder is the list: no table to keep, no line two people edit.
@@ -24,7 +24,7 @@ The architecture was written before a line was compiled. This is where it was wr
 | 2026-12-24 | 5 | `Pack` is always the pack of one system: the `linux` or `windows` block is laid over the common fields before it is read |
 | 2026-12-24 | 5 | `ConnectedPad` holds the platform's `PadInfo` with the key, the label and the player. The battery is a list of its own |
 | 2026-12-24 | 5 | `packs::tiles` and the play time functions give a `Result`: the page must be able to name the broken file |
-| 2026-12-24 | 5 | One event more than in the present editions: `audio:changed`, for the volume set by another client |
+| 2026-12-24 | 5 | One event more than in the Python editions: `audio:changed`, for the volume set by another client |
 | 2026-12-24 | 6 | One trait more, `PadReader`, for what the SDL thread gives. Sleep is announced by `Sleep::events`; disks are read again by the library |
 | 2026-12-24 | 6 | The Windows crate has no `JOB_OBJECT_ALL_ACCESS`: it is written by hand, `0x1F003F` |
 | 2026-12-24 | 6 | The names of programs are asked by one function, `platform::command::ask`, which ends one that hangs |
@@ -43,12 +43,15 @@ The architecture was written before a line was compiled. This is where it was wr
 | 2026-12-24 | 9 | The shell waits a minute, not 8 s, for a server that lives before it cuts the power: a last save may take 15 s |
 | 2026-12-24 | 14 | An update moves the entries of the release, not ROOT. The account of the player is checked before the first step |
 | 2026-12-24 | 5 | A pack brings its bezel (`bezel.png`): `overlays.json` is the player's and a fresh install has none |
+| 2026-12-24 | 7 | Sessions and pads are behind short locks, not tasks with messages: every reader needs the state at once |
+| 2026-12-24 | 6 | On a Linux disk that keeps no permissions (exFAT, NTFS, the network) a port needs the list too: every file there has the executable bit |
+| 2026-12-24 | 7 | A game does not start when `session.json` cannot be written: the next server would not know of it |
 
 ## Not proven yet
 
 - From Linux only `platform` is checked for Windows: `backend` needs the C compiler of Windows, for SQLite and the TLS library. The tests of GitHub build it there.
 - `platform/examples/job_adoption.rs` (games adopted after the server died, a rename over an open file) is to be run on Windows: `cargo run -p platform --example job_adoption`.
-- Sound on Windows uses `IPolicyConfig`, which Microsoft does not document. The present edition uses the same.
+- Sound on Windows uses `IPolicyConfig`, which Microsoft does not document. The Python edition uses the same.
 - Power cuts are ends of a process at named points. That a disk has really written what was flushed needs a real cut.
 
 ## How to write here

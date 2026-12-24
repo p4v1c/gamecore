@@ -26,7 +26,7 @@ TV ── http 127.0.0.1:8765 ── the server
 ```
 
 - Caddy is the only part that listens on the network. The server and every addon listen on `127.0.0.1`. An addon has no check of its own: one that listens on every address opens itself to the house.
-- One shared password, kept as an Argon2id hash. Wrong guesses slow down the address they come from, never the others. Details and files: [auth.md](architecture/auth.md).
+- One shared password, kept as an Argon2id hash. Wrong guesses slow down the address they come from, never the others. A device of the house can have many IPv6 addresses, and so many guesses: only a long password stops that one. Details and files: [auth.md](architecture/auth.md).
 - The certificate is made on the PC, by an authority that each phone is told once to trust. It is made only for names that are this PC's.
 - Two more doors are not GameCore's own and are the owner's choice: SSH (`SSH=0` leaves it out), and mDNS (UDP 5353), which tells the name of the PC to the home network, so that `https://<name>.local:8443` survives a new address.
 
@@ -67,7 +67,7 @@ It is not a list of allowed addresses: a phone comes through Caddy under whateve
 |---|---|---|
 | a pack of the release | yes | it is data, never code |
 | a pack of the owner, `config/catalog.d/` | partly | no field that acts as root or writes outside the emulator's folder ([packs.md](architecture/packs.md)) |
-| a native port | after the owner allowed it on the PC | on Windows by the hash of its content: a changed one is refused again ([ports.md](architecture/ports.md)) |
+| a native port | after the owner allowed it on the PC | on Windows, and on a Linux disk that keeps no permissions, by the hash of its content: a changed one is refused again ([ports.md](architecture/ports.md)) |
 | a MAME command file | no | a game and its media, no option that runs a script |
 | an addon | yes, when the owner installs it | it runs programs of its own; it cannot say an event of GameCore ([addons.md](architecture/addons.md)) |
 
@@ -88,7 +88,7 @@ An archive is unpacked without links, without a path outside its folder, and nev
 | web password | its hash, `config/auth.json` |
 | key of the cookies | `config/auth_secret` |
 | Windows password, for the automatic sign-in | where Windows keeps it, encrypted; never in a file of ours |
-| keys of the picture services | the environment file of the services, for administrators only |
+| keys of the picture services | the environment file of the services, for administrators only. The server reads them, and takes them out of what it gives to a game |
 
 None is ever on a command line, which every account can read, nor in a log. The wizard writes no file with an answer in it ([setup.md](architecture/setup.md#passwords)).
 

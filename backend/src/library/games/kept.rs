@@ -97,15 +97,8 @@ impl Lists {
         before.is_none_or(|before| names(&before.games) != shown)
     }
 
-    pub fn forget(&self, system: &SystemId) {
-        // The games stay known, so that only a real change is a change.
-        let mut lists = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some(kept) = lists.get_mut(system) {
-            *kept = Arc::new(kept.forgotten());
-        }
-    }
-
     pub fn forget_all(&self) {
+        // The games stay known, so that only a real change is a change.
         let mut lists = self.0.lock().unwrap_or_else(PoisonError::into_inner);
         lists.values_mut().for_each(|kept| *kept = Arc::new(kept.forgotten()));
     }

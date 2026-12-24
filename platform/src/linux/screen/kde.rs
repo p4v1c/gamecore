@@ -19,7 +19,7 @@ const TIMER: [&str; 8] = [
     "--key",
     "TurnOffDisplayIdleTimeoutSec",
 ];
-/// The name of the value in the note of the present edition.
+/// The name of the value in the note of the Python edition.
 const NOTED: &str = "previous";
 const NEVER: &str = "-1";
 

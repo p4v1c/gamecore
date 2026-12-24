@@ -129,7 +129,7 @@ fn read_tag(parsed: &mut ParsedName, tag: String) {
     let region = parsed.region.is_none();
     let found = |found: Option<Captures<'_>>| found.map(|found| found[1].to_owned());
     if let Some(disc) = found(DISC.captures(&low)) {
-        parsed.disc = plain_number(&disc).parse().ok();
+        parsed.disc = text::plain_number(&disc).parse().ok();
     } else if let Some(revision) = found(REVISION.captures(&low)) {
         parsed.revision = Some(revision);
     } else if let Some(name) = tables::region_of(&low).filter(|_| region) {
@@ -149,35 +149,18 @@ pub fn without_tags(name: &str) -> String {
 }
 
 /// A title without accents, blanks, marks nor leading article. Baked into the index on the players' disks.
+/// Its twin is in `library/ids/names.rs`.
 pub fn normalize(title: &str) -> String {
     let plain: String = title.nfkd().filter(|letter| canonical_combining_class(*letter) == 0).collect();
     let plain = plain.to_lowercase();
     let plain = TAG.replace_all(&plain, " ");
     let plain = ARTICLE_BEHIND.replace(&plain, "$2 $1");
-    let plain = NUMBER.replace_all(&plain, |found: &Captures<'_>| plain_number(&found[0]));
+    let plain = NUMBER.replace_all(&plain, |found: &Captures<'_>| text::plain_number(&found[0]));
     let mut plain = plain.into_owned();
     plain.retain(|letter| matches!(letter, 'a'..='z' | '0'..='9'));
     // `anotherworld` does become `notherworld`: both sides do it, and the index holds it so.
     let article = ["the", "a", "an"].into_iter().find_map(|article| plain.strip_prefix(article));
     article.map(str::to_owned).unwrap_or(plain)
-}
-
-/// In ASCII digits, without zeros in front.
-fn plain_number(digits: &str) -> String {
-    let digits: String = digits.chars().map(ascii_digit).collect();
-    let short = digits.trim_start_matches('0');
-    if short.is_empty() { "0".to_owned() } else { short.to_owned() }
-}
-
-/// The digits of every script stand in Unicode ten by ten, zero first.
-fn ascii_digit(digit: char) -> char {
-    if digit.is_ascii() {
-        return digit;
-    }
-    let is_digit =
-        |code: u32| char::from_u32(code).is_some_and(|other| NUMBER.is_match(other.encode_utf8(&mut [0; 4])));
-    let before = (1..10).take_while(|back| is_digit(u32::from(digit).saturating_sub(*back))).count();
-    char::from_digit(before as u32, 10).unwrap_or('0')
 }
 
 /// `FIFA 22 Nintendo Switch Legacy Edition.nsp` without its console, for a second search. `None`: there is

@@ -50,7 +50,7 @@ The other way round, a line that the program cuts is a crash, even when a proces
 
 ## The sound of a share
 
-Chromium records everything or nothing, and with everything friends hear themselves. The two systems differ for now: decision P9 of the plan, one recorder in Rust for both, is not taken.
+Chromium records everything or nothing, and with everything friends hear themselves. The two systems differ for now: P9 of [architecture.md](architecture.md), section 19, one recorder in Rust for both, is not taken.
 
 - **Linux**: PipeWire gets one input more, linked to every program that plays except Discord. The page finds it by its name, and must never offer it as a microphone.
 - **Windows**: the shell runs `gamecore share-sound`, which records all but the shell and its children (process loopback), and passes the frames to the page through a message port. The recording ends with the share, the page or the shell.

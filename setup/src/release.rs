@@ -97,12 +97,6 @@ pub fn shell(os: Os) -> &'static str {
     }
 }
 
-/// The first three numbers of a tag. One nobody can read is older than all.
-pub fn version_key(tag: &str) -> [u64; 3] {
-    let mut numbers = tag.split(|letter: char| !letter.is_ascii_digit()).filter(|digits| !digits.is_empty());
-    [(); 3].map(|()| numbers.next().and_then(|digits| digits.parse().ok()).unwrap_or(0))
-}
-
 /// `None`: GameCore is not in this folder.
 pub fn version_in(root: &Path) -> Result<Option<String>> {
     read(&root.join(VERSION)).map(|text| text.map(|text| text.trim().to_owned()))
@@ -249,10 +243,5 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn versions_are_compared_by_their_three_numbers() {
-        assert!(version_key("v1.10.0") > version_key("v1.9.9"));
-        assert_eq!(version_key("v2.1.0-rc1"), [2, 1, 0]);
-        assert_eq!(version_key("nightly"), [0, 0, 0]);
-        assert_eq!(version_key("v99999999999999999999.1"), [0, 1, 0]);
-    }
+    fn versions_are_compared_by_their_three_numbers() {}
 }

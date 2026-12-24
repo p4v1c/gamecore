@@ -1,6 +1,6 @@
 //! `config/session.json`: what lets a restarted server find the games again. Spec 05 §3.1.
 //!
-//! It exists only while a program runs. The present editions read it after a downgrade and wrote it before an
+//! It exists only while a program runs. The Python editions read it after a downgrade and wrote it before an
 //! update, so its names never change. Linux wrote the first row twice, at the top and in `sessions`.
 
 use std::{
@@ -18,12 +18,13 @@ use serde_json::{Value, json};
 use super::{SessionState, sessions::now};
 use crate::{
     App,
-    foundation::{GameKey, RunId, SystemId, paths::Paths},
+    foundation::{GameKey, RunId, SystemId, errors::Result, paths::Paths},
     packs::{LaunchPlan, PlanKind, PortScript},
 };
 
 const SETTINGS: &str = ":settings";
-const LIMIT: Duration = Duration::from_secs(5);
+/// A disk that slept has to spin up first.
+const LIMIT: Duration = Duration::from_secs(10);
 
 #[derive(Debug, Clone, Serialize)]
 pub struct Row {
@@ -44,10 +45,19 @@ pub struct Row {
     /// The number placed saves are filed under: the game keeps it when the server starts again.
     #[serde(rename = "session")]
     run: RunId,
+    /// Who started it. The Python editions do not write it.
+    #[serde(rename = "profile", skip_serializing_if = "Option::is_none")]
+    player: Option<String>,
 }
 
 impl Row {
-    pub fn new(plan: &LaunchPlan, run: RunId, tree: SavedTree, started_at: f64) -> Self {
+    pub fn new(
+        plan: &LaunchPlan,
+        run: RunId,
+        tree: SavedTree,
+        started_at: f64,
+        player: Option<String>,
+    ) -> Self {
         Self {
             tree,
             game: plan.game.clone(),
@@ -60,20 +70,25 @@ impl Row {
             suspended: 0.0,
             port: plan.kind == PlanKind::Port,
             run,
+            player,
         }
     }
 }
 
-/// Writes how things are now. A failure costs only the next start of the server, never the game. Spec 05 §3.1.
-pub async fn save(app: &App) {
+/// Writes how things are now. Spec 05 §3.1.
+pub async fn write(app: &App) -> Result<()> {
     let of_worker = app.clone();
     let written = app.workers.run("session file", LIMIT, move || {
         let sessions = &of_worker.launch.sessions;
         sessions.file.write(|| sessions.rows())
     });
-    if let Err(error) = written.await {
-        log::error!("session.json was not written: {}", error.words());
-    }
+    written.await.inspect_err(|error| log::error!("session.json was not written: {}", error.words()))
+}
+
+/// The same for a game the file names already, or that has ended: a failure costs what the next server knows of
+/// it, never the game.
+pub async fn save(app: &App) {
+    let _ = write(app).await;
 }
 
 /// A row, read back. Its pack is looked for by the caller.
@@ -85,8 +100,9 @@ pub struct Found {
     pub started_at: f64,
     pub suspended_at: f64,
     pub suspended: f64,
-    /// Absent in the files of the present editions.
+    /// Absent in the files of the Python editions.
     pub run: Option<u64>,
+    pub player: Option<String>,
 }
 
 pub struct SessionFile {
@@ -185,6 +201,7 @@ fn read_row(row: &Value) -> Option<Found> {
         suspended_at,
         suspended: number("bg_total"),
         run: row["session"].as_u64(),
+        player: row["profile"].as_str().map(str::to_owned),
     })
 }
 
@@ -229,9 +246,9 @@ mod tests {
         file.read()
     }
 
-    /// Written by the code of the present Linux edition, with a game suspended under an application.
+    /// Written by the code of the Linux edition in Python, with a game suspended under an application.
     const OF_LINUX: &str = include_str!("tests/session-linux.json");
-    /// By that of the present Windows edition.
+    /// By that of the Windows edition in Python.
     const OF_WINDOWS: &str = include_str!("tests/session-windows.json");
 
     // spec 05 §3.1
@@ -294,13 +311,13 @@ mod tests {
             state: SessionState::Background,
             suspended_at: 1_700_000_100.0,
             suspended: 3.0,
-            ..Row::new(&plan, RunId(4), tree.clone(), 1_700_000_000.0)
+            ..Row::new(&plan, RunId(4), tree.clone(), 1_700_000_000.0, None)
         };
         file.write(|| vec![row.clone(), row]).unwrap();
         let rows = file.read();
         assert_eq!((rows.len(), rows[0].run, &rows[0].tree), (2, Some(4), &tree));
         assert_eq!((rows[0].suspended_at, rows[0].suspended), (1_700_000_100.0, 3.0));
-        // The present Linux edition also looks at the top.
+        // The Linux edition in Python also looks at the top.
         let text: Value = serde_json::from_slice(&std::fs::read(&file.path).unwrap()).unwrap();
         assert_eq!(text["pgid"], 9);
         file.write(Vec::new).unwrap();

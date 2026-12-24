@@ -53,6 +53,10 @@ pub fn active(app: &App) -> Result<Profile> {
     book.find(&book.active).cloned()
 }
 
+pub fn find(app: &App, id: &str) -> Result<Profile> {
+    book(app)?.find(id).cloned()
+}
+
 /// The body of `GET /profiles`.
 pub fn list(app: &App) -> Result<Value> {
     let mut answer = serde_json::to_value(&*book(app)?)?;

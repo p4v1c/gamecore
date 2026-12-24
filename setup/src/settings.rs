@@ -32,7 +32,7 @@ const fn told_once(name: &'static str) -> Key {
     Key { name, kept: None }
 }
 
-/// Every key, on both systems. The names of the record are those of the present Windows edition.
+/// Every key, on both systems. The names of the record are those of the Windows edition in Python.
 const KEYS: [Key; 26] = [
     kept("USER_NAME", "ConsoleUser"),
     kept("GAMECORE_PATH", "CodeRoot"),

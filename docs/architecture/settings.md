@@ -9,7 +9,7 @@
 | Wi-Fi | `wifi.rs` | `nmcli` | WinRT `Devices.WiFi` and `Devices.Radios`, `GetAdaptersAddresses`, `wlanapi` |
 | sign-in page of a Wi-Fi | `portal.rs` | the same on both | |
 | home network | `home_network.rs` | nothing to do | WMI `MSFT_NetConnectionProfile` |
-| USB accessories | `usb.rs` | `/sys/bus/usb/devices` | configuration manager |
+| USB accessories | none: `launch/preparation.rs` asks | `/sys/bus/usb/devices` | configuration manager |
 
 Every call to the PC runs on `app.workers`, in the family of its concern: a Bluetooth radio that hangs takes three threads and no page but its own.
 
@@ -67,7 +67,7 @@ The address of the page comes from a stranger. Only `http` and `https` are opene
 
 ## USB accessories
 
-`usb::notice` is a remark of the launch, never a refusal: a list that cannot be read costs the remark. The rows of the controllers page are made in `controllers/`.
+`say_missing_accessory` of `launch/preparation.rs` is a remark of the launch, never a refusal: a list that cannot be read costs the remark. It is for somebody who holds no pad; the others would read it before each game. The rows of the controllers page are made in `controllers/`.
 
 ## The fake PC
 

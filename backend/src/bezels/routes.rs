@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
 use super::{
-    cascade::{Level, OFF, Offered, Shelf, identity, label_of, name_of},
+    cascade::{Level, OFF, Offered, Shelf, label_of, name_of},
     drawn,
     hole::{Hole, Size},
     intake::{self, Installed, MOST_BYTES, Received},
@@ -24,6 +24,7 @@ use super::{
 use crate::{
     App,
     foundation::{Error, SystemId, errors::Result, text, worker::Slow},
+    library,
     server::{
         JsonBody, Path, Query,
         static_files::{Cache, send},
@@ -137,7 +138,7 @@ async fn choose(
 ) -> Result<Json<Value>> {
     blocking(&app, move |app| {
         let rom = file_name(&wanted.rom);
-        let key = rom.as_deref().and_then(identity);
+        let key = rom.as_deref().and_then(library::identity);
         let (Some(rom), Some(key)) = (rom, key) else {
             return Err(Error::bad_request("A choice belongs to a game"));
         };

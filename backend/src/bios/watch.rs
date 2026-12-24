@@ -340,7 +340,7 @@ fn remove(folder: &Path) -> Result<()> {
     }
 }
 
-/// As the present editions write it: the first start after a migration does not look again for nothing. A
+/// As the Python editions write it: the first start after a migration does not look again for nothing. A
 /// name with an accent, which they escape, costs one look.
 fn signature(version: &str, live: &BTreeSet<String>, dropped: &[Dropped]) -> String {
     let text = |text: &str| Value::from(text).to_string();

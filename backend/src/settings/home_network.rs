@@ -83,10 +83,10 @@ mod tests {
         (calls, fs::read_to_string(record).unwrap())
     }
 
-    // spec 01 R24; 08 R83
+    // spec 01 R24, spec 08 R83
     #[test]
     fn a_network_with_a_password_becomes_private_and_is_noted() {
-        // As the installer of the present edition writes it.
+        // As the installer of the Python edition writes it.
         let before = "\u{feff}{\n    \"configure-firewall\":  {\n                               \"rule\":  null\n    }\n}";
         let (calls, record) = after_a_join("1", "Invented Home", before);
         assert_eq!(calls, ["wifi: trust Invented Home"]);
@@ -94,7 +94,7 @@ mod tests {
         assert_eq!(record, json!({"configure-firewall": {"rule": null, "network Invented Home": "Public"}}));
     }
 
-    // spec 01 R24; 08 R83
+    // spec 01 R24, spec 08 R83
     #[test]
     fn an_open_network_or_an_owner_who_did_not_say_yes_changes_nothing() {
         for (answer, ssid) in [("1", "Cafe: Free"), ("0", "Invented Home"), ("", "Invented Home")] {

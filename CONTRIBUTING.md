@@ -94,7 +94,7 @@ assert_eq!(server.pc().calls(), ["audio: volume 100"]);
 
 Test what happens when the PC does not answer too: `server.pc().refuse("audio", true)`.
 
-**7. The contract.** If the route exists in the Python editions, their answer is recorded in `contract/recordings/`, and `cargo test -p backend --features fake --test contract` compares. A difference you want goes in `contract/differences.d/<feature>.json` with its reason; what cannot be recorded, in `contract/untested.d/<feature>.json`. A route that answers with neither a recording nor a line there fails `npm run check`.
+**7. The contract.** If the route exists in the Python editions, their answer is recorded in `contract/recordings/`, and `cargo test -p backend --features fake --test contract` compares. A difference you want goes in `contract/differences.d/<feature>.json` with its reason. A key, an event or a file **more** than they had goes in `contract/added.json`: `"GET /settings/audio": {"body.example": "why it is there"}`. What cannot be recorded goes in `contract/untested.d/<feature>.json`. A route that answers with neither a recording nor a line there fails `npm run check`.
 
 **8. The document:** `docs/architecture/<feature>.md`, made with the feature: what it does, its routes, its files on the player's disk, what is surprising. The working rules in full are in `.claude/skills/`, one short file per subject.
 

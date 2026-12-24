@@ -414,7 +414,7 @@ async fn an_unreadable_file_is_discord_off() {
     }
 }
 
-// The file as the present edition writes it.
+// The file as the Python edition writes it.
 #[tokio::test]
 async fn the_file_of_the_present_edition_is_read_and_a_page_already_there_is_told() {
     let console = Console::new();

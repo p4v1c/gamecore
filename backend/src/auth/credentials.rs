@@ -135,14 +135,14 @@ fn is_cookie_good(cookie: &str, secret: &[u8], generation: u64, now: u64) -> Opt
     Some(is_ours && number(expiry)? >= now && number(of_cookie)? == generation)
 }
 
-/// In hexadecimal, as the present edition writes it.
+/// In hexadecimal, as the Python edition writes it.
 fn mac(secret: &[u8], text: &str) -> Option<String> {
     let mut mac = Hmac::<Sha256>::new_from_slice(secret).ok()?;
     mac.update(text.as_bytes());
     Some(mac.finalize().into_bytes().iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-/// With the parameters of the present edition, which can then still read the file.
+/// With the parameters of the Python edition, which can then still read the file.
 fn hash(password: &str) -> Result<String> {
     let made = Params::new(65536, 3, 4, None).map(|params| {
         Argon2::new(Algorithm::Argon2id, Version::V0x13, params).hash_password(password.as_bytes())
@@ -182,7 +182,7 @@ mod tests {
         Credentials::new(&Paths::new(roots))
     }
 
-    // spec 01 §2.11: files made by the present edition
+    // spec 01 §2.11: files made by the Python edition
     #[test]
     fn a_password_of_the_present_edition_still_opens() {
         let _heavy = HEAVY.blocking_lock();

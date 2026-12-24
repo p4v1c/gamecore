@@ -13,11 +13,7 @@ use serde::Serialize;
 use super::{home_network, portal};
 use crate::{
     App,
-    foundation::{
-        errors::{Error, Result},
-        paths::Paths,
-    },
-    server::Task,
+    foundation::errors::{Error, Result},
 };
 
 pub use routes::routes;
@@ -28,19 +24,6 @@ const LIMIT: Duration = Duration::from_secs(25);
 const JOIN: Duration = Duration::from_secs(60);
 /// The address comes a moment after the join: asked at once, a hotel would read as "offline".
 const SETTLE: Duration = Duration::from_secs(3);
-
-#[derive(Default)]
-pub struct State {}
-
-impl State {
-    pub fn new(_paths: &Paths) -> Self {
-        Self::default()
-    }
-}
-
-pub fn background() -> Vec<Task> {
-    Vec::new()
-}
 
 /// One network for each SSID, the present one first, then the strongest. Empty when the system does not say.
 pub async fn networks(app: &App, rescan: bool) -> Vec<AccessPoint> {

@@ -1,4 +1,4 @@
-use std::fs;
+use std::{fs, sync::Arc};
 
 use platform::{DeviceId, PadInfo};
 use serde_json::json;
@@ -6,7 +6,7 @@ use serde_json::json;
 use super::{
     super::{
         Tile, launch_plan, launcher_here, pack,
-        testing::{catalog, console, id, shipped, write_local},
+        testing::{catalog, id, shipped},
         write_seed,
     },
     *,
@@ -167,6 +167,12 @@ fn a_late_one_writes_nothing() {
     assert!(!backup::beside(&nes.file, BACKUP).exists());
 }
 
+fn capture(app: &App, pack: &Pack, player: u8) -> Result<Option<String>> {
+    let Some(settings) = Settings::of(app, pack, player)? else { return Ok(None) };
+    let block = retroarch::block_of(&settings.text, player)?;
+    Ok((!block.is_empty()).then_some(block))
+}
+
 // spec 07 R51
 #[test]
 fn a_captured_block_is_given_back_as_it_was_and_to_another_player() {
@@ -221,45 +227,6 @@ fn a_settings_folder_that_leads_elsewhere_is_refused() {
     let pad = pad(&nes.server, 1);
     assert!(generate(&nes.server.app, &nes.pack, 1, &pad, &Deadline::after(LONG)).is_err());
     assert_eq!(nes.text(), before);
-}
-
-#[test]
-fn only_packs_that_set_pads_up_are_asked_in_their_order() {
-    let server = shipped(Os::Linux);
-    let pads = |order: serde_json::Value| json!({"maxPlayers": 2, "strategy": "retroarch", "target": ["x.cfg"], "order": order});
-    for (name, order) in [("zz", json!(5)), ("bb", json!(20))] {
-        write_local(
-            &server,
-            name,
-            &console(name, json!({"config": {"dest": "@HOME@/.config/x"}, "controllers": pads(order)})),
-        );
-    }
-    write_local(
-        &server,
-        "off",
-        &console("off", json!({"controllers": {"maxPlayers": 2, "strategy": "none"}})),
-    );
-    let ids: Vec<String> = profiled(&server.app).iter().map(|pack| pack.id.to_string()).collect();
-    let place = |id: &str| ids.iter().position(|it| it == id);
-    assert!(place("zz") < place("bb") && place("zz").is_some());
-    assert!(place("nes").is_some(), "one without an order is last, never missing");
-    assert_eq!((place("off"), place("ppsspp")), (None, None));
-}
-
-// spec 07 R50
-#[test]
-fn a_replaced_pack_is_asked_only_while_its_tile_is_there() {
-    let server = shipped(Os::Linux);
-    let more = json!({"supersededBy": ["nes"], "config": {"dest": "@HOME@/.config/x"}, "controllers":
-        {"maxPlayers": 2, "strategy": "retroarch", "target": ["x.cfg"]}});
-    write_local(&server, "old", &console("old", more));
-    let is_asked = || profiled(&server.app).iter().any(|pack| pack.id == id("old"));
-    assert!(!is_asked());
-    let grid = server.app.paths.config_file("systems.json");
-    fs::write(&grid, r#"[{"id": "old", "type": "emulator", "label": "Old", "path": "/bin/old"}]"#).unwrap();
-    assert!(is_asked());
-    fs::write(&grid, "[{").unwrap();
-    assert!(is_asked(), "a grid that cannot be read leaves nobody out");
 }
 
 // ---- the numbers of the pads on Windows

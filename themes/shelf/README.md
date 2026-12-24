@@ -12,7 +12,7 @@ systems, playtime, metadata and controllers, on the host's single input bus.
 ## The box is assembled, not drawn
 
 The backend already does the work. `WARM_MEDIA` in
-`backend/services/gamemedia/__init__.py` pulls `box-front`, `box-spine` and
+`backend/src/foundation/config.rs` pulls `box-front`, `box-spine` and
 `box-back` down for the whole library once the covers have landed — its own
 comment calls them *"the three faces the 3D box is built from"*. This theme is
 the other half of that sentence: six CSS faces, a depth, and a rotation.

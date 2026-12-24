@@ -93,7 +93,7 @@ impl Game {
         folder.join(folder_name(&self.name))
     }
 
-    /// The same, after a look at what the present editions left: they gave one folder to several games of a
+    /// The same, after a look at what the Python editions left: they gave one folder to several games of a
     /// series. It goes to the game its manifest names.
     pub fn known_folder(&self, paths: &Paths) -> PathBuf {
         // The list of clips comes here without the lock of the game: a manifest just written must not be
@@ -156,7 +156,7 @@ fn has_extension(name: &str) -> bool {
         && suffix.chars().any(|letter| letter.is_ascii_alphabetic())
 }
 
-/// What the present editions call it: two suffixes off, whatever they are.
+/// What the Python editions call it: two suffixes off, whatever they are.
 pub fn former_folder_name(name: &str) -> String {
     let key = in_ascii(text::stem(text::stem(name)));
     if key.is_empty() { "unnamed".to_owned() } else { key }

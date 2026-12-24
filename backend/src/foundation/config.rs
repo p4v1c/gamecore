@@ -4,6 +4,15 @@ use std::{env, fmt, path::Path};
 
 const WARM_MEDIA: &str = "box-front,box-3d,box-spine,box-back,screenshot-gameplay,screenshot-game-title";
 
+/// The variables that hold the keys of the picture services: for the server, not for what it starts.
+pub const SECRETS: [&str; 5] = [
+    "THEGAMESDB_API_KEY",
+    "SCREENSCRAPER_DEV_ID",
+    "SCREENSCRAPER_DEV_PASSWORD",
+    "SCREENSCRAPER_USER",
+    "SCREENSCRAPER_PASSWORD",
+];
+
 /// A password or a key: never shown, not even in a debug print.
 #[derive(Clone, Default, PartialEq, Eq)]
 pub struct Secret(String);
@@ -75,6 +84,13 @@ impl Config {
             number
         };
 
+        let [
+            the_games_db_key,
+            screenscraper_dev_id,
+            screenscraper_dev_password,
+            screenscraper_user,
+            screenscraper_password,
+        ] = SECRETS.map(secret);
         let version = version.trim();
         let mut scraper_languages =
             list(&variable("GAMECORE_SCRAPER_LANG").unwrap_or_else(|| "en,fr".to_owned()));
@@ -90,11 +106,11 @@ impl Config {
             // Older than every release, so that a checkout is offered them all.
             version: if version.is_empty() { "v0.0.0" } else { version }.to_owned(),
             scraper_languages,
-            the_games_db_key: secret("THEGAMESDB_API_KEY"),
-            screenscraper_dev_id: secret("SCREENSCRAPER_DEV_ID"),
-            screenscraper_dev_password: secret("SCREENSCRAPER_DEV_PASSWORD"),
-            screenscraper_user: secret("SCREENSCRAPER_USER"),
-            screenscraper_password: secret("SCREENSCRAPER_PASSWORD"),
+            the_games_db_key,
+            screenscraper_dev_id,
+            screenscraper_dev_password,
+            screenscraper_user,
+            screenscraper_password,
             catalog_url: text("GAMECORE_CATALOG_URL"),
             standby_video_cap_gb: number("GAMECORE_STANDBY_VIDEO_CAP_GB"),
             warm_media: list(&variable("GAMECORE_WARM_MEDIA").unwrap_or_else(|| WARM_MEDIA.to_owned())),

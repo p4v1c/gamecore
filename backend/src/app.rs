@@ -11,7 +11,7 @@ use crate::{
     addons, auth, bezels, bios, boot, controllers, discord, emulators,
     foundation::worker::Workers,
     foundation::{config::Config, database::Database, download::Downloader, events::Events, paths::Paths},
-    launch, library, logs, media, packs, ports, power, profiles, settings, themes, update,
+    launch, library, media, packs, power, profiles, settings, themes, update,
 };
 
 /// Cheap to clone.
@@ -39,10 +39,8 @@ pub struct AppParts {
     pub emulators: emulators::State,
     pub launch: launch::State,
     pub library: library::State,
-    pub logs: logs::State,
     pub media: media::State,
     pub packs: packs::State,
-    pub ports: ports::State,
     pub power: power::State,
     pub profiles: profiles::State,
     pub settings: settings::State,
@@ -70,10 +68,8 @@ impl App {
             emulators: emulators::State::new(&paths),
             launch: launch::State::new(&paths),
             library: library::State::new(&paths),
-            logs: logs::State::new(&paths),
             media: media::State::new(&paths),
             packs: packs::State::new(&paths),
-            ports: ports::State::new(&paths),
             power: power::State::new(&paths),
             profiles: profiles::State::new(&paths),
             settings: settings::State::new(&paths),

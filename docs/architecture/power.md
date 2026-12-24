@@ -54,7 +54,7 @@ A PC that accepts to sleep and never says that it woke is taken for awake after 
 
 Do not write a note over another: the second value is ours, and the owner's would be lost. A note that cannot be written stops the change, and so does one that cannot be read: it is neither deleted nor replaced. `gamecore release-power` gives both back without the server, for the uninstallers.
 
-## Not as in the present editions
+## Not as in the Python editions
 
 | Before | Now |
 |---|---|

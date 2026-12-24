@@ -21,7 +21,7 @@
  * The host says when — `transition` in the store, set by the resume the session
  * bar sends and by the backgrounded event — and holds the resume for
  * `launch.ms`. `CLOSE_MS` below must therefore equal that number, or the
- * emulator takes the screen mid-iris. `backend/tests/test_theme_ceremony.py`
+ * emulator takes the screen mid-iris. `frontend/src/themes/shippedThemes.test.ts`
  * keeps the two honest.
  */
 

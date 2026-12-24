@@ -171,7 +171,7 @@ fn a_broken_memory_costs_one_more_look() {
     assert_eq!(pc.memory().filed["/a"], "b");
 }
 
-/// Written by the code of the present edition for Linux, at a look at two made-up files.
+/// Written by the code of the Python edition for Linux, at a look at two made-up files.
 #[test]
 fn the_memory_of_the_present_edition_is_read() {
     let folder = tempfile::tempdir().unwrap();

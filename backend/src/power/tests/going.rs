@@ -3,7 +3,7 @@
 use axum::http::StatusCode;
 
 use super::*;
-use crate::power::{wake_number, wake_rights};
+use crate::power::wake_rights;
 
 // spec 08 R42, R43
 #[tokio::test(flavor = "multi_thread")]
@@ -19,7 +19,7 @@ async fn the_power_button_closes_everything_and_the_system_waits_for_it() {
     console.happen("wake", json!(null));
     console.wait_for_event("standby:exit").await;
     console.wait_for_event("power:resumed").await;
-    assert_eq!(wake_number(console.app()), 1);
+    assert_eq!(console.state().await["resumes"], 1);
     assert!(!lock(&console.app().power.rest).was_swept);
 }
 
@@ -64,7 +64,7 @@ async fn the_wake_puts_the_confirmed_mode_back_before_the_interface_shows() {
     assert_eq!(console.count("display_modes: HDMI-1 3840x2160@60"), 1);
 }
 
-/// The present server stopped here, with the TV black.
+/// The Python server stopped here, with the TV black.
 #[tokio::test(flavor = "multi_thread")]
 async fn a_delay_written_by_hand_does_not_stop_the_wake() {
     let mut console = Console::listening(Os::Linux, "suspend").await;

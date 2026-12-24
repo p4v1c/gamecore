@@ -46,7 +46,7 @@ impl Shelf {
         path
     }
 
-    /// Writes the list as the present edition does.
+    /// Writes the list as the Python edition does.
     pub fn allow(&self, path: &Path) {
         let list = json!({ key(path): hex(&Sha256::digest(fs::read(path).unwrap())) });
         let file = list_file(&self.server.app.paths);

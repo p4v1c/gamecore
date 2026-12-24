@@ -1,6 +1,6 @@
 /* The virtual keyboard, on its own in a page. Public: open(), move(), press(), isOpen. */
 (() => {
-  if (customElements.get('clavier-ps5')) return;
+  if (customElements.get('pad-keyboard')) return;
 
   const paths = {
     shift:'<path d="M3 11 12 2l9 9h-5v10H8V11z"/><path d="M12 7v11"/>',
@@ -47,7 +47,7 @@ dialog[data-mirror] .field{position:absolute;width:1px;height:1px;overflow:hidde
 @media(max-width:560px){dialog{width:calc(100vw - 12px)}.key{font-size:max(15px,3.55cqw)}.grid .key{height:max(29px,7.2cqw)}.controls .key{height:max(29px,6.25cqw);font-size:max(12px,3.1cqw)}.key sup{font-size:max(8px,1.6cqw)}}
 @media(forced-colors:active){.key.current::after{border-color:Highlight}}
 `;
-  class ClavierPS5 extends HTMLElement {
+  class PadKeyboard extends HTMLElement {
     constructor() {
       super();
       const root = this.attachShadow({mode:'open'});
@@ -263,5 +263,5 @@ dialog[data-mirror] .field{position:absolute;width:1px;height:1px;overflow:hidde
 
     emit(event,detail){this.dispatchEvent(new CustomEvent('ps5-'+event,{detail,bubbles:true,composed:true}));}
   }
-  customElements.define('clavier-ps5',ClavierPS5);
+  customElements.define('pad-keyboard',PadKeyboard);
 })();

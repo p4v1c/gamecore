@@ -1,5 +1,5 @@
 //! Windows knows nothing of a pad that SDL does not say. What is here is how SDL must read them, and where
-//! GameCore's own copies are. Port of the present `platform/gamepads.py`. Spec 06 §1.1.
+//! GameCore's own copies are. Port of the Python `platform/gamepads.py`. Spec 06 §1.1.
 
 use std::path::PathBuf;
 

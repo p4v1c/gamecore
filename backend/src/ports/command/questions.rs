@@ -180,13 +180,15 @@ impl Desk<'_> {
     fn withdraw(&self, name: &str) -> Result<()> {
         let listed = allowed_files(&self.app.paths);
         let keys = [name.replace('\\', "/").to_lowercase(), key(&std::path::absolute(name)?)];
-        if let Some(key) = keys.iter().find(|key| listed.contains_key(*key)) {
-            return self.write_list(key, None);
+        let key = keys.iter().find(|key| listed.contains_key(*key));
+        if let Some(key) = key {
+            self.write_list(key, None)?;
         }
         match self.find(name) {
             Ok(path) if self.is_allowed(&path) => {
                 self.set_permission(&path, &self.app.machine.ports.hold(&path)?, false)
             }
+            _ if key.is_some() => Ok(()),
             _ => Err(refused(format!("{name} is not an allowed game. See gamecore-port list."))),
         }
     }

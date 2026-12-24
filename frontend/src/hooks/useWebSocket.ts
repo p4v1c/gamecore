@@ -240,7 +240,7 @@ export function useWebSocket() {
       useStore.getState().setAwaitingWindow(null)
     })
     // Sent on every connection: the session as the backend has it, which is
-    // `{}` when there is none. An empty one is an answer — see backend/ws.py.
+    // `{}` when there is none. An empty one is an answer — see backend/src/server/websocket.rs.
     const off1b = onWsEvent('game:running', (d) => {
       applySessionState(d)
     })

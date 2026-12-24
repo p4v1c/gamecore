@@ -128,7 +128,7 @@ pub fn download(app: &App, address: &str, path: &Path) -> Result<(), DownloadErr
     let mut turn = app.media.screenscraper.turn().ok_or_else(closed)?;
     let url = with_keys(app, address);
     let done = web::to_file(app, &url, Caller::Scraper, MEDIA_LIMIT, web::MEDIA_BYTES, path);
-    if let Err(DownloadError::Status { code, .. }) = done
+    if let Err(DownloadError::Status(code)) = done
         && closes(code)
         // Only about this file.
         && code != 403
@@ -196,12 +196,12 @@ fn understood(answer: Result<Vec<u8>, DownloadError>, attempt: u32) -> Reply {
     let slowly = Duration::from_secs(2) * attempt;
     let bytes = match answer {
         Ok(bytes) => bytes,
-        Err(DownloadError::Status { code: 404, .. }) => return Reply::NotFound,
-        Err(DownloadError::Status { code, .. }) if code == 401 || closes(code) => {
+        Err(DownloadError::Status(404)) => return Reply::NotFound,
+        Err(DownloadError::Status(code)) if code == 401 || closes(code) => {
             return Reply::Closed(format!("HTTP {code}"));
         }
-        Err(DownloadError::Status { code: 429, .. }) => return Reply::Again("HTTP 429".into(), slowly),
-        Err(DownloadError::Status { code, .. }) => {
+        Err(DownloadError::Status(429)) => return Reply::Again("HTTP 429".into(), slowly),
+        Err(DownloadError::Status(code)) => {
             return Reply::Again(format!("HTTP {code}"), Duration::ZERO);
         }
         Err(error) => return Reply::Again(error.to_string(), Duration::from_millis(1500) * attempt),

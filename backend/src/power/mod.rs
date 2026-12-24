@@ -19,10 +19,7 @@ mod wake_rights;
 
 use std::{
     process::ExitCode,
-    sync::{
-        Arc, Mutex, MutexGuard, PoisonError,
-        atomic::{AtomicU64, Ordering},
-    },
+    sync::{Arc, Mutex, MutexGuard, PoisonError, atomic::AtomicU64},
     time::Instant,
 };
 
@@ -104,14 +101,9 @@ pub fn on_input(app: &App) {
 }
 
 /// A game took the screen, or left it. Does not block.
-pub fn on_session(app: &App, _is_playing: bool) {
+pub fn on_session(app: &App) {
     // Idle time begins when the game ends, and a game that has just begun was asked for.
     lock(&app.power.stages).touch(Instant::now());
-}
-
-/// Counts the wakes of the PC: a time measured across two values of it says nothing.
-pub fn wake_number(app: &App) -> u64 {
-    app.power.wakes.load(Ordering::SeqCst)
 }
 
 /// Leaves standby whatever the state: a launch may come from a phone while the TV is dark.

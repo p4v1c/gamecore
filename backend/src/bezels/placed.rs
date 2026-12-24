@@ -7,11 +7,11 @@ use serde::Serialize;
 use serde_json::Value;
 
 use super::{
-    cascade::{Level, Shelf, identity},
+    cascade::{Level, Shelf},
     drawn,
     hole::{Hole, Size},
 };
-use crate::{App, foundation::SystemId};
+use crate::{App, foundation::SystemId, library};
 
 /// What every bezel is cut for. A window of this size stands for the whole screen, whatever that is.
 const FULL_HD: Rect = Rect { x: 0, y: 0, w: 1920, h: 1080 };
@@ -84,7 +84,7 @@ impl Declared {
 /// "off", a file name, or `None` for "decide by itself".
 pub fn choice(app: &App, system: &SystemId, rom: Option<&str>) -> Option<String> {
     let choices = app.bezels.choices.read();
-    choices.get(system.as_str())?.get(identity(rom?)?)?.as_str().map(str::to_owned)
+    choices.get(system.as_str())?.get(library::identity(rom?)?)?.as_str().map(str::to_owned)
 }
 
 /// Reads the pictures. Blocks.

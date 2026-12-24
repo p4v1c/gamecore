@@ -1,4 +1,4 @@
-/** Discord over the game: its switch and its window (backend/services/discord.py). */
+/** Discord over the game: its switch and its window (backend/src/discord/). */
 import { get, post, postDetailed } from './http'
 
 export interface DiscordState { enabled: boolean; signed_in: boolean; open: boolean }

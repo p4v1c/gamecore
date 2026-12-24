@@ -1,4 +1,4 @@
-"""Python's answers for the rules on names: `name_rules.py <code of a present edition> > name-rules/<system>.json`.
+"""Python's answers for the rules on names: `name_rules.py <code of a Python edition> > name-rules/<system>.json`.
 
 The Rust server ports these rules from Python's `re`, `pathlib`, `unicodedata` and `difflib`;
 their corners are not written anywhere, so the answers themselves are the specification.

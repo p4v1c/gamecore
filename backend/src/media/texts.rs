@@ -39,14 +39,6 @@ pub async fn text(app: &App, game: Game) -> Result<Option<Value>> {
     app.workers.run_slow(Slow::Downloads, SEARCH, search).await
 }
 
-fn sources(app: &App, game: &Game) -> Vec<&'static str> {
-    let mut sources = if scrape::can_ask(app, game) { scrape::sources(app) } else { Vec::new() };
-    if thegamesdb::is_configured(app, game.scraper().tgdb_id) {
-        sources.push(thegamesdb::NAME);
-    }
-    sources
-}
-
 /// `Some(None)`: nobody knew it not long ago. Outer `None`: it has to be looked for.
 fn known(app: &App, game: &Game) -> Option<Option<Value>> {
     let path = game.text_file(&app.paths);
@@ -57,7 +49,7 @@ fn known(app: &App, game: &Game) -> Option<Option<Value>> {
     let written = path.metadata().ok()?.modified().ok()?;
     let is_young = SystemTime::now().duration_since(written).is_ok_and(|age| age < REFUSAL_LIVES);
     let tried: Vec<String> = serde_json::from_value(at(&kept, "/tiers_tried").clone()).unwrap_or_default();
-    (is_young && !has_unasked(&tried, &sources(app, game))).then_some(None)
+    (is_young && !has_unasked(&tried, &scrape::sources_of(app, game))).then_some(None)
 }
 
 /// A text in another language is asked again; TheGamesDB has English only. One without a source is older

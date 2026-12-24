@@ -103,7 +103,7 @@ export const coverUrl = (systemId, filename) =>
   `/api/covers/${encodeURIComponent(systemId)}/${encodeURIComponent(filename)}`
 
 /** `Zelda_(USA).iso` → `Zelda`, for a key that never went through the scanner.
- * Same two steps as backend/services/rom_scanner.py, then the host's gameName. */
+ * Same two steps as backend/src/library/games/list.rs, then the host's gameName. */
 export const titleFromKey = (sdk, key) => sdk.format.gameName(
   String(key || '').replace(/\.[^.]+$/, '').replace(/[([{][^)\]}]*[)\]}]/g, '').trim())
 

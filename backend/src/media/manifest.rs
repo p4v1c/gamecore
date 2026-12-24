@@ -1,6 +1,6 @@
 //! `emu/gamemedia/<system>/<game>/game.json`: all that is known about one game. Spec 03 §6.
 //!
-//! Files of the present editions are read, and what they hold is kept when they are written again.
+//! Files of the Python editions are read, and what they hold is kept when they are written again.
 
 use std::{
     collections::BTreeMap,
@@ -121,7 +121,7 @@ pub struct Medium {
     pub last_error: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub at: Option<String>,
-    /// `pending` and `failed` of the present editions among them.
+    /// `pending` and `failed` of the Python editions among them.
     #[serde(flatten)]
     pub others: Map<String, Value>,
 }
@@ -211,7 +211,7 @@ impl Medium {
     }
 }
 
-/// Whether one of `sources` has not said no. `gamemedia` is what the present editions wrote for both.
+/// Whether one of `sources` has not said no. `gamemedia` is what the Python editions wrote for both.
 pub fn has_unasked(tried: &[String], sources: &[&str]) -> bool {
     let has = |name: &str| tried.iter().any(|tried| tried == name);
     let is_manifest_source = |name: &str| name != super::sources::thegamesdb::NAME;

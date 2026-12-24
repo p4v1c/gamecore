@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 use super::sleep;
 use crate::{Error, IdleTimers, PowerPlan, Result, Screen, SleepModel};
 
-/// The name of the timers in the note of the present edition.
+/// The name of the timers in the note of the Python edition.
 const NOTED: &str = "windows_timeouts";
 const LOOK_EVERY: Duration = Duration::from_millis(200);
 

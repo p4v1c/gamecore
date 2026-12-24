@@ -170,7 +170,7 @@ pub fn place(app: &App, run: RunId, plan: &LaunchPlan, profile: &Profile) -> Res
     let mut entry = known(&app.profiles.placed)?.get(&declared.key).cloned().unwrap_or_default();
     entry.add(&declared);
     if profile.primary {
-        // Also without a ledger: the present edition may have left another profile's places.
+        // Also without a ledger: the Python edition may have left another profile's places.
         undo(app, &entry)?;
         return forget(app, &declared.key);
     }

@@ -27,11 +27,11 @@ A `Part` is one download in one folder with one receipt. RetroArch is two: itsel
 
 **Flatpak is installed for the player's account, not for the whole system.** The server is a system service without a session, and polkit refuses a system-wide install to it. Removing and updating find the application wherever it is. One that was installed for the system by a former edition cannot be updated by the server.
 
-**Checksums.** GitHub gives a hash for most files, a pinned file has it in the pack or in the code, a core has the CRC of its index. When there is none, the install says so and goes on over https. `web.rs` only talks https, to the host named and the hosts GitHub sends to. Requests say `emulator-installer/1.0`, a neutral name kept from the present editions, also to the host GitHub sends a download to.
+**Checksums.** GitHub gives a hash for most files, a pinned file has it in the pack or in the code, a core has the CRC of its index. When there is none, the install says so and goes on over https. `web.rs` only talks https, to the host named and the hosts GitHub sends to. Requests say `emulator-installer/1.0`, a neutral name kept from the Python editions, also to the host GitHub sends a download to.
 
 ## A power cut never leaves half an emulator
 
-`store.rs` keeps the format of the present Windows edition, on both systems:
+`store.rs` keeps the format of the Windows edition in Python, on both systems:
 
 ```
 emulators/
@@ -55,7 +55,7 @@ Files that are not on the receipt are the player's (saves, settings): an update 
 
 **Decision P7: `sevenz-rust2` stays, `7zr.exe` is not needed.** Tried on RetroArch 1.22.2 (LZMA2 with BCJ2, 202 MB): 14 808 files, each with the same SHA-256 as the output of 7-Zip 26.02. To try a new version by hand, see the ignored test of `archive/tests.rs`.
 
-## What differs from the present editions
+## What differs from the Python editions
 
 - Linux: AppImages and archives have receipts, so they can be updated, removed and repaired. A half-written file never takes the final name.
 - `catalog:done` has a `message` on both systems, and `GET /catalog` has `present` and `version` on both.

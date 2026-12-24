@@ -24,7 +24,7 @@ pub use start::*;
 
 pub(super) use places::is_run_by_the_system;
 
-/// DuckStation's pack of the present Windows edition: sector 63 is written at every start and holds no save.
+/// DuckStation's pack of the Windows edition in Python: sector 63 is written at every start and holds no save.
 /// These patterns may not look ahead, so the numbers are spelled out.
 const FORMER_HELD: &str = r"Writing memory card sector (?!63\b)";
 const HELD: &str = r"Writing memory card sector (?:[0-57-9]\d*|6(?:[0-24-9]\d*|3\d+)?)\b";
@@ -119,7 +119,7 @@ impl Pack {
     }
 }
 
-/// The present editions start RetroArch through a Python script, which is not there any more. `None`: another
+/// The Python editions start RetroArch through a Python script, which is not there any more. `None`: another
 /// launcher.
 fn retroarch_of_the_script(launch: &Value) -> Option<Value> {
     let words = platform::split_words(launch.get("args")?.as_str()?, false)?;
@@ -222,7 +222,7 @@ mod tests {
         assert!(Pack::read(pack(json!({"windows": true})), Os::Windows).unwrap().is_some());
     }
 
-    /// The files of the present editions, which a player may have copied to `config/catalog.d` and changed.
+    /// The files of the Python editions, which a player may have copied to `config/catalog.d` and changed.
     #[test]
     fn the_packs_of_the_present_editions_are_read() {
         for (system, texts) in [

@@ -11,7 +11,7 @@ use serde::Serialize;
 use crate::{
     App,
     foundation::{Error, SystemId, errors::Result, text},
-    library::{normalize, title_in},
+    library::identity,
     packs::{self, TileConsole},
 };
 
@@ -19,11 +19,6 @@ use crate::{
 pub const OFF: &str = "off";
 /// As Python's `quote`: names of games are full of blanks, brackets and apostrophes.
 const IN_AN_ADDRESS: &AsciiSet = &NON_ALPHANUMERIC.remove(b'_').remove(b'.').remove(b'-').remove(b'~');
-
-/// The same for every dump of a game. `None` when nothing is left of the name: all such games would share it.
-pub fn identity(file_name: &str) -> Option<String> {
-    Some(normalize(&title_in(file_name))).filter(|identity| !identity.is_empty())
-}
 
 /// Which step of the cascade answered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]

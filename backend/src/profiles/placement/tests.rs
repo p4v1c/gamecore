@@ -290,7 +290,7 @@ fn the_settings_window_has_the_saves_of_who_plays() {
     assert!(!pc.robins("psp/Dr. Comet.srm").exists(), "there is no game");
 }
 
-// spec 04 R42; the present edition leaves the last profile's places until that emulator starts again (X3)
+// spec 04 R42; the Python edition leaves the last profile's places until that emulator starts again (X3)
 #[test]
 fn a_new_server_gives_back_all_but_the_game_that_still_runs() {
     let server = TestServer::start();

@@ -11,7 +11,7 @@ use super::{
     game::{Game, folder_name},
     manifest::{Manifest, Medium},
     matching,
-    sources::{Hit, Offer, Question, launchbox, screenscraper, steam},
+    sources::{Hit, Offer, Question, launchbox, screenscraper, steam, thegamesdb},
 };
 use crate::{App, foundation::text, library};
 
@@ -35,6 +35,15 @@ pub fn sources(app: &App) -> Vec<&'static str> {
 /// Whether a manifest may exist at all for this game.
 pub fn can_ask(app: &App, game: &Game) -> bool {
     matching::refusal(&game.name).is_none() && !sources(app).is_empty()
+}
+
+/// All that may know this game: TheGamesDB has covers and texts, and no manifest.
+pub fn sources_of(app: &App, game: &Game) -> Vec<&'static str> {
+    let mut sources = if can_ask(app, game) { sources(app) } else { Vec::new() };
+    if thegamesdb::is_configured(app, game.scraper().tgdb_id) {
+        sources.push(thegamesdb::NAME);
+    }
+    sources
 }
 
 /// `None`: no source, or not a game. One that is not found may be `unreachable`: then nobody knows.

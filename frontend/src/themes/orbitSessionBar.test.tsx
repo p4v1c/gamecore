@@ -150,7 +150,7 @@ describe('the menu, and which option the pad is on', () => {
   })
 
   // Whether the stylesheet actually DRAWS that mark is asserted in
-  // backend/tests/test_theme_session_cursor.py: jsdom applies no external CSS,
+  // shippedThemes.test.ts: jsdom applies no external CSS,
   // so a render here can only prove the attribute is set — which it always
   // was. Nothing drawing it was the defect.
 

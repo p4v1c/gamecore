@@ -2,7 +2,7 @@
 
 Two promises: a save is never lost, and a game never runs without its server knowing it.
 
-One limit of the second, on Linux, as in the present editions: a program that moves into a process group of its own **and** whose starter then leaves is not followed. Daemons do exactly that (a sound server, a file system helper): counting them as the game would keep an empty screen "in game" for ever. Windows has no such case, the job holds them all.
+One limit of the second, on Linux, as in the Python editions: a program that moves into a process group of its own **and** whose starter then leaves is not followed. Daemons do exactly that (a sound server, a file system helper): counting them as the game would keep an empty screen "in game" for ever. Windows has no such case, the job holds them all.
 
 ## Which file does what
 
@@ -13,7 +13,7 @@ One limit of the second, on Linux, as in the present editions: a program that mo
 | `preparation.rs` | what is checked, then what is written, before the program starts |
 | `spawn.rs` | the environment, the row written before the start, the start |
 | `sessions.rs` | what runs and what is suspended, the gate, the run numbers. The only state |
-| `session_file.rs` | `config/session.json`, in the layouts of both present editions |
+| `session_file.rs` | `config/session.json`, in the layouts of both Python editions |
 | `switching.rs` | suspend, resume, one game for another |
 | `ending.rs` | the end of a game. Nothing else ends one |
 | `ending/kept_settings.rs` | the settings an emulator writes over when its window is closed |
@@ -28,9 +28,9 @@ The system's side is in `platform/src/<system>/`: `processes` (a tree of process
 ## A launch
 
 1. The gate: one launch at a time, one game on the screen. The claim and the run number are taken in one step. A dropped claim frees the place, whatever went wrong.
-2. The refusals. Nothing has been touched yet.
+2. The screen is lit, because a refusal has to be read too. Then the refusals. Nothing else has been touched yet.
 3. The preparation. Only the saves can refuse the launch here; a slow or broken step is left out, and its `Deadline` stops it from writing later.
-4. The row in `session.json`, **then** the process, then the row again with the process.
+4. The row in `session.json`, **then** the process, then the row again with the process. Without the first row there is no launch: a server cut a moment later would know nothing of the game nor of its saves.
 5. `game:started`, the window brought to the front, `game:presented`, the cover.
 
 A MAME command file or a shortcut is read by the emulator long after it was checked: `ports::hold` opens it before the preparation, and it stays open until the game is over. Windows lets nobody change it meanwhile; Linux cannot forbid it.
@@ -41,9 +41,7 @@ A failure at any step, a panic too, gives the saves back, frees the place and se
 
 A session is `Foreground` or `Background` (frozen). Two marks go beside it: `closing`, so that a game closed twice is asked once, and `ending`, so that what it held is given back once. `sessions.rs` keeps them behind a lock held for a few instructions, and one asynchronous lock, `moves`, for the suspends and resumes, which must not cross.
 
-This is not the "one task, messages" of [architecture.md](architecture.md) section 7: every reader needs the state at once, without waiting.
-
-At most two programs live at once, the suspended ones among them, or three from 15 GiB of memory. The present editions ask for 16, which a PC sold with 16 GB never reports.
+At most two programs live at once, the suspended ones among them, or three from 15 GiB of memory. The Python editions ask for 16, which a PC sold with 16 GB never reports.
 
 While a launch is being prepared `launch::session` does not show it yet, although its saves are being placed. What must not happen beside it asks `launch::check_free`.
 
@@ -51,7 +49,7 @@ The run number goes up by one for each launch. It is written in `session.json` a
 
 ## An end
 
-Always the same order: thaw, ask to close when the pack says so (`savesOnClose`), wait for a late save (`lateSave`), end by force, put the settings back, give the saves back, forget the session, count the play time, `game:finished`.
+Always the same order: thaw, ask to close when the pack says so (`savesOnClose`), wait for a late save (`lateSave`), end by force, put the settings back, give the saves back, forget the session, count the play time, `game:finished`. The hours go to the profile that started the game: an application stays open when another one takes over.
 
 - Before a sleep the waits are those of `Sleep::sweep_budget`, and no late save is waited for.
 - `end_all` ends what runs at once. A launch still being prepared is waited for beside it, and ended as soon as it is a game: it may wait for its pads longer than the PC waits to sleep.

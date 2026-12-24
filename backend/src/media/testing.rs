@@ -2,7 +2,7 @@
 
 use std::{fs, io::Write, path::PathBuf, sync::Arc, sync::atomic::Ordering};
 
-use platform::{Os, roots::Roots};
+use platform::{Os, files::write_atomically, roots::Roots};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use zip::write::SimpleFileOptions;
@@ -64,7 +64,7 @@ impl Bench {
         let roms = self.app.paths.roots().data.join("emu/roms").join(system);
         fs::create_dir_all(&roms).unwrap();
         if let Some(content) = rom {
-            fs::write(roms.join(name), content).unwrap();
+            write_atomically(&roms.join(name), content).unwrap();
         }
         let pack = json!({"id": system, "kind": "emulator", "label": system, "platform": "p",
             "color": "#000000", "scraper": scraper});
@@ -76,7 +76,7 @@ impl Bench {
     pub fn manifest(&self, game: &Game, content: Value) -> PathBuf {
         let folder = game.folder(&self.app.paths);
         fs::create_dir_all(&folder).unwrap();
-        fs::write(folder.join("game.json"), content.to_string()).unwrap();
+        write_atomically(&folder.join("game.json"), content.to_string().as_bytes()).unwrap();
         folder
     }
 

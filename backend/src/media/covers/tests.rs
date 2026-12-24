@@ -119,11 +119,10 @@ fn a_name_that_leaves_the_folder_names_no_file() {
         assert_eq!((game.rom.as_deref(), game.target().as_str()), (None, "secret.nes"));
         assert_eq!(game.cover(&bench.app.paths, ".png"), bench.app.paths.covers().join("nes/secret.png"));
     }
-    #[cfg(unix)]
-    {
-        std::os::unix::fs::symlink(data.join("secret.nes"), data.join("emu/roms/nes/link.nes")).unwrap();
-        assert_eq!(game("link.nes").rom, None);
-    }
+    fs::create_dir(data.join("out")).unwrap();
+    fs::write(data.join("out/far.nes"), "x").unwrap();
+    disk::link_dir(&data.join("emu/roms/nes/link"), &data.join("out")).unwrap();
+    assert_eq!(game("link/far.nes").rom, None);
     assert!(game("folder/in.nes").rom.is_some());
 }
 

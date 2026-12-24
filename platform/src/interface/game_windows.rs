@@ -45,9 +45,8 @@ pub struct Picture {
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Fullscreen {
     /// Window classes that count as the game's even outside its processes. Read with `is_class_match`.
-    /// Linux waits for one of them.
+    /// Linux waits for one of them, and makes nothing full screen without a class to look for.
     pub classes: Vec<String>,
-    pub timeout: Duration,
     /// Windows: programs whose window counts only while it fills the monitor.
     pub ignore: Vec<String>,
 }
@@ -62,13 +61,14 @@ pub struct Present {
 
 pub trait GameWindows: Send + Sync {
     /// Waits for the game's first window, makes it full screen when asked, brings it to the front.
-    /// `false`: no window came within the longer of the two times of `how`.
+    /// `false`: no window came in time.
     fn present(&self, tree: &dyn Tree, how: &Present, cancel: &Cancel) -> Result<bool>;
     /// Brings the game back to the front after a resume.
     fn activate(&self, tree: &dyn Tree) -> Result<bool>;
     /// Brings GameCore's own window to the front.
     fn raise_interface(&self) -> Result<bool>;
-    /// Before the desktop is shown. Linux: nothing to do.
+    /// Out of the desktop's way, for a suspended game: woken for an instant, or its window would not obey.
+    /// Linux: nothing to do.
     fn minimise(&self, tree: &dyn Tree) -> Result<()>;
     /// Linux: a window of one of the `classes`; of the game's processes when there is none.
     fn has_window(&self, tree: &dyn Tree, classes: &[String]) -> Look<bool>;

@@ -61,7 +61,9 @@ impl Display {
     fn open_in_time(&self) -> Result<(RustConnection, usize)> {
         let (sender, answer) = mpsc::channel();
         let display = self.clone();
-        thread::spawn(move || sender.send(display.open()));
+        thread::spawn(move || {
+            let _ = sender.send(display.open());
+        });
         answer.recv_timeout(ANSWER).map_err(|_| Error::TimedOut)?
     }
 }
@@ -166,7 +168,7 @@ fn cookies() -> Vec<PathBuf> {
             Some((about.modified().ok()?, entry.path()))
         })
         .collect();
-    found.sort_by(|a, b| b.0.cmp(&a.0));
+    found.sort_by_key(|one| std::cmp::Reverse(one.0));
     let own =
         env::var_os("HOME").map(|home| Path::new(&home).join(".Xauthority")).filter(|file| file.exists());
     found.into_iter().map(|(_, path)| path).chain(own).collect()

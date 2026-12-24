@@ -117,10 +117,8 @@ impl LinuxGameWindows {
 impl GameWindows for LinuxGameWindows {
     fn present(&self, tree: &dyn Tree, how: &Present, cancel: &Cancel) -> Result<bool> {
         let desk = Desk::open()?;
-        let limit =
-            how.fullscreen.as_ref().map_or(how.first_window, |full| how.first_window.max(full.timeout));
         let classes = how.fullscreen.as_ref().map_or(&[][..], |full| &full.classes);
-        let window = wait(limit, cancel, || {
+        let window = wait(how.first_window, cancel, || {
             let mut windows = windows_of(&desk, tree, classes)?;
             // A named window is the game: not what its launcher shows before.
             windows.retain(|window| classes.is_empty() || desk.is_of_class(*window, classes));
@@ -128,7 +126,7 @@ impl GameWindows for LinuxGameWindows {
         })?;
         let Some(window) = window else { return Ok(false) };
         desk.bring_to_front(window)?;
-        if how.fullscreen.is_some() {
+        if !classes.is_empty() {
             for _ in 0..TIMES_ASKED {
                 if desk.is_fullscreen(window) || cancel.is_cancelled() {
                     break;

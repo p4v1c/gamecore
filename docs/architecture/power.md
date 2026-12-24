@@ -36,7 +36,7 @@ Events: `standby:screensaver`, `standby:sleep`, `standby:exit`, `power:sleeping`
 | Time given | 12 s, under the 15 s of our logind drop-in | 1.5 s, under the 2 s Windows waits |
 | Held back by | a delay lock: a file descriptor, closed when `SleepHold` is dropped | its callback, 1.8 s at most |
 
-`go_to_sleep`: `power:sleeping`, gate closed, then side by side the games with Discord, the pads off, and the mark of the wake log. What is not done in time is done after the wake.
+`go_to_sleep`: `power:sleeping`, gate closed, then side by side the games with Discord, the pads off, and on Linux the mark of the wake log. What is not done in time is done after the wake.
 
 `wake_up`: sweep again, gate open, screen on and `standby:exit`, wait for the link of the TV (10 s) and for its picture (`wake_settle_secs`), then `power:resumed`, the interface in front, the pads set up again, the wake rights. One step that fails costs that step only.
 
@@ -52,12 +52,13 @@ A PC that accepts to sleep and never says that it woke is taken for awake after 
 | `config/display-timeout-handoff.json` | the idle timers of the owner: `{"previous": "900"}` on Linux, `{"windows_timeouts": {...}}` on Windows. No file: nothing was taken |
 | `config/power-plan-handoff.json` | Windows: the plan before Power saver |
 
-Do not write a note over another: the second value is ours, and the owner's would be lost. A note that cannot be written stops the change. `gamecore release-power` gives both back without the server, for the uninstallers.
+Do not write a note over another: the second value is ours, and the owner's would be lost. A note that cannot be written stops the change, and so does one that cannot be read: it is neither deleted nor replaced. `gamecore release-power` gives both back without the server, for the uninstallers.
 
 ## Not as in the present editions
 
 | Before | Now |
 |---|---|
+| a note that could not be read counted as none, and was then replaced or deleted | nothing is changed until it can be read |
 | a `wake_settle_secs` that is no number stopped the wake with the TV black | the value is replaced by its default |
 | the Linux note was written in place, and a note that failed did not stop the change | written by rename; no note, no change |
 | a Linux release that failed lost the note | the note stays for the next time |

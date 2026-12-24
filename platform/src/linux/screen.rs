@@ -19,14 +19,12 @@ use super::{desktop_access::LinuxDesktopAccess, session};
 use crate::{DesktopAccess, Error, IdleTimers, PowerPlan, Result, Screen, ask};
 
 /// They answer in some milliseconds, or never when the screen is changing its mode.
-const LIMIT: Duration = Duration::from_secs(5);
+const LIMIT: Duration = Duration::from_secs(if cfg!(test) { 2 } else { 5 });
 /// What a program says when it did nothing and still ends with 0: `xset dpms` on XWayland does.
 const DID_NOTHING: [&str; 2] = ["does not have extension", "unknown option"];
 
 #[derive(Default)]
 pub struct LinuxScreen {
-    /// `kscreen-doctor` took all its time once: it will the next time too.
-    does_kscreen_hang: AtomicBool,
     are_x_timers_held: AtomicBool,
 }
 
@@ -34,7 +32,7 @@ impl Screen for LinuxScreen {
     fn turn(&self, on: bool) -> Result<()> {
         let word = if on { "on" } else { "off" };
         let xset = || run(x_command("xset").args(["dpms", "force", word])).map(|_| ());
-        first_that_works(self.turn_by_kscreen(word), xset)
+        first_that_works(turn_by_kscreen(word), xset)
     }
 
     fn signal_activity(&self) -> Result<()> {
@@ -79,19 +77,12 @@ impl Screen for LinuxScreen {
     }
 }
 
-impl LinuxScreen {
-    /// `None`: this is no session of KDE on Wayland, where only its own program reaches the screen.
-    fn turn_by_kscreen(&self, word: &str) -> Option<Result<()>> {
-        if self.does_kscreen_hang.load(Ordering::Relaxed) {
-            return None;
-        }
-        let answer = run(kde::wayland_command("kscreen-doctor")?.args(["--dpms", word]));
-        match answer {
-            Err(Error::Unavailable) => return None,
-            Err(Error::TimedOut) => self.does_kscreen_hang.store(true, Ordering::Relaxed),
-            _ => {}
-        }
-        Some(answer.map(|_| ()))
+/// `None`: this is no session of KDE on Wayland, where only its own program reaches the screen. One that hung is
+/// asked again the next time: it does so while the TV changes its mode, and nothing else can light it.
+fn turn_by_kscreen(word: &str) -> Option<Result<()>> {
+    match run(kde::wayland_command("kscreen-doctor")?.args(["--dpms", word])) {
+        Err(Error::Unavailable) => None,
+        answer => Some(answer.map(|_| ())),
     }
 }
 
@@ -134,6 +125,11 @@ fn did_nothing(words: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
+    use std::{
+        fs,
+        os::unix::{fs::PermissionsExt, net::UnixListener},
+    };
+
     use super::*;
 
     fn shell(script: &str) -> Result<String> {
@@ -167,11 +163,36 @@ mod tests {
         assert!(!turned_by_xset(Some(Ok(()))));
     }
 
-    // spec 08 R89
+    // spec 08 R1
+    /// It hangs while the TV changes its mode, once. Another process: PATH belongs to the whole program.
     #[test]
-    fn a_kscreen_that_hung_is_not_asked_again() {
-        let screen = LinuxScreen::default();
-        screen.does_kscreen_hang.store(true, Ordering::Relaxed);
-        assert!(screen.turn_by_kscreen("on").is_none());
+    fn a_kscreen_that_hung_once_is_asked_at_the_next_wake() {
+        const MARK: &str = "GAMECORE_TEST_KSCREEN";
+        if std::env::var_os(MARK).is_some() {
+            let screen = LinuxScreen::default();
+            assert!(screen.turn(true).is_err());
+            assert_eq!(screen.turn(true), Ok(()));
+            return;
+        }
+        let folder = tempfile::tempdir().unwrap();
+        let program = |name: &str, script: &str| {
+            let path = folder.path().join(name);
+            fs::write(&path, format!("#!/bin/sh\n{script}\n")).unwrap();
+            fs::set_permissions(&path, fs::Permissions::from_mode(0o755)).unwrap();
+        };
+        program("kscreen-doctor", "[ -e \"$0.hung\" ] && exit 0\n: > \"$0.hung\"\nexec sleep 20");
+        program("xset", "exit 1");
+        let _socket = UnixListener::bind(folder.path().join("wayland-0")).unwrap();
+        let path = format!("{}:{}", folder.path().display(), std::env::var("PATH").unwrap());
+        let test = "linux::screen::tests::a_kscreen_that_hung_once_is_asked_at_the_next_wake";
+        let answer = Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", test])
+            .env(MARK, "1")
+            .env("PATH", path)
+            .env("XDG_RUNTIME_DIR", folder.path())
+            .output()
+            .unwrap();
+        let words = String::from_utf8_lossy(&answer.stdout);
+        assert!(answer.status.success() && words.contains("1 passed"), "{words}");
     }
 }

@@ -8,7 +8,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use platform::{SleepModel, SystemEvent};
+use platform::{Os, SleepModel, SystemEvent};
 use tokio::{sync::mpsc, task::JoinSet};
 
 use super::{
@@ -108,11 +108,19 @@ pub async fn go_to_sleep(app: &App) {
     launch::close_gate(app, GATE);
     lock(&app.power.rest).was_swept = true;
     let budget = app.machine.sleep.sweep_budget().whole;
+    // The counters of Linux move while it is awake too. The journal of Windows has only wakes, so the mark of
+    // the last one holds, and reading it could take the whole budget.
+    let is_mark_old = app.machine.capabilities.system == Os::Linux;
+    let mark = async {
+        if is_mark_old {
+            step("the mark of this sleep", mark_wakes(app.clone(), budget)).await;
+        }
+    };
     let steps = async {
         tokio::join!(
             step("closing the games", close_everything(app.clone(), Why::Sleep)),
             step("switching the pads off", switch_pads_off(app.clone(), budget)),
-            step("the mark of this sleep", mark_wakes(app.clone(), budget)),
+            mark,
         )
     };
     if tokio::time::timeout(budget, steps).await.is_err() {

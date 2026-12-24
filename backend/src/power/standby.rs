@@ -56,8 +56,9 @@ pub(super) async fn tick(app: &App) {
     }
     match tick.enters {
         Some(Stage::Screensaver) => {
-            log::info!("standby: screensaver");
-            app.events.send(&Event::StandbyScreensaver {});
+            if announce(app, Stage::Screensaver, &Event::StandbyScreensaver {}) {
+                log::info!("standby: screensaver");
+            }
         }
         Some(Stage::Sleep) => go_dark(app).await,
         Some(Stage::Active) | None => {}
@@ -79,16 +80,33 @@ pub fn on_input(app: &App) {
     }
 }
 
+/// Tells the interface which stage begins, unless a press has ended it while the tick was asking the PC. Under
+/// the lock: the `standby:exit` of a press then always comes after.
+fn announce(app: &App, stage: Stage, event: &Event) -> bool {
+    let stages = lock(&app.power.stages);
+    let is_still_so = stages.stage == stage;
+    if is_still_so {
+        app.events.send(event);
+    }
+    is_still_so
+}
+
 async fn answer_press(app: App, press: Press) {
-    if press.tells_system {
-        tell_system(&app).await;
-    }
-    if press.wakes {
-        exit(&app).await;
-    } else if press.lights {
-        let lit = light(&app).await;
-        app.power.complaints.hear("the screen", &lit);
-    }
+    let tell = async {
+        if press.tells_system {
+            tell_system(&app).await;
+        }
+    };
+    let light_up = async {
+        if press.wakes {
+            exit(&app).await;
+        } else if press.lights {
+            let lit = light(&app).await;
+            app.power.complaints.hear("the screen", &lit);
+        }
+    };
+    // Side by side: a session bus that hangs must not keep the TV dark.
+    tokio::join!(tell, light_up);
 }
 
 /// The system's own timers begin again.
@@ -99,10 +117,12 @@ async fn tell_system(app: &App) {
 
 /// The screen goes off once the interface is black, so that nobody sees it cut.
 async fn go_dark(app: &App) {
-    log::info!("standby: the screen goes dark");
     let is_black = Arc::new(tokio::sync::Notify::new());
     *lock(&app.power.dark) = is_black.clone();
-    app.events.send(&Event::StandbySleep {});
+    if !announce(app, Stage::Sleep, &Event::StandbySleep {}) {
+        return;
+    }
+    log::info!("standby: the screen goes dark");
     if app.events.has_clients() && tokio::time::timeout(FADE, is_black.notified()).await.is_err() {
         log::info!("standby: no interface says it is black, the screen goes off all the same");
     }

@@ -70,6 +70,45 @@ async fn a_press_during_the_fade_keeps_the_screen_on() {
     assert_eq!(console.stage(), Stage::Active);
 }
 
+/// The tick asks several programs before it says what it decided.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_press_while_the_timers_are_settled_is_not_followed_by_black() {
+    for minutes in [15, 30] {
+        let mut console = Console::on(Os::Linux);
+        console.leave_alone(minutes);
+        let note = console.app().power.timers_note.clone();
+        let (go, wait) = std::sync::mpsc::channel::<()>();
+        let holder = std::thread::spawn(move || {
+            let _held = lock(&note);
+            let _ = wait.recv();
+        });
+        tokio::time::sleep(QUIET).await;
+        let app = console.app().clone();
+        let ticking = tokio::spawn(async move { tick(&app).await });
+        let app = console.app().clone();
+        wait_until("the stage", || standby::stage(&app) != Stage::Active).await;
+        on_input(console.app());
+        console.wait_for_event("standby:exit").await;
+        go.send(()).unwrap();
+        ticking.await.unwrap();
+        holder.join().unwrap();
+        assert_eq!(console.stage(), Stage::Active);
+        assert!(console.events_so_far().is_empty(), "black after the press");
+        assert_eq!(console.count(OFF), 0);
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_wake_does_not_wait_for_the_system_to_hear_of_it() {
+    let mut console = asleep(Os::Linux).await;
+    console.happen("activity-takes", json!({"ms": 2000}));
+    let start = Instant::now();
+    on_input(console.app());
+    console.wait_for_event("standby:exit").await;
+    assert!(start.elapsed() < Duration::from_millis(1500));
+    console.wait_for_call("screen: activity", 1).await;
+}
+
 // spec 08 R1, R16
 #[tokio::test(flavor = "multi_thread")]
 async fn a_wake_lights_the_screen_whatever_the_state_says() {

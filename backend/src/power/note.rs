@@ -1,7 +1,7 @@
 //! What the PC had before GameCore changed it, on the disk before it is changed. The first value is never
 //! written over: it is the owner's. No file: nothing was taken.
 
-use std::path::PathBuf;
+use std::{io::ErrorKind, path::PathBuf};
 
 use platform::files;
 use serde_json::{Map, Value};
@@ -18,11 +18,15 @@ impl Note {
     }
 
     /// Only what has one of these names: a note of the other system says nothing here. Empty: no note.
-    pub fn read(&self, names: &[&str]) -> Map<String, Value> {
-        let bytes = files::read_shared(&self.path).unwrap_or_default();
+    /// `Err`: there may be one, so nothing may be written over it, nor changed on the PC.
+    pub fn read(&self, names: &[&str]) -> Result<Map<String, Value>> {
+        let bytes = match files::read_shared(&self.path) {
+            Err(error) if error.kind() == ErrorKind::NotFound => Vec::new(),
+            answer => answer?,
+        };
         let mut note: Map<String, Value> = serde_json::from_slice(&bytes).unwrap_or_default();
         note.retain(|name, value| names.contains(&name.as_str()) && !value.is_null());
-        note
+        Ok(note)
     }
 
     pub fn write(&self, note: &Map<String, Value>) -> Result<()> {

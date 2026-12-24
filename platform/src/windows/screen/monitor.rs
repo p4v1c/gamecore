@@ -55,12 +55,9 @@ pub fn let_go() -> Result<()> {
 }
 
 pub fn light() -> Result<()> {
-    let released = hold(&[]);
-    ask_monitor(LIT)?;
-    // This is what lights a monitor that Windows itself has turned off.
-    let moved = move_mouse_by_nothing();
-    signal_activity()?;
-    released.and(moved)
+    // All of them, whatever one answers: the mouse is what lights a monitor that Windows itself has turned off.
+    let steps = [hold(&[]), ask_monitor(LIT), move_mouse_by_nothing(), signal_activity()];
+    steps.into_iter().collect()
 }
 
 /// Starts both idle timers again. Without ES_CONTINUOUS nothing is held: a hold would belong to a thread of a

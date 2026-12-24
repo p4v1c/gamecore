@@ -20,6 +20,8 @@ struct State {
     are_timers_locked: bool,
     plan: String,
     is_plan_locked: bool,
+    /// How long the PC takes to hear that somebody is there.
+    activity_takes: Duration,
 }
 
 pub struct FakeScreen {
@@ -32,8 +34,13 @@ impl FakeScreen {
         let of_windows = json!({WINDOWS_TIMERS:
             {"display_ac": 900, "display_dc": 300, "sleep_ac": 1800, "sleep_dc": 900}});
         let timers = (controls.system == Os::Windows).then_some(IdleTimers(of_windows));
-        let state =
-            State { timers, are_timers_locked: false, plan: "balanced".to_owned(), is_plan_locked: false };
+        let state = State {
+            timers,
+            are_timers_locked: false,
+            plan: "balanced".to_owned(),
+            is_plan_locked: false,
+            activity_takes: Duration::ZERO,
+        };
         let state = Arc::new(Mutex::new(state));
         let of_event = state.clone();
         let example = json!({"timers": {LINUX_TIMER: "900"}, "locked": false});
@@ -50,6 +57,11 @@ impl FakeScreen {
             lock(&of_event).is_plan_locked = body["locked"] == true;
             Ok(())
         });
+        let of_event = state.clone();
+        controls.on("activity-takes", json!({"ms": 2000}), move |body| {
+            lock(&of_event).activity_takes = Duration::from_millis(body["ms"].as_u64().unwrap_or_default());
+            Ok(())
+        });
         Self { controls: controls.clone(), state }
     }
 }
@@ -60,6 +72,8 @@ impl Screen for FakeScreen {
     }
 
     fn signal_activity(&self) -> Result<()> {
+        let takes = lock(&self.state).activity_takes;
+        std::thread::sleep(takes);
         self.controls.act("screen", "activity")
     }
 

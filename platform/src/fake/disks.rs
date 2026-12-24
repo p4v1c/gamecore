@@ -31,12 +31,12 @@ impl FakeDisks {
     pub fn new(controls: &Arc<Controls>) -> Self {
         let disks = Arc::new(Mutex::new(vec![usb_disk(controls)]));
         let (plugged, disk) = (disks.clone(), usb_disk(controls));
-        controls.on("disk-plugged", move |_| {
+        controls.on("disk-plugged", serde_json::Value::Null, move |_| {
             *lock(&plugged) = vec![disk.clone()];
             Ok(())
         });
         let pulled = disks.clone();
-        controls.on("disk-pulled", move |_| {
+        controls.on("disk-pulled", serde_json::Value::Null, move |_| {
             lock(&pulled).clear();
             Ok(())
         });

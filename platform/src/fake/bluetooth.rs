@@ -33,7 +33,7 @@ impl FakeBluetooth {
         ];
         let wants_pin = Arc::new(AtomicBool::new(false));
         let asked = wants_pin.clone();
-        controls.on("bluetooth-pin", move |_| {
+        controls.on("bluetooth-pin", serde_json::Value::Null, move |_| {
             asked.store(true, Ordering::SeqCst);
             Ok(())
         });

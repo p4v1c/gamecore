@@ -259,6 +259,14 @@ async fn a_client_that_stops_reading_is_dropped_and_the_others_do_not_wait() {
 async fn the_fake_pc_can_be_made_to_do_things() {
     let server = TestServer::start();
     let what = server.get("/api/dev").await.json();
-    assert!(what["events"].as_array().is_some_and(|events| !events.is_empty()));
+    assert_eq!(what["events"]["pad-button"], json!({"pad": 1, "button": "south", "down": true}));
+    for (name, body) in what["events"].as_object().unwrap() {
+        let answer = server.post(&format!("/api/dev/{name}"), body.clone()).await;
+        assert_eq!(answer.status, StatusCode::OK, "{name} does not take its own example");
+    }
+    for refuses in [true, false] {
+        server.post("/api/dev/refuse", json!({"concern": "audio", "refuses": refuses})).await;
+        assert_eq!(server.app.machine.audio.set_volume(5).is_err(), refuses);
+    }
     assert_eq!(ask(&server, Method::POST, "/api/dev/earthquake").await.0, StatusCode::NOT_FOUND);
 }

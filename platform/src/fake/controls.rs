@@ -1,23 +1,27 @@
 //! What a test, or `/api/dev/<event>`, does to the fake PC.
 
 use std::{
-    collections::{HashMap, HashSet},
+    collections::{BTreeMap, HashSet},
     path::{Path, PathBuf},
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::{Error, Os, Result};
 
 type Handler = Box<dyn Fn(&Value) -> Result<()> + Send + Sync>;
+
+/// The event every concern has: it fails from now on, or works again with `"refuses": false`.
+const REFUSE: &str = "refuse";
 
 pub struct Controls {
     pub system: Os,
     pub sandbox: PathBuf,
     calls: Mutex<Vec<String>>,
     refused: Mutex<HashSet<String>>,
-    events: Mutex<HashMap<&'static str, Handler>>,
+    /// With the body each one takes, as an example.
+    events: Mutex<BTreeMap<&'static str, (Value, Handler)>>,
 }
 
 impl Controls {
@@ -60,24 +64,34 @@ impl Controls {
         }
     }
 
-    /// Declares an event. Each file does it for its own concern.
+    /// Declares an event. Each file does it for its own concern. `example`: the body it takes, `null` for none.
     pub(super) fn on(
         &self,
         event: &'static str,
+        example: Value,
         handler: impl Fn(&Value) -> Result<()> + Send + Sync + 'static,
     ) {
-        lock(&self.events).insert(event, Box::new(handler));
+        lock(&self.events).insert(event, (example, Box::new(handler)));
     }
 
     /// Makes something happen. `Unavailable`: no such event.
     pub fn happen(&self, event: &str, body: &Value) -> Result<()> {
-        lock(&self.events).get(event).ok_or(Error::Unavailable)?(body)
+        if event == REFUSE {
+            let concern = body["concern"].as_str().ok_or_else(|| Error::other("concern: which one?"))?;
+            self.refuse(concern, body["refuses"] != false);
+            return Ok(());
+        }
+        let events = lock(&self.events);
+        let (_, handler) = events.get(event).ok_or(Error::Unavailable)?;
+        handler(body)
     }
 
-    pub fn events(&self) -> Vec<&'static str> {
-        let mut names: Vec<_> = lock(&self.events).keys().copied().collect();
-        names.sort_unstable();
-        names
+    /// What can happen, with an example of its body.
+    pub fn events(&self) -> BTreeMap<&'static str, Value> {
+        let mut events: BTreeMap<_, _> =
+            lock(&self.events).iter().map(|(name, (example, _))| (*name, example.clone())).collect();
+        events.insert(REFUSE, json!({"concern": "audio", "refuses": true}));
+        events
     }
 }
 

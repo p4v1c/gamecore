@@ -22,7 +22,7 @@ fn controls(app: &App) -> Result<&Controls> {
     app.machine.fake.as_deref().ok_or_else(|| Error::not_found("This is a real PC."))
 }
 
-/// What can happen, and what the PC was asked so far.
+/// What can happen, with an example of the body each event takes, and what the PC was asked so far.
 async fn describe(State(app): State<App>) -> Result<Json<Value>> {
     let controls = controls(&app)?;
     Ok(Json(json!({"events": controls.events(), "calls": controls.calls()})))

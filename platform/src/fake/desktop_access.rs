@@ -17,7 +17,7 @@ impl FakeDesktopAccess {
     pub fn new(controls: &Arc<Controls>) -> Self {
         let is_signed_out = Arc::new(AtomicBool::new(false));
         let state = is_signed_out.clone();
-        controls.on("signed-out", move |body| {
+        controls.on("signed-out", serde_json::json!({"signedOut": true}), move |body| {
             state.store(body["signedOut"] != false, Ordering::SeqCst);
             Ok(())
         });

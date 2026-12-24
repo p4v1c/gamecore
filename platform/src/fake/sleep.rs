@@ -25,9 +25,11 @@ impl FakeSleep {
         let declare = |event, make: fn(&Arc<Controls>) -> SystemEvent| {
             // Weak: the handler lives inside the controls.
             let (sender, controls_of_event) = (sender.clone(), Arc::downgrade(controls));
-            controls.on(event, move |_| match (&*lock(&sender), controls_of_event.upgrade()) {
-                (Some(sender), Some(controls)) => sender.try_send(make(&controls)).map_err(Error::other),
-                _ => Ok(()),
+            controls.on(event, serde_json::Value::Null, move |_| {
+                match (&*lock(&sender), controls_of_event.upgrade()) {
+                    (Some(sender), Some(controls)) => sender.try_send(make(&controls)).map_err(Error::other),
+                    _ => Ok(()),
+                }
             });
         };
         declare("sleep", |controls| SystemEvent::GoingToSleep(SleepHold::new(NotedHold(controls.clone()))));

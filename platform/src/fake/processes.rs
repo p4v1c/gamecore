@@ -39,7 +39,7 @@ impl FakeProcesses {
     pub fn new(controls: &Arc<Controls>) -> Self {
         let trees: Trees = Arc::default();
         let ended = trees.clone();
-        controls.on("game-ends", move |_| {
+        controls.on("game-ends", serde_json::Value::Null, move |_| {
             for (_, state) in lock(&ended).iter() {
                 state.is_alive.store(false, Ordering::SeqCst);
             }
@@ -47,7 +47,7 @@ impl FakeProcesses {
         });
         let refuses = Arc::new(AtomicBool::new(false));
         let asked = refuses.clone();
-        controls.on("game-refuses-to-close", move |body| {
+        controls.on("game-refuses-to-close", serde_json::json!({"refuses": true}), move |body| {
             asked.store(body["refuses"] != false, Ordering::SeqCst);
             Ok(())
         });

@@ -70,7 +70,7 @@ impl FakePads {
             Arc::new(Mutex::new(State { pads: vec![pad(DeviceId("pad1".to_owned()))], sender: None }));
 
         let plugged = state.clone();
-        controls.on("pad-plugged", move |body| {
+        controls.on("pad-plugged", serde_json::json!({"pad": 2}), move |body| {
             let device = device_of(body);
             let mut state = lock(&plugged);
             state.pads.retain(|pad| pad.device != device);
@@ -78,18 +78,23 @@ impl FakePads {
             state.send(device, PadEvent::Added)
         });
         let gone = state.clone();
-        controls.on("pad-gone", move |body| {
+        controls.on("pad-gone", serde_json::json!({"pad": 1}), move |body| {
             let device = device_of(body);
             let mut state = lock(&gone);
             state.pads.retain(|pad| pad.device != device);
             state.send(device, PadEvent::Gone)
         });
         let pressed = state.clone();
-        controls.on("pad-button", move |body| {
-            let button: PadButton = serde_json::from_value(body["button"].clone()).map_err(Error::other)?;
-            let is_down = body["down"] != false;
-            lock(&pressed).send(device_of(body), PadEvent::Button { button, is_down })
-        });
+        controls.on(
+            "pad-button",
+            serde_json::json!({"pad": 1, "button": "south", "down": true}),
+            move |body| {
+                let button: PadButton =
+                    serde_json::from_value(body["button"].clone()).map_err(Error::other)?;
+                let is_down = body["down"] != false;
+                lock(&pressed).send(device_of(body), PadEvent::Button { button, is_down })
+            },
+        );
         Self { controls: controls.clone(), state }
     }
 }

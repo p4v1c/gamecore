@@ -22,7 +22,7 @@ impl FakeGameWindows {
     pub fn new(controls: &Arc<Controls>) -> Self {
         let has_no_window = Arc::new(AtomicBool::new(false));
         let state = has_no_window.clone();
-        controls.on("no-window", move |body| {
+        controls.on("no-window", serde_json::json!({"noWindow": true}), move |body| {
             state.store(body["noWindow"] != false, Ordering::SeqCst);
             Ok(())
         });

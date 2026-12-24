@@ -25,7 +25,7 @@ impl FakeDisplayModes {
     pub fn new(controls: &Arc<Controls>) -> Self {
         let is_gone = Arc::new(AtomicBool::new(false));
         let state = is_gone.clone();
-        controls.on("screen-gone", move |body| {
+        controls.on("screen-gone", serde_json::json!({"gone": true}), move |body| {
             state.store(body["gone"] != false, Ordering::SeqCst);
             Ok(())
         });

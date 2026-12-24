@@ -2,7 +2,7 @@
 
 use std::{
     io::{Read, Write},
-    net::{TcpListener, TcpStream},
+    net::{Shutdown, TcpListener, TcpStream},
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -79,5 +79,9 @@ fn answer(mut client: TcpStream, version: &String, pc: &Behaviour) -> std::io::R
         client,
         "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
         body.len()
-    )
+    )?;
+    // The body of the request may still be on its way: closing before it came would reset the connection, and
+    // the answer with it.
+    client.shutdown(Shutdown::Write)?;
+    std::io::copy(&mut client, &mut std::io::sink()).map(drop)
 }

@@ -1,10 +1,18 @@
 import { useState, useEffect, useRef, useCallback } from 'react'
 import { Overlay, OverlayLabel } from '../../ui'
-import { api, type PerGameState } from '../../../api'
+import { api, type OverlayChoices, type PerGameState } from '../../../api'
 import { onGp } from '../../../hooks/useGamepad'
+import { useBox } from '../../../lib/box'
 
 /**
- * Per-game options (Options in the library): this game's emulator settings.
+ * Per-game options (Options in the library): which bezel this game gets, where
+ * the box draws bezels, and its own emulator settings.
+ *
+ * Bezel, three states:
+ *  · Automatic: stored as the ABSENCE of a choice, so a pack installed later
+ *    still changes the answer;
+ *  · No overlay: draw nothing (not the same as "no bezel found");
+ *  · a named bezel: only ones present on this box.
  *
  * Settings: no sliders (one vocabulary per emulator would never stay current).
  * The panel reports the catalogue's known-good profile and lets the player
@@ -30,6 +38,9 @@ type Row = {
 export default function GameOptionsModal({ systemId, rom, title, onClose }: {
   systemId: string; rom: string; title: string; onClose: () => void
 }) {
+  const hasBezels = useBox().capabilities.bezels
+  const [overlay, setOverlay] = useState<OverlayChoices | null>(null)
+  const [overlayFailed, setOverlayFailed] = useState(false)
   const [perGame, setPerGame] = useState<PerGameState | null>(null)
   const [failed, setFailed] = useState(false)
   const [focus, setFocus] = useState(0)
@@ -41,6 +52,22 @@ export default function GameOptionsModal({ systemId, rom, title, onClose }: {
   const focusRef = useRef(0)
   useEffect(() => { focusRef.current = focus }, [focus])
 
+  const refreshOverlay = useCallback(() => api.overlays.choices(systemId, rom)
+    .then(o => { setOverlay(o); setOverlayFailed(false) })
+    .catch(() => setOverlayFailed(true)), [systemId, rom])
+
+  useEffect(() => { if (hasBezels) refreshOverlay() }, [hasBezels, refreshOverlay])
+
+  const chooseOverlay = useCallback((id: string | null) => {
+    setSaving(true)
+    api.overlays.choose(systemId, rom, id)
+      .then(refreshOverlay)
+      .catch(() => setOverlayFailed(true))
+      .finally(() => setSaving(false))
+  }, [systemId, rom, refreshOverlay])
+
+  // Apart from the bezel, and allowed to fail on its own: a box that cannot
+  // read one must not blank the other.
   const refreshPerGame = useCallback(() => api.perGame.state(systemId, rom)
     .then(p => { setPerGame(p); setFailed(false) })
     .catch(() => { setPerGame(null); setFailed(true) }), [systemId, rom])
@@ -99,7 +126,8 @@ export default function GameOptionsModal({ systemId, rom, title, onClose }: {
     })
   }
 
-  const rows = gameRows
+  const overlayRows = hasBezels ? bezelRows(overlay, chooseOverlay) : []
+  const rows = [...overlayRows, ...gameRows]
   rowsRef.current = rows
 
   useEffect(() => {
@@ -121,6 +149,13 @@ export default function GameOptionsModal({ systemId, rom, title, onClose }: {
       <OverlayLabel text="Game options" />
       <div style={{ fontSize: 17, fontWeight: 600, marginBottom: 4 }}>{title}</div>
 
+      {hasBezels && <div style={{ fontSize: 14, color: DIM, marginBottom: 22 }}>Overlay</div>}
+      {overlayFailed && (
+        <div style={{ fontSize: 15.5, color: WARN, marginBottom: 16 }}>
+          The overlay settings could not be read. The game still launches.
+        </div>
+      )}
+
       {failed && (
         <div style={{ fontSize: 15.5, color: WARN, margin: '16px 0' }}>
           The game options could not be read. The game still launches.
@@ -131,7 +166,7 @@ export default function GameOptionsModal({ systemId, rom, title, onClose }: {
         const focused = focus === i
         return (
           <div key={row.key}>
-            {i === 0 && (
+            {i === overlayRows.length && (
               <div style={{ fontSize: 14, color: DIM, margin: '20px 0 10px' }}>
                 This game
               </div>
@@ -186,4 +221,37 @@ export default function GameOptionsModal({ systemId, rom, title, onClose }: {
       )}
     </Overlay>
   )
+}
+
+function bezelRows(state: OverlayChoices | null, choose: (id: string | null) => void): Row[] {
+  const current = state?.current ?? null
+  return [
+    { key: 'auto', label: 'Automatic', hint: describeAutomatic(state),
+      selected: current === null, run: () => choose(null) },
+    ...(state?.options ?? []).map(o => ({
+      key: o.id,
+      // `o.label` is the console's own name on a `console` row ("Game Boy Advance").
+      label: o.level === 'game' ? 'This game’s bezel'
+        : o.level === 'console' ? 'This console’s bezel'
+          : 'System bezel',
+      hint: o.label,
+      selected: current === o.id,
+      run: () => choose(o.id),
+    })),
+    { key: 'off', label: 'No overlay', hint: 'Nothing is drawn over the game',
+      selected: current === 'off', run: () => choose('off') },
+  ]
+}
+
+/** What "Automatic" does right now: the only row whose effect cannot be seen. */
+function describeAutomatic(state: OverlayChoices | null): string {
+  if (!state) return 'Reading…'
+  switch (state.resolved.source) {
+    case 'game':     return 'A bezel matching this game was found'
+    case 'console':  return 'No bezel for this game. Using the console’s.'
+    case 'system':   return 'No bezel for this game. Using the system’s.'
+    case 'declared': return 'No artwork installed. Drawing the configured frame.'
+    case 'chosen':   return 'Currently overridden below'
+    default:         return 'No overlay is available for this system'
+  }
 }

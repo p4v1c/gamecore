@@ -10,6 +10,8 @@ import { profiles } from './profiles'
 import { power } from './power'
 export type { PowerState } from './power'
 import { standbyVideos } from './standby'
+import { overlays } from './overlays'
+export type { OverlayOption, OverlayChoices, ResolvedOverlay } from './overlays'
 export type { StandbyItem, StandbyPlaylist } from './standby'
 export type { Profile, ProfileController, ProfilesState, ProfileFields } from './profiles'
 
@@ -282,6 +284,9 @@ export interface SysInfo {
    * `api.bios.list()` is where the per-file detail lives.
    */
   bios: { ok: boolean | null; systems: Record<string, 'ok' | 'absent' | 'mismatch'> }
+  /** Read through `lib/box.ts`, never compared anywhere else. */
+  platform?: 'linux' | 'windows'
+  capabilities?: { bezels?: boolean; restMode?: boolean; wifi?: boolean; desktop?: boolean }
 }
 
 export const api = {
@@ -495,6 +500,7 @@ export const api = {
     unmount: (device: string) =>
       postDetailed<{ ok: boolean; detail: string }>('/storage/unmount', { device }),
   },
+  overlays,
   discord,
   logs,
   profiles,

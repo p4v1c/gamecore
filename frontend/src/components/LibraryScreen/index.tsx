@@ -36,7 +36,13 @@ interface Props {
 
 const PORTS_ONLY_HINT = 'This console plays recompiled games. Add one on the desktop, then allow it there with “GameCore - Games to allow”.'
 const romsHint = (web: string) => `Add games from a phone or a PC at home, at ${web}`
-const PC_HINT = 'Install a game in Steam and it shows here by itself. Epic and GOG games do too.'
+/** PC games come from a launcher; the files its library is made of tell which. */
+const PC_HINTS: Record<string, string> = {
+  '*.url': 'Install a game in Steam and it shows here by itself. Epic and GOG games do too.',
+  '*.lutris': 'Install a game in Lutris and it shows here by itself.',
+}
+const pcHint = (system: SystemEntry | null) =>
+  system?.extensions?.map(extension => PC_HINTS[extension]).find(Boolean)
 
 export default function LibraryScreen({ view: View = DefaultLibraryView, omit }: Props = {}) {
   // One subscription per value. Bare, this screen re-rendered on every field
@@ -491,8 +497,8 @@ export default function LibraryScreen({ view: View = DefaultLibraryView, omit }:
         system={system}
         games={displayedGames}
         totalCount={dataReady ? games.length : 0}
-        emptyHint={system?.portsOnly ? PORTS_ONLY_HINT : system?.extensions?.includes('*.url') ? PC_HINT
-          : web ? romsHint(web) : undefined}
+        emptyHint={system?.portsOnly ? PORTS_ONLY_HINT
+          : pcHint(system) ?? (web ? romsHint(web) : undefined)}
         playtime={playtimeMap}
         selectedIdx={selectedGameIdx}
         detailGame={settledGame}

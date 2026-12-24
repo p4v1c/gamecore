@@ -4,6 +4,7 @@ import './fonts.css'
 import './tokens.css'
 import App from './App'
 import ErrorBoundary from './components/ErrorBoundary'
+import OverlayScreen from './components/OverlayScreen'
 import LaunchCover from './components/LaunchCover'
 import { api } from './api'
 import { installErrorReports } from './lib/reportErrors'
@@ -12,12 +13,14 @@ installErrorReports()
 
 // The launch cover (electron/cover.js): a transparent window of its own.
 const isCover = window.location.pathname === '/cover'
-if (isCover) {
+// The bezel around a game: the same kind of window.
+const isOverlay = window.location.pathname === '/overlay'
+if (isCover || isOverlay) {
   document.documentElement.classList.add('overlay-mode')
   document.body.classList.add('overlay-mode')
 } else {
-  // Settings → Display → Scale, put back at every start. Never on the cover:
-  // it is drawn to the size of the screen.
+  // Settings → Display → Scale, put back at every start. Never on the cover
+  // or the bezel: they are drawn to the size of the screen.
   api.display.scale().then((r) => window.gamecore?.setUiScale?.(r.scale)).catch(() => {})
 }
 
@@ -25,7 +28,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     {/* Last net. Anything that escapes a surface boundary lands here rather
        than on a white screen the user cannot recover from without a mouse. */}
-    {isCover ? <LaunchCover /> : <ErrorBoundary fallback={
+    {isCover ? <LaunchCover /> : isOverlay ? <OverlayScreen /> : <ErrorBoundary fallback={
       <div style={{
         width: '100%', height: '100%', display: 'flex', alignItems: 'center',
         justifyContent: 'center', flexDirection: 'column', gap: 10,

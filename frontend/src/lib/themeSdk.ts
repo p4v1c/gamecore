@@ -22,6 +22,7 @@ import { onWsEvent } from '../hooks/useWebSocket'
 import { playSound, getAudioContext, soundSettings } from './sounds'
 import { formatGameName, hexToRgb, fmtTime, fmtDate, systemColor } from './format'
 import { playedAgo } from './standbyPlaylist'
+import { boxNow } from './box'
 import * as defaults from '../components/defaults'
 import { onProfileChange, playerLabel, profileStorageKey, usePlayerLabel } from './players'
 import ProfileAvatar from '../components/ProfileAvatar'
@@ -334,6 +335,9 @@ export function buildSdk(themeId: string, host: SdkHost): ThemeSdk {
 
     system: {
       onWsEvent,
+      /** 'linux' | 'windows', '' when the box did not say. For a sentence that
+       *  differs, never for what a button does. */
+      platform: boxNow().platform,
       /** The user's UI-sound setting always wins over the theme. */
       playSound: (name: Parameters<typeof playSound>[0]) => {
         if (!soundSettings.enabled) return

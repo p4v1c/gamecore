@@ -265,7 +265,7 @@ export const createWifiPage = (sdk, useSlow, OwnDialog) => {
             : wired
             ? 'This box is on a cable. Wi-Fi stays available, and joining a network here does not unplug it.'
             : status && status.scan === false
-              ? 'This PC joins its networks from the Windows taskbar.'
+              ? `This PC joins its networks from the ${sdk.system.platform === 'windows' ? 'Windows taskbar' : 'desktop'}.`
             : !loaded
               ? (asDialog
                   ? 'Select a network to see its details or to connect; joining a secured network asks for its password.'

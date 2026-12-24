@@ -3,6 +3,7 @@ import { AnimatePresence } from 'framer-motion'
 import { useWebSocket, applyIfStillCurrent } from './hooks/useWebSocket'
 import { useGamepad, onGp } from './hooks/useGamepad'
 import { useSessionScreen } from './hooks/useSessionScreen'
+import { useEmulatorOverlay } from './hooks/useEmulatorOverlay'
 import { useLaunchCover } from './hooks/useLaunchCover'
 import { useRestUnderDiscord } from './hooks/useRestUnderDiscord'
 import { useWakeSplash } from './hooks/useWakeSplash'
@@ -124,6 +125,7 @@ export default function App() {
 
   // The shell hides itself while a session owns the screen.
   useSessionScreen()
+  useEmulatorOverlay()
   // Over the emulator from the spawn until the game really runs.
   useLaunchCover()
   useRestUnderDiscord()

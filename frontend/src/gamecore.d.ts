@@ -38,6 +38,14 @@ interface GamecoreAPI {
    */
   sessionScreen?: (owned: boolean) => void
 
+  /** The bezel window. Absent where bezels are not drawn. */
+  overlayStart?: (system_id: string, game_key?: string) => void
+  overlayStop?:  (system_id: string) => void
+  /** The bezel page listens to all three, the interface to the last. */
+  onOverlayShow?:    (cb: (data: OverlayData) => void) => void
+  onOverlayWaiting?: (cb: (data: OverlayData) => void) => void
+  onOverlayHide?:    (cb: () => void) => void
+
   batteryToast:    (data: { theme?: Record<string, string>; level: number; player?: number | null; who?: string }) => void
   /**
    * `unconfigured` is systems the pipeline gave up on — a fault. `autoconfigOff`
@@ -67,6 +75,19 @@ interface GamecoreAPI {
 }
 
 declare global {
+  /** What the shell sends the bezel page (`/overlay`). */
+  interface OverlayData {
+    system_id: string
+    /** The hole the game shows through, in the pixels of `space`. */
+    rect?: { x: number; y: number; w: number; h: number }
+    /** The window the emulator was given: its size, which `rect` is measured in. */
+    space?: { w: number; h: number }
+    /** The bezel of this launch, already URL-encoded; null when none was found. */
+    asset?: string | null
+    /** Which level answered: 'game' | 'console' | 'system' | 'declared'. */
+    source?: string
+  }
+
   interface Window {
     gamecore?: GamecoreAPI
   }

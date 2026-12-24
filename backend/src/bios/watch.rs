@@ -240,7 +240,10 @@ impl Watcher {
         self.retries = if is_same { (self.retries + 1).min(MAX_DOUBLINGS) } else { 0 };
         self.is_first = false;
         self.looked_at = Some(now);
-        self.news.push(News::of(&rows, &memory.rows));
+        let news = News::of(&rows, &memory.rows);
+        if !news.filed.is_empty() || news.attention > 0 {
+            self.news.push(news);
+        }
         Ok(())
     }
 

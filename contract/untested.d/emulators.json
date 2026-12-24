@@ -1,0 +1,8 @@
+{
+  "rules": {
+    "07 R28": "pads are written by the controllers package; this package asks for it after every install and settings change, in backend/src/emulators/queue.rs and emu.rs",
+    "07 R42": "no pack of this version copies files (`files`): the install says that it does not apply them; what a pack may read is checked by backend/src/packs",
+    "07 R44": "/etc is written by the root helper alone (verb `udev`); its test belongs to the package setup-engine",
+    "07 R47": "the sudo rule is written by the installer (package setup-linux); the program it names is the constant HELPER of platform/src/linux/packages.rs, a path only root writes"
+  }
+}

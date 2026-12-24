@@ -1,0 +1,59 @@
+'use strict'
+// Runs in every web page: tells the browser when a text field takes the focus.
+const { ipcRenderer } = require('electron')
+// It runs in the page's frames too, for the drags below. The rest is
+// the page's only: host.js would take a frame's field for one of the page's.
+const tell = (...said) => { if (window.top === window) ipcRenderer.sendToHost(...said) }
+
+const EDIT_TYPES = /^(text|search|email|url|tel|password|number|)$/
+function editable(el) {
+  if (!el) return false
+  if (el.isContentEditable) return true
+  if (el.tagName === 'TEXTAREA') return !el.readOnly && !el.disabled
+  if (el.tagName === 'INPUT') return EDIT_TYPES.test((el.getAttribute('type') || '').toLowerCase()) && !el.readOnly && !el.disabled
+  return false
+}
+// Discord's editor keeps an invisible U+FEFF in an empty box.
+const text = el => 'value' in el ? el.value : el.textContent.replace(/\uFEFF/g, '')
+// What the player last clicked: a page also moves the focus by itself.
+// The name of a field stands for the field, as it does for the page.
+let clicked = null
+addEventListener('mousedown', e => { clicked = e.target.closest?.('label')?.control || e.target }, true)
+// Answered in a window of their own, that the cursor does not reach (host.js).
+const LISTS = 'select:not([multiple], [size]), input:is([type=date], [type=time], [type=month], [type=week], [type^=datetime])'
+addEventListener('mousedown', e => { if (e.target.matches?.(LISTS)) tell('list') }, true)
+function report(kind, el) {
+  tell(kind, {
+    clicked: el.contains(clicked),
+    type: (el.getAttribute && el.getAttribute('type')) || el.tagName.toLowerCase(),
+    value: text(el),
+    placeholder: el.getAttribute('placeholder') || el.getAttribute('aria-label') || '',
+    rect: (({ left, top, bottom }) => ({ left, top, bottom }))(el.getBoundingClientRect()),
+  })
+}
+addEventListener('focusin', e => { if (editable(e.target)) report('edit-focus', e.target) }, true)
+addEventListener('click', e => { const a = document.activeElement; if (editable(a)) report('edit-focus', a) }, true)
+addEventListener('focusout', e => { if (editable(e.target)) setTimeout(() => { if (!editable(document.activeElement)) tell('edit-blur') }, 50) }, true)
+addEventListener('input', e => { if (editable(e.target)) tell('edit-value', text(e.target)) }, true)
+// Asked before the keyboard reopens: a page changes its own field with no event (a chat, once a message is sent).
+ipcRenderer.on('edit-read', () => { const a = document.activeElement; if (editable(a)) report('edit-read', a); else tell('edit-blur') })
+
+// Hover: our synthetic mouseMove arrive as real ones; the host is told when it changes.
+const CLICKABLE = 'a[href],button,input,textarea,select,label,summary,[role=button],[role=link],[role=tab],[role=menuitem],[role=option],[onclick],[tabindex]:not([tabindex="-1"])'
+let over = false
+addEventListener('mousemove', e => {
+  const now = !!(e.target.closest && e.target.closest(CLICKABLE))
+  if (now !== over) { over = now; tell('hover', now) }
+}, true)
+
+// A drag belongs to the desktop, and only a real mouse can end it: until then
+// the whole browser stands still. The page must not think it began.
+const noDrag = e => { e.preventDefault(); e.stopImmediatePropagation() }
+// No preload runs in a frame without an address, as adverts are: the page it
+// belongs to looks after it. Another site's frame throws here, and has its own.
+const entered = e => { try { refuseDrags(e.composedPath()[0].contentWindow) } catch { /* not such a frame */ } }
+function refuseDrags(w) {
+  w.addEventListener('dragstart', noDrag, true)
+  w.addEventListener('mouseover', entered, true)
+}
+refuseDrags(window)

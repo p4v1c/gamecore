@@ -40,7 +40,10 @@ template instead of JSX, which needs no transform. The host supplies React, the
 hooks and Framer Motion through the SDK object, so a theme never imports them
 and there is never a second React in memory. Framer Motion is a file of its own,
 fetched the first time a theme reads `sdk.ui.motion` or `sdk.ui.AnimatePresence`:
-prefer CSS, and a theme that needs neither costs the box nothing.
+prefer CSS, and a theme that needs neither costs the box nothing. If you read them
+in the factory, do it on its first line: that first read stops the factory, which
+runs again from the top once the file is there. Whatever it had subscribed before
+(`onWsEvent`, `onGp`, a listener on `window`) would then be subscribed twice.
 
 ## 3. On disk
 

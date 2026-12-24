@@ -297,16 +297,13 @@ So declare what your menu reaches:
                                          "update", "desktop"] } }
 ```
 
-The host compares that to `Object.keys(sdk.defaults.DefaultSettingsPages)` and
-names anything you have left unreachable, in Settings → Themes.
+Nothing warns you on the box: compare the list yourself with
+`Object.keys(sdk.defaults.DefaultSettingsPages)`. For the themes that ship,
+`frontend/src/themes/shippedThemes.test.ts` refuses a page left out or a name
+that does not exist.
 
-**Say nothing and nothing is checked** — that is the right answer for a theme
-that reuses the host's settings screen, which reaches everything by definition.
-Warning about those would make the check noise, and a check that cries wolf is
-how the first two got through.
-
-Declaring the empty list is not the same as saying nothing: it means your menu
-opens none of them, and you will be told so for every page.
+A theme that reuses the host's settings screen reaches everything and has
+nothing to declare.
 
 ## 5e. Check it loads before you ship it
 

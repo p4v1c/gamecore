@@ -164,8 +164,13 @@ describe('which pad the screen reads', () => {
     await mount()
     await act(async () => { push?.({ ...IDLE, index: 1 }) })
     expect(screen.getByText(/^Not recognised/)).toBeTruthy()
-    expect(screen.getByText('Map this controller')).toBeTruthy()
+    const wizard = screen.getByText('Map this controller').closest('button')!
+    expect(wizard.textContent).toMatch(/Hold .*for 1 s to configure/)
+    expect(wizard.querySelector('small > *')).toBeTruthy()     // which button, drawn by its place
+    await act(async () => { wizard.click() })
+    expect(screen.queryByText('Map this controller')).toBeNull()
   })
+
   it('shows a raw pad by its own button numbers, never as positions', async () => {
     vi.spyOn(navigator, 'getGamepads').mockReturnValue([{ index: 0, id: GEN, mapping: '' }] as never)
     vi.spyOn(api.controllers, 'pads').mockResolvedValue({ pads: [roster('unknown').pads[1]] } as never)

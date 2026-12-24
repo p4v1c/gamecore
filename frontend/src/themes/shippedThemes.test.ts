@@ -42,6 +42,15 @@ function numbersOf(id: string): Record<string, number> {
   return found
 }
 
+/** The tags of the options of its session menu, which the host marks `data-active`. */
+function optionTags(id: string): string[] {
+  const view = ['lib', 'views'].map(folder => `${THEMES}/${id}/${folder}/session.js`).find(existsSync)!
+  return read(view).split('<').filter(tag => /data-active=\$\{\s*actionIdx/.test(tag))
+}
+
+/** The classes whose marked state its sheet draws. */
+const drawnActive = (id: string) => [...sheets[id].matchAll(/\.([\w-]+)\s*\[data-active/g)].map(([, name]) => name)
+
 it('checks every theme that ships', () => {
   const folders = readdirSync(THEMES).filter((name: string) => !/^[._]/.test(name))
   expect(folders.sort()).toEqual(SHIPPED)
@@ -75,10 +84,15 @@ describe.each(SHIPPED)('%s', id => {
   })
 
   it('shows which option of the session menu the pad is on', () => {
-    const view = ['lib', 'views'].map(folder => `${THEMES}/${id}/${folder}/session.js`).find(existsSync)!
-    const marked = read(view).split('<').filter(tag => /data-active=\$\{\s*actionIdx/.test(tag)).join(' ')
-    const drawn = [...sheets[id].matchAll(/\.([\w-]+)\s*\[data-active/g)].map(([, name]) => name)
-    expect(drawn.filter(name => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(marked))).not.toEqual([])
+    const marked = optionTags(id).join(' ')
+    expect(drawnActive(id).filter(name => new RegExp(`(?<![\\w-])${name}(?![\\w-])`).test(marked))).not.toEqual([])
+  })
+
+  it('draws the action that cannot be undone apart when the pad is on it', () => {
+    const danger = /[\w-]*danger[\w-]*/g
+    const marked = new Set(optionTags(id).join(' ').match(danger) ?? [])
+    marked.delete('danger')                          // `action.danger`, the condition
+    if (marked.size) expect(drawnActive(id).filter(name => marked.has(name))).not.toEqual([])
   })
 
   it('gives the details of a settings page a place when it takes a column away', () => {

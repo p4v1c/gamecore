@@ -1,6 +1,6 @@
 # Interface
 
-React 18, Vite, Zustand, no router. One interface for both systems: a sentence is chosen by `platform` (`GET /sysinfo`), a section by its capability, never by a test of the browser's system. `frontend/src/DESIGN.md` holds the look, [the theme documentation](../themes/README.md) what a theme may replace.
+React 18, Vite, Zustand, no router. One interface for both systems: a sentence is chosen by `platform` (`GET /sysinfo`), a section by its capability, never by a test of the browser's system. One exception: a theme is built without waiting more than 300 ms for that answer, and then reads the system from the browser (`lib/box.ts`, `askPlatform`). `frontend/src/DESIGN.md` holds the look, [the theme documentation](../themes/README.md) what a theme may replace.
 
 ```
 frontend/
@@ -48,7 +48,7 @@ One loop reads the pad at each frame and sends `gp:*` events on `window`; `onGp(
 1. While a game or Discord is on the screen, nothing passes but `gp:guide`.
 2. `gp:guide` needs two presses within a second.
 3. The left stick sends the directions; a held direction repeats after 275 ms, then every 100 ms.
-4. Behind a game, with the page hidden, the loop reads ten times a second: enough for `gp:guide`.
+4. Behind a game or Discord, once its window is up, the loop reads ten times a second; the server's own reading is the main way for `gp:guide`. The loop follows the session, not `document.hidden`: the shell turns throttling off, so a hidden page still says it is visible.
 5. The press that follows a sleep wakes the box and does nothing else.
 
 ## The socket: `hooks/useWebSocket.ts`

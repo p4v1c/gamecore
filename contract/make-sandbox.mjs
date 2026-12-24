@@ -2,7 +2,7 @@
 //
 // <folder>/data is GAMECORE_DATA, <folder>/home the account's home, <folder>/code what the code root
 // needs besides the program (VERSION, a tiny frontend/dist). Same input, same bytes.
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, utimesSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, realpathSync, statSync, utimesSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -161,7 +161,7 @@ export function makeSandbox(out, { system = process.platform === 'win32' ? 'wind
   return { data, home: join(out, 'home'), code: join(out, 'code') }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { system: { type: 'string' }, large: { type: 'boolean' } } })
   if (positionals.length !== 1) {
     console.error('usage: node contract/make-sandbox.mjs <new folder> [--system linux|windows] [--large]')

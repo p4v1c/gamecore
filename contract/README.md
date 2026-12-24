@@ -33,6 +33,8 @@ Only in a test VM, never on a PC in use: the server starts processes and ends th
     python contract/python/name_rules.py <code of the edition> > contract/name-rules/<system>.json
     node contract/check.mjs
 
+On Windows, run it in the signed-in session: over SSH no game can start. Recorded from the published editions, Linux 1.3.70 and Windows 0.1.12.
+
 `--root` needs `backend`, `scripts`, `VERSION` and the packs `nes` and `ppsspp`, with `_schema` and `_ota`: the packs present are part of the answers. `sandbox/present` and `sandbox/old` were written by the present code itself (`python/present_files.py`).
 
 ## What is invented

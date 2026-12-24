@@ -93,8 +93,9 @@ pub fn write(path: &Path, content: &[u8], mode: u32) -> Result<()> {
             fs::remove_file(path)?;
         }
         // Private from its first byte: some hold a key.
-        files::write_private_atomically(path, content)?;
-        fs::set_permissions(path, fs::Permissions::from_mode(mode))
+        files::write_atomically_as(path, content, &|file| {
+            file.set_permissions(fs::Permissions::from_mode(mode))
+        })
     };
     written().with_context(|| path.display().to_string())
 }
@@ -135,6 +136,30 @@ mod tests {
         assert!(pc.put_back("s", &record).unwrap());
         assert_eq!(fs::read_to_string(pc.file("/etc/caddy/Caddyfile")).unwrap(), "mine\n");
         assert_eq!(fs::read_dir(pc.file("/etc/x")).unwrap().count(), 0);
+    }
+
+    const VICTIM: &str = "GAMECORE_TEST_WRITTEN";
+
+    /// Not a test of its own: the process the next one cuts.
+    #[test]
+    fn victim() {
+        let Some(path) = std::env::var_os(VICTIM) else { return };
+        write(Path::new(&path), b"a program", 0o755).unwrap();
+    }
+
+    // Found in a real cut: the programs of root were left with 0600, and the TV with the boot logo.
+    #[test]
+    fn a_program_has_its_rights_as_soon_as_it_has_its_name() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("gamecore-session");
+        let ended = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "linux::written::tests::victim"])
+            .env(VICTIM, &path)
+            .env("GAMECORE_CRASH_AT", "write:renamed")
+            .output()
+            .unwrap();
+        assert_eq!(ended.status.code(), Some(99));
+        assert_eq!(fs::metadata(&path).unwrap().mode() & 0o7777, 0o755);
     }
 
     #[test]

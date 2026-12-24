@@ -15,8 +15,14 @@ use crate::{
     update::fetch::need_room,
 };
 
-/// What there is to copy, or the copy itself with `is_real`.
-pub fn move_data(from: &Path, to: &Path, is_real: bool, say: Say) -> Result<()> {
+/// What there is to copy, or the copy itself with `is_real`. `give`: makes a folder the player's.
+pub fn move_data(
+    from: &Path,
+    to: &Path,
+    is_real: bool,
+    give: &dyn Fn(&Path) -> Result<()>,
+    say: Say,
+) -> Result<()> {
     let line = |text: String| say(Said::Line(text));
     if !to.is_absolute() {
         bail!("the new folder must be a full path");
@@ -52,6 +58,7 @@ pub fn move_data(from: &Path, to: &Path, is_real: bool, say: Say) -> Result<()> 
     }
 
     need_room(above, total)?;
+    let is_made = !to.exists();
     for name in OF_THE_PLAYER {
         let folder = from.join(name);
         if files::is_link(&folder) || !folder.is_dir() {
@@ -59,7 +66,11 @@ pub fn move_data(from: &Path, to: &Path, is_real: bool, say: Say) -> Result<()> 
         }
         std::fs::create_dir_all(to.join(name)).with_context(|| to.display().to_string())?;
         let Copied { copied, kept, .. } = copy_missing(&folder, &to.join(name))?;
+        give(&to.join(name))?;
         line(format!("{name}: {copied} files copied, {kept} already there and left alone"));
+    }
+    if is_made && to.exists() {
+        give(to)?;
     }
     line(format!("Everything is still in {} too.", from.display()));
     line(format!(
@@ -118,7 +129,11 @@ mod tests {
 
     fn said(from: &Path, to: &Path, is_real: bool) -> Result<String> {
         let lines = std::cell::RefCell::new(String::new());
-        move_data(from, to, is_real, &|said| *lines.borrow_mut() += &format!("{said:?}\n"))?;
+        let give = |folder: &Path| {
+            lines.borrow_mut().push_str(&format!("give {}\n", folder.display()));
+            Ok(())
+        };
+        move_data(from, to, is_real, &give, &|said| *lines.borrow_mut() += &format!("{said:?}\n"))?;
         Ok(lines.into_inner())
     }
 
@@ -137,7 +152,11 @@ mod tests {
         let (_folder, from, to) = old_install();
         fs::create_dir_all(to.join("config")).unwrap();
         fs::write(to.join("config/apps.json"), "mine").unwrap();
-        said(&from, &to, true).unwrap();
+        let first = said(&from, &to, true).unwrap();
+        // Copied by root: the server could write nothing in them.
+        for name in ["emu", "config"] {
+            assert!(first.contains(&format!("give {}\n", to.join(name).display())), "{first}");
+        }
         assert_eq!(fs::read_to_string(to.join("emu/nes/a.nes")).unwrap(), "game");
         assert_eq!(fs::read_to_string(to.join("config/apps.json")).unwrap(), "mine");
         assert_eq!(fs::read_to_string(from.join("emu/nes/a.nes")).unwrap(), "game");
@@ -153,6 +172,9 @@ mod tests {
             assert!(said(&from, &to, true).is_err(), "{}", to.display());
         }
         assert!(!from.join("data").exists());
+        // One that was not there is the player's too.
+        let made = folder.path().join("made");
+        assert!(said(&from, &made, true).unwrap().contains(&format!("give {}\n", made.display())));
     }
 
     // spec 11 R117

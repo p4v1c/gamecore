@@ -28,7 +28,8 @@ pub const OF_THE_PLAYER: [&str; 11] = [
 ];
 
 /// What the Python editions put in the program folder. They left no list.
-const FORMER_ENTRIES: [&str; 24] = [
+const FORMER_ENTRIES: [&str; 25] = [
+    ".claude",
     ".editorconfig",
     ".gitattributes",
     ".github",

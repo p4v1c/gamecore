@@ -67,6 +67,9 @@ impl Addons {
     /// One that fails does not keep the others from being asked.
     fn each(&self, settings: &Settings, verb: &str, names: &[String], say: Say) -> Result<()> {
         let mut failed = Vec::new();
+        if !names.is_empty() {
+            self.system.open_player_services(settings);
+        }
         for name in names {
             let program = settings.root.join(release::program(self.system.facts().os, "gamecore-setup"));
             let mut command = command(&program)?;

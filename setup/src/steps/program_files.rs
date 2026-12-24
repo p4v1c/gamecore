@@ -54,9 +54,12 @@ impl Step for ProgramFiles {
         record.setting("CodeRoot").is_some_and(|root| is_ours(Path::new(root)))
     }
 
+    fn check(&self, settings: &Settings) -> Result<()> {
+        if self.release.is_some() { refuse_a_folder_of_others(&settings.root) } else { Ok(()) }
+    }
+
     fn plan(&self, settings: &Settings, _record: &Record) -> Result<Vec<String>> {
         let Some(release) = &self.release else { return Ok(vec![]) };
-        refuse_a_folder_of_others(&settings.root)?;
         let version = release::version_in(release)?.context("the release has no version")?;
         Ok(vec![format!("copy GameCore {version} to {}", settings.root.display())])
     }

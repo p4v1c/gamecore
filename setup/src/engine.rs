@@ -127,8 +127,13 @@ pub fn install(system: &Arc<dyn SystemSetup>, request: Request, say: Say) -> Res
     let mut done = 0;
     for step in asked {
         say(Said::Progress { percent: done * 100 / total.max(1), label: step.label().to_owned() });
-        run.apply(step);
+        let is_done = run.apply(step);
         done += step.weight();
+        if !is_done && step.name() == steps::PROGRAM_FILES {
+            // Services and a sign-in for a program that is not there would be worse than nothing.
+            say(Said::Warning("the install stops here".to_owned()));
+            break;
+        }
     }
     if was_running && start_again().is_err() {
         run.failed_core = true;
@@ -159,13 +164,14 @@ impl Run<'_> {
         (self.say)(Said::Line(text));
     }
 
-    fn apply(&mut self, step: &dyn Step) {
+    /// `false`: it failed, and was told.
+    fn apply(&mut self, step: &dyn Step) -> bool {
         if step.replaces_the_desktop() && self.failed_core {
             self.fail(
                 step,
                 "left out: something GameCore needs is missing, and this PC would start into nothing",
             );
-            return;
+            return false;
         }
         let answer = match step.plan(self.settings, self.record) {
             Err(error) => Err(error),
@@ -180,9 +186,7 @@ impl Run<'_> {
                 if self.is_dry_run { Ok(()) } else { self.apply_and_note(step) }
             }
         };
-        if let Err(error) = answer {
-            self.fail(step, &format!("{error:#}"));
-        }
+        answer.inspect_err(|error| self.fail(step, &format!("{error:#}"))).is_ok()
     }
 
     fn apply_and_note(&mut self, step: &dyn Step) -> Result<()> {

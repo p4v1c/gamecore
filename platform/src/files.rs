@@ -34,12 +34,12 @@ pub struct DiskSpace {
 /// The folder must exist: creating it would write on the system disk when the player's own is unplugged.
 /// The rights of a file already there are kept.
 pub fn write_atomically(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    write_beside(path, &mut &*bytes, false).map(drop)
+    write_beside(path, &mut &*bytes, None).map(drop)
 }
 
 /// The same for what is too large to hold in memory. Gives its size. An error of `from` leaves no file.
 pub fn copy_atomically(from: &mut dyn Read, path: &Path) -> io::Result<u64> {
-    write_beside(path, from, false)
+    write_beside(path, from, None)
 }
 
 /// Fills a file of a folder nobody reads yet, without waiting for the disk, which takes minutes for thousands
@@ -60,10 +60,25 @@ pub fn flush(files: &[PathBuf]) -> io::Result<()> {
 
 /// The same for a secret: only this account can read the file.
 pub fn write_private_atomically(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    write_beside(path, &mut &*bytes, true).map(drop)
+    write_atomically_as(path, bytes, &|_| Ok(()))
 }
 
-fn write_beside(path: &Path, from: &mut dyn Read, is_private: bool) -> io::Result<u64> {
+/// The same, and `finish` gives the file its last rights before it has its name: rights given after the rename
+/// are lost by a power cut in the next seconds, and a program nobody may start is what is left.
+pub fn write_atomically_as(
+    path: &Path,
+    bytes: &[u8],
+    finish: &dyn Fn(&File) -> io::Result<()>,
+) -> io::Result<()> {
+    write_beside(path, &mut &*bytes, Some(finish)).map(drop)
+}
+
+/// `finish`: private from its first byte, then this. `None`: the rights of the file already there.
+fn write_beside(
+    path: &Path,
+    from: &mut dyn Read,
+    finish: Option<&dyn Fn(&File) -> io::Result<()>>,
+) -> io::Result<u64> {
     // Not named after the target, whose name may already be as long as the disk allows.
     static LAST: AtomicU64 = AtomicU64::new(0);
     let number = LAST.fetch_add(1, Ordering::Relaxed);
@@ -71,7 +86,7 @@ fn write_beside(path: &Path, from: &mut dyn Read, is_private: bool) -> io::Resul
 
     let written = (|| -> io::Result<u64> {
         let mut file = OpenOptions::new().write(true).create(true).truncate(true).open(&temporary)?;
-        if is_private {
+        if finish.is_some() {
             make_private(&file)?;
         } else if let Ok(present) = fs::metadata(path) {
             file.set_permissions(present.permissions())?;
@@ -79,6 +94,9 @@ fn write_beside(path: &Path, from: &mut dyn Read, is_private: bool) -> io::Resul
         crash_point("write:created");
         let size = io::copy(from, &mut file)?;
         crash_point("write:written");
+        if let Some(finish) = finish {
+            finish(&file)?;
+        }
         // The rename alone survives a power cut on NTFS and ext4, and leaves zeros or nothing in the file.
         file.sync_all()?;
         drop(file);

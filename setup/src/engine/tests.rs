@@ -277,9 +277,14 @@ fn an_install_over_the_python_edition_replaces_its_program_and_keeps_every_file_
         let mut asked = request(&pc);
         asked.web_password = None;
         fs::write(pc.fake.root().join("unknown.txt"), "x").unwrap();
+        if layout == Layout::Former {
+            // It stayed, and the install after an uninstall refused the folder for it.
+            fs::create_dir(pc.fake.root().join(".claude")).unwrap();
+        }
         let (outcome, said) = run(&pc, asked);
         assert_eq!(outcome.unwrap(), Outcome::Complete, "{said}");
         fs::remove_file(pc.fake.root().join("unknown.txt")).unwrap();
+        assert!(!pc.fake.root().join(".claude").exists(), "{layout:?}");
         assert_eq!(snapshot(&pc.fake), updated(&before, Os::Linux, "v2.0.0"), "{layout:?}");
         // It ran, and runs again.
         assert_eq!(pc.fake.asked().last().map(String::as_str), Some("start v2.0.0"));
@@ -290,10 +295,12 @@ fn an_install_over_the_python_edition_replaces_its_program_and_keeps_every_file_
 fn a_folder_full_of_somebody_else_s_files_is_refused() {
     let pc = pc(Os::Windows);
     fs::create_dir_all(pc.fake.root().join("docs")).unwrap();
-    let (outcome, said) = run(&pc, request(&pc));
-    assert_eq!(outcome.unwrap(), Outcome::Failed);
-    assert!(said.contains("holds other files (docs)"), "{said}");
+    let error = run(&pc, request(&pc)).0.unwrap_err();
+    assert!(error.to_string().contains("holds other files (docs)"), "{error:#}");
     assert!(!pc.fake.root().join("bin").exists());
+    // Services without a program were what was left.
+    assert_eq!(of(&pc, "services").as_deref(), Some("before"));
+    assert!(Record::open(&pc.fake.state_dir()).unwrap().is_empty());
 }
 
 #[test]
@@ -440,6 +447,8 @@ fn a_copy_that_fails_leaves_no_half_of_a_release() {
     platform::files::link_dir(&inside, pc.folder.path()).unwrap();
     assert_eq!(run(&pc, asked).0.unwrap(), Outcome::Failed);
     assert!(!pc.fake.root().join(".update/new").exists());
+    // Nor services for a program that is not there.
+    assert_eq!((of(&pc, "services").as_deref(), of(&pc, "extra")), (Some("before"), None));
 }
 
 #[test]

@@ -50,6 +50,28 @@ fn it_guards_then_stops_then_refreshes_then_starts() {
     assert_eq!(tail[4..], ["start v2.0.0", "notice off", "guard off"]);
 }
 
+// The first half reads this word: it took the end of an older update for the end of this one, and deleted the
+// archive under it.
+#[test]
+fn an_update_says_nothing_of_the_one_before_it() {
+    use super::super::plan::Phase;
+    for phase in [Phase::Done, Phase::Preparing, Phase::Swapping] {
+        let folder = tempfile::tempdir().unwrap();
+        let system = installed_pc(folder.path(), Layout::Apart, Os::Linux);
+        system.start_all(&system.root()).unwrap();
+        let state = system.state_dir();
+        fs::create_dir_all(super::super::folder(&state)).unwrap();
+        let mut plan = Plan::new(&system.root(), 1, "v2.0.0", ["bin".to_owned()].into(), true).unwrap();
+        plan.phase = phase;
+        plan.write(&state).unwrap();
+        let archive = archive_of(folder.path(), Os::Linux, "v2.0.0");
+        let words = RefCell::new(vec![]);
+        apply(&system, &archive, &QUICK, &|_| words.borrow_mut().push(Last::read(&state).is_some())).unwrap();
+        assert_eq!(words.borrow().iter().position(|is_said| *is_said), Some(words.borrow().len() - 1), "{phase:?}");
+        assert_eq!(ending(&system), Some(Ending::Installed));
+    }
+}
+
 // spec 11 R82, R83
 #[test]
 fn a_version_that_does_not_work_is_taken_back() {

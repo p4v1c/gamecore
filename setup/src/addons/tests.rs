@@ -132,6 +132,27 @@ fn a_hook_has_the_rights_of_the_player_unless_it_brings_a_system_service() {
     assert_eq!([is_lent("rom-manager"), is_lent("deep")], [true, false]);
 }
 
+// The hooks run as the player: a repository root had fetched refused them, and every addon was lost.
+#[test]
+fn what_root_fetches_is_the_player_s_before_a_hook_runs() {
+    let pc = pc(Os::Linux);
+    pc.addon("rom-manager", GOOD);
+    pc.run(|addons| addons.install("rom-manager")).0.unwrap();
+    pc.fake.behave(|behaviour| behaviour.is_administrator = true);
+    pc.fake.asked();
+    let base = serve(
+        &pc,
+        &[("top/addons/rom-manager/addon.json", GOOD), ("top/addons/rom-manager/install.sh", "new")],
+    );
+    update(&pc, &format!("{base}/addons.tar.gz")).0.unwrap();
+    let asked = pc.fake.asked();
+    let at = |what: &str| asked.iter().position(|line| line.contains(what)).unwrap();
+    let given = format!("give {}", pc.repository().display());
+    assert!(at(&given) < at("/install.sh"), "{asked:?}");
+    // Nobody is signed in on a PC reached over the network: the services of the player are started first.
+    assert!(at("open the services of player") < at("/uninstall.sh"), "{asked:?}");
+}
+
 #[test]
 fn a_registry_nobody_can_read_is_not_written_over() {
     let pc = pc(Os::Linux);
@@ -232,6 +253,6 @@ fn a_repository_cut_in_the_middle_of_its_swap_comes_back_without_a_network() {
     // And before the network is asked at all.
     fs::create_dir_all(&kept).unwrap();
     fs::rename(pc.repository().join("addons"), kept.join("addons")).unwrap();
-    pc.run(|addons| addons.repository.ensure(&|_| {})).0.unwrap();
+    assert!(pc.run(|addons| addons.repository.is_there()).0.unwrap());
     assert!(pc.repository().join("addons/rom-manager/addon.json").is_file());
 }

@@ -40,7 +40,7 @@ impl Pc {
 
     fn install_version_1(&self) {
         let source = PackageSource::Flatpak { app_ids: vec!["org.example.Emu".into()], overrides: vec![] };
-        self.server.app.machine.packages.install_app(&source, &mut |_| {}).unwrap();
+        self.server.app.machine.packages.install(&source, &mut |_| {}).unwrap();
     }
 
     fn write(&self, text: &str) {

@@ -11,7 +11,7 @@ use super::{
     },
     *,
 };
-use crate::server::testing::TestServer;
+use crate::{emulators::testing::pretend_installed, server::testing::TestServer};
 
 const LONG: std::time::Duration = std::time::Duration::from_secs(60);
 
@@ -285,9 +285,7 @@ fn a_pad_has_the_number_of_the_emulator_s_own_sdl() {
 }
 
 fn plan(nes: &Nes) -> LaunchPlan {
-    let program = nes.server.app.paths.emulators().join("retroarch/retroarch.exe");
-    fs::create_dir_all(program.parent().unwrap()).unwrap();
-    fs::write(program, "").unwrap();
+    pretend_installed(&nes.server.app, &nes.pack.id);
     let tile = Tile::of_pack(&nes.pack, launcher_here(&nes.server.app, &nes.pack));
     launch_plan(&nes.server.app, &tile, None).unwrap()
 }

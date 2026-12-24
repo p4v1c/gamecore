@@ -86,4 +86,22 @@ pub fn emu_command(args: &[String]) -> ExitCode {
 #[cfg(test)]
 pub mod testing {
     pub use super::archive::tests::zip_of;
+
+    /// The program of a pack, as if somebody had installed it.
+    pub fn pretend_installed(app: &super::App, id: &super::PackId) {
+        let pack = super::packs::pack(app, id).unwrap();
+        match super::programs::Program::of(app, &pack).unwrap() {
+            super::programs::Program::Nothing => {}
+            super::programs::Program::System(source) => {
+                app.machine.packages.install(&source, &mut |_| {}).unwrap();
+            }
+            super::programs::Program::Archives { parts, .. } => {
+                for part in parts {
+                    let file = app.paths.emulators().join(part.dir).join(part.entry);
+                    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+                    std::fs::write(file, "").unwrap();
+                }
+            }
+        }
+    }
 }

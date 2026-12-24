@@ -1,5 +1,5 @@
 // What changes from one run to the next is replaced by a mark, so that two runs give the same recording.
-// `backend/tests/contract.rs` applies the same rules to the answers of the Rust server.
+// `backend/tests/contract/marks.rs` applies the same rules to the answers of the Rust server.
 
 const TWO_DAYS = 2 * 24 * 3600 * 1000
 const ISO_DATE = /\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:[.,]\d+)?(?:Z|[+-]\d\d:\d\d)?/g

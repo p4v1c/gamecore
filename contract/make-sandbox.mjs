@@ -161,7 +161,8 @@ export function makeSandbox(out, { system = process.platform === 'win32' ? 'wind
   return { data, home: join(out, 'home'), code: join(out, 'code') }
 }
 
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+// With `node -e`, the first argument is no program and may not exist.
+if (existsSync(process.argv[1] ?? '') && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: { system: { type: 'string' }, large: { type: 'boolean' } } })
   if (positionals.length !== 1) {
     console.error('usage: node contract/make-sandbox.mjs <new folder> [--system linux|windows] [--large]')

@@ -19,7 +19,7 @@ What the two Python editions answered, kept as files. The Rust server must answe
 - `events`: what `/ws` sent, in order, from the request to 250 ms after its answer, or to the event named by `until` in `requests.json`. `gp:controllers` comes at regular times whatever is asked, so it is left out except where it is waited for.
 - `files`: what the request changed under the data folder (`~/`: under the home folder). JSON is written out, other files are a sum and a size, `null` is a deleted file. Logs, `playtime.db` and `gamecontrollerdb.txt` are left out: the play time routes show the first, the last is made again from `gamecontrollerdb_user.txt`. In the groups `start`, `profiles-first-start` and `profiles-damaged`, the first request also carries what the start itself changed.
 - `save`: takes a value of the answer; a later path or header names it as `{newProfile}`, and answers show it as `<newProfile>`.
-- `prepare`: files changed in the sandbox before the start. `pads`: the only pads present in this group.
+- `prepare`: files changed in the sandbox before the start. `pads`: the only pads present in this group. The replay presses A, pushes the stick and unplugs the pad once the mapping websocket has said its first message.
 - `compare: "shape"`: only keys and types are fixed, the values depend on the PC or on Python's wording.
 - `closed: 1006` on a websocket: the server left without a close frame, or refused before accepting.
 

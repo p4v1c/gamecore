@@ -47,6 +47,15 @@ Three minutes are left to a server that has never answered: it may be bringing a
 
 [update.md](update.md) says what the repair does. On Windows nothing can be ordered before the sign-in, which starts GameCore from the very folder that has to move, and Windows moves no folder a program runs from. So the task runs a copy of `gamecore-session` kept in the state folder: it stops GameCore, runs `gamecore-setup guard`, does both again when a sign-in came in between (three times at most), and starts what a console needs. An application stays closed.
 
+## Over the Python edition
+
+Its tasks, `Winlogon\Shell` and its Caddy name files that the copy takes away. Two rules keep a console that starts, whatever fails:
+
+- a step that makes something start GameCore first asks whether that program is there (`steps::need`). After a copy that failed, or that a power cut undid, what starts the Python edition stays as it is;
+- `start-new-version` comes right after the copy, before the downloads and before the password that may be refused, and points at the new version what started the one before.
+
+`gamecore-setup rollback` does not go back to a Python version: nothing would start it any more.
+
 ## Automatic sign-in and curtain
 
 The password is an LSA secret and never a value of the registry. Windows signs in alone; where a person has to type a password there is no curtain, or nobody would see the question. The curtain lifts when the interface is shown, when somebody touches a key, and after its limit.
@@ -73,5 +82,7 @@ The tests of this folder run on Windows only, and change nothing there but `HKCU
 ```
 cargo test -p setup --features fake windows::
 ```
+
+Two of them need an administrator: run them there with `-- --ignored`.
 
 `gamecore-setup install --dry-run` prints every change it would make and makes none, without the rights of an administrator.

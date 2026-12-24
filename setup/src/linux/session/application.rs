@@ -70,15 +70,19 @@ pub fn close(pc: &Pc) -> Result<()> {
     }
     let application = Application::here(pc, installed.port)?;
     application.runtime.put(CLOSING)?;
-    if application.hold(Duration::ZERO)?.is_none() {
+    // Held until all has stopped: a GameCore opened now waits for it.
+    let mut held = application.hold(Duration::ZERO)?;
+    if held.is_none() {
         // It sees its interface go, and closes the rest itself.
         application.units.tell(&["stop", TARGET, INTERFACE])?;
-        if application.hold(CLOSES_WITHIN * 2)?.is_some() {
+        held = application.hold(CLOSES_WITHIN * 2)?;
+        if held.is_some() {
             return Ok(());
         }
         log("the program that opened GameCore does not close it");
     }
     application.close();
+    drop(held);
     Ok(())
 }
 
@@ -203,7 +207,7 @@ impl Application {
         told(self.runtime.put(CLOSING));
         // With its target, or an update that ends now would open it again.
         told(self.units.tell(&["stop", TARGET, INTERFACE]));
-        // spec 11 R71
+        // An update runs inside the server.
         while root_is_at_work() || self.asks("/api/update/status").get("running") == Some(&true.into()) {
             thread::sleep(PAUSE);
         }
@@ -258,7 +262,12 @@ impl Application {
 
 #[cfg(test)]
 mod tests {
-    use std::{cell::Cell, sync::Arc};
+    use std::{
+        cell::Cell,
+        io::{Read, Write},
+        net::TcpListener,
+        sync::{Arc, mpsc},
+    };
 
     use tempfile::TempDir;
 
@@ -310,6 +319,36 @@ mod tests {
             ]
         );
         assert!(!application.runtime.has(CLOSING) && !application.runtime.has(BLUETOOTH));
+    }
+
+    // spec 11 R71
+    #[test]
+    fn an_update_that_runs_is_waited_for_before_anything_is_stopped() {
+        let (_folder, application, fake) = application();
+        let server = TcpListener::bind(("127.0.0.1", application.port)).unwrap();
+        let pc = fake.clone();
+        // What had been asked at each question about the update, which runs at the first one.
+        let (tell, told) = mpsc::channel();
+        thread::spawn(move || {
+            let mut runs = true;
+            for client in server.incoming() {
+                let (mut client, mut request) = (client.unwrap(), [0; 2048]);
+                let read = client.read(&mut request).unwrap();
+                let mut body = "{}".to_owned();
+                if String::from_utf8_lossy(&request[..read]).contains("/api/update/status") {
+                    body = json!({"running": runs}).to_string();
+                    runs = false;
+                    tell.send(pc.asked()).unwrap();
+                }
+                let head = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close";
+                let _ = write!(client, "{head}\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+            }
+        });
+        application.close();
+        let before: Vec<_> = told.try_iter().collect();
+        assert_eq!(before.len(), 2);
+        assert!(!before.concat().iter().any(|line| line.contains("stop gamecore-backend")));
+        assert!(fake.asked().iter().any(|line| line.contains("stop gamecore-backend")));
     }
 
     // spec 11 R73

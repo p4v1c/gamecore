@@ -45,6 +45,8 @@ The way back is the shortcut, or the pad: the server still hears it, and Guide t
 
 `Shell` set by another program is left alone, and an uninstall always leaves one that exists.
 
+Windows deletes no program that runs. An uninstall typed from `bin/` first gives its own file another name beside the program folder, which goes at the next start of the PC.
+
 ## After a power cut in an update
 
 [update.md](update.md) says what the repair does. On Windows nothing can be ordered before the sign-in, which starts GameCore from the very folder that has to move, and Windows moves no folder a program runs from. So the task runs a copy of `gamecore-session` kept in the state folder: it stops GameCore, runs `gamecore-setup guard`, does both again when a sign-in came in between (three times at most), and starts what a console needs. An application stays closed.

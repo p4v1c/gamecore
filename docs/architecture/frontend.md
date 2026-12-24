@@ -29,7 +29,7 @@ A screen keeps every decision (paging, focus, sort, search, launch); its view re
 
 ## What is loaded, and when
 
-The first script holds the kernel, the home and the library. Its limits are tested: under 300 KB, cover and bezel under 10 KB each, six requests at most for the first home screen.
+The first script holds the kernel, the home and the library. Its limits: 300 KB, 10 KB for cover and bezel (`frontend/scriptBudget.ts` refuses a larger build), six requests for the home screen (`HomeScreen/homeRequests.test.tsx`).
 
 | Loaded later | When |
 |---|---|

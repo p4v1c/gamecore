@@ -123,12 +123,10 @@ function compare([before, after]) {
 
 app.disableHardwareAcceleration()
 app.on('window-all-closed', () => {})
-await app.whenReady()
-try {
-  if (options.compare) compare(positionals)
-  else await takeAll()
-} catch (error) {
-  console.error(error)
-  process.exitCode = 1
-}
-app.exit(process.exitCode ?? 0)
+// Not awaited here: the browser is only ready once this file has been read to its end.
+app.whenReady()
+  .then(() => (options.compare ? compare(positionals) : takeAll()))
+  .then(() => app.exit(0), (error) => {
+    console.error(error)
+    app.exit(1)
+  })

@@ -7,7 +7,7 @@
  */
 import type { ComponentType } from 'react'
 import { buildSdk, SDK_VERSION, type SdkHost } from './themeSdk'
-import { askBox } from './box'
+import { askPlatform } from './box'
 import { setThemeSounds, type ThemeSound } from './sounds'
 import { setThemeRumble, type RumblePattern } from './rumble'
 
@@ -210,7 +210,7 @@ export async function loadTheme(m: ThemeManifest, host: SdkHost): Promise<Surfac
   // (see docs/architecture/09-gotchas.md).
   const url = `/themes/${encodeURIComponent(m.id)}/${m.entry}?v=${encodeURIComponent(m.version)}&t=${Date.now()}`
   // `sdk.system.platform` is read while the theme builds itself.
-  const [mod] = await Promise.all([import(/* @vite-ignore */ url), askBox()])
+  const [mod, platform] = await Promise.all([import(/* @vite-ignore */ url), askPlatform()])
 
   const factory = mod?.default
   if (typeof factory !== 'function') {
@@ -219,7 +219,7 @@ export async function loadTheme(m: ThemeManifest, host: SdkHost): Promise<Surfac
 
   await applyStyles(m)
 
-  const sdk = buildSdk(m.id, { ...host, launchMs: m.launch?.ms })
+  const sdk = buildSdk(m.id, { ...host, launchMs: m.launch?.ms, platform })
   let produced: unknown
   try {
     produced = factory(sdk)

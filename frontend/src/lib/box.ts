@@ -29,6 +29,21 @@ export function askBox(): Promise<Box> {
   return asked
 }
 
+/** A box that is ready answers well under this; the server allows a slow disk or network 10 s. */
+export const PLATFORM_WAIT_MS = 300
+
+/**
+ * The system, for a theme that is being built: a start never waits for a slow
+ * box. Without its answer the browser says it, which on a box is the same PC.
+ */
+export async function askPlatform(): Promise<Box['platform']> {
+  const late = new Promise<Box>(resolve => { setTimeout(() => resolve(UNKNOWN), PLATFORM_WAIT_MS) })
+  const { platform } = await Promise.race([askBox(), late])
+  if (platform) return platform
+  const { userAgent } = navigator
+  return userAgent.includes('Windows') ? 'windows' : userAgent.includes('Linux') ? 'linux' : ''
+}
+
 /** What is known now, for code that runs after `askBox` was awaited. */
 export const boxNow = (): Box => known ?? UNKNOWN
 

@@ -23,6 +23,9 @@ import {
   SURFACES,
   type ThemeManifest,
 } from './themeLoader'
+import { api } from '../api'
+import { forgetBox, PLATFORM_WAIT_MS } from './box'
+import * as themeSdk from './themeSdk'
 import { SDK_VERSION } from './themeSdk'
 
 function manifest(over: Partial<ThemeManifest> = {}): ThemeManifest {
@@ -69,6 +72,37 @@ describe('the SDK version gate', () => {
     // a theme that is not installed, never on the version check.
     await expect(loadTheme(manifest({ api: SDK_VERSION - 1 }), host))
       .rejects.not.toThrow(/SDK/)
+  })
+})
+
+describe('the system of the box, which a theme reads while it builds itself', () => {
+  /** A shipped theme, as the server would give it. */
+  const shipped = manifest({ entry: '../../../themes/summer/index.js' })
+  beforeEach(() => { forgetBox(); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
+  afterEach(() => { forgetBox(); vi.useRealTimers(); vi.restoreAllMocks() })
+
+  /** What the SDK was told, whatever the box answers. */
+  async function platformWhen(sysinfo: Promise<unknown>): Promise<string> {
+    vi.spyOn(api, 'sysinfo').mockReturnValue(sysinfo as never)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (X11; Linux x86_64)')
+    const build = vi.spyOn(themeSdk, 'buildSdk')
+    const loading = loadTheme(shipped, host)
+    await vi.advanceTimersByTimeAsync(PLATFORM_WAIT_MS)
+    expect(Object.keys(await loading)).toContain('shell')
+    return build.mock.results[0].value.system.platform
+  }
+
+  it('is what the box says', async () => {
+    expect(await platformWhen(Promise.resolve({ platform: 'windows' }))).toBe('windows')
+  })
+
+  // The server allows this answer 10 s: a slow disk at power-on held the splash that long.
+  it('does not hold the theme when the box never answers: the browser says it', async () => {
+    expect(await platformWhen(new Promise(() => {}))).toBe('linux')
+  })
+
+  it('is said by the browser too when the box refuses', async () => {
+    expect(await platformWhen(Promise.reject(new Error('starting')))).toBe('linux')
   })
 })
 

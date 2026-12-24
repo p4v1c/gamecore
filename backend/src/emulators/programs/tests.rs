@@ -296,7 +296,10 @@ fn an_index_older_than_the_core_is_read_again() {
 
     fs::remove_file(pc.folder("retroarch/cores/mesen_libretro.dll")).unwrap();
     pc.app().emulators.web.tell(&index, vec![Ok(old.into())]);
-    assert_eq!(pc.install(&nes).unwrap_err().words(), "the download does not match its checksum");
+    assert_eq!(
+        pc.install(&nes).unwrap_err().words(),
+        "its publisher is renewing it: try again in a few hours"
+    );
 }
 
 #[test]

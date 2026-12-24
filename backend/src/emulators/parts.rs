@@ -159,11 +159,11 @@ impl Part {
         let mut build = build;
         let mut file = self.download(app, store, &build, say)?;
         if !self.is_what_the_index_says(&file, &build) {
-            // libretro rebuilds every day: the index may be a minute older than the file.
+            // libretro rebuilds every morning, and its index follows: a minute later, or hours (seen on 2026-12-24).
             build = self.source.resolve(app)?;
             file = self.download(app, store, &build, say)?;
             if !self.is_what_the_index_says(&file, &build) {
-                return Err(Error::conflict("the download does not match its checksum"));
+                return Err(Error::conflict("its publisher is renewing it: try again in a few hours"));
             }
         }
         let staged = store.staging(&self.name);

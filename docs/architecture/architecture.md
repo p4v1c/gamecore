@@ -177,7 +177,7 @@ pub enum Look<T> { NotYet, Unreadable, Got(T) }
 pub struct SystemId(String); pub struct PackId(String); pub struct ProfileId(String); pub struct RunId(u64);
 ```
 
-- Answers of errors stay `{"detail": "..."}`. Calls that answer 200 with `ok: false` today keep it (controllers, profiles).
+- Answers of errors stay `{"detail": "..."}`, those of axum included: `JsonBody`, `Query` and `Path` of `server/` replace its own. Calls that answer 200 with `ok: false` today keep it (controllers, profiles).
 - `platform` has its own small enum (`Unavailable, Denied, TimedOut, Other`). It never speaks to a player: the backend writes the sentences.
 - `Event` is one `enum` in `foundation/events.rs` holding **all** names of the specs with their fields, so everything sent on `/ws` is read in one place. The addons' own events pass as `Event::Addon { name, data }`; a name containing `:` is refused with 400, so an addon cannot imitate GameCore.
 - No global variable except the logger: a test builds an `App` on a temporary folder and a fake PC.
@@ -233,12 +233,12 @@ Rules:
 | Piece | Runs on |
 |---|---|
 | HTTP, websocket, timers, state machines | tokio, 2 workers; nothing blocking, no file read |
-| Files, SQLite, downloads, every `Machine` call | blocking pool of 16, always by `worker::run(limit, closure)` |
+| Files, SQLite, downloads, every `Machine` call | blocking pool of 16, always by `workers.run(family, limit, closure)`. A family holds three threads at most |
 | Slow families | a semaphore each: picture encoding 1, Argon2 1, installs 1, media downloads 2. They can never take the last threads |
 | SDL | one named thread, waiting for events. The only one that calls SDL |
 | Windows callbacks | Windows' own thread and one message window; they push to a channel and answer sleep in the time given |
 
-A call that passes its limit is abandoned, counted and logged; after three of one family still blocked, that family answers "busy". What may hang for good (a foreign SDL, `nmcli`, `kscreen-doctor`) is a process, which can be killed.
+A call that passes its limit is abandoned, counted and logged, and one that had not begun by then never runs; while three of one family are blocked, that family answers "busy" at once. What may hang for good (a foreign SDL, `nmcli`, `kscreen-doctor`) is a process, which can be killed.
 
 **Owners**
 
@@ -263,6 +263,10 @@ Any other lock is never held over an `await` (clippy `await_holding_lock`).
 
 **Stop**: refuse new work, finish the writes, write `session.json`, close the sockets, 3 s at most. The game goes on. "Power off" and "leave GameCore" call the ending function first.
 
+**Steps.** Each step of the start and of the stop runs alone: one that fails or panics is logged and costs that step only. The limit of a stop is one, for everything.
+
+**Log.** A thread of its own writes the files, behind a queue of 1024 lines: a disk that hangs costs lines, which are counted, and never the server. A panic is written there too.
+
 **Background tasks** are one table in `server/background.rs`. One that panics is logged and started again after 1 s, 5 s, then 60 s. An HTTP handler that panics answers 500 (`panic = "unwind"`). `unwrap`, `expect` and slice indexing are refused by clippy outside tests.
 
 **Supervision**
@@ -282,9 +286,11 @@ Any other lock is never held over an `await` (clippy `await_holding_lock`).
 - unknown keys and their order are kept (`#[serde(flatten)]`, `preserve_order`);
 - values are checked and brought into range on load **and** on save;
 - a file changed from outside is noticed by date and size at the next read;
-- `Unreadable`: defaults are used, and the first write copies the bad file to `<name>.broken-<time>` before replacing it. An unplugged disk is `Unreadable`. `systems.json` keeps its present 500 that names the file.
+- `Unreadable`: the last good value is used, or the defaults. A file that is not the expected JSON is copied to `<name>.broken-<time>`, for this account only, before the first write replaces it. One that could not even be read, or whose disk is unplugged, may be good: it is tried again at each call, and a change is refused until then;
+- a store of a secret is made by `JsonStore::new_private`;
+- `systems.json` keeps its present 500 that names the file.
 
-`write_atomically`: temporary file in the same folder, flush, rename, flush of the folder (L); on W the rename is tried again after 0.1, 0.4 and 1.5 s. It is the only way to write player data: `check-tree` refuses `fs::write` and `File::create` in `backend/src` outside `foundation/`.
+`write_atomically`: temporary file in the same folder, flush, rename, flush of the folder (L); on W the rename is tried again after 0.1, 0.4 and 1.5 s. It is the only way to write player data: `check-tree` refuses `fs::write` and `File::create` in `backend/src` outside `foundation/`. What a cut leaves is named `.*.gamecore-tmp`: `files::remove_leftovers` deletes those older than an hour. The start does it for `config/`; a feature that writes elsewhere does it for its own folders.
 
 **Database** `playtime.db`: present tables and text dates (Python ISO form with `+00:00`), `rusqlite` bundled, one connection behind a mutex, present journal mode (**no WAL**: the present edition must still open it), `synchronous=FULL`, opened again after an error because its disk may be back. `PRAGMA user_version` and one file of migrations. The never written `sessions` table is not created, and left alone where it exists.
 
@@ -504,7 +510,7 @@ Ports 8765 (an installed GameCore) and 8770 to 8799 (addons) are never used. The
 ```
 
 4. `backend/tests/contract/` replays them on a copy of the sandbox, on a fake PC of that system. Dates, ports, paths and random ids are replaced by marks first, by the rules of `contract/marks.mjs`. Keys may be added; none may be missing or changed. `GAMECORE_CONTRACT_DIR` names another `contract/` folder, for recordings that are not merged yet.
-5. `contract/differences.d/`, one file per package, lists every accepted difference with a sentence and the spec's number. An unlisted difference fails. A listed one that no longer happens fails, unless it says `until` which package. A request whose route answers "not ready yet" is counted, not failed. `GAMECORE_CONTRACT=strict` also refuses those, the `until` entries, and a route of the program with no recording and no reason in `untested.d/`.
+5. `contract/differences.d/`, one file per package, lists every accepted difference with a sentence and the spec's number. An unlisted difference fails. A listed one that no longer happens fails, unless it says `until` which package. A request whose route answers "not ready yet" is counted, not failed. A route that answers and has no recording and no reason in `untested.d/` fails, as does a reason for a route that does not exist. `GAMECORE_CONTRACT=strict`, for the integration, also refuses routes that are not written, every `until`, and a system without recordings.
 
 ## 18. Budgets, files, names
 

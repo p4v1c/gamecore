@@ -33,6 +33,11 @@ The architecture was written before a line was compiled. This is where it was wr
 | 2026-12-24 | 15 | Tests also use `tower`, `tokio-tungstenite` and `futures-util` |
 | 2026-12-24 | 17 | The contract tests are a folder, `backend/tests/contract/`; a difference may wait for a package with `until` |
 | 2026-12-24 | 18 | The numbers of the rules, and their sentences, are in `contract/rules.json`. Where a table had no numbers, the rule's place in it is its number |
+| 2026-12-24 | 5 | Functions that features ask each other and the plan had forgotten: `launch::start`, `controllers::request_reprofile`, and in `packs` `every_pack`, `seed_files_present`, `write_seed`, `merge_grid`, `add_tiles`, `remove_tiles` |
+| 2026-12-24 | 6 | `Wifi::route_address`: the address shown on the system page is asked of the `Machine`, or the fake PC shows the one of the real PC |
+| 2026-12-24 | 7 | A family of blocking work has three threads at most, running or hung. Counting the hung ones alone let one family take all sixteen |
+| 2026-12-24 | 7 | The log is written by a thread of its own: a log file on a disk that hangs froze the server |
+| 2026-12-24 | 8 | A file that could not be read, unlike a broken one, is never replaced |
 
 ## Not proven yet
 

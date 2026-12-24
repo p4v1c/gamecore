@@ -23,7 +23,7 @@ Everything: `npm run check`.
 1. **Nothing reaches the desktop of the person who runs it**: no window, sound, notification, power, network or port 8765. The feature `fake` is what guarantees it; a test that starts the program requires it.
 2. **A correction starts with a test that fails.** A rule of the specs is named: `// spec 05 R12`.
 3. Files are in `tempfile::tempdir()`, never in the home or the data folder.
-4. Test what happens when the PC does not answer: `server.pc().refuse("audio", true)`.
+4. Test what happens when the PC does not answer: `server.pc().refuse("audio", true)`. On `npm run dev`: `POST /api/dev/refuse`.
 5. The name is a sentence: `a_volume_stays_between_0_and_100`.
 6. No sleep to wait for something: wait for the condition, with a limit. Time is an argument of a decision.
 7. No network. A download is tested against a server of the test, on port 0.

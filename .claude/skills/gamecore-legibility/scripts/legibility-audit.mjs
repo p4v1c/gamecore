@@ -3,7 +3,7 @@
 // Chromium, then checks every visible text and SVG icon for contrast against
 // the pixels behind it and for TV size.
 //
-//   node legibility-audit.mjs [--url http://localhost:5173/] [--theme shelf|default]
+//   node legibility-audit.mjs [--url http://127.0.0.1:5173/] [--theme shelf|default]
 //                             [--press confirm,dpad-down] [--init stub.js] [--eval "js;;js"]
 //                             [--all] [--json] [--shot out.png [--crops] [--clip x,y,w,h]]
 //
@@ -23,7 +23,7 @@ const arg = (name, def) => {
   const i = process.argv.indexOf(`--${name}`)
   return i > 0 ? process.argv[i + 1] : def
 }
-const URL_ = arg('url', 'http://localhost:5173/')
+const URL_ = arg('url', 'http://127.0.0.1:5173/')
 const THEME = arg('theme')
 const KEYS = (arg('press', '') || '').split(',').filter(Boolean)
 const SHOW_ALL = process.argv.includes('--all')

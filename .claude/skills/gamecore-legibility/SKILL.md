@@ -74,9 +74,9 @@ Controller states need pads. `--init` runs a script before the page and
 ```bash
 F=.claude/skills/gamecore-legibility/scripts/fake-pads.js
 # □ opens the controller screen; hold east, R2 at 60 %, left stick moved
-node $A --theme orbit --url 'http://localhost:5173/?pads=ds4,xbox' --init $F \
+node $A --theme orbit --url 'http://127.0.0.1:5173/?pads=ds4,xbox' --init $F \
   --eval '0;;0;;0;;__press(2);;__hold(1);;__hold(7,0.6);;__axes([0.8,-0.5,0,0])'
-node $A --theme shelf --url 'http://localhost:5173/?pads=ds4&bg=1' --init $F --eval '0;;0;;0;;__press(8)'  # power menu
+node $A --theme shelf --url 'http://127.0.0.1:5173/?pads=ds4&bg=1' --init $F --eval '0;;0;;0;;__press(8)'  # power menu
 ```
 
 The audit's Chromium is muted and sees no real pad (the box's controller

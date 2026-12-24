@@ -13,11 +13,11 @@ const STEPS = [
   ['lints', 'cargo clippy --workspace --all-targets --features fake -- -D warnings'],
   ['lints of the release', 'cargo clippy --workspace -- -D warnings'],
   ['the other system', `cargo clippy -p platform --all-targets --features fake --target ${OTHER_SYSTEM} -- -D warnings`],
-  ['tests', 'cargo test --workspace --features fake'],
+  ['tests', 'cargo test --workspace --features fake -- --quiet'],
   ['interface: build', 'npm run build', 'frontend'],
   // Some of them wait for a fixed time, which a busy PC does not keep.
   // Silent: what the tests print on purpose hides a real warning. Without it: `npm run test:run` in frontend/.
-  ['interface: tests', 'npm run test:run -- --retry=2 --silent --reporter=dot', 'frontend'],
+  ['interface: tests', 'npm run test:run -- --retry=2 --silent', 'frontend'],
   ['shell: tests', 'npm test', 'electron'],
 ]
 

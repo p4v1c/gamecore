@@ -48,7 +48,14 @@ const SCENARIOS: [(&str, &[Step]); 20] = [
 
 fn pad(server: &TestServer, player: u8) -> ConnectedPad {
     let device = server.app.machine.pad_reader.pads().remove(0);
-    ConnectedPad { key: device.address.clone().unwrap(), label: "Pad".into(), player: Some(player), device }
+    ConnectedPad {
+        key: device.address.clone().unwrap(),
+        label: "Pad".into(),
+        player: Some(player),
+        sdl_name: None,
+        twin: 0,
+        device,
+    }
 }
 
 struct Nes {
@@ -242,7 +249,14 @@ fn connected(player: u8, model: (u16, u16), address: Option<&str>, slot: Option<
         xinput_slot: slot,
         ..base
     };
-    ConnectedPad { key: String::new(), label: String::new(), player: Some(player), device }
+    ConnectedPad {
+        key: String::new(),
+        label: String::new(),
+        player: Some(player),
+        sdl_name: None,
+        twin: 0,
+        device,
+    }
 }
 
 fn numbers(pads: &[ConnectedPad], order: &[retroarch::Numbered]) -> Vec<usize> {

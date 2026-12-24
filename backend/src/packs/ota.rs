@@ -57,10 +57,10 @@ pub(super) struct Summary {
     rejected: Vec<String>,
 }
 
-#[derive(Default, Serialize, Deserialize)]
-#[serde(default)]
+#[derive(Serialize, Deserialize)]
 struct Applied {
     version: u64,
+    #[serde(default)]
     packs: Vec<PackId>,
 }
 
@@ -68,9 +68,13 @@ fn key_file(paths: &Paths) -> PathBuf {
     paths.shipped_packs().join("_ota").join(KEY_FILE)
 }
 
-fn applied_version(paths: &Paths) -> u64 {
-    let bytes = files::read_shared(&paths.remote_packs().join(APPLIED_FILE)).unwrap_or_default();
-    serde_json::from_slice::<Applied>(&bytes).unwrap_or_default().version
+/// Only a file that is not there means none. Else an older bundle, signed too, would pass for a newer one.
+fn applied_version(paths: &Paths) -> io::Result<u64> {
+    match files::read_shared(&paths.remote_packs().join(APPLIED_FILE)) {
+        Ok(bytes) => Ok(serde_json::from_slice::<Applied>(&bytes)?.version),
+        Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(0),
+        Err(error) => Err(error),
+    }
 }
 
 /// Blocks.
@@ -82,7 +86,10 @@ pub(super) fn status(app: &App) -> Status {
         configured: !app.config.catalog_url.is_empty(),
         trust_anchor: if has_key { KEY_FILE.to_owned() } else { String::new() },
         shipped_version: shipped.trim().parse().unwrap_or(0),
-        applied_version: applied_version(&app.paths),
+        applied_version: applied_version(&app.paths).unwrap_or_else(|error| {
+            log::warn!("{APPLIED_FILE}: {error}");
+            0
+        }),
     }
 }
 
@@ -106,7 +113,8 @@ pub(super) fn refresh(app: &App) -> Result<Summary> {
     let url = Url::new(&app.config.catalog_url);
     let host = url.host();
     let own = [host.as_str()];
-    // Never led elsewhere. An address without https is the owner's choice: the signature is what is trusted.
+    // With https, never led to another host. An address without it is the owner's choice and may be led
+    // anywhere: the signature is what is trusted, never the server.
     let hosts = url.is_https().then_some(own.as_slice());
     let bytes = app.http.bytes(&Fetch { url: &url, headers: &[], limit: FETCH, max_bytes: MAX_BYTES, hosts });
     let bytes = bytes.map_err(|error| match error {
@@ -129,7 +137,9 @@ fn apply(app: &App, bundle: &[u8]) -> Result<Summary> {
     let _one = app.packs.grid.lock().unwrap_or_else(PoisonError::into_inner);
     let version = payload.get("version").and_then(Value::as_u64).filter(|version| *version > 0);
     let version = version.ok_or_else(|| Error::conflict("the catalogue declares no usable version"))?;
-    let have = applied_version(&app.paths);
+    let have = applied_version(&app.paths).map_err(|error| {
+        Error::conflict(format!("the version this box applied last cannot be read ({APPLIED_FILE}: {error})"))
+    })?;
     if version <= have {
         // Signed too: the signature says nothing of its age.
         return Err(Error::conflict(format!(

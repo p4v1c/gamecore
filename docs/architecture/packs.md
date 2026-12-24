@@ -26,23 +26,24 @@ An unknown field, or a name no code answers to, refuses the pack **when it is lo
 
 A later pack replaces the whole one before; only its pictures stay. A bad pack is left out with a line in the log, and the one before it counts. There is one list of privileged fields, `loader::PRIVILEGED`: they write outside the emulator's folder or act as root. Nothing switches it off.
 
-Every folder a pack may write in is checked when it is read (`pack/rules.rs`, `is_place`), and again with its links followed at the moment of writing (`seed::check_place`).
+Every folder a pack may write in is checked when it is read (`pack/places.rs`, `is_place`), those of `profileSaves` too, with their `..` taken as text. `seed::check_place` looks again at the moment of writing, with the links followed: on Windows that is also what sees through a junction or a short name. The names of folders the session runs files from are a list, and no such list is whole: read a pack before copying it.
 
 ## What it is used for
 
 | Asked | File | Good to know |
 |---|---|---|
-| the grid after an update | `merge.rs`, pure: rows and packs in, rows and notes out | what the owner changed stays; only a launcher that points at nothing is repaired |
+| the grid after an update | `merge.rs`, pure: rows and packs in, rows and notes out | what the owner changed stays; only a launcher that points at nothing is repaired. A line of the former RetroArch script is written anew with the owner's own core, settings and options |
 | the tile | `tile.rs` | one builder, for an install and an update |
 | the first settings | `seed.rs` | the player's file is copied once to `.bak-preinstall`; ours is never |
 | pads | `pads.rs`, `pads/retroarch.rs` | below |
 | starting | `plan.rs` | made from the **tile**, which the owner may have changed; the pack adds what it knows |
-| the end of a game | `pads/kept.rs` | an emulator writes back the settings it read at its start |
 | corrections without a release | `ota.rs` | off: no address, no key |
 
 ## Pads
 
 A behaviour changes text into text. The engine reads the file, asks it, checks the place and the deadline, keeps `.bak-ctrlmodel` once, and writes. So a behaviour cannot write elsewhere, or after the game has started.
+
+Whoever changes an emulator's settings file holds `packs::settings_alone` from the reading to the writing: two pads that come at once would else undo each other. Putting the settings back at the end of a game is `launch`'s.
 
 `release` takes the player's lines away and leaves the rest: it does not go back to the seed. `renumber` runs just before a start on Windows only, where RetroArch's SDL lists the pads in an order of its own.
 
@@ -67,7 +68,9 @@ reads the packs as the server does, for both systems, then looks for what only a
 | the channel read the whole answer, then looked at its size | it stops at 2 MiB |
 | Linux: "run `gamecore-emu install`" when no Flatpak is there | the sentence of Windows: there is a pad, no keyboard |
 | Linux: a new application got its tile whether or not its program was there | one with an `install` waits for it, as an emulator does |
-| `seedMustNotContain` and other patterns may look ahead | they may not: a pattern must not be able to hang a launch |
+| `seedMustNotContain` and other patterns may look ahead | they may not: a pattern must not be able to hang a launch. The one of DuckStation's old pack is understood |
+| `@EMULATORS@` on Windows only | on both: an AppImage of GitHub is there too |
+| the channel took an unreadable `applied.json` for version 0 | it refuses the bundle: an older one is signed too |
 
 ## Not proven
 

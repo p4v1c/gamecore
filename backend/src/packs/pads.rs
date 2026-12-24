@@ -4,7 +4,6 @@
 //! a game that has started. Only the lines of a player's pad are ever changed: every other byte stays.
 //! The caller asks for nothing here while the automatic setup is off.
 
-mod kept;
 mod retroarch;
 #[cfg(test)]
 mod tests;
@@ -17,15 +16,13 @@ use super::{
     LaunchPlan, Pack, PadBehaviour, backup,
     merge::in_order,
     seed::{check_place, config_folder},
-    tiles,
+    settings_alone, tiles,
 };
 use crate::{
     App,
     controllers::ConnectedPad,
     foundation::{PackId, errors::Result, worker::Deadline},
 };
-
-pub use kept::{KeptSettings, keep_settings};
 
 /// The copy of an emulator's settings from before GameCore wrote a pad in them.
 const BACKUP: &str = "bak-ctrlmodel";
@@ -68,6 +65,7 @@ pub fn generate(
     pad: &ConnectedPad,
     deadline: &Deadline,
 ) -> Result<PadOutcome> {
+    let _alone = settings_alone(app);
     let Some(settings) = Settings::of(app, pack, player)? else { return Ok(PadOutcome::Nothing) };
     // ponytail: a pad SDL has no mapping for gets the lines of a mapped one until its owner names its buttons.
     // Skip it here once `PadInfo` tells one from the other.
@@ -91,6 +89,7 @@ pub fn release(
     _occupied: &[u8],
     deadline: &Deadline,
 ) -> Result<Vec<String>> {
+    let _alone = settings_alone(app);
     let Some(settings) = Settings::of(app, pack, player)? else { return Ok(Vec::new()) };
     let new = retroarch::without(&settings.text, player)?;
     let is_done = matches!(settings.write(app, &new, deadline)?, Write::Done);
@@ -106,6 +105,7 @@ pub fn capture(app: &App, pack: &Pack, player: u8) -> Result<Option<String>> {
 
 /// Gives a block of player 1 to this player.
 pub fn restore(app: &App, pack: &Pack, player: u8, block: &str, deadline: &Deadline) -> Result<()> {
+    let _alone = settings_alone(app);
     let Some(settings) = Settings::of(app, pack, player)? else { return Ok(()) };
     let new = retroarch::with_block(&settings.text, player, block)?;
     settings.write(app, &new, deadline).map(drop)
@@ -117,6 +117,7 @@ pub fn renumber(app: &App, plan: &mut LaunchPlan, pads: &[ConnectedPad], deadlin
     // On Linux every SDL gives them in the order they came, which is the one of the players.
     let is_numbered_otherwise = app.machine.capabilities.system == Os::Windows;
     let Some(pack) = plan.pack.as_ref().filter(|_| is_numbered_otherwise) else { return Ok(()) };
+    let _alone = settings_alone(app);
     let Some(settings) = Settings::of(app, pack, 1)? else { return Ok(()) };
     let new = retroarch::renumber(&settings.text, &retroarch::numbers(pads, &retroarch::usual_order(pads)))?;
     settings.write(app, &new, deadline).map(drop)

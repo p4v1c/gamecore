@@ -26,10 +26,9 @@ impl Programs for FakePrograms {
             ("@GAMECORE_DATA@", places.data.clone()),
             ("@GAMECORE_PATH@", places.root.clone()),
             ("@HOME@", places.home.clone()),
+            ("@EMULATORS@", places.data.join("emulators")),
         ];
-        if !is_linux {
-            tokens.push(("@EMULATORS@", places.data.join("emulators")));
-        } else if !places.app_ids.is_empty() {
+        if is_linux && !places.app_ids.is_empty() {
             tokens.push(("@FLATPAK_CONFIG@", app.join("config")));
             tokens.push(("@FLATPAK_DATA@", app.join("data")));
             tokens.push(("@FLATPAK_CACHE@", app.join("cache")));

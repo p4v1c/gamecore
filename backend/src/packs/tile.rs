@@ -79,6 +79,7 @@ pub struct TileFullscreen {
 #[serde(rename_all = "camelCase")]
 pub struct TileUsb {
     pub vid_pid: String,
+    #[serde(default)]
     pub class: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
@@ -87,6 +88,28 @@ pub struct TileUsb {
 }
 
 impl Tile {
+    /// A row of the grid. An optional field with a value nobody expected is left out, not its tile.
+    ///
+    /// # Errors
+    /// It is not an object with a usable id.
+    pub(super) fn read(row: &Value) -> serde_json::Result<Self> {
+        let whole = serde_json::from_value(row.clone());
+        let (Err(_), Some(fields)) = (&whole, row.as_object()) else { return whole };
+        let mut read = Map::new();
+        read.extend(fields.get_key_value("id").map(|(id, value)| (id.clone(), value.clone())));
+        for (name, value) in fields {
+            read.insert(name.clone(), value.clone());
+            if name != "id"
+                && let Err(error) = serde_json::from_value::<Self>(read.clone().into())
+                && fields.get("id").is_some_and(Value::is_string)
+            {
+                log::warn!("tile {}: {name} is left out: {error}", fields["id"]);
+                read.shift_remove(name);
+            }
+        }
+        serde_json::from_value(read.into())
+    }
+
     pub fn is_app(&self) -> bool {
         self.kind.as_deref() == Some("app") || self.type_ == "application"
     }
@@ -217,6 +240,31 @@ mod tests {
             "portsOnly": true, "roms": {}}));
         assert_eq!(bare["romsPath"], "emu/x/");
         assert_eq!((&bare["portsOnly"], &bare["libretroSystems"]), (&json!(true), &json!([])));
+    }
+
+    #[test]
+    fn an_odd_field_does_not_cost_the_tile() {
+        let plain = json!({"id": "mine", "label": "Mine", "path": "/bin/x", "args": "-f", "note": [1]});
+        for (name, odd) in [
+            ("args", json!(null)),
+            ("label", json!(null)),
+            ("fullscreen", json!(false)),
+            ("fullscreen", json!({"wm_class": ["x"], "timeout_s": 45.5})),
+            ("consoles", json!({})),
+            ("usb", json!([{"note": "x"}])),
+        ] {
+            let (mut row, mut without) = (plain.clone(), plain.clone());
+            row[name] = odd;
+            without.as_object_mut().unwrap().remove(name);
+            assert_eq!(Tile::read(&row).unwrap(), Tile::read(&without).unwrap(), "{name}");
+        }
+        let usb = json!({"id": "mine", "usb": [{"vidPid": "054c:0268", "note": "x"}]});
+        assert_eq!(Tile::read(&usb).unwrap().usb.unwrap().len(), 1);
+        for wrong in
+            [json!({"label": "x"}), json!({"id": 5, "label": null}), json!({"id": "../x"}), json!([])]
+        {
+            assert!(Tile::read(&wrong).is_err(), "{wrong}");
+        }
     }
 
     #[test]

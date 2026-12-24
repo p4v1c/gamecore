@@ -3,10 +3,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use platform::{Os, flatpak_app};
+use platform::{Os, flatpak_app, split_words};
 use serde_json::{Map, Value, json};
 
-use super::{Install, LaunchKind, Pack, PackKind, Tile, loader::Catalogue};
+use super::{Install, LaunchKind, Pack, PackKind, PackLaunch, Tile, loader::Catalogue};
 use crate::foundation::PackId;
 
 const APP_ID: &str = "@APPID@";
@@ -80,8 +80,9 @@ impl Merge<'_> {
         if present != own
             && let Some(why) = self.why_stale(&present, &own, pack)
         {
-            row.insert("path".to_owned(), own.0.into());
-            row.insert("args".to_owned(), own.1.into());
+            let (path, args) = self.without_the_script(&present.1, pack).unwrap_or(own);
+            row.insert("path".to_owned(), path.into());
+            row.insert("args".to_owned(), args.into());
             changes.push(format!("launcher updated — {why}"));
         }
 
@@ -149,6 +150,30 @@ impl Merge<'_> {
         changes
     }
 
+    /// Whether an older version wrote these arguments.
+    fn is_former(&self, args: &str, launch: &PackLaunch) -> bool {
+        let expanded = (self.expand)(args);
+        launch.former_args.iter().any(|former| former == args || (self.expand)(former) == expanded)
+    }
+
+    /// The owner's own line of the former script, as RetroArch takes it: his settings, his core and what he
+    /// added stay. The saves of one core are not read by another. `None`: the pack's launcher says the same.
+    fn without_the_script(&self, args: &str, pack: &Pack) -> Option<(String, String)> {
+        let launch = pack.launch.as_ref()?;
+        if launch.kind != LaunchKind::Retroarch || self.is_former(args, launch) {
+            return None;
+        }
+        let (_, after) = args.split_once(FORMER_RETROARCH)?;
+        let after = after.trim_start_matches(['"', '\'']).trim_end();
+        let after = after.strip_suffix(" --").unwrap_or(after);
+        // Without a core the script started nothing.
+        let (before, core) = after.split_once(" --core")?;
+        let kept = format!("{before} --libretro{core} --fullscreen").trim().to_owned();
+        let (retroarch, own) = pack.launcher(self.system);
+        let words = |line: &str| split_words(&(self.expand)(line), self.system == Os::Linux);
+        (words(&kept) != words(&own)).then_some((retroarch, kept))
+    }
+
     /// Why a launcher must be replaced. One that merely differs is the owner's.
     fn why_stale(
         &self,
@@ -157,8 +182,7 @@ impl Merge<'_> {
         pack: &Pack,
     ) -> Option<String> {
         let launch = pack.launch.as_ref()?;
-        let expanded = (self.expand)(args);
-        if launch.former_args.iter().any(|former| former == args || (self.expand)(former) == expanded) {
+        if self.is_former(args, launch) {
             return Some(format!("carries {args:?}, which an older version wrote"));
         }
         if launch.kind == LaunchKind::Retroarch && args.contains(FORMER_RETROARCH) {

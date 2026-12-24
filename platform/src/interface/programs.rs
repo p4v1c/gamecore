@@ -34,8 +34,8 @@ pub enum SdlVersion {
 }
 
 pub trait Programs: Send + Sync {
-    /// Replaces `@HOME@ @GAMECORE_PATH@ @GAMECORE_DATA@`, Linux `@FLATPAK_CONFIG@ @FLATPAK_DATA@
-    /// @FLATPAK_CACHE@`, Windows `@EMULATORS@`. An unknown token stays as it is.
+    /// Replaces `@HOME@ @GAMECORE_PATH@ @GAMECORE_DATA@ @EMULATORS@`, on Linux also `@FLATPAK_CONFIG@
+    /// @FLATPAK_DATA@ @FLATPAK_CACHE@`. An unknown token stays as it is.
     fn expand(&self, text: &str, places: &Places) -> String;
     /// The program and arguments of a pack, tokens replaced, `@APPID@` answered on Linux.
     fn launcher(

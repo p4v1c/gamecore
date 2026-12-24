@@ -6,6 +6,7 @@
 
 mod games;
 mod install;
+mod places;
 mod rules;
 mod settings;
 mod start;
@@ -20,6 +21,13 @@ pub use games::*;
 pub use install::*;
 pub use settings::*;
 pub use start::*;
+
+pub(super) use places::is_run_by_the_system;
+
+/// DuckStation's pack of the present Windows edition: sector 63 is written at every start and holds no save.
+/// These patterns may not look ahead, so the numbers are spelled out.
+const FORMER_HELD: &str = r"Writing memory card sector (?!63\b)";
+const HELD: &str = r"Writing memory card sector (?:[0-57-9]\d*|6(?:[0-24-9]\d*|3\d+)?)\b";
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -98,6 +106,9 @@ impl Pack {
         let is_retroarch = fields.get("launch").and_then(retroarch_of_the_script);
         if let Some(launch) = is_retroarch {
             fields.insert("launch".to_owned(), launch);
+        }
+        if let Some(held) = json.pointer_mut("/launch/lateSave/held").filter(|held| *held == FORMER_HELD) {
+            *held = HELD.into();
         }
         serde_json::from_value(json).map(Some).map_err(|error| error.to_string())
     }
@@ -240,6 +251,21 @@ mod tests {
                     assert!(launch.path.is_some());
                 }
             }
+        }
+    }
+
+    #[test]
+    fn the_late_save_of_an_old_duckstation_pack_is_understood() {
+        let late = json!({"log": "x", "held": FORMER_HELD, "written": "y"});
+        let old = pack(
+            json!({"launch": {"path": "x", "lateSave": late}, "perGame": {"supported": false, "why": "x"}}),
+        );
+        let read = Pack::read(old, Os::Windows).unwrap().unwrap();
+        assert_eq!(read.faults(Os::Windows), Vec::<String>::new());
+        let held = regex::Regex::new(&read.launch.unwrap().late_save.unwrap().held).unwrap();
+        for sector in 0..1024 {
+            let line = format!("Writing memory card sector {sector} of 1024");
+            assert_eq!(held.is_match(&line), sector != 63, "{line}");
         }
     }
 

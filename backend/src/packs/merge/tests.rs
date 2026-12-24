@@ -124,16 +124,35 @@ fn former_arguments_are_replaced_once_and_the_player_s_never() {
 
 #[test]
 fn a_tile_that_starts_retroarch_by_the_former_script_starts_it_directly() {
-    let pack = console(
-        "nes",
-        json!({"config": {"dest": "@HOME@/.config/x"},
-        "launch": {"kind": "retroarch", "core": "/lib/nes.so", "config": "nes.cfg"}}),
-    );
-    let pc = Pc::linux(vec![pack]);
-    let edited = "'/opt/GameCore/scripts/gamecore-retroarch-launch.py' --config '/x/nes.cfg' --verbose --";
-    let row = pc.row(row("nes", "/bin/python3", edited));
-    assert_eq!(row["path"], "/usr/bin/retroarch");
-    assert_eq!(row["args"], r#"--config "@HOME@/.config/x/nes.cfg" --libretro "/lib/nes.so" --fullscreen"#);
+    let linux = ("@HOME@/.config/x", "/lib/nes.so", "/usr/bin/retroarch");
+    let windows =
+        ("@EMULATORS@/retroarch/x", "@EMULATORS@/cores/nes.dll", "@EMULATORS@/retroarch/retroarch.exe");
+    for (system, (dest, core, program)) in [(Os::Linux, linux), (Os::Windows, windows)] {
+        let line = |script: &str, core: &str, more: &str| {
+            format!("{script}--config \"{dest}/nes.cfg\" {core}{more}")
+        };
+        let former = line("'/old/gamecore-retroarch-launch.py' ", "--core old.so", " --");
+        let launch = json!({"kind": "retroarch", "core": core, "config": "nes.cfg", "formerArgs": [former]});
+        let pc = Pc::on(system, vec![console("nes", json!({"config": {"dest": dest}, "launch": launch}))]);
+        let own = line("", &format!("--libretro \"{core}\""), " --fullscreen");
+        let script = "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" ";
+        for (present, expected) in [
+            (former.clone(), own.clone()),
+            (line(script, &format!("--core {core}"), " --"), own.clone()),
+            // It never started anything.
+            (line(script, "", ""), own.clone()),
+            // The owner's core and what he added: the saves of one core are not read by another.
+            (
+                line(script, "--core '/my cores/other.so'", " --verbose --"),
+                line("", "--libretro '/my cores/other.so'", " --verbose --fullscreen"),
+            ),
+            (line(script, "--core=other.so", " --"), line("", "--libretro=other.so", " --fullscreen")),
+        ] {
+            let merged = pc.merge(&[row("nes", "/bin/python3", &present)]);
+            assert_eq!(merged.rows, [row("nes", program, &expected)], "{present}");
+            assert_eq!(pc.merge(&merged.rows), Merged { rows: merged.rows.clone(), ..Merged::default() });
+        }
+    }
 }
 
 // spec 07 R24

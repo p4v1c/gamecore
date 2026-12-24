@@ -3,23 +3,10 @@
 use platform::Os;
 use regex::Regex;
 
-use super::{Install, Instances, LaunchKind, Pack, PackKind, PadBehaviour, ProfileSaves, Roms};
-
-/// Folders of a player with Windows that hold programs of the start menu and scripts of PowerShell.
-const LOADED_BY_WINDOWS: [&str; 2] = ["appdata", "documents"];
-/// Folders of the player's where a program may keep its settings.
-const SETTINGS_OF_HOME: [&str; 2] = ["@HOME@/.config/", "@HOME@/.local/share/"];
-/// Names in them whose files are run or loaded when the session starts, or by Flatpak.
-const RUN_BY_THE_SESSION: [&str; 8] = [
-    "applications",
-    "autostart",
-    "dbus-1",
-    "environment.d",
-    "flatpak",
-    "plasma-workspace",
-    "systemd",
-    "xdg-desktop-portal",
-];
+use super::{
+    Install, Instances, LaunchKind, Pack, PackKind, PadBehaviour, ProfileSaves, Roms,
+    places::{beside, is_inside, is_place},
+};
 
 impl Pack {
     /// What is wrong in it, each with its field.
@@ -130,12 +117,39 @@ impl Pack {
             );
         }
         if let Some(ProfileSaves::Placed(saves)) = &self.profile_saves {
-            let paths = saves.keys.iter().map(|key| &key.path).chain(saves.dirs.iter().map(|dir| &dir.path));
+            let bases: Vec<&String> = self
+                .config
+                .iter()
+                .flat_map(|it| [Some(&it.dest), it.native_dest.as_ref()])
+                .flatten()
+                .collect();
+            let is_right = |config: &Option<String>, path: &Option<String>| match (config, path) {
+                (Some(config), _) => {
+                    let is_there = |base: &&String| beside(base, config).is_some_and(|it| place(&it));
+                    !bases.is_empty() && bases.iter().all(is_there)
+                }
+                (None, Some(path)) => place(path),
+                (None, None) => false,
+            };
             faults.check(
-                paths.flatten().all(|path| place(path)),
+                saves.keys.iter().all(|key| is_right(&key.config, &key.path))
+                    && saves.dirs.iter().all(|dir| is_right(&dir.config, &dir.path)),
                 "profileSaves: a path that is not one of an emulator",
             );
+            // Joined to the folder of a profile.
+            let of_values = saves.keys.iter().filter_map(|key| key.value.as_ref()?.strip_prefix("@SAVES@"));
+            let is_in_profile = saves.dirs.iter().filter_map(|dir| dir.name.as_deref()).all(is_inside)
+                && of_values
+                    .map(|rest| rest.trim_matches('/'))
+                    .all(|rest| rest.is_empty() || is_inside(rest))
+                && saves
+                    .empty_save
+                    .as_ref()
+                    .is_none_or(|suffix| is_inside(&format!("x{suffix}")) && !suffix.contains('/'));
+            faults.check(is_in_profile, "profileSaves: a name outside the folder of a profile");
         }
+        let asset = self.overlay.as_ref().and_then(|overlay| overlay.asset.as_deref());
+        faults.check(asset.is_none_or(is_inside), "overlay.asset: not relative");
         match &self.install {
             Some(Install::GithubAsset { dest, .. }) => {
                 faults.check(is_inside(dest), "install.dest: not relative")
@@ -171,7 +185,12 @@ impl Pack {
                     "install.packages: not names",
                 );
             }
-            Some(Install::Retroarch { .. } | Install::Stremio {}) | None => {}
+            Some(Install::Retroarch { core }) => {
+                let is_name = !core.is_empty()
+                    && core.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'));
+                faults.check(is_name, "install.core: not the name of a core");
+            }
+            Some(Install::Stremio {}) | None => {}
         }
     }
 
@@ -286,34 +305,6 @@ fn is_color(text: &str) -> bool {
         .is_some_and(|digits| digits.len() == 6 && digits.bytes().all(|byte| byte.is_ascii_hexdigit()))
 }
 
-/// Relative, and never above its folder, by the rules of both systems.
-fn is_inside(name: &str) -> bool {
-    !name.is_empty()
-        && !name.contains(['\\', ':'])
-        && !name.split('/').any(|part| matches!(part, "" | "." | ".."))
-}
-
-/// A folder, or a file, that belongs to one emulator.
-fn is_place(text: &str, system: Os) -> bool {
-    let after = |start: &str| text.strip_prefix(start).filter(|rest| is_inside(rest));
-    // A folder of its own beside those of the player, in plain sight.
-    let is_own = after("@HOME@/").is_some_and(|rest| {
-        let first = rest.split('/').next().unwrap_or_default().to_lowercase();
-        !first.starts_with('.') && !(system == Os::Windows && LOADED_BY_WINDOWS.contains(&first.as_str()))
-    });
-    let starts = match system {
-        Os::Windows => ["@EMULATORS@/", "@GAMECORE_DATA@/emulators/"].as_slice(),
-        Os::Linux => &["@FLATPAK_CONFIG@/", "@FLATPAK_DATA@/", "@FLATPAK_CACHE@/"],
-    };
-    let is_in_settings = || {
-        SETTINGS_OF_HOME.iter().filter_map(|start| after(start)).any(|rest| {
-            let first = rest.split('/').next().unwrap_or_default();
-            !RUN_BY_THE_SESSION.contains(&first)
-        })
-    };
-    is_own || starts.iter().any(|start| after(start).is_some()) || (system == Os::Linux && is_in_settings())
-}
-
 #[cfg(test)]
 mod tests {
     use serde_json::{Value, json};
@@ -391,6 +382,8 @@ mod tests {
                 "dir": "x", "entry": "x.exe", "portable": "../user/"}),
                 "outside install.dir",
             ),
+            ("install", json!({"provider": "retroarch", "core": "../../x"}), "install.core"),
+            ("overlay", json!({"asset": "../../../x.png"}), "overlay.asset"),
             ("profileSaves", json!({"supported": true, "why": "x"}), "profileSaves"),
         ];
         for (field, value, expected) in cases {
@@ -399,40 +392,48 @@ mod tests {
         }
     }
 
-    // spec 07 section 8: any absolute path was accepted.
     #[test]
-    fn a_pack_writes_in_the_folders_of_an_emulator_only() {
-        let is_refused =
-            |dest: &str, system| !faults(|pack| pack["config"] = json!({"dest": dest}), system).is_empty();
-        for dest in
-            ["@FLATPAK_CONFIG@/ppsspp/PSP/SYSTEM", "@HOME@/.config/mgba", "@HOME@/.local/share/duckstation"]
-        {
-            assert!(!is_refused(dest, Os::Linux), "{dest}");
-            assert!(is_refused(dest, Os::Windows), "{dest}");
-        }
-        assert!(!is_refused("@EMULATORS@/retroarch/gamecore", Os::Windows));
-        assert!(!is_refused("@HOME@/demostation/bios", Os::Linux));
-        assert!(!is_refused("@HOME@/demostation/bios", Os::Windows));
-        assert!(is_refused("@HOME@/AppData/Roaming/x", Os::Windows));
-        for dest in [
-            "/etc",
-            "/home/x/.config/y",
-            "@HOME@",
-            "@HOME@/.ssh",
-            "@HOME@/.config",
-            "@HOME@/.config/../.ssh",
-            "@HOME@/.config/autostart",
-            "@HOME@/.config/./autostart",
-            "@HOME@/.config//autostart",
-            "@HOME@/.config/systemd/user",
-            "@GAMECORE_DATA@/config",
-            "@GAMECORE_PATH@/x",
-            "@EMULATORS@/..",
-            "C:/Windows",
-            r"@EMULATORS@\..\x",
-            "",
+    fn a_save_is_in_a_folder_of_the_emulator_and_of_the_profile() {
+        let found = |saves: Value, system| {
+            faults(
+                |pack| {
+                    pack["config"] = json!({"dest": "@HOME@/.config/x/PSP/SYSTEM"});
+                    pack["profileSaves"] = saves;
+                },
+                system,
+            )
+        };
+        let key = |more: Value| {
+            let mut key = json!({"key": "a", "value": "@SAVES@/a"});
+            key.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+            json!({"keys": [key]})
+        };
+        for right in [
+            json!({"dirs": [{"config": "../SAVEDATA"}, {"config": "s", "as": "save/a"}], "emptySave": ".sav"}),
+            json!({"dirs": [{"path": "@FLATPAK_DATA@/x/save"}]}),
+            key(json!({"config": "x.ini"})),
+            key(json!({"config": "x.ini", "value": "@SAVES@"})),
         ] {
-            assert!(is_refused(dest, Os::Linux) && is_refused(dest, Os::Windows), "{dest}");
+            assert_eq!(found(right.clone(), Os::Linux), Vec::<String>::new(), "{right}");
         }
+        for wrong in [
+            json!({"dirs": [{"config": "../../../../.ssh"}]}),
+            json!({"dirs": [{"config": "../../../autostart"}]}),
+            json!({"dirs": [{"config": "../../../../../../etc"}]}),
+            json!({"dirs": [{"config": "../../../../../@HOME@/x"}]}),
+            json!({"dirs": [{"config": "/etc"}]}),
+            json!({"dirs": [{"path": "@HOME@/.ssh"}]}),
+            json!({"dirs": [{}]}),
+            json!({"dirs": [{"config": "s", "as": "../../other"}]}),
+            json!({"dirs": [{"config": "s", "as": "/etc"}]}),
+            json!({"dirs": [], "emptySave": "/../../x"}),
+            key(json!({"config": "../../../../.profile"})),
+            key(json!({"config": "x.ini", "value": "@SAVES@/../../x"})),
+        ] {
+            assert!(!found(wrong.clone(), Os::Linux).is_empty(), "{wrong}");
+        }
+        let without_settings =
+            faults(|pack| pack["profileSaves"] = json!({"dirs": [{"config": "s"}]}), Os::Linux);
+        assert!(!without_settings.is_empty());
     }
 }

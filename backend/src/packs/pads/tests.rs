@@ -291,18 +291,22 @@ fn the_numbers_are_written_on_windows_only() {
 }
 
 #[test]
-fn the_settings_are_put_back_after_the_emulator_wrote_its_own() {
+fn two_pads_that_come_at_once_both_get_their_lines() {
     let nes = Nes::on(Os::Linux);
-    nes.set(1);
-    let before = nes.text();
-    let kept = keep_settings(&nes.server.app, &plan(&nes)).unwrap();
-    fs::write(&nes.file, "what the emulator had read").unwrap();
-    kept.put_back(&nes.server.app).unwrap();
-    assert_eq!(nes.text(), before);
-
-    let mut other = plan(&nes);
-    other.pack = pack(&nes.server.app, &id("ppsspp"));
-    assert!(keep_settings(&nes.server.app, &other).is_none(), "it keeps its own pads");
-    other.pack = None;
-    assert!(keep_settings(&nes.server.app, &other).is_none());
+    let seed = nes.text();
+    for _ in 0..50 {
+        fs::write(&nes.file, &seed).unwrap();
+        let gate = std::sync::Barrier::new(2);
+        std::thread::scope(|scope| {
+            for player in [1, 2] {
+                let (gate, nes) = (&gate, &nes);
+                scope.spawn(move || {
+                    gate.wait();
+                    nes.set(player);
+                });
+            }
+        });
+        let text = nes.text();
+        assert!(text.contains("input_player1_") && text.contains("input_player2_"));
+    }
 }

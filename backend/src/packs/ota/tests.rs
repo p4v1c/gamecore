@@ -97,7 +97,7 @@ fn only_a_newer_bundle_signed_by_the_key_is_applied() {
 
     apply(app, &good).unwrap();
     assert_eq!(pack(app, &id("x")).unwrap().description, "2");
-    assert_eq!(applied_version(&app.paths), 2);
+    assert_eq!(applied_version(&app.paths).unwrap(), 2);
     let mut without_version = bundle(3);
     without_version.as_object_mut().unwrap().remove("version");
     let unusable = [
@@ -114,6 +114,21 @@ fn only_a_newer_bundle_signed_by_the_key_is_applied() {
     assert_eq!(pack(app, &id("x")).unwrap().description, "2");
     apply(app, &signed(&key(1), &bundle(3))).unwrap();
     assert_eq!(pack(app, &id("x")).unwrap().description, "3");
+}
+
+// spec 07 R8
+#[test]
+fn a_version_that_cannot_be_read_is_not_an_old_one() {
+    let server = trusting();
+    apply(&server.app, &signed(&key(1), &bundle(9))).unwrap();
+    let applied = server.app.paths.remote_packs().join(APPLIED_FILE);
+    fs::write(&applied, "{").unwrap();
+    assert_eq!(refusal(apply(&server.app, &signed(&key(1), &bundle(2)))).0, 409);
+    // A folder in the place of the file: it is there, and cannot be read.
+    fs::remove_file(&applied).unwrap();
+    fs::create_dir(&applied).unwrap();
+    assert_eq!(refusal(apply(&server.app, &signed(&key(1), &bundle(2)))).0, 409);
+    assert_eq!(pack(&server.app, &id("x")).unwrap().description, "9");
 }
 
 // spec 07 R8

@@ -16,7 +16,7 @@ mod tile;
 
 use std::{
     collections::BTreeSet,
-    sync::{Arc, Mutex},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
 };
 
 use platform::Places;
@@ -46,6 +46,7 @@ pub struct State {
     removed: JsonStore<BTreeSet<String>>,
     /// Held by whoever changes the grid, which reads three files and writes two, or the packs of the channel.
     grid: Mutex<()>,
+    settings: Mutex<()>,
 }
 
 impl State {
@@ -56,8 +57,16 @@ impl State {
             apps: Rows::new(paths.config_file("apps.json"), |_| {}),
             removed: JsonStore::new(paths.config_file("catalog-removed.json"), |_| {}),
             grid: Mutex::default(),
+            settings: Mutex::default(),
         }
     }
+}
+
+/// To hold from the reading of an emulator's settings file to its writing: two pads, a pad and a launch, or a
+/// pad and the saves of a profile may want the same file at once, and the second would undo the first.
+// ponytail: one for all emulators, one per file if a slow disk makes pads wait.
+pub fn settings_alone(app: &App) -> MutexGuard<'_, ()> {
+    app.packs.settings.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// What the tokens of a pack stand for. `app_ids`: its Flatpak ids, or none.

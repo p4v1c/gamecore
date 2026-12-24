@@ -6,7 +6,7 @@ use std::{
     fs, io,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError},
-    time::SystemTime,
+    time::{Duration, Instant, SystemTime},
 };
 
 use platform::{Os, files};
@@ -44,20 +44,32 @@ pub(super) type Catalogue = BTreeMap<PackId, Found>;
 /// Where each file was, and its date and size.
 type Stamps = Vec<(PackOrigin, PathBuf, Option<(SystemTime, u64)>)>;
 
+/// An antivirus holds a new file for an instant. One nobody may read must not cost every request.
+const LOOK_AGAIN: Duration = Duration::from_secs(3);
+
 /// The packs as last read. They are read again when one of their files is another.
 #[derive(Default)]
-pub(super) struct Loader(Mutex<Option<(Stamps, Arc<Catalogue>)>>);
+pub(super) struct Loader(Mutex<Option<Last>>);
+
+struct Last {
+    stamps: Stamps,
+    packs: Arc<Catalogue>,
+    /// One could not be read: until then, this is the catalogue.
+    until: Option<Instant>,
+}
 
 impl Loader {
     /// Blocks.
     pub fn packs(&self, paths: &Paths, system: Os) -> Arc<Catalogue> {
         let stamps = stamps(paths);
         let mut last = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if let Some((_, packs)) = last.as_ref().filter(|(seen, _)| *seen == stamps) {
-            return packs.clone();
+        let is_good =
+            |last: &&Last| last.stamps == stamps && last.until.is_none_or(|end| Instant::now() < end);
+        if let Some(last) = last.as_ref().filter(is_good) {
+            return last.packs.clone();
         }
         let mut packs = Catalogue::new();
-        let mut is_whole = true;
+        let mut until = None;
         for (origin, folder, _) in &stamps {
             match read_pack(folder, *origin, system) {
                 Ok(Some(found)) => {
@@ -66,14 +78,13 @@ impl Loader {
                 Ok(None) => {}
                 Err(Fault::Held(error)) => {
                     log::warn!("{}: cannot be read now: {error}", folder.display());
-                    is_whole = false;
+                    until = Some(Instant::now() + LOOK_AGAIN);
                 }
                 Err(Fault::Wrong(reason)) => log::warn!("{}: left out: {reason}", folder.display()),
             }
         }
         let packs = Arc::new(packs);
-        // An antivirus may hold a file for an instant: it is there at the next look.
-        *last = is_whole.then(|| (stamps, packs.clone()));
+        *last = Some(Last { stamps, packs: packs.clone(), until });
         packs
     }
 }
@@ -347,7 +358,10 @@ mod tests {
         fs::remove_file(folder.join(PACK_FILE)).unwrap();
         fs::create_dir(folder.join(PACK_FILE)).unwrap();
         assert!(pc.get("nes").is_none());
-        assert!(pc.loader.0.lock().unwrap().is_none());
+        assert!(Arc::ptr_eq(&pc.packs(), &pc.packs()), "kept for a moment");
+        let before = pc.packs();
+        pc.loader.0.lock().unwrap().as_mut().unwrap().until = Some(Instant::now());
+        assert!(!Arc::ptr_eq(&before, &pc.packs()), "then looked at again");
     }
 
     // spec 07 R55

@@ -134,6 +134,38 @@ fn a_link_does_not_lead_the_settings_out_of_the_player_s_folders() {
 }
 
 #[test]
+fn a_link_does_not_lead_the_settings_where_the_system_runs_files() {
+    for (system, real) in [(Os::Windows, "AppData/Roaming/Startup"), (Os::Linux, ".config/autostart")] {
+        let server = TestServer::on(system);
+        let home = server.app.paths.roots().home.clone();
+        fs::create_dir_all(home.join(real)).unwrap();
+        platform::files::link_dir(&home.join("plain"), &home.join(real)).unwrap();
+        assert!(check_place(&server.app, &home.join("plain")).is_err());
+        assert!(check_place(&server.app, &home.join("plain/x")).is_err());
+        assert!(check_place(&server.app, &home.join(real).join("new/x")).is_err());
+        assert!(check_place(&server.app, &home.join("new/x")).is_ok());
+        assert!(check_place(&server.app, &home.join("new/../../..")).is_err());
+    }
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn the_copy_of_a_private_file_is_private() {
+    use std::os::unix::fs::PermissionsExt;
+    let (server, folder) = with_seed(Os::Linux, &[("a.ini", b"ours")]);
+    fs::create_dir_all(&folder).unwrap();
+    for (mode, name) in [(0o600, "a.ini"), (0o644, "b.ini")] {
+        let file = folder.join(name);
+        fs::write(&file, "Token = secret").unwrap();
+        fs::set_permissions(&file, fs::Permissions::from_mode(mode)).unwrap();
+        backup::keep_first(&file, BACKUP, b"Token = secret").unwrap();
+        let copy = fs::metadata(backup::beside(&file, BACKUP)).unwrap();
+        assert_eq!(copy.permissions().mode() & 0o777, mode);
+    }
+    drop(server);
+}
+
+#[test]
 fn the_shipped_settings_reach_their_place() {
     let server = shipped(Os::Linux);
     let home = server.app.paths.roots().home.clone();

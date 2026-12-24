@@ -87,7 +87,7 @@ pub fn tiles(app: &App) -> Result<Arc<[Tile]>> {
     let mut tiles = Vec::new();
     for store in [&app.packs.systems, &app.packs.apps] {
         for row in rows(store)?.iter() {
-            match serde_json::from_value::<Tile>(row.clone()) {
+            match Tile::read(row) {
                 Ok(mut tile) => {
                     for text in [&mut tile.path, &mut tile.args] {
                         *text = app.machine.programs.expand(text, &places(app, &[]));

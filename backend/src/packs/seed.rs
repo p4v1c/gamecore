@@ -3,13 +3,15 @@
 use std::{
     collections::BTreeSet,
     fs, io,
-    path::{Path, PathBuf},
+    path::{Component, Path, PathBuf},
 };
 
 use platform::{Os, files};
 use regex::Regex;
 
-use super::{Pack, backup, launcher_here, loader::Found, owner, places};
+use super::{
+    Pack, backup, launcher_here, loader::Found, owner, pack::is_run_by_the_system, places, settings_alone,
+};
 use crate::{
     App,
     foundation::{Error, PackId, errors::Result},
@@ -33,6 +35,7 @@ pub fn seed_files_present(app: &App, pack: &PackId) -> Result<Vec<PathBuf>> {
 /// "reconfigure". What it replaces for the first time is copied beside. Blocks.
 pub fn write_seed(app: &App, pack: &PackId, keep: &[PathBuf]) -> Result<()> {
     let Some((found, folder)) = seeded(app, pack)? else { return Ok(()) };
+    let _alone = settings_alone(app);
     let mut cleaned = BTreeSet::new();
     for file in files_of(&found.folder, app.machine.capabilities.system)? {
         if keep.contains(&file.name) {
@@ -73,18 +76,26 @@ pub fn config_folder(app: &App, pack: &Pack) -> Option<PathBuf> {
     Some(app.machine.programs.expand(written, &places(app, super::merge::app_ids(pack))).into())
 }
 
-/// Refuses to write in a folder that, once every link is followed, is neither the player's nor GameCore's.
+/// Refuses to write in a folder that, once every link is followed, is neither the player's nor GameCore's, or
+/// is one the system runs files from.
 ///
 /// # Errors
 /// 403, with the folder.
 pub fn check_place(app: &App, folder: &Path) -> Result<()> {
     let roots = app.paths.roots();
     // What does not exist yet is made by GameCore, and leads nowhere else.
-    let real = folder.ancestors().find_map(|above| above.canonicalize().ok());
-    let is_ours = |root: &Path| {
-        root.canonicalize().is_ok_and(|root| real.as_ref().is_some_and(|it| it.starts_with(root)))
+    let real = folder.ancestors().find_map(|above| {
+        let missing = folder.strip_prefix(above).ok()?;
+        let is_plain = missing.components().all(|part| matches!(part, Component::Normal(_)));
+        above.canonicalize().ok().filter(|_| is_plain).map(|real| real.join(missing))
+    });
+    let inside = |root: &Path| Some(real.as_ref()?.strip_prefix(root.canonicalize().ok()?).ok()?.to_owned());
+    // Windows: the canonical path has no short name, no junction and no dot at the end.
+    let is_of_player = |inside: PathBuf| {
+        let folder = inside.to_string_lossy().replace('\\', "/");
+        !is_run_by_the_system(&folder, app.machine.capabilities.system)
     };
-    if [&roots.data, &roots.home].into_iter().any(|root| is_ours(root)) {
+    if inside(&roots.data).is_some() || inside(&roots.home).is_some_and(is_of_player) {
         return Ok(());
     }
     let detail = format!("{} is outside the folders GameCore writes in", folder.display());

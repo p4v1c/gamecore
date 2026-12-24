@@ -41,12 +41,14 @@ impl Default for LinuxPrograms {
 
 impl Programs for LinuxPrograms {
     fn expand(&self, text: &str, places: &Places) -> String {
-        let mut text =
-            [("@GAMECORE_DATA@", &places.data), ("@GAMECORE_PATH@", &places.root), ("@HOME@", &places.home)]
-                .iter()
-                .fold(text.to_owned(), |text, (token, folder)| {
-                    text.replace(token, &folder.to_string_lossy())
-                });
+        let mut text = [
+            ("@GAMECORE_DATA@", &places.data),
+            ("@GAMECORE_PATH@", &places.root),
+            ("@EMULATORS@", &places.data.join("emulators")),
+            ("@HOME@", &places.home),
+        ]
+        .iter()
+        .fold(text.to_owned(), |text, (token, folder)| text.replace(token, &folder.to_string_lossy()));
         if text.contains("@FLATPAK_")
             && let Some(app) = self.app_of(&places.app_ids)
         {
@@ -273,6 +275,8 @@ mod tests {
         let programs = programs(|| unreachable!("nothing to ask"));
         let launcher =
             programs.launcher("/bin/sh", "--config @GAMECORE_DATA@/x", &places(&["a.b.C"])).unwrap();
+        let emulators = places(&[]).data.join("emulators/x");
+        assert_eq!(Path::new(&programs.expand("@EMULATORS@/x", &places(&[]))), emulators);
         assert_eq!(
             (launcher.program, launcher.args.join(" ")),
             ("/bin/sh".into(), "--config /data/x".into())

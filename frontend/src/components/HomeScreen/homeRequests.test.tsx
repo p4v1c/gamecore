@@ -12,7 +12,7 @@ const emit: Record<string, (data: Record<string, unknown>) => void> = {}
 vi.mock('../../hooks/useWebSocket', async original => ({
   ...await original<object>(),
   onWsEvent: (event: string, act: (data: Record<string, unknown>) => void) => {
-    if (event === 'rom_uploaded') emit[event] = act
+    emit[event] = act
     return () => {}
   },
 }))
@@ -70,4 +70,27 @@ it('opens the library of every console with one list of games', async () => {
   // spec 10 R34
   expect(library.games.map(game => game.system_id)).toEqual(['c1', 'c2'])
   expect(asked.filter(address => address.includes('/games'))).toEqual(['/api/games?systems=all'])
+})
+
+it('asks again each time it is back on the screen, for what was deleted meanwhile', async () => {
+  useStore.setState({ modalDepth: 0, gridFocusIdx: 2 })
+  render(<HomeScreen onLaunchApp={() => {}} view={View} />)
+  await flush()
+  act(() => useStore.setState({ screen: 'library' }))
+  grid = consoles.slice(1)
+  act(() => useStore.setState({ screen: 'home' }))
+  await flush()
+  expect(seen.counts.c0).toBeUndefined()
+  expect(seen.systems[seen.focusIdx].id).toBe('c2')
+  expect(asked.filter(address => address.endsWith('/systems'))).toHaveLength(2)
+})
+
+it('reads the hours of a library again once a game has ended', async () => {
+  useStore.setState({ screen: 'library', selectedSystemId: 'c1' })
+  render(<LibraryScreen view={() => null} />)
+  await flush()
+  const before = asked.filter(address => address.includes('playtime')).length
+  act(() => emit['game:finished']({}))
+  await flush()
+  expect(asked.filter(address => address.includes('playtime'))).toHaveLength(before + 1)
 })

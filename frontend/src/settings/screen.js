@@ -220,8 +220,14 @@ export const createSettings = (sdk, ownPages = {}, parts = {}) => {
       // Pads come from the Gamepad API, not from sysinfo: that list is
       // `read_batteries()`, a sysfs scan that cannot see a wired pad, and this
       // row would report "no pad" to somebody holding one.
-      const pads = (navigator.getGamepads ? navigator.getGamepads() : []).filter(Boolean)
-      put('controllers', pads.length === 1 ? '1 pad' : `${pads.length} pads`)
+      let isAutoOff = false
+      const countPads = () => {
+        if (isAutoOff) return
+        const pads = (navigator.getGamepads ? navigator.getGamepads() : []).filter(Boolean)
+        put('controllers', pads.length === 1 ? '1 pad' : `${pads.length} pads`)
+      }
+      countPads()
+      const offPads = ['gp:connected', 'gp:disconnected'].map((name) => sdk.input.onGp(name, countPads))
 
       // …and it says "Auto setup off" instead when it is, which is the point of
       // asking here at all. Somebody whose new pad does nothing opens Settings
@@ -230,10 +236,10 @@ export const createSettings = (sdk, ownPages = {}, parts = {}) => {
       // Overwrites the pad count on purpose: the two never both matter, and the
       // one that explains a dead controller is the one to show.
       api.controllers.autoconfig()
-        .then((a) => { if (!a.enabled) put('controllers', 'Auto setup off') })
+        .then((a) => { if (!a.enabled) { isAutoOff = true; put('controllers', 'Auto setup off') } })
         .catch(() => {})
 
-      return () => { alive = false; offDiscord(); offCatalog() }
+      return () => { alive = false; offDiscord(); offCatalog(); offPads.forEach((off) => off()) }
     }, [])
 
     const list = CATS

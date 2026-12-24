@@ -135,7 +135,14 @@ export function VirtualKeyboard({ title, password = false, initialValue = '', pl
       onGp('gp:l1',   () => setShifted(s => !s)),
       onGp('gp:r1',   () => toggleLayout()),
     ]
-    return () => offs.forEach(o => o())
+    // Start is Enter here. In the capture phase, ahead of the shell: there it
+    // opens and closes the settings, and what was typed went with them.
+    const onStart = (e: Event) => {
+      e.stopImmediatePropagation()
+      onConfirmRef.current(stateRef.current.value)
+    }
+    window.addEventListener('gp:menu', onStart, true)
+    return () => { offs.forEach(o => o()); window.removeEventListener('gp:menu', onStart, true) }
   }, []) // intentionally empty — stateRef keeps values fresh
 
   const displayValue = password ? '●'.repeat(value.length) : value

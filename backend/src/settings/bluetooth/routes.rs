@@ -37,7 +37,11 @@ async fn get_devices(State(app): State<App>) -> Json<Value> {
 }
 
 async fn post_scan(State(app): State<App>) -> Json<Value> {
-    Json(json!({"ok": true, "found": rows(scan(&app).await), "seconds": SCAN.as_secs()}))
+    let seconds = SCAN.as_secs();
+    Json(match scan(&app).await {
+        Some(found) => json!({"ok": true, "found": rows(found), "seconds": seconds}),
+        None => json!({"ok": true, "found": [], "seconds": seconds, "adapter": false}),
+    })
 }
 
 #[derive(Deserialize)]

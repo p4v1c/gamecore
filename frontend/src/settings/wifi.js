@@ -157,6 +157,8 @@ export const createWifiPage = (sdk, useSlow, OwnDialog) => {
 
     const radioOn = !!(status && status.radio)
     const hasRadio = !!status && typeof status.radio === 'boolean'
+    const isMissing = !!status && !hasRadio && !status.connected && loaded && nets.length === 0
+      && status.scan !== false
     const wired = !!(status && status.ethernet && status.ethernet.connected)
 
     const switchRadio = () => {
@@ -257,11 +259,13 @@ export const createWifiPage = (sdk, useSlow, OwnDialog) => {
       <section class="gcs-set-main" ref=${mainRef} data-zone=${active ? 'on' : 'off'}>
         <div class="gcs-set-h-row">
           <div class="gcs-set-h">Wi-Fi</div>
-          <div class="gcs-wifi-state">${wired ? 'WIRED' : hasRadio && !radioOn ? 'OFF' : loaded ? 'ON' : ''}</div>
+          <div class="gcs-wifi-state">${wired ? 'WIRED' : hasRadio && !radioOn ? 'OFF' : loaded && !isMissing ? 'ON' : ''}</div>
         </div>
         <p class="gcs-set-sub">
           ${hasRadio && !radioOn
             ? 'Wi-Fi is off. Turn it on to see the networks in range.'
+            : isMissing
+            ? 'This PC has no Wi-Fi adapter that GameCore can use.'
             : wired
             ? 'This box is on a cable. Wi-Fi stays available, and joining a network here does not unplug it.'
             : status && status.scan === false
@@ -294,7 +298,7 @@ export const createWifiPage = (sdk, useSlow, OwnDialog) => {
 
         ${msg ? html`<div class="gcs-wifi-msg">${msg}</div>` : null}
 
-        ${(hasRadio && !radioOn) || (status && status.scan === false) ? null
+        ${(hasRadio && !radioOn) || isMissing || (status && status.scan === false) ? null
           : !loaded
           ? html`<div class="gcs-load"><i></i>${slow
               ? 'Still scanning. The radio is slow to answer.' : 'Scanning for networks…'}</div>`
@@ -325,7 +329,7 @@ export const createWifiPage = (sdk, useSlow, OwnDialog) => {
               </div>`
           })}
 
-        ${loaded && (radioOn || !hasRadio) ? html`
+        ${loaded && !isMissing && (radioOn || !hasRadio) ? html`
           <div class="gcs-wifi-scan"><i></i>${busy ? 'Working' : 'Scanning'}</div>` : null}
       </section>
 

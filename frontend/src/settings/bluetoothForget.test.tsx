@@ -28,11 +28,13 @@ const PAD = { mac: 'E4:17:D8:2A:9C:03', name: 'DualSense Wireless Controller', c
 const NEAR = { mac: '7C:ED:8D:12:04:B1', name: '8BitDo Pro 2', connected: false, paired: false }
 let paired = [PAD]
 let near = [NEAR]
+let adapter: boolean | undefined
 let calls: { method: string, url: string }[] = []
 
 beforeEach(() => {
   paired = [PAD]
   near = [NEAR]
+  adapter = undefined
   calls = []
   vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input)
@@ -41,7 +43,7 @@ beforeEach(() => {
     let body: unknown = {}
     if (method === 'DELETE') { paired = []; body = { ok: true, message: 'Forgotten — pair it again to reconnect' } }
     else if (url.endsWith('/bluetooth/devices')) body = paired
-    else if (url.endsWith('/bluetooth/scan')) body = { ok: true, seconds: 10, found: near }
+    else if (url.endsWith('/bluetooth/scan')) body = { ok: true, seconds: 10, found: near, adapter }
     else body = { ok: true }
     return { ok: true, status: 200, statusText: 'OK', json: async () => body }
   }))
@@ -143,4 +145,10 @@ describe('the lists follow the pad', () => {
       proto.scrollIntoView = had
     }
   })
+})
+
+it('says that this PC has no Bluetooth, and not that nothing is in range', async () => {
+  adapter = false
+  const { container } = await page()
+  expect(container.textContent).toContain('no Bluetooth adapter')
 })

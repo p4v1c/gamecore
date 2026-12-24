@@ -52,7 +52,7 @@ pub enum PairError {
 
 pub trait Bluetooth: Send + Sync {
     fn paired(&self) -> Result<Vec<BluetoothDevice>>;
-    /// Searches for `time`, then gives only what is not paired.
+    /// Searches for `time`, then gives only what is not paired. `Unavailable`: this PC has no adapter.
     fn scan(&self, time: Duration) -> Result<Vec<BluetoothDevice>>;
     /// Pairs, trusts, connects. `Ok(false)`: paired, not connected yet.
     fn pair(&self, address: &Mac) -> std::result::Result<bool, PairError>;

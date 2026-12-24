@@ -6,7 +6,7 @@
  * that quietly goes back to the built-in grey on every theme. Both are the kind
  * of regression you only notice on a television.
  */
-import { render, screen } from '@testing-library/react'
+import { cleanup, render, screen } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
 import { GLYPHS, Glyph } from './index'
 import { VirtualKeyboard } from './VirtualKeyboard'
@@ -59,6 +59,18 @@ describe('the on-screen keyboard', () => {
       .map((el) => parseFloat(el.style.fontSize)).filter(Boolean)
     expect(sizes.length).toBeGreaterThan(40)
     expect(Math.min(...sizes)).toBeGreaterThanOrEqual(16)
+  })
+
+  it('takes Start for Enter, and keeps it from the shell under it', () => {
+    cleanup()
+    // Start closes the settings there: a name or a password just typed was gone.
+    let typed = '', heard = 0
+    const shell = () => { heard += 1 }
+    window.addEventListener('gp:menu', shell)
+    render(<VirtualKeyboard initialValue="Zoe" onConfirm={(value) => { typed = value }} onCancel={() => {}} />)
+    window.dispatchEvent(new CustomEvent('gp:menu'))
+    window.removeEventListener('gp:menu', shell)
+    expect([typed, heard]).toEqual(['Zoe', 0])
   })
 
   it('carries no class when the caller names no surface', () => {

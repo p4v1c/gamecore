@@ -229,3 +229,6 @@ fn add_requirements(app: &App, game: &Game, manifest: &mut Manifest) {
         Err(unreachable) => log::info!("the Steam store was not asked about {title}: {unreachable}"),
     }
 }
+
+#[cfg(test)]
+mod tests;

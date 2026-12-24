@@ -3,7 +3,7 @@
 use std::{
     collections::HashSet,
     io,
-    sync::{Arc, Mutex, PoisonError},
+    sync::{Mutex, PoisonError},
     time::Duration,
 };
 
@@ -54,6 +54,13 @@ impl Queue {
         done
     }
 
+    /// Those of `names` that come for the first time.
+    fn unseen(&self, system: &SystemId, names: Vec<String>) -> Vec<String> {
+        let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
+        let system = system.as_str().to_lowercase();
+        names.into_iter().filter(|name| waiting.seen.insert((system.clone(), name.clone()))).collect()
+    }
+
     fn take(&self) -> Vec<SystemId> {
         let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
         std::mem::take(&mut waiting.systems)
@@ -101,47 +108,47 @@ pub async fn emulator_tiles(app: &App) -> Result<Vec<Tile>> {
     Ok(tiles.iter().filter(has_games).cloned().collect())
 }
 
-/// Covers and texts of its new games first, for a full grid; then what a theme draws beside them.
 async fn work_on(app: &App, system: SystemId) {
-    let copy = app.clone();
-    let id = system.clone();
-    let listed = app.workers.run("library", LIST, move || -> Result<Vec<Game>> {
-        let Some(tile) = library::find(&copy, &id).filter(|tile| tile.kind.as_deref() != Some("app")) else {
-            return Ok(Vec::new());
-        };
-        let names = library::list(&copy, &id)?.into_iter().map(|game| game.filename);
-        let system = id.as_str().to_lowercase();
-        let new: Vec<String> = {
-            let mut waiting = copy.media.prefetch.waiting.lock().unwrap_or_else(PoisonError::into_inner);
-            names.filter(|name| waiting.seen.insert((system.clone(), name.clone()))).collect()
-        };
-        Ok(new.iter().map(|name| Game::of(&copy, &tile, name)).collect())
-    });
-    let games = match listed.await {
-        Ok(games) if !games.is_empty() => Arc::new(games),
-        Ok(_) => return,
+    let (copy, id) = (app.clone(), system.clone());
+    let games = match app.workers.run("library", LIST, move || new_games(&copy, &id)).await {
+        Ok(games) => games,
         Err(error) => return log::warn!("{system}: nothing is fetched ahead: {}", error.words()),
     };
-    let next = Arc::new(Mutex::new(games.as_ref().clone().into_iter()));
+    if !games.is_empty() {
+        let count = games.len();
+        fetch_all(app, games).await;
+        log::info!("{system}: {count} new games looked at");
+    }
+}
+
+/// Those this run has not seen. Blocks.
+fn new_games(app: &App, system: &SystemId) -> Result<Vec<Game>> {
+    let Some(tile) = library::find(app, system).filter(|tile| !tile.is_app()) else { return Ok(Vec::new()) };
+    let names = library::list(app, system)?.into_iter().map(|game| game.filename).collect();
+    let new = app.media.prefetch.unseen(system, names);
+    Ok(new.iter().map(|name| Game::of(app, &tile, name)).collect())
+}
+
+/// Covers and texts first, for a full grid; then what a theme draws beside them.
+async fn fetch_all(app: &App, games: Vec<Game>) {
+    let next = Mutex::new(games.iter());
     let one_after_another = || async {
         loop {
             let game = next.lock().unwrap_or_else(PoisonError::into_inner).next();
             let Some(game) = game else { return };
             wait_for_screen(app).await;
-            let name = game.name.clone();
             let cover = covers::cover(app, game.clone(), false).await.map(|_| ());
-            let text = texts::text(app, game).await.map(|_| ());
+            let text = texts::text(app, game.clone()).await.map(|_| ());
             for error in [cover, text].into_iter().filter_map(std::result::Result::err) {
-                log::debug!("{name} is not fetched ahead: {}", error.words());
+                log::debug!("{} is not fetched ahead: {}", game.name, error.words());
             }
         }
     };
     // At most this many games at once.
     tokio::join!(one_after_another(), one_after_another(), one_after_another());
-    for game in games.iter() {
+    for game in &games {
         warm(app, game).await;
     }
-    log::info!("{system}: {} new games looked at", games.len());
 }
 
 /// What the themes draw: the faces of the box, the scenes. Never a scrape: the manifest names them all.

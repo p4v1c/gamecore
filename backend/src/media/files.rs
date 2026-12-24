@@ -155,3 +155,6 @@ pub fn drop_file(app: &App, folder: &Path, slug: &str) -> io::Result<u64> {
     manifest.write(&app.paths, folder)?;
     Ok(freed)
 }
+
+#[cfg(test)]
+mod tests;

@@ -1,0 +1,18 @@
+{
+  "group": "playtime",
+  "name": "system-unknown",
+  "route": "GET /playtime/system/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/playtime/system/nothing",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [],
+  "events": [],
+  "files": {}
+}

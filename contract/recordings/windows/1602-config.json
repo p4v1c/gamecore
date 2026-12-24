@@ -1,0 +1,34 @@
+{
+  "group": "power",
+  "name": "config",
+  "route": "POST /standby/config",
+  "request": {
+    "method": "POST",
+    "path": "/api/standby/config",
+    "headers": {},
+    "body": {
+      "screensaver_mins": 3,
+      "sleep_mins": 40
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "enabled": true,
+    "screensaver_mins": 3,
+    "sleep_mins": 40,
+    "wake_settle_secs": 1.5
+  },
+  "events": [],
+  "files": {
+    "config/standby.json": {
+      "enabled": true,
+      "screensaver_mins": 3,
+      "sleep_mins": 40,
+      "wake_settle_secs": 1.5
+    }
+  }
+}

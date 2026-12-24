@@ -1,0 +1,37 @@
+{
+  "group": "wifi",
+  "name": "networks",
+  "route": "GET /settings/wifi/networks",
+  "request": {
+    "method": "GET",
+    "path": "/api/settings/wifi/networks",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "ssid": "Invented Home",
+      "signal": 82,
+      "secured": true,
+      "connected": true
+    },
+    {
+      "ssid": "Cafe: Free",
+      "signal": 47,
+      "secured": false,
+      "connected": false
+    },
+    {
+      "ssid": "Neighbour",
+      "signal": 23,
+      "secured": true,
+      "connected": false
+    }
+  ],
+  "events": [],
+  "files": {}
+}

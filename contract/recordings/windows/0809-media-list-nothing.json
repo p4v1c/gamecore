@@ -1,0 +1,26 @@
+{
+  "group": "media",
+  "name": "media-list-nothing",
+  "route": "GET /media/{system_id}/{filename:path}",
+  "request": {
+    "method": "GET",
+    "path": "/api/media/nes/Pixel%20Harbour%20(Japan).nes",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "found": false,
+    "available": false,
+    "media": {},
+    "meta": {},
+    "notes": [
+      "no media source configured"
+    ]
+  },
+  "events": [],
+  "files": {}
+}

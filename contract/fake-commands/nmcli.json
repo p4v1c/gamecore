@@ -1,0 +1,20 @@
+[
+  { "args": ["-t", "-f", "SSID,SIGNAL,SECURITY,ACTIVE", "dev", "wifi"], "out": "Invented Home:82:WPA2:yes\nInvented Home:61:WPA2:no\nCafe\\: Free:47::no\nNeighbour:23:WPA3:no\n:40:WPA2:no\n" },
+  { "args": ["-t", "-f", "SSID,SECURITY,CHAN,FREQ,RATE", "dev", "wifi"], "out": "Invented Home:WPA2:36:5180 MHz:540 Mbit/s\nInvented Home:WPA2:6:2437 MHz:130 Mbit/s\nCafe\\: Free::1:2412 MHz:65 Mbit/s\nNeighbour:WPA3:1:5955 MHz:1200 Mbit/s\n" },
+  { "args": ["dev", "wifi", "rescan"] },
+  { "args": ["-t", "-f", "WIFI-HW,WIFI", "radio"], "out": "enabled:enabled\n" },
+  { "args": ["radio", "wifi", "*"] },
+  { "args": ["-t", "-f", "TYPE,STATE,DEVICE", "con", "show", "--active"], "out": "802-11-wireless:activated:wlan0\nloopback:activated:lo\n" },
+  { "args": ["-t", "-f", "NAME,TYPE,STATE,DEVICE", "con", "show", "--active"], "out": "Invented Home:802-11-wireless:activated:wlan0\nlo:loopback:activated:lo\n" },
+  { "args": ["-t", "-f", "IP4.ADDRESS", "dev", "show", "wlan0"], "out": "IP4.ADDRESS[1]:192.0.2.10/24\n" },
+  { "args": ["-t", "-f", "IP4.GATEWAY,IP4.DNS,GENERAL.HWADDR", "dev", "show", "wlan0"], "out": "GENERAL.HWADDR:02\\:00\\:00\\:00\\:00\\:10\nIP4.GATEWAY:192.0.2.1\nIP4.DNS[1]:192.0.2.1\nIP4.DNS[2]:192.0.2.53\n" },
+  { "args": ["-t", "-f", "DEVICE,TYPE,STATE", "dev"], "out": "wlan0:wifi:connected\neth0:ethernet:unavailable\nlo:loopback:unmanaged\n" },
+  { "args": ["-t", "-f", "UUID,TYPE", "con", "show"], "out": "00000000-0000-4000-8000-000000000001:802-11-wireless\n00000000-0000-4000-8000-000000000002:loopback\n" },
+  { "args": ["-t", "-f", "802-11-wireless.ssid", "con", "show", "*"], "out": "802-11-wireless.ssid:Invented Home\n" },
+  { "args": ["con", "delete", "uuid", "*"], "out": "Connection successfully deleted.\n" },
+  { "args": ["dev", "wifi", "connect", "Cafe: Free"], "out": "Device 'wlan0' successfully activated.\n" },
+  { "args": ["--ask", "dev", "wifi", "connect", "Neighbour"], "err": "Error: Connection activation failed: Secrets were required, but not provided.\n", "code": 4 },
+  { "args": ["--ask", "dev", "wifi", "connect", "Invented Home"], "out": "Device 'wlan0' successfully activated.\n" },
+  { "args": ["dev", "wifi", "connect", "*"], "err": "Error: No network with SSID 'Nowhere' found.\n", "code": 10 },
+  { "args": ["dev", "disconnect", "wlan0"], "out": "Device 'wlan0' successfully disconnected.\n" }
+]

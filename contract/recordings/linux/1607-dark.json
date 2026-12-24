@@ -1,0 +1,20 @@
+{
+  "group": "power",
+  "name": "dark",
+  "route": "POST /standby/dark",
+  "request": {
+    "method": "POST",
+    "path": "/api/standby/dark",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [],
+  "files": {}
+}

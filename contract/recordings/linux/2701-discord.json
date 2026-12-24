@@ -1,0 +1,22 @@
+{
+  "group": "discord",
+  "name": "discord",
+  "route": "GET /discord",
+  "request": {
+    "method": "GET",
+    "path": "/api/discord",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "enabled": false,
+    "signed_in": false,
+    "open": false
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,23 @@
+{
+  "group": "wifi",
+  "name": "connect-open",
+  "route": "POST /settings/wifi/connect",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/wifi/connect",
+    "headers": {},
+    "body": {
+      "ssid": "Cafe: Free"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "wrong_password": false
+  },
+  "events": [],
+  "files": {}
+}

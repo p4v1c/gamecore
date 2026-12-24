@@ -1,0 +1,48 @@
+{
+  "group": "bezels",
+  "name": "measured",
+  "route": "POST /overlays/measured/{system_id}",
+  "request": {
+    "method": "POST",
+    "path": "/api/overlays/measured/nes",
+    "headers": {},
+    "body": {
+      "announced": {
+        "x": 240,
+        "y": 0,
+        "w": 1440,
+        "h": 1080
+      },
+      "measured": {
+        "x": 280,
+        "y": 0,
+        "w": 1360,
+        "h": 1080
+      },
+      "window": {
+        "w": 1920,
+        "h": 1080
+      }
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "applied": true,
+    "reason": null
+  },
+  "events": [],
+  "files": {
+    "config/bezel-corrections.json": {
+      "nes@4:3": {
+        "h": 1080,
+        "w": 1360,
+        "x": 280,
+        "y": 0
+      }
+    }
+  }
+}

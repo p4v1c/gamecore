@@ -1,0 +1,42 @@
+{
+  "group": "emulators",
+  "name": "reconfigure",
+  "route": "POST /catalog/{pack_id}/reconfigure",
+  "request": {
+    "method": "POST",
+    "path": "/api/catalog/nes/reconfigure",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "message": "reconfigure nes started"
+  },
+  "events": [
+    {
+      "event": "catalog:log",
+      "data": {
+        "line": "[gamecore-emu] reconfigure nes"
+      }
+    },
+    {
+      "event": "catalog:log",
+      "data": {
+        "line": "[gamecore-emu] done"
+      }
+    },
+    {
+      "event": "catalog:done",
+      "data": {
+        "action": "reconfigure",
+        "id": "nes",
+        "success": true
+      }
+    }
+  ],
+  "files": {}
+}

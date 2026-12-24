@@ -1,0 +1,26 @@
+{
+  "group": "controllers",
+  "name": "socket-no-capture",
+  "route": "WEBSOCKET /ws/controllers/mapping",
+  "request": {
+    "method": "WEBSOCKET",
+    "path": "/api/ws/controllers/mapping",
+    "headers": {},
+    "body": null
+  },
+  "status": 101,
+  "headers": {},
+  "body": {
+    "closed": 1000,
+    "messages": [
+      {
+        "event": "error",
+        "data": {
+          "error": "The mapping has ended. Start it again."
+        }
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,21 @@
+{
+  "group": "auth-no-password",
+  "name": "verify-not-configured",
+  "route": "GET /auth/verify",
+  "prepare": [
+    {
+      "remove": "config/auth.json"
+    }
+  ],
+  "request": {
+    "method": "GET",
+    "path": "/api/auth/verify",
+    "headers": {},
+    "body": null
+  },
+  "status": 401,
+  "headers": {},
+  "body": null,
+  "events": [],
+  "files": {}
+}

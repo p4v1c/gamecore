@@ -1,0 +1,1 @@
+{ "id": "_template", "name": "Hidden", "version": "0", "api": 9, "provides": ["splash", "shell"] }

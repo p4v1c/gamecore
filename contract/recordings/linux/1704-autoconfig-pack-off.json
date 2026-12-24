@@ -1,0 +1,42 @@
+{
+  "group": "controllers",
+  "name": "autoconfig-pack-off",
+  "route": "POST /controllers/autoconfig",
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/autoconfig",
+    "headers": {},
+    "body": {
+      "enabled": false,
+      "pack": "nes"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "enabled": true,
+    "packs": [
+      {
+        "id": "nes",
+        "label": "Nintendo Entertainment System",
+        "enabled": false,
+        "effective": false,
+        "releasable": true
+      }
+    ],
+    "released": [],
+    "reprofiling": false
+  },
+  "events": [],
+  "files": {
+    "config/controller-autoconfig.json": {
+      "enabled": true,
+      "packs": {
+        "nes": false
+      }
+    }
+  }
+}

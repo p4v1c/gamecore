@@ -1,0 +1,22 @@
+{
+  "group": "server",
+  "name": "guard-foreign-host",
+  "route": "GET /ready",
+  "request": {
+    "method": "GET",
+    "path": "/api/ready",
+    "headers": {
+      "host": "evil.invalid:18799"
+    },
+    "body": null
+  },
+  "status": 403,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "cross-origin request refused"
+  },
+  "events": [],
+  "files": {}
+}

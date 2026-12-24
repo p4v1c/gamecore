@@ -1,0 +1,24 @@
+{
+  "group": "controllers",
+  "name": "autoconfig-pack-unknown",
+  "route": "POST /controllers/autoconfig",
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/autoconfig",
+    "headers": {},
+    "body": {
+      "enabled": false,
+      "pack": "nothing"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": false,
+    "error": "no such emulator: nothing"
+  },
+  "events": [],
+  "files": {}
+}

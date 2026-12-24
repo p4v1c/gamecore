@@ -1,0 +1,30 @@
+{
+  "group": "emulators",
+  "name": "bios-use-missing",
+  "route": "POST /bios/folder/use",
+  "request": {
+    "method": "POST",
+    "path": "/api/bios/folder/use",
+    "headers": {},
+    "body": {}
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "file"
+        ],
+        "msg": "Field required",
+        "input": {}
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

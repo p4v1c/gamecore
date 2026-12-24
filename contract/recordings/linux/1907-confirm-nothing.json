@@ -1,0 +1,21 @@
+{
+  "group": "display",
+  "name": "confirm-nothing",
+  "route": "POST /settings/display/confirm",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/display/confirm",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "confirmed": false
+  },
+  "events": [],
+  "files": {}
+}

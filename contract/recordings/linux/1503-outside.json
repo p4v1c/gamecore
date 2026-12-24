@@ -1,0 +1,24 @@
+{
+  "group": "launch",
+  "name": "outside",
+  "route": "POST /games/launch",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/launch",
+    "headers": {},
+    "body": {
+      "system_id": "olddisc",
+      "rom_path": "{DATA}/config/systems.json",
+      "game_key": "systems.json"
+    }
+  },
+  "status": 403,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "ROM path is outside the system's ROMs directory"
+  },
+  "events": [],
+  "files": {}
+}

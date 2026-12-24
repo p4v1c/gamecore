@@ -1,0 +1,21 @@
+{
+  "group": "server",
+  "name": "socket-foreign-origin",
+  "route": "WEBSOCKET /ws",
+  "request": {
+    "method": "WEBSOCKET",
+    "path": "/ws",
+    "headers": {
+      "origin": "https://evil.invalid"
+    },
+    "body": null
+  },
+  "status": 403,
+  "headers": {},
+  "body": {
+    "closed": 1006,
+    "messages": []
+  },
+  "events": [],
+  "files": {}
+}

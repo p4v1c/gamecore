@@ -1,0 +1,26 @@
+{
+  "group": "library",
+  "name": "games-ppsspp",
+  "route": "GET /systems/{system_id}/games",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems/ppsspp/games",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "filename": "Meadow Racer (Europe).iso",
+      "display_name": "Meadow Racer",
+      "path": "<DATA>/emu/ppsspp/Meadow Racer (Europe).iso",
+      "size": 41,
+      "ext": "ISO"
+    }
+  ],
+  "events": [],
+  "files": {}
+}

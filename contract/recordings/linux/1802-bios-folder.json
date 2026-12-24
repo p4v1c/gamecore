@@ -1,0 +1,22 @@
+{
+  "group": "emulators",
+  "name": "bios-folder",
+  "route": "GET /bios/folder",
+  "request": {
+    "method": "GET",
+    "path": "/api/bios/folder",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "path": "<DATA>/bios",
+    "rows": [],
+    "installing": ""
+  },
+  "events": [],
+  "files": {}
+}

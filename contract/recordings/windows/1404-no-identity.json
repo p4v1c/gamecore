@@ -1,0 +1,29 @@
+{
+  "group": "pergame",
+  "name": "no-identity",
+  "route": "GET /pergame/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/pergame/demostation?rom=No%20Identity",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "system_id": "demostation",
+    "supported": true,
+    "why": null,
+    "gameId": null,
+    "settings": {},
+    "source": null,
+    "profile": {
+      "available": false
+    },
+    "canOpenSettings": true
+  },
+  "events": [],
+  "files": {}
+}

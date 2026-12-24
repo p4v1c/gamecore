@@ -1,0 +1,22 @@
+{
+  "group": "profiles",
+  "name": "switch-unknown",
+  "route": "PUT /profiles/active",
+  "request": {
+    "method": "PUT",
+    "path": "/api/profiles/active",
+    "headers": {},
+    "body": {
+      "id": "ffffffffffffffff"
+    }
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "No such profile."
+  },
+  "events": [],
+  "files": {}
+}

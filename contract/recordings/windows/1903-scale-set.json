@@ -1,0 +1,27 @@
+{
+  "group": "display",
+  "name": "scale-set",
+  "route": "POST /settings/display/scale",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/display/scale",
+    "headers": {},
+    "body": {
+      "scale": 1.5
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "scale": 1.5
+  },
+  "events": [],
+  "files": {
+    "config/ui-scale.json": {
+      "scale": 1.5
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "group": "auth",
+  "name": "verify-page",
+  "route": "GET /auth/verify",
+  "request": {
+    "method": "GET",
+    "path": "/api/auth/verify",
+    "headers": {
+      "accept": "text/html",
+      "x-forwarded-uri": "/addons/demo?x=1"
+    },
+    "body": null
+  },
+  "status": 302,
+  "headers": {
+    "location": "/login?next=%2Faddons%2Fdemo%3Fx%3D1"
+  },
+  "body": null,
+  "events": [],
+  "files": {}
+}

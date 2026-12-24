@@ -1,0 +1,24 @@
+{
+  "group": "emulators",
+  "name": "channel-status",
+  "route": "GET /catalog/ota/status",
+  "request": {
+    "method": "GET",
+    "path": "/api/catalog/ota/status",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "url": "",
+    "configured": false,
+    "trustAnchor": "",
+    "shippedVersion": 1,
+    "appliedVersion": 0
+  },
+  "events": [],
+  "files": {}
+}

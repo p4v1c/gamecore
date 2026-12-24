@@ -53,8 +53,7 @@ async fn replay(name: &str, system: Os) {
         let mut server = server::Server::start(&contract(), system, &recordings[0]).await;
         let mut is_state_lost = false;
         for recording in &recordings {
-            let answer = if is_state_lost { Replayed::NotReady } else { server.replay(recording).await };
-            let found = match answer {
+            let found = match server.replay(recording).await {
                 Replayed::NotReady => {
                     // What it should have written is missing for all that follow.
                     is_state_lost |= !recording.only_reads();
@@ -66,6 +65,11 @@ async fn replay(name: &str, system: Os) {
             match accepted.judge(&recording.file, &found) {
                 Ok(true) => listed += 1,
                 Ok(false) => same += 1,
+                // Perhaps only because of the request before: said, not refused.
+                Err(fault) if is_state_lost => {
+                    let _ = writeln!(io::stderr(), "after a request that is not written yet: {fault}");
+                    waiting.push(recording.file.clone());
+                }
                 Err(fault) => faults.push(fault),
             }
         }

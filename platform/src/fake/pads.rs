@@ -1,5 +1,7 @@
 //! One pad is connected. `/api/dev/pad-plugged` and `/api/dev/pad-gone` take `{"pad": n}`, and
 //! `/api/dev/pad-button` takes `{"pad": n, "button": "south", "down": true}`.
+//! `/api/dev/pad-input` is the same before any mapping, for the wizard. `/api/dev/pads-connected` changes all
+//! the pads at once, to a list written as `contract/fake-pc.json` writes it.
 
 use std::{
     path::Path,
@@ -9,15 +11,19 @@ use std::{
     },
 };
 
+use serde::Deserialize;
 use serde_json::Value;
 
 use super::controls::{Controls, lock};
 use crate::{
-    Battery, Bus, Counts, DeviceId, Error, Os, PadButton, PadEvent, PadFacts, PadInfo, PadReader, Result,
+    Battery, Bus, Counts, DeviceId, Error, Os, PadButton, PadEvent, PadFacts, PadInfo, PadReader, RawInput,
+    Result,
 };
 
 /// More events than a test sends without reading.
 const QUEUE: usize = 256;
+/// What `contract/python/invented_windows.py` gives every pad with a battery, in percent.
+const MIDDLE_LEVEL: u8 = 60;
 
 #[derive(Default)]
 struct State {
@@ -95,7 +101,103 @@ impl FakePads {
                 lock(&pressed).send(device_of(body), PadEvent::Button { button, is_down })
             },
         );
+        let system = controls.system;
+        let connected = state.clone();
+        controls.on("pads-connected", serde_json::json!({"pads": [pad_fact_example()]}), move |body| {
+            let facts: Vec<PadFact> = serde_json::from_value(body["pads"].clone()).map_err(Error::other)?;
+            let pads: Vec<_> =
+                facts.into_iter().enumerate().map(|(index, fact)| fact.into_pad(index, system)).collect();
+            let mut state = lock(&connected);
+            let before = std::mem::replace(&mut state.pads, pads);
+            for gone in before.iter().filter(|pad| !state.pads.contains(pad)) {
+                state.send(gone.device.clone(), PadEvent::Gone)?;
+            }
+            for added in state.pads.iter().filter(|pad| !before.contains(pad)) {
+                state.send(added.device.clone(), PadEvent::Added)?;
+            }
+            Ok(())
+        });
+        let input = state.clone();
+        controls.on(
+            "pad-input",
+            serde_json::json!({"pad": 1, "kind": "button", "index": 0, "value": 1}),
+            move |body| {
+                let raw = raw_input(body).ok_or_else(|| Error::other("no such input"))?;
+                lock(&input).send(device_of(body), PadEvent::Raw(raw))
+            },
+        );
         Self { controls: controls.clone(), state }
+    }
+}
+
+/// A pad of `contract/fake-pc.json`.
+#[derive(Deserialize)]
+struct PadFact {
+    name: String,
+    vendor: String,
+    product: String,
+    /// As the kernel numbers it: 3 is USB, 5 is Bluetooth.
+    bus: u8,
+    /// Empty without one.
+    mac: String,
+    guide: bool,
+    battery: Option<u8>,
+    charging: bool,
+}
+
+fn pad_fact_example() -> Value {
+    serde_json::json!({"name": "Invented USB Pad", "vendor": "f00d", "product": "0001", "bus": 3, "mac": "",
+        "guide": false, "battery": null, "charging": false})
+}
+
+impl PadFact {
+    fn into_pad(self, index: usize, system: Os) -> PadInfo {
+        let number = |hex: &str| u16::from_str_radix(hex, 16).unwrap_or_default();
+        let (vendor, product) = (number(&self.vendor), number(&self.product));
+        let battery = self.battery.map(|percent| Battery {
+            // Windows says one of four levels, not a figure.
+            percent: if system == Os::Windows { MIDDLE_LEVEL } else { percent },
+            charging: Some(self.charging),
+        });
+        PadInfo {
+            name: self.name,
+            vendor,
+            product,
+            address: (!self.mac.is_empty()).then_some(self.mac),
+            bus: match self.bus {
+                3 => Bus::Usb,
+                5 => Bus::Bluetooth,
+                _ => Bus::Other,
+            },
+            is_pad: true,
+            has_guide: self.guide,
+            guid: format!(
+                "{:02x}000000{:04x}0000{:04x}000000000000",
+                self.bus,
+                vendor.swap_bytes(),
+                product.swap_bytes()
+            ),
+            counts: Counts { buttons: 15, axes: 6, hats: 0 },
+            rest: vec![0; 6],
+            path: match system {
+                Os::Linux => format!("/dev/input/event{}", 90 + index),
+                Os::Windows => format!("sdl{index}"),
+            },
+            xinput_slot: None,
+            battery,
+            device: DeviceId(format!("pad{}", index + 1)),
+        }
+    }
+}
+
+fn raw_input(body: &Value) -> Option<RawInput> {
+    let index = body["index"].as_u64()?.try_into().ok()?;
+    let value = body["value"].as_i64()?;
+    match body["kind"].as_str()? {
+        "button" => Some(RawInput::Button { index, is_down: value != 0 }),
+        "axis" => Some(RawInput::Axis { index, value: value.try_into().ok()? }),
+        "hat" => Some(RawInput::Hat { index, value: value.try_into().ok()? }),
+        _ => None,
     }
 }
 
@@ -138,5 +240,29 @@ impl PadFacts for FakePadFacts {
 
     fn sdl_hints(&self) -> &'static [(&'static str, &'static str)] {
         &[]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_pads_of_the_contract_connect_press_and_leave() {
+        let controls = Arc::new(Controls::new(Path::new("."), Os::Linux));
+        let pads = FakePads::new(&controls);
+        controls.happen("pads-connected", &serde_json::json!({"pads": []})).unwrap();
+        let events = pads.start(Arc::new(FakePadFacts::new(&controls))).unwrap();
+
+        controls.happen("pads-connected", &serde_json::json!({"pads": [pad_fact_example()]})).unwrap();
+        assert_eq!(pads.pads()[0].guid, "030000000df000000100000000000000");
+        assert_eq!(pads.pads()[0].path, "/dev/input/event90");
+        let press = serde_json::json!({"pad": 1, "kind": "button", "index": 0, "value": 1});
+        controls.happen("pad-input", &press).unwrap();
+        controls.happen("pads-connected", &serde_json::json!({"pads": []})).unwrap();
+
+        let sent: Vec<_> = events.try_iter().map(|(_, event)| event).collect();
+        let pressed = PadEvent::Raw(RawInput::Button { index: 0, is_down: true });
+        assert_eq!(sent, [PadEvent::Added, pressed, PadEvent::Gone]);
     }
 }

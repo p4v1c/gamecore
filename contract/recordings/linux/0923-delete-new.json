@@ -1,0 +1,53 @@
+{
+  "group": "profiles",
+  "name": "delete-new",
+  "route": "DELETE /profiles/{profile_id}",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/profiles/{newProfile}",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "active": "00000000000000a1"
+  },
+  "events": [
+    {
+      "event": "profiles:changed",
+      "data": {
+        "active": {
+          "id": "00000000000000a1",
+          "name": "Maple",
+          "color": "#127a6d",
+          "avatar": "fox",
+          "created": "2025-01-02T03:04:05+00:00",
+          "primary": true,
+          "controllers": [],
+          "theme": "shelf"
+        }
+      }
+    }
+  ],
+  "files": {
+    "config/profiles/profiles.json": {
+      "active": "00000000000000a1",
+      "auto_login": false,
+      "profiles": [
+        {
+          "id": "00000000000000a1",
+          "name": "Maple",
+          "color": "#127a6d",
+          "avatar": "fox",
+          "created": "2025-01-02T03:04:05+00:00",
+          "primary": true,
+          "controllers": [],
+          "theme": "shelf"
+        }
+      ]
+    }
+  }
+}

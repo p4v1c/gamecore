@@ -1,0 +1,22 @@
+{
+  "group": "bezels",
+  "name": "delete",
+  "route": "DELETE /overlays/{system_id}",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/overlays/ppsspp",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [],
+  "files": {
+    "assets/overlays/ppsspp.png": null
+  }
+}

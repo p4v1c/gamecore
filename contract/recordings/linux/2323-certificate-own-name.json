@@ -1,0 +1,16 @@
+{
+  "group": "auth",
+  "name": "certificate-own-name",
+  "route": "GET /auth/tls-ask",
+  "request": {
+    "method": "GET",
+    "path": "/api/auth/tls-ask?domain=GameCore.local.",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {},
+  "body": null,
+  "events": [],
+  "files": {}
+}

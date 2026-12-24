@@ -1,0 +1,21 @@
+{
+  "group": "auth",
+  "name": "verify-page-elsewhere",
+  "route": "GET /auth/verify",
+  "request": {
+    "method": "GET",
+    "path": "/api/auth/verify",
+    "headers": {
+      "accept": "text/html",
+      "x-forwarded-uri": "//evil.invalid/"
+    },
+    "body": null
+  },
+  "status": 302,
+  "headers": {
+    "location": "/login?next=%2F"
+  },
+  "body": null,
+  "events": [],
+  "files": {}
+}

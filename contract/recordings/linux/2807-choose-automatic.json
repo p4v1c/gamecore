@@ -1,0 +1,49 @@
+{
+  "group": "bezels",
+  "name": "choose-automatic",
+  "route": "PUT /overlays/choices/{system_id}",
+  "request": {
+    "method": "PUT",
+    "path": "/api/overlays/choices/nes",
+    "headers": {},
+    "body": {
+      "rom": "Meadow Quest (USA).nes",
+      "choice": null
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "current": null,
+    "resolved": {
+      "system_id": "nes",
+      "source": "game",
+      "asset": "/assets/overlays/nes/Meadow%20Quest%20%28USA%29.png",
+      "console": null,
+      "hole": {
+        "x": 300,
+        "y": 60,
+        "w": 1320,
+        "h": 960
+      },
+      "frame": {
+        "w": 192,
+        "h": 108
+      },
+      "announced": {
+        "x": 300,
+        "y": 60,
+        "w": 1320,
+        "h": 960
+      },
+      "measure": false
+    }
+  },
+  "events": [],
+  "files": {
+    "config/bezel-choices.json": {}
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "group": "profiles",
+  "name": "edit",
+  "route": "PATCH /profiles/{profile_id}",
+  "request": {
+    "method": "PATCH",
+    "path": "/api/profiles/{newProfile}",
+    "headers": {},
+    "body": {
+      "name": "Birch",
+      "avatar": null
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "<newProfile>",
+    "name": "Birch",
+    "color": "#a3245c",
+    "avatar": null,
+    "created": "<DATE>",
+    "primary": false,
+    "theme": "shelf"
+  },
+  "events": [
+    {
+      "event": "profiles:changed",
+      "data": {
+        "active": {
+          "id": "00000000000000a1",
+          "name": "Maple",
+          "color": "#127a6d",
+          "avatar": "fox",
+          "created": "2025-01-02T03:04:05+00:00",
+          "primary": true,
+          "controllers": []
+        }
+      }
+    }
+  ],
+  "files": {
+    "config/profiles/profiles.json": {
+      "active": "00000000000000a1",
+      "auto_login": false,
+      "profiles": [
+        {
+          "id": "00000000000000a1",
+          "name": "Maple",
+          "color": "#127a6d",
+          "avatar": "fox",
+          "created": "2025-01-02T03:04:05+00:00",
+          "primary": true,
+          "controllers": []
+        },
+        {
+          "id": "00000000000000b2",
+          "name": "Comet",
+          "color": "#2563a8",
+          "avatar": null,
+          "created": "2025-02-03T04:05:06+00:00",
+          "theme": "shelf",
+          "controllers": [
+            {
+              "id": "02:00:00:00:00:99",
+              "name": "Old Pad"
+            }
+          ],
+          "ownersNote": "kept"
+        },
+        {
+          "id": "<newProfile>",
+          "name": "Birch",
+          "color": "#a3245c",
+          "avatar": null,
+          "created": "<DATE>",
+          "primary": false,
+          "theme": "shelf"
+        }
+      ]
+    }
+  }
+}

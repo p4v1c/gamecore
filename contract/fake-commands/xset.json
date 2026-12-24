@@ -1,0 +1,4 @@
+[
+  { "args": ["q"], "out": "Screen Saver:\n  prefer blanking:  yes    allow exposures:  yes\n  timeout:  600    cycle:  600\nDPMS (Energy Star):\n  Standby: 0    Suspend: 0    Off: 900\n  DPMS is Enabled\n  Monitor is On\n" },
+  { "args": ["**"] }
+]

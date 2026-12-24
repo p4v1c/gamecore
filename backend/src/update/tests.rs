@@ -260,11 +260,11 @@ fn a_fresh_install_gets_the_bezels_of_its_packs_and_one_deleted_does_not_come_ba
     let app = &server.app;
     for (id, bezel) in [("tube", "shipped"), ("famicom", "shipped")] {
         let pack = app.paths.roots().root.join("catalog").join(id);
-        fs::create_dir_all(pack.join("art")).unwrap();
+        fs::create_dir_all(&pack).unwrap();
         let text = json!({"id": id, "kind": "app", "label": id, "platform": "App", "color": "#ff0000",
             "launch": {"path": "/bin/tube"}, "overlay": {"asset": format!("{id}.png")}});
         fs::write(pack.join("pack.json"), text.to_string()).unwrap();
-        fs::write(pack.join("art/bezel.png"), bezel).unwrap();
+        fs::write(pack.join("bezel.png"), bezel).unwrap();
     }
     let bezel = |id: &str| app.paths.overlays().join(format!("{id}.png"));
     fs::create_dir_all(app.paths.overlays()).unwrap();

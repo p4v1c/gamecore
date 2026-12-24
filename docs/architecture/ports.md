@@ -49,6 +49,6 @@ Without a word it asks one question per waiting file; then `list`, `allow`, `rem
 
 On Windows an administrator alone reads `session.env`, which says where the player's folder is, so the command starts itself again with that right and waits.
 
-`add <game>` downloads one of `command/recipes.json`, pinned by its SHA-256 on its project's page. The recipes are for Windows: Linux has none. `ports/.receipts/<id>.json` names what the archive brought, and only that is ever replaced or deleted. The script is compared with what is at its place before the download and again after it. A receipt without a hash is an install that was cut: the next run does it all again.
+`add <game>` downloads one of `command/recipes.json`, pinned by its SHA-256 on its project's page. The recipes are for Windows: Linux has none. `ports/.receipts/<id>.json` names what the archive brought, and only that is ever replaced or deleted. The script is compared with what is at its place before the download and again after it. A receipt without a hash is an install that was cut: the next run does it all again. A port that needs the Visual C++ library gets it as an emulator does, by `emulators::install_cpp_runtime`.
 
 Not tried on a real Windows: the shortcut reader, the held file and the second window. They are compiled only.

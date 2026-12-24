@@ -7,6 +7,6 @@ Photo of the console, for themes (`art.console` on the system).
 
 Wikimedia Commons; see the page for author and licence.
 
-# bezel.png
+# ../bezel.png
 
 Brought from the Linux edition (`assets/overlays/nes.png`), whose repository names no source for it.

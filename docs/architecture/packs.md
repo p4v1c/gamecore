@@ -8,7 +8,8 @@ A pack is one folder that describes an emulator, a console or an application. It
 |---|---|
 | `pack.json` | the fields; the structs of `backend/src/packs/pack/` are the format |
 | `logo.png` or `logo.svg` | of the tile |
-| `art/` | pictures a theme may use: `console.webp`, `pad.webp`; `bezel.png`, copied once to the player's `assets/overlays/<overlay.asset>` |
+| `art/` | pictures a theme may use: `console.webp`, `pad.webp` |
+| `bezel.png` | the frame around its games, copied once to the player's `assets/overlays/<overlay.asset>` |
 | `seed/` | the emulator's first settings; what differs is in `seed/linux/`, `seed/windows/` |
 | `tests/fixtures/<system>/<scenario>/` | the settings expected after pads came and went |
 

@@ -73,7 +73,7 @@ pub fn every_pack(app: &App) -> Result<Vec<ListedPack>> {
 pub fn shipped_bezels(app: &App) -> Vec<(String, PathBuf)> {
     let packs = app.packs.loader.packs(&app.paths, app.machine.capabilities.system);
     let of_pack = |found: &Found| {
-        let picture = found.folder.join("art/bezel.png");
+        let picture = found.folder.join("bezel.png");
         Some((found.pack.overlay.as_ref()?.asset.clone()?, picture)).filter(|(_, picture)| picture.is_file())
     };
     packs.values().filter_map(of_pack).collect()

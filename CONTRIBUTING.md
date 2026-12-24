@@ -11,10 +11,11 @@ GameCore is a console: whatever you add must work with a controller only, on bot
 | Command | Does |
 |---|---|
 | `npm install` | once, and when the interface's libraries change |
-| `npm run dev` | an invented PC on port 18765 and the interface on <http://127.0.0.1:5173>. Both are renewed when a file changes. The data is in `.sandbox/`: delete it to start afresh. It has no games yet: the grid is empty until the library and the packs are written |
+| `npm run dev` | an invented PC on port 18765 and the interface on <http://127.0.0.1:5173>. Both are renewed when a file changes. The data is in `.sandbox/`: delete it to start afresh. |
 | `npm run dev -- --as windows` | the same, as a Windows PC would answer |
 | `npm run dev -- --real` | your real PC. Asks first: your sound, network, screen and power will obey |
 | `npm run check` | everything a pull request must pass |
+| `npm run package` | the release of this system: [release.md](docs/architecture/release.md) |
 | `cargo test -p backend --features fake audio` | the tests whose name holds `audio` |
 
 On a PC with little memory free: `CARGO_BUILD_JOBS=2`.
@@ -117,7 +118,7 @@ Steps 3, 5, 6 and 8: a function in a file of the feature (not in its `mod.rs`, w
 
 ## Rules nobody can check
 
-- A rule that was a bug once has a test that names it: `// spec 05 R12`. `node scripts/check-tree.mjs --rules` lists those still without one. They are counted, not refused, until every feature is written.
+- A rule that was a bug once has a test that names it: `// spec 05 R12`. `node scripts/check-tree.mjs --rules` lists those still without one. They are counted, not refused.
 - **Never copy a value a player could lose over a file that could not be read.** Unreadable is not empty.
 - Every wait has a limit, a named constant with one line saying where the number comes from.
 - Comments say why, in one to three lines of English. Names say what.

@@ -93,7 +93,7 @@ On X11 the pointer stays drawn until the mouse has moved once: the page can only
 |---|---|
 | `START` | the address |
 | `isDiscord(url)` | whether this page may listen, and share the screen after a press |
-| `drive({app, win, save})` | obeys the server; returns `tell(message)` |
+| `drive({app, win, save})` | obeys the server; returns `tell(...words)` |
 | `shareScreen(session, {win, screen, desktopCapturer, MessageChannelMain})` | answers a request for the screen. It adds its own page script with `session.registerPreloadScript`: `guest-preload.js` has nothing of Discord's |
 | `confine(page, {tell, refused, crashed})` | keeps the view on Discord |
 

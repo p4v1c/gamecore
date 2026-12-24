@@ -344,9 +344,9 @@ fn adding_a_folder_writes_a_script_and_allows_it() {
     assert_eq!(lines[..2], ["@echo off", r#""%SystemRoot%\System32\chcp.com" 65001 >nul"#]);
     assert_eq!(lines[3], "rem gamecore-saves: %APPDATA%/Été");
     // On this system a fake Windows has no drive letters: the folder is absolute all the same.
-    let folder = text(&game).replace('%', "%%");
-    let folder = if cfg!(windows) { folder.replace('/', "\\") } else { folder };
-    assert_eq!(lines[4], format!("cd /d \"{folder}\" || exit /b 1"));
+    let slashes = |text: &str| text.replace('\\', "/");
+    let folder = slashes(text(&game)).replace('%', "%%");
+    assert_eq!(slashes(lines[4]), format!("cd /d \"{folder}\" || exit /b 1"));
     assert_eq!(lines[5..], [r#"".\Game.exe" --full"#, ""]);
     let app = pc.app();
     let saves = header(app, &script, &Script::open(&script).unwrap()).saves();

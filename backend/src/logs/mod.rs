@@ -2,6 +2,8 @@
 //! is `foundation/logs.rs`.
 
 mod routes;
+#[cfg(test)]
+mod tests;
 
 use crate::{foundation::paths::Paths, server::Task};
 

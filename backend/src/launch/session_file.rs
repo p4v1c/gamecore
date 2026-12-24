@@ -229,9 +229,9 @@ mod tests {
         file.read()
     }
 
-    /// Written by the Linux edition 1.3.70 with a game suspended under an application.
+    /// Written by the code of the present Linux edition, with a game suspended under an application.
     const OF_LINUX: &str = include_str!("tests/session-linux.json");
-    /// By the Windows edition 0.1.12.
+    /// By that of the present Windows edition.
     const OF_WINDOWS: &str = include_str!("tests/session-windows.json");
 
     // spec 05 §3.1

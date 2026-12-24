@@ -128,6 +128,7 @@ async fn a_missing_accessory_is_said_and_the_game_starts() {
     assert_eq!(running(&server).await["game_key"], "a.iso");
 }
 
+// spec 05 R57
 #[tokio::test]
 async fn a_launch_says_what_it_does_in_order() {
     let server = console();
@@ -147,4 +148,18 @@ async fn a_launch_says_what_it_does_in_order() {
     assert_eq!((&over["session"], &over["elapsed"]), (&json!(run), &json!(0)));
     assert_eq!(running(&server).await, json!({}));
     assert_eq!(file(&server), None);
+}
+
+// spec 05 R57
+#[tokio::test]
+async fn a_game_that_ended_without_a_window_gets_no_screen() {
+    let server = console();
+    server.pc().happen("no-window", &json!({"noWindow": true})).unwrap();
+    let mut client = server.app.events.subscribe();
+    let watching = server.app.clone();
+    tokio::spawn(async move { run_tasks(&watching).await });
+    start(&server.app, plan("nes", "a.nes", PlanKind::Game, None)).await.unwrap();
+    server.pc().happen("game-ends", &Value::Null).unwrap();
+    let (names, _) = events_until(&mut client, "game:finished").await;
+    assert!(!names.contains(&"game:presented".to_owned()), "{names:?}");
 }

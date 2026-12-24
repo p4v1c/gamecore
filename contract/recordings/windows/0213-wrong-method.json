@@ -1,0 +1,21 @@
+{
+  "group": "server",
+  "name": "wrong-method",
+  "route": "GET /ready",
+  "request": {
+    "method": "POST",
+    "path": "/api/ready",
+    "headers": {},
+    "body": {}
+  },
+  "status": 405,
+  "headers": {
+    "content-type": "application/json",
+    "allow": "GET, HEAD"
+  },
+  "body": {
+    "detail": "Method Not Allowed"
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,61 @@
+{
+  "group": "power",
+  "name": "launch-app",
+  "route": "POST /games/launch",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/launch",
+    "headers": {},
+    "body": {
+      "system_id": "demoapp",
+      "game_key": "demoapp"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "game_key": "demoapp",
+    "resumed": false
+  },
+  "events": [
+    {
+      "event": "standby:exit",
+      "data": {}
+    },
+    {
+      "event": "game:started",
+      "data": {
+        "game_key": "demoapp",
+        "system_id": "demoapp",
+        "session": 1
+      }
+    }
+  ],
+  "files": {
+    "config/session.json": {
+      "sessions": [
+        {
+          "job": "<RANDOM>",
+          "pid": "<RANDOM>",
+          "game_key": "demoapp",
+          "system_id": "demoapp",
+          "exec_path": "<GAME>",
+          "rom_path": "",
+          "launch_args": [
+            "<CONTRACT>/python/fake_game.py"
+          ],
+          "started_at": "<TIME>",
+          "state": "foreground",
+          "bg_since": 0,
+          "bg_total": "<RANDOM>",
+          "boot_id": "<RANDOM>",
+          "leader_start": "<RANDOM>",
+          "port": false
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "group": "wifi",
+  "name": "demo-inactive",
+  "route": "GET /settings/wifi/portal/demo",
+  "request": {
+    "method": "GET",
+    "path": "/api/settings/wifi/portal/demo",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Not Found"
+  },
+  "events": [],
+  "files": {}
+}

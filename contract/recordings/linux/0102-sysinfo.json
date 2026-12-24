@@ -1,0 +1,39 @@
+{
+  "group": "start",
+  "name": "sysinfo",
+  "route": "GET /sysinfo",
+  "request": {
+    "method": "GET",
+    "path": "/api/sysinfo",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ip": "192.0.2.10",
+    "storage_used_gb": 200,
+    "storage_total_gb": 500,
+    "storage_free_gb": 300,
+    "version": "v1.2.3",
+    "controllers": [
+      {
+        "name": "ps-controller-battery-02:00:00:00:00:01",
+        "label": "ps-controller-battery-02:00:00:00:00:01",
+        "player": 1,
+        "level": 70,
+        "charging": false
+      }
+    ],
+    "bios": {
+      "ok": true,
+      "systems": {
+        "demostation": "ok"
+      }
+    }
+  },
+  "events": [],
+  "files": {}
+}

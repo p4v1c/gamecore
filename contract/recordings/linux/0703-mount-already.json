@@ -1,0 +1,23 @@
+{
+  "group": "storage",
+  "name": "mount-already",
+  "route": "POST /storage/mount",
+  "request": {
+    "method": "POST",
+    "path": "/api/storage/mount",
+    "headers": {},
+    "body": {
+      "device": "/dev/sdx1"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "detail": "/run/media/player/Roms Disk"
+  },
+  "events": [],
+  "files": {}
+}

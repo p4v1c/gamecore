@@ -1,0 +1,20 @@
+{
+  "group": "server",
+  "name": "theme-file",
+  "route": "GET /",
+  "request": {
+    "method": "GET",
+    "path": "/themes/shelf/theme.css",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "text/css; charset=utf-8",
+    "cache-control": "no-store, must-revalidate",
+    "etag": "<ETAG>"
+  },
+  "body": ":root { --ink: #111; }\n",
+  "events": [],
+  "files": {}
+}

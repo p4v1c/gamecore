@@ -1,0 +1,32 @@
+{
+  "group": "power",
+  "name": "close-games-app",
+  "route": "POST /power/close-games",
+  "request": {
+    "method": "POST",
+    "path": "/api/power/close-games",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "survivors": []
+  },
+  "events": [
+    {
+      "event": "game:finished",
+      "data": {
+        "game_key": "demoapp",
+        "system_id": "demoapp",
+        "elapsed": "<RANDOM>",
+        "session": 1
+      }
+    }
+  ],
+  "files": {
+    "config/session.json": null
+  }
+}

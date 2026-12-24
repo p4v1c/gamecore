@@ -1,0 +1,39 @@
+{
+  "group": "profiles",
+  "name": "auto-login-on",
+  "route": "PUT /profiles/auto-login",
+  "request": {
+    "method": "PUT",
+    "path": "/api/profiles/auto-login",
+    "headers": {},
+    "body": {
+      "enabled": true
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "auto_login": true
+  },
+  "events": [],
+  "files": {
+    "config/profiles/profiles.json": {
+      "active": "00000000000000a1",
+      "auto_login": true,
+      "profiles": [
+        {
+          "id": "00000000000000a1",
+          "name": "Maple",
+          "color": "#127a6d",
+          "avatar": "fox",
+          "created": "2025-01-02T03:04:05+00:00",
+          "primary": true,
+          "controllers": [],
+          "theme": "shelf"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "group": "profiles-first-start",
+  "name": "create-before-naming",
+  "route": "POST /profiles",
+  "prepare": [
+    {
+      "remove": "config/profiles"
+    }
+  ],
+  "request": {
+    "method": "POST",
+    "path": "/api/profiles",
+    "headers": {},
+    "body": {
+      "name": "Willow"
+    }
+  },
+  "status": 409,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Name the first profile before adding another."
+  },
+  "events": [],
+  "files": {}
+}

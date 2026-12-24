@@ -1,0 +1,22 @@
+{
+  "group": "web",
+  "name": "theme-incomplete",
+  "route": "POST /themes/active",
+  "request": {
+    "method": "POST",
+    "path": "/api/themes/active",
+    "headers": {},
+    "body": {
+      "id": "incomplete"
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "invalid theme id"
+  },
+  "events": [],
+  "files": {}
+}

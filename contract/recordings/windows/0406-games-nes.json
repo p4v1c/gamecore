@@ -1,0 +1,61 @@
+{
+  "group": "library",
+  "name": "games-nes",
+  "route": "GET /systems/{system_id}/games",
+  "request": {
+    "method": "GET",
+    "path": "/api/systems/nes/games",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [
+    {
+      "filename": "Meadow Quest (USA).nes",
+      "display_name": "Meadow Quest",
+      "path": "<DATA>/emu/nes/Meadow Quest (USA).nes",
+      "size": 38,
+      "ext": "NES"
+    },
+    {
+      "filename": "Meadow Quest 2 - The Return (Europe) (Rev 1).nes",
+      "display_name": "Meadow Quest 2 - The Return",
+      "path": "<DATA>/emu/nes/Meadow Quest 2 - The Return (Europe) (Rev 1).nes",
+      "size": 64,
+      "ext": "NES"
+    },
+    {
+      "filename": "Pixel Harbour (Japan).nes",
+      "display_name": "Pixel Harbour",
+      "path": "<DATA>/emu/nes/Pixel Harbour (Japan).nes",
+      "size": 41,
+      "ext": "NES"
+    },
+    {
+      "filename": "The Lantern (USA, Europe) [!].nes",
+      "display_name": "The Lantern",
+      "path": "<DATA>/emu/nes/The Lantern (USA, Europe) [!].nes",
+      "size": 49,
+      "ext": "NES"
+    },
+    {
+      "filename": "UPPER.NES",
+      "display_name": "UPPER",
+      "path": "<DATA>/emu/nes/UPPER.NES",
+      "size": 25,
+      "ext": "NES"
+    },
+    {
+      "filename": "Ésprit du Vent (France).nes",
+      "display_name": "Ésprit du Vent",
+      "path": "<DATA>/emu/nes/Ésprit du Vent (France).nes",
+      "size": 44,
+      "ext": "NES"
+    }
+  ],
+  "events": [],
+  "files": {}
+}

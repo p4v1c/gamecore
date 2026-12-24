@@ -1,0 +1,22 @@
+{
+  "group": "server",
+  "name": "guard-other-local-port",
+  "route": "POST /games/kill",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/kill",
+    "headers": {
+      "origin": "http://127.0.0.1:4000"
+    },
+    "body": null
+  },
+  "status": 403,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "cross-origin request refused"
+  },
+  "events": [],
+  "files": {}
+}

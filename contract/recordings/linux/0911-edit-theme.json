@@ -1,0 +1,43 @@
+{
+  "group": "profiles",
+  "name": "edit-theme",
+  "route": "PATCH /profiles/{profile_id}",
+  "request": {
+    "method": "PATCH",
+    "path": "/api/profiles/{newProfile}",
+    "headers": {},
+    "body": {
+      "theme": "shelf"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "id": "<newProfile>",
+    "name": "Birch",
+    "color": "#a3245c",
+    "avatar": null,
+    "created": "<DATE>",
+    "primary": false,
+    "theme": "shelf"
+  },
+  "events": [
+    {
+      "event": "profiles:changed",
+      "data": {
+        "active": {
+          "id": "00000000000000a1",
+          "name": "Maple",
+          "color": "#127a6d",
+          "avatar": "fox",
+          "created": "2025-01-02T03:04:05+00:00",
+          "primary": true,
+          "controllers": []
+        }
+      }
+    }
+  ],
+  "files": {}
+}

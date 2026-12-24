@@ -1,0 +1,30 @@
+{
+  "group": "wifi",
+  "name": "radio-missing",
+  "route": "POST /settings/wifi/radio",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/wifi/radio",
+    "headers": {},
+    "body": {}
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "enabled"
+        ],
+        "msg": "Field required",
+        "input": {}
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

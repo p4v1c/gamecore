@@ -1,0 +1,30 @@
+{
+  "group": "controllers",
+  "name": "autoconfig-missing",
+  "route": "POST /controllers/autoconfig",
+  "request": {
+    "method": "POST",
+    "path": "/api/controllers/autoconfig",
+    "headers": {},
+    "body": {}
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "enabled"
+        ],
+        "msg": "Field required",
+        "input": {}
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

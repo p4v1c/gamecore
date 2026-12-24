@@ -1,0 +1,16 @@
+{
+  "group": "auth",
+  "name": "certificate-foreign",
+  "route": "GET /auth/tls-ask",
+  "request": {
+    "method": "GET",
+    "path": "/api/auth/tls-ask?domain=evil.invalid",
+    "headers": {},
+    "body": null
+  },
+  "status": 403,
+  "headers": {},
+  "body": null,
+  "events": [],
+  "files": {}
+}

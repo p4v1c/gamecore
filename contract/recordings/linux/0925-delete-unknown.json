@@ -1,0 +1,20 @@
+{
+  "group": "profiles",
+  "name": "delete-unknown",
+  "route": "DELETE /profiles/{profile_id}",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/profiles/ffffffffffffffff",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "No such profile."
+  },
+  "events": [],
+  "files": {}
+}

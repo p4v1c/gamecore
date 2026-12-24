@@ -1,0 +1,23 @@
+{
+  "group": "bezels",
+  "name": "choose-no-game",
+  "route": "PUT /overlays/choices/{system_id}",
+  "request": {
+    "method": "PUT",
+    "path": "/api/overlays/choices/nes",
+    "headers": {},
+    "body": {
+      "rom": "",
+      "choice": "off"
+    }
+  },
+  "status": 400,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "A choice belongs to a game"
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,23 @@
+{
+  "group": "server",
+  "name": "guard-lan-origin",
+  "route": "POST /games/kill",
+  "request": {
+    "method": "POST",
+    "path": "/api/games/kill",
+    "headers": {
+      "host": "192.0.2.10:8443",
+      "origin": "https://192.0.2.10:8443"
+    },
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true
+  },
+  "events": [],
+  "files": {}
+}

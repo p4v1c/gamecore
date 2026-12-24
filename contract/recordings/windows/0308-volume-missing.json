@@ -1,0 +1,30 @@
+{
+  "group": "audio",
+  "name": "volume-missing",
+  "route": "POST /settings/audio/volume",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/audio/volume",
+    "headers": {},
+    "body": {}
+  },
+  "status": 422,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": [
+      {
+        "type": "missing",
+        "loc": [
+          "body",
+          "volume"
+        ],
+        "msg": "Field required",
+        "input": {}
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

@@ -1,0 +1,23 @@
+{
+  "group": "storage",
+  "name": "unmount-not-mounted",
+  "route": "POST /storage/unmount",
+  "request": {
+    "method": "POST",
+    "path": "/api/storage/unmount",
+    "headers": {},
+    "body": {
+      "device": "/dev/sdy1"
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "detail": "not mounted"
+  },
+  "events": [],
+  "files": {}
+}

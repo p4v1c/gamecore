@@ -1,0 +1,28 @@
+{
+  "group": "pergame",
+  "name": "unsupported",
+  "route": "GET /pergame/{system_id}",
+  "request": {
+    "method": "GET",
+    "path": "/api/pergame/nes?rom=Meadow%20Quest%20(USA).nes",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "system_id": "nes",
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner.",
+    "gameId": null,
+    "settings": {},
+    "profile": {
+      "available": false
+    },
+    "canOpenSettings": false
+  },
+  "events": [],
+  "files": {}
+}

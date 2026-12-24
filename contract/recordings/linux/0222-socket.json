@@ -1,0 +1,32 @@
+{
+  "group": "server",
+  "name": "socket",
+  "route": "WEBSOCKET /ws",
+  "request": {
+    "method": "WEBSOCKET",
+    "path": "/ws",
+    "headers": {},
+    "body": null
+  },
+  "status": 101,
+  "headers": {},
+  "body": {
+    "closed": 1000,
+    "messages": [
+      {
+        "event": "game:running",
+        "data": {}
+      },
+      {
+        "event": "discord:state",
+        "data": {
+          "enabled": false,
+          "signed_in": false,
+          "open": false
+        }
+      }
+    ]
+  },
+  "events": [],
+  "files": {}
+}

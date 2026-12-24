@@ -1,0 +1,20 @@
+{
+  "group": "library",
+  "name": "logo-unknown",
+  "route": "GET /assets/logos/{filename}",
+  "request": {
+    "method": "GET",
+    "path": "/assets/logos/nothing.png",
+    "headers": {},
+    "body": null
+  },
+  "status": 404,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "detail": "Not Found"
+  },
+  "events": [],
+  "files": {}
+}

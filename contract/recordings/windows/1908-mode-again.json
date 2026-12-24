@@ -1,0 +1,26 @@
+{
+  "group": "display",
+  "name": "mode-again",
+  "route": "POST /settings/display/mode",
+  "request": {
+    "method": "POST",
+    "path": "/api/settings/display/mode",
+    "headers": {},
+    "body": {
+      "width": 3840,
+      "height": 2160,
+      "rate": 60
+    }
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": {
+    "ok": true,
+    "changed": true,
+    "revert_secs": 12
+  },
+  "events": [],
+  "files": {}
+}

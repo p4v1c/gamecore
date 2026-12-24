@@ -1,0 +1,26 @@
+{
+  "group": "library-no-grid",
+  "name": "systems-missing",
+  "route": "GET /systems",
+  "prepare": [
+    {
+      "remove": "config/systems.json"
+    },
+    {
+      "remove": "config/apps.json"
+    }
+  ],
+  "request": {
+    "method": "GET",
+    "path": "/api/systems",
+    "headers": {},
+    "body": null
+  },
+  "status": 200,
+  "headers": {
+    "content-type": "application/json"
+  },
+  "body": [],
+  "events": [],
+  "files": {}
+}

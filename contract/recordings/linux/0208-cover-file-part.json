@@ -1,0 +1,26 @@
+{
+  "group": "server",
+  "name": "cover-file-part",
+  "route": "GET /",
+  "request": {
+    "method": "GET",
+    "path": "/covers/nes/Meadow%20Quest%20(USA).png",
+    "headers": {
+      "range": "bytes=0-7"
+    },
+    "body": null
+  },
+  "status": 206,
+  "headers": {
+    "content-type": "image/png",
+    "cache-control": "no-cache",
+    "etag": "<ETAG>",
+    "content-range": "bytes 0-7/105"
+  },
+  "body": {
+    "sha256": "4c4b6a3be1314ab86138bef4314dde022e600960d8689a2c8f8631802d20dab6",
+    "bytes": 8
+  },
+  "events": [],
+  "files": {}
+}

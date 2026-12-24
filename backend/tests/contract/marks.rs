@@ -7,7 +7,8 @@ use jiff::{SignedDuration, Timestamp};
 use regex::{Captures, Regex};
 use serde_json::Value;
 
-const RANDOM_KEYS: [&str; 7] = ["pgid", "pid", "job", "boot_id", "leader_start", "since_start_s", "elapsed"];
+const RANDOM_KEYS: [&str; 8] =
+    ["pgid", "pid", "job", "boot_id", "leader_start", "since_start_s", "elapsed", "bg_total"];
 const TWO_DAYS: SignedDuration = SignedDuration::from_hours(48);
 
 static ISO_DATE: LazyLock<Regex> = LazyLock::new(|| {
@@ -16,7 +17,11 @@ static ISO_DATE: LazyLock<Regex> = LazyLock::new(|| {
 static HTTP_DATE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"[A-Z][a-z]{2}, \d\d [A-Z][a-z]{2} \d{4} \d\d:\d\d:\d\d GMT").unwrap());
 static PATH: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"<(?:DATA|CODE|HOME|WORK|GAME)>[^"'\n]*"#).unwrap());
+    LazyLock::new(|| Regex::new(r#"<(?:DATA|CODE|HOME|WORK|GAME|CONTRACT)>[^"'\n]*"#).unwrap());
+static PICTURE_DATE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\?v=[0-9]+").unwrap());
+static SECONDS: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\b[0-9]{10}\b").unwrap());
+static PASSWORD_HASH: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\$argon2id\$[A-Za-z0-9_+/=,.$-]+").unwrap());
 
 /// Real text and its mark: `("/tmp/x/data", "<DATA>")`.
 #[derive(Default)]
@@ -40,7 +45,14 @@ impl Marker {
 
     pub fn text(&self, text: &str) -> String {
         let marked = self.0.iter().fold(text.to_owned(), |text, (real, mark)| text.replace(real, mark));
-        let marked = PATH.replace_all(&marked, |path: &Captures<'_>| path[0].replace('\\', "/"));
+        let marked =
+            PATH.replace_all(&marked, |path: &Captures<'_>| path[0].replace("\\\\", "/").replace('\\', "/"));
+        let marked = PICTURE_DATE.replace_all(&marked, "?v=<TIME>");
+        let marked = SECONDS.replace_all(&marked, |seconds: &Captures<'_>| {
+            let date = seconds[0].parse().ok().and_then(|seconds| Timestamp::from_second(seconds).ok());
+            if is_now(date) { "<TIME>".to_owned() } else { seconds[0].to_owned() }
+        });
+        let marked = PASSWORD_HASH.replace_all(&marked, "<HASH>");
         let marked = ISO_DATE.replace_all(&marked, |date: &Captures<'_>| {
             let zone = date.get(3).map_or("Z", |zone| zone.as_str());
             let is_now = is_now(format!("{}T{}{zone}", &date[1], &date[2]).parse().ok());
@@ -86,4 +98,7 @@ fn a_date_of_today_is_marked_and_an_old_one_is_kept() {
     assert_eq!(marks.text("2025-01-02T03:04:05+00:00 /tmp/x/b"), "2025-01-02T03:04:05+00:00 <WORK>/b");
     let value = serde_json::json!({"elapsed": 12, "level": 40, "at": Timestamp::now().as_second()});
     assert_eq!(marks.value(&value), serde_json::json!({"elapsed": "<RANDOM>", "level": 40, "at": "<TIME>"}));
+    let seconds = Timestamp::now().as_second();
+    let text = format!("/a.png?v=12 {seconds} 1000000000 $argon2id$v=19$m=65536,t=3,p=4$c2FsdA$aGFzaA");
+    assert_eq!(marks.text(&text), "/a.png?v=<TIME> <TIME> 1000000000 <HASH>");
 }

@@ -1,6 +1,6 @@
 {
   "group": "launch",
-  "name": "session-swapped",
+  "name": "session-game",
   "route": "GET /games/session",
   "request": {
     "method": "GET",
@@ -16,19 +16,9 @@
     "game_key": "Comet Run (USA).cue",
     "system_id": "olddisc",
     "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
-    "session": 2,
+    "session": 1,
     "state": "foreground",
-    "kind": "game",
-    "background": [
-      {
-        "game_key": "demoapp",
-        "system_id": "demoapp",
-        "rom_path": "",
-        "session": 3,
-        "state": "background",
-        "kind": "app"
-      }
-    ]
+    "kind": "game"
   },
   "events": [],
   "files": {}

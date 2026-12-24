@@ -1,14 +1,13 @@
 {
   "group": "launch",
-  "name": "app-over-game",
-  "route": "POST /games/launch",
+  "name": "kill-app",
+  "route": "POST /games/kill",
   "request": {
     "method": "POST",
-    "path": "/api/games/launch",
+    "path": "/api/games/kill",
     "headers": {},
     "body": {
-      "system_id": "demoapp",
-      "game_key": "demoapp"
+      "session": 2
     }
   },
   "status": 200,
@@ -16,21 +15,16 @@
     "content-type": "application/json"
   },
   "body": {
-    "ok": true,
-    "game_key": "demoapp",
-    "resumed": false
+    "ok": true
   },
   "events": [
     {
-      "event": "standby:exit",
-      "data": {}
-    },
-    {
-      "event": "game:started",
+      "event": "game:finished",
       "data": {
         "game_key": "demoapp",
         "system_id": "demoapp",
-        "session": 3
+        "elapsed": "<RANDOM>",
+        "session": 2
       }
     }
   ],
@@ -46,8 +40,8 @@
         "<DATA>/emu/olddisc/Comet Run (USA).cue"
       ],
       "started_at": "<TIME>",
-      "state": "background",
-      "bg_since": "<TIME>",
+      "state": "foreground",
+      "bg_since": 0,
       "bg_total": "<RANDOM>",
       "boot_id": "<RANDOM>",
       "leader_start": "<RANDOM>",
@@ -61,22 +55,6 @@
           "launch_args": [
             "<CONTRACT>/python/fake_game.py",
             "<DATA>/emu/olddisc/Comet Run (USA).cue"
-          ],
-          "started_at": "<TIME>",
-          "state": "background",
-          "bg_since": "<TIME>",
-          "bg_total": "<RANDOM>",
-          "boot_id": "<RANDOM>",
-          "leader_start": "<RANDOM>"
-        },
-        {
-          "pgid": "<RANDOM>",
-          "game_key": "demoapp",
-          "system_id": "demoapp",
-          "exec_path": "<GAME>",
-          "rom_path": "",
-          "launch_args": [
-            "<CONTRACT>/python/fake_game.py"
           ],
           "started_at": "<TIME>",
           "state": "foreground",

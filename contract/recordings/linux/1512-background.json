@@ -19,7 +19,7 @@
         "game_key": "Comet Run (USA).cue",
         "system_id": "olddisc",
         "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
-        "session": 2,
+        "session": 1,
         "state": "background",
         "kind": "game"
       }
@@ -32,7 +32,7 @@
         "game_key": "Comet Run (USA).cue",
         "system_id": "olddisc",
         "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
-        "session": 2,
+        "session": 1,
         "state": "background",
         "kind": "game",
         "state_snapshot": {
@@ -41,7 +41,7 @@
               "game_key": "Comet Run (USA).cue",
               "system_id": "olddisc",
               "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
-              "session": 2,
+              "session": 1,
               "state": "background",
               "kind": "game"
             }

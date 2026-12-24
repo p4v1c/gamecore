@@ -7,7 +7,7 @@
     "path": "/api/games/foreground",
     "headers": {},
     "body": {
-      "session": 2
+      "session": 1
     }
   },
   "status": 200,
@@ -19,7 +19,7 @@
     "game_key": "Comet Run (USA).cue",
     "system_id": "olddisc",
     "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
-    "session": 2,
+    "session": 1,
     "state": "foreground",
     "kind": "game",
     "background": [
@@ -27,7 +27,7 @@
         "game_key": "demoapp",
         "system_id": "demoapp",
         "rom_path": "",
-        "session": 3,
+        "session": 2,
         "state": "background",
         "kind": "app"
       }
@@ -40,14 +40,14 @@
         "game_key": "demoapp",
         "system_id": "demoapp",
         "rom_path": "",
-        "session": 3,
+        "session": 2,
         "state": "background",
         "kind": "app",
         "state_snapshot": {
           "game_key": "Comet Run (USA).cue",
           "system_id": "olddisc",
           "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
-          "session": 2,
+          "session": 1,
           "state": "foreground",
           "kind": "game",
           "background": [
@@ -55,7 +55,7 @@
               "game_key": "demoapp",
               "system_id": "demoapp",
               "rom_path": "",
-              "session": 3,
+              "session": 2,
               "state": "background",
               "kind": "app"
             }
@@ -69,14 +69,14 @@
         "game_key": "Comet Run (USA).cue",
         "system_id": "olddisc",
         "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
-        "session": 2,
+        "session": 1,
         "state": "foreground",
         "kind": "game",
         "state_snapshot": {
           "game_key": "Comet Run (USA).cue",
           "system_id": "olddisc",
           "rom_path": "<DATA>/emu/olddisc/Comet Run (USA).cue",
-          "session": 2,
+          "session": 1,
           "state": "foreground",
           "kind": "game",
           "background": [
@@ -84,7 +84,7 @@
               "game_key": "demoapp",
               "system_id": "demoapp",
               "rom_path": "",
-              "session": 3,
+              "session": 2,
               "state": "background",
               "kind": "app"
             }

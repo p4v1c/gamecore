@@ -222,9 +222,33 @@ fn a_new_player_s_folder_gets_the_themes_and_the_program_folder_nothing() {
     let root = &app.paths.roots().root;
     theme(&root.join("themes"), "jelly", "1.0", "new");
     let before = fs::read_dir(root).unwrap().count();
-    // Until `packs` is written the tiles are refused: then it is tried again, and nothing is marked done.
-    let done = deliver(app).is_ok();
+    deliver(app).unwrap();
     assert!(app.paths.themes().join("jelly/theme.json").is_file());
-    assert_eq!(app.update.delivered.read().version == "v1.2.3", done);
+    assert_eq!(app.update.delivered.read().version, "v1.2.3");
     assert_eq!(fs::read_dir(root).unwrap().count(), before);
+}
+
+// spec 11 R94
+#[test]
+fn a_new_version_brings_its_tiles_once_and_a_removed_one_stays_off() {
+    let server = TestServer::start();
+    let app = &server.app;
+    let pack = app.paths.roots().root.join("catalog/tube");
+    fs::create_dir_all(&pack).unwrap();
+    let text = json!({"id": "tube", "kind": "app", "label": "Tube", "platform": "App", "color": "#ff0000",
+        "launch": {"path": "/bin/tube"}});
+    fs::write(pack.join("pack.json"), text.to_string()).unwrap();
+    let tiles = || crate::packs::tiles(app).unwrap().len();
+    deliver(app).unwrap();
+    assert_eq!(tiles(), 1);
+    crate::packs::remove_tiles(app, &[crate::foundation::ids::PackId::parse("tube").unwrap()]).unwrap();
+    app.update
+        .delivered
+        .change(|delivered| {
+            delivered.version.clear();
+            Ok(())
+        })
+        .unwrap();
+    deliver(app).unwrap();
+    assert_eq!(tiles(), 0);
 }

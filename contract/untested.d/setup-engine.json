@@ -51,7 +51,6 @@
     "11 R77": "until setup-linux and setup-windows: units on Linux, tasks on Windows",
     "11 R78": "until setup-linux: it knows the accounts",
     "11 R86": "no packages of a language are beside the program any more; the version before is kept whole, which the tests of the cut points show",
-    "11 R94": "until packs: `merge_grid` is theirs, called once for each version by backend/src/update",
     "11 R96": "until setup-linux: the rights of the helper",
     "11 R99": "until release: it compares a theme with the one of the last tag",
     "11 R102": "until setup-linux: the packages it installs",

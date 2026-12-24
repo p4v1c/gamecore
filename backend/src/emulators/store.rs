@@ -12,12 +12,14 @@ use std::{
     fs::{self, File, TryLockError},
     io,
     path::{Path, PathBuf},
+    thread,
+    time::Duration,
 };
 
 use jiff::ZonedDateTime;
 use platform::{crash_point, files};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
+use serde_json::{Map, Value, json};
 
 use super::{
     archive::{allow_writing, clear, files_of, safe_path},
@@ -32,6 +34,9 @@ const PREVIOUS: &str = ".prev";
 const RECEIPTS: &str = ".receipts";
 const JOURNAL: &str = "journal.json";
 const LOCK: &str = ".lock";
+/// A program we start on another thread holds our files too, for the instant before it becomes itself.
+const LOCK_TRIES: u32 = 10;
+const LOCK_WAIT: Duration = Duration::from_millis(50);
 
 /// What the last install of a part was.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -78,10 +83,14 @@ impl Store {
         fs::create_dir_all(root)?;
         // Only its existence and its lock matter: nothing is written in it.
         let lock = File::options().append(true).create(true).open(root.join(LOCK))?;
-        match lock.try_lock() {
-            Ok(()) => {}
-            Err(TryLockError::WouldBlock) => return Err(Error::conflict("another install is running")),
-            Err(TryLockError::Error(error)) => return Err(error.into()),
+        let mut tries = LOCK_TRIES;
+        while let Err(refused) = lock.try_lock() {
+            match refused {
+                TryLockError::WouldBlock if tries > 0 => thread::sleep(LOCK_WAIT),
+                TryLockError::WouldBlock => return Err(Error::conflict("another install is running")),
+                TryLockError::Error(error) => return Err(error.into()),
+            }
+            tries -= 1;
         }
         let store = Self { root: root.to_owned(), _lock: lock };
         store.recover()?;
@@ -234,6 +243,16 @@ impl Store {
         Ok(there.len())
     }
 
+    /// The Flatpak ids of a pack that had none of them: whichever is there later came with GameCore, and its
+    /// uninstaller may take it away.
+    pub fn remember_app(&self, app_ids: &[String]) -> Result<()> {
+        write_json(&app_file(&self.root, app_ids), &json!({"schema": 1, "app_ids": app_ids}))
+    }
+
+    pub fn forget_app(&self, app_ids: &[String]) -> Result<()> {
+        Ok(delete(&app_file(&self.root, app_ids))?)
+    }
+
     /// The folder a pack names, once its links are followed: a pack does not write outside `emulators/`.
     fn place(&self, dir: &str) -> Result<PathBuf> {
         let dest = self.root.join(safe_path(dir)?);
@@ -279,6 +298,11 @@ fn read_receipt_text(root: &Path, name: &str) -> Result<Option<Value>> {
 
 fn receipt_file(root: &Path, name: &str) -> PathBuf {
     root.join(RECEIPTS).join(format!("{name}.json"))
+}
+
+/// Packs that share an emulator have the same ids.
+fn app_file(root: &Path, app_ids: &[String]) -> PathBuf {
+    receipt_file(root, &format!("flatpak.{}", app_ids.first().map_or("", String::as_str)))
 }
 
 fn write_json(path: &Path, value: &impl Serialize) -> Result<()> {

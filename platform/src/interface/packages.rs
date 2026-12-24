@@ -25,9 +25,18 @@ pub trait Packages: Send + Sync {
     fn remove(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()>;
     /// The rules for the USB devices of a pack, which `gamecore-helper` reads in its own copy.
     fn write_usb_rules(&self, pack: &str, line: &mut dyn FnMut(&str)) -> Result<()>;
-    /// (major, minor) of Microsoft's C++ runtime, (0, 0) without it. `None`: this system needs none.
-    fn cpp_runtime(&self) -> Option<(u32, u32)>;
-    /// Runs Microsoft's installer. `Denied`: Windows would ask for permission in a window no pad can answer.
-    /// True: the PC wants a restart.
+    /// Microsoft's C++ runtime. `None`: this system needs none.
+    fn cpp_runtime(&self) -> Option<CppRuntime>;
+    /// Runs Microsoft's installer. True: the PC wants a restart.
     fn install_cpp_runtime(&self, installer: &Path) -> Result<bool>;
+    /// Lets a file we wrote be started. Windows asks for nothing.
+    fn allow_running(&self, file: &Path) -> Result<()>;
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CppRuntime {
+    /// (major, minor); (0, 0) when it is not there.
+    pub version: (u32, u32),
+    /// `false`: Windows would ask for permission in a window no pad can answer.
+    pub can_install: bool,
 }

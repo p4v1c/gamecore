@@ -246,4 +246,4 @@ fn unpacked(error: &dyn std::fmt::Display) -> Error {
 }
 
 #[cfg(test)]
-mod tests;
+pub mod tests;

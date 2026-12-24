@@ -1,8 +1,9 @@
 //! Linux: Flatpak applications, the system's packages through `gamecore-helper`.
 
 use std::{
+    fs::{self, Permissions},
     io::Read,
-    os::unix::process::CommandExt,
+    os::unix::{fs::PermissionsExt, process::CommandExt},
     path::Path,
     process::{Child, Command, Stdio},
     sync::{Mutex, PoisonError, mpsc},
@@ -13,7 +14,7 @@ use std::{
 use rustix::process::{Pid, Signal, kill_process_group};
 
 use super::session;
-use crate::{Error, PackageSource, Packages, Result, ask};
+use crate::{CppRuntime, Error, PackageSource, Packages, Result, ask};
 
 /// Flathub as a source of this account. The server is a service: the system refuses its other installs,
 /// which are for someone sitting at the screen.
@@ -200,12 +201,16 @@ impl Packages for LinuxPackages {
         self.helper("udev", pack, line)
     }
 
-    fn cpp_runtime(&self) -> Option<(u32, u32)> {
+    fn cpp_runtime(&self) -> Option<CppRuntime> {
         None
     }
 
     fn install_cpp_runtime(&self, _installer: &Path) -> Result<bool> {
         Err(Error::Unavailable)
+    }
+
+    fn allow_running(&self, file: &Path) -> Result<()> {
+        Ok(fs::set_permissions(file, Permissions::from_mode(0o755))?)
     }
 }
 

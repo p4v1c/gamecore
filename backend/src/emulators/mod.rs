@@ -4,8 +4,11 @@
 mod archive;
 mod builds;
 mod glob;
+mod parts;
+mod programs;
 mod routes;
 mod store;
+mod web;
 
 use std::process::ExitCode;
 
@@ -18,7 +21,10 @@ use crate::{
 pub use routes::routes;
 
 #[derive(Default)]
-pub struct State {}
+pub struct State {
+    #[cfg(any(test, feature = "fake"))]
+    web: web::Pretended,
+}
 
 impl State {
     pub fn new(_paths: &Paths) -> Self {

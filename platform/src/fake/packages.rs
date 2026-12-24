@@ -6,7 +6,7 @@ use std::{
 };
 
 use super::controls::{Controls, lock};
-use crate::{PackageSource, Packages, Result};
+use crate::{CppRuntime, PackageSource, Packages, Result};
 
 pub struct FakePackages {
     controls: Arc<Controls>,
@@ -55,12 +55,16 @@ impl Packages for FakePackages {
         Ok(())
     }
 
-    fn cpp_runtime(&self) -> Option<(u32, u32)> {
+    fn cpp_runtime(&self) -> Option<CppRuntime> {
         None
     }
 
     fn install_cpp_runtime(&self, _installer: &Path) -> Result<bool> {
         self.controls.act("packages", "install the C++ runtime")?;
         Ok(false)
+    }
+
+    fn allow_running(&self, _file: &Path) -> Result<()> {
+        Ok(())
     }
 }

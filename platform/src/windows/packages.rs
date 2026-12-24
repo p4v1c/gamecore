@@ -11,7 +11,7 @@ use windows::{
     core::{PCWSTR, w},
 };
 
-use crate::{Error, PackageSource, Packages, Result, ask};
+use crate::{CppRuntime, Error, PackageSource, Packages, Result, ask};
 
 /// Microsoft documents the second one, its installer writes both.
 const RUNTIME_KEYS: [PCWSTR; 2] = [
@@ -52,25 +52,30 @@ impl Packages for WindowsPackages {
         Ok(())
     }
 
-    fn cpp_runtime(&self) -> Option<(u32, u32)> {
+    fn cpp_runtime(&self) -> Option<CppRuntime> {
         let version = |key| {
             let is_installed = number(key, w!("Installed"))? != 0;
             is_installed.then_some((number(key, w!("Major"))?, number(key, w!("Minor"))?))
         };
-        Some(RUNTIME_KEYS.into_iter().find_map(version).unwrap_or_default())
+        // SAFETY: takes nothing and only reads this process's own token.
+        let can_install = unsafe { IsUserAnAdmin() }.as_bool();
+        Some(CppRuntime {
+            version: RUNTIME_KEYS.into_iter().find_map(version).unwrap_or_default(),
+            can_install,
+        })
     }
 
     fn install_cpp_runtime(&self, installer: &Path) -> Result<bool> {
-        // SAFETY: takes nothing and only reads this process's own token.
-        if !unsafe { IsUserAnAdmin() }.as_bool() {
-            return Err(Error::Denied);
-        }
         let answer = ask(Command::new(installer).args(["/install", "/quiet", "/norestart"]), SETUP_LIMIT)?;
         match answer.code {
             Some(DONE | DONE_BEFORE) => Ok(false),
             Some(code) if DONE_AFTER_RESTART.contains(&code) => Ok(true),
             code => Err(Error::other(format!("code {}", code.unwrap_or(-1)))),
         }
+    }
+
+    fn allow_running(&self, _file: &Path) -> Result<()> {
+        Ok(())
     }
 }
 

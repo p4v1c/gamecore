@@ -8,14 +8,19 @@ use zip::{ZipWriter, write::SimpleFileOptions};
 
 use super::*;
 
-fn zipped(folder: &TempDir, files: &[(&str, &str)]) -> PathBuf {
-    let path = folder.path().join("archive.zip");
-    let mut zip = ZipWriter::new(File::create(&path).unwrap());
+/// The bytes of a zip.
+pub fn zip_of(files: &[(&str, &str)]) -> Vec<u8> {
+    let mut zip = ZipWriter::new(io::Cursor::new(Vec::new()));
     for (name, text) in files {
         zip.start_file(*name, SimpleFileOptions::default()).unwrap();
         zip.write_all(text.as_bytes()).unwrap();
     }
-    zip.finish().unwrap();
+    zip.finish().unwrap().into_inner()
+}
+
+fn zipped(folder: &TempDir, files: &[(&str, &str)]) -> PathBuf {
+    let path = folder.path().join("archive.zip");
+    fs::write(&path, zip_of(files)).unwrap();
     path
 }
 

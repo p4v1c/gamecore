@@ -282,6 +282,10 @@ async fn follow(app: &App, capture: &Capture, session: &Session, socket: &mut We
                 Ok((device, event)) if device == session.pad.device => match event {
                     PadEvent::Gone => break "no input left",
                     PadEvent::Raw(input) => {
+                        let pads = app.machine.pad_reader.pads();
+                        if let Some(pad) = pads.into_iter().find(|pad| pad.device == device) {
+                            presses.rest = pad.rest;
+                        }
                         for press in presses.hear(&input) {
                             say(socket, "input", json!(press)).await?;
                         }

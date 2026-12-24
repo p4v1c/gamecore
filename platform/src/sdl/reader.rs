@@ -27,7 +27,7 @@ const LOOK_EVERY: Duration = Duration::from_millis(8);
 /// The same without a pad: only an arrival is waited for.
 const LOOK_FOR_PADS_EVERY: Duration = Duration::from_millis(100);
 /// SDL and the kernel refresh a battery at each report; it changes over minutes.
-const BATTERY_EVERY: Duration = Duration::from_secs(5);
+const REFRESH_EVERY: Duration = Duration::from_secs(5);
 /// Fewer buttons than that is no pad: a pedal, a throttle.
 const LEAST_BUTTONS: c_int = 4;
 /// `SDL_CONTROLLER_BINDTYPE_BUTTON`.
@@ -85,7 +85,7 @@ fn start(facts: &dyn PadFacts) -> Result<Sdl2> {
 
 impl Reader {
     fn read_for_ever(&mut self) {
-        let mut next_battery = Instant::now();
+        let mut next_refresh = Instant::now();
         let mut event = EventBytes::default();
         loop {
             let new_mappings = lock(&self.shared.new_mappings).take();
@@ -97,9 +97,9 @@ impl Reader {
                     self.handle(event);
                 }
             }
-            if Instant::now() >= next_battery {
-                next_battery = Instant::now() + BATTERY_EVERY;
-                self.read_batteries();
+            if Instant::now() >= next_refresh {
+                next_refresh = Instant::now() + REFRESH_EVERY;
+                self.refresh();
             }
             thread::sleep(if self.open.is_empty() { LOOK_FOR_PADS_EVERY } else { LOOK_EVERY });
         }
@@ -214,11 +214,6 @@ impl Reader {
         let guid = (sdl.guid_at)(index);
         let buttons = (sdl.buttons)(joystick);
         let axes = (sdl.axes)(joystick).max(0);
-        let rest = (0..axes).map(|axis| {
-            let mut value = 0;
-            (sdl.rest)(joystick, axis, &mut value);
-            value
-        });
         let small = |count: c_int| u8::try_from(count.max(0)).unwrap_or(u8::MAX);
         let path = sdl.path(joystick);
         // The kernel's own number where there is one: the order of the pads is then the one of the system,
@@ -235,7 +230,7 @@ impl Reader {
             has_guide: controller.is_some_and(|it| (sdl.has_button)(it, c_int::from(GUIDE)) != 0),
             guid: without_checksum(&guid.to_hex()),
             counts: Counts { buttons: small(buttons), axes: small(axes), hats: small((sdl.hats)(joystick)) },
-            rest: rest.collect(),
+            rest: self.rest_of(joystick),
             path,
             xinput_slot: (guid.0[14] == XINPUT)
                 .then(|| u8::try_from((sdl.player_index)(joystick)).ok())
@@ -270,15 +265,28 @@ impl Reader {
         unsafe { (self.sdl.close_joystick)(joystick) };
     }
 
-    fn read_batteries(&self) {
+    /// The charge, and where the axes rest: SDL corrects that with the first report of a pad, which is late for
+    /// those that say nothing until they are touched.
+    fn refresh(&self) {
         let mut pads = self.shared.snapshot();
         for pad in &mut pads {
             let open = self.open.values().find(|open| open.device == pad.device);
             if let Some(open) = open {
                 pad.battery = self.battery_of(pad, open.joystick);
+                pad.rest = self.rest_of(open.joystick);
                 self.shared.keep(pad.clone());
             }
         }
+    }
+
+    fn rest_of(&self, joystick: &Joystick) -> Vec<i16> {
+        let axes = (self.sdl.axes)(joystick).max(0);
+        let rest = (0..axes).map(|axis| {
+            let mut value = 0;
+            (self.sdl.rest)(joystick, axis, &mut value);
+            value
+        });
+        rest.collect()
     }
 
     fn battery_of(&self, pad: &PadInfo, joystick: &Joystick) -> Option<Battery> {

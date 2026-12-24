@@ -279,8 +279,9 @@ pub struct Press {
 /// Turns what one pad says into presses.
 pub struct Presses {
     device: DeviceId,
-    /// Where each axis rests: a trigger rests at an end, a stick in the middle.
-    rest: Vec<i16>,
+    /// Where each axis rests: a trigger rests at an end, a stick in the middle. Read again while the wizard
+    /// runs: SDL only knows it after the first movement of some pads.
+    pub rest: Vec<i16>,
     held: HashMap<(Part, u8), Press>,
 }
 

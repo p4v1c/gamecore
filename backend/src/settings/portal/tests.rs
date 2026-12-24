@@ -1,6 +1,6 @@
 use std::fs;
 
-use axum::http::Method;
+use axum::http::{Method, StatusCode};
 use serde_json::json;
 
 use super::*;

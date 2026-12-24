@@ -1,6 +1,7 @@
 //! What every feature stands on: folders, settings files, the database, events, errors, logs, downloads and
 //! the workers that may block. Nothing here knows a feature's rules.
 
+pub mod child_lines;
 pub mod config;
 pub mod database;
 pub mod download;

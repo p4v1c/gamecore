@@ -44,7 +44,7 @@ impl Cache {
 
 /// Only `assets/<name>-<8 characters>.<ext>`: `covers/Pokemon - Sapphire.png` looks the same elsewhere.
 pub fn cache_of_interface(file: &str) -> Cache {
-    if file == "index.html" {
+    if ["index.html", "cover.html", "overlay.html"].contains(&file) {
         return Cache::Never;
     }
     let has_hash =
@@ -75,6 +75,9 @@ fn content_type(path: &Path) -> &'static str {
         ".jpg" | ".jpeg" => "image/jpeg",
         ".webp" => "image/webp",
         ".gif" => "image/gif",
+        ".bmp" => "image/bmp",
+        ".pdf" => "application/pdf",
+        ".zip" => "application/zip",
         ".woff2" => "font/woff2",
         ".woff" => "font/woff",
         ".ttf" => "font/ttf",

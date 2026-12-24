@@ -2,10 +2,7 @@
 
 use std::{fs, time::Duration};
 
-use axum::{
-    http::{Method, StatusCode},
-    response::IntoResponse,
-};
+use axum::http::{Method, StatusCode};
 use futures_util::StreamExt;
 use serde_json::{Value, json};
 use tokio::{io::AsyncWriteExt, net::TcpStream, time::timeout};
@@ -14,10 +11,7 @@ use tokio_tungstenite::{
 };
 
 use super::testing::TestServer;
-use crate::{
-    App, boot,
-    foundation::{Error, Event},
-};
+use crate::{App, boot, foundation::Event};
 
 const SOON: Duration = Duration::from_secs(10);
 
@@ -56,16 +50,6 @@ async fn what_axum_refuses_by_itself_is_answered_like_the_rest() {
     assert_eq!(answer.status, StatusCode::PAYLOAD_TOO_LARGE);
     assert!(answer.json()["detail"].is_string());
     assert_eq!(ask(&server, Method::GET, "/covers/%FF").await, refusal(404, "Not Found"));
-}
-
-#[tokio::test]
-async fn a_route_that_is_not_written_says_so() {
-    // Not asked of a route: each one is written some day.
-    let answer = Error::not_ready().into_response();
-    assert_eq!(answer.status(), StatusCode::SERVICE_UNAVAILABLE);
-    let body = axum::body::to_bytes(answer.into_body(), 1024).await.unwrap();
-    let body: Value = serde_json::from_slice(&body).unwrap();
-    assert_eq!(body, json!({"detail": "This part of GameCore is not ready yet."}));
 }
 
 // spec 01 R5, R6, R7
@@ -111,16 +95,20 @@ async fn files_are_sent_with_what_a_browser_may_keep() {
     let server = TestServer::start();
     let page = server.app.paths.interface();
     fs::create_dir_all(page.join("assets")).unwrap();
-    fs::write(page.join("index.html"), "<html>").unwrap();
+    for name in ["index.html", "cover.html", "overlay.html"] {
+        fs::write(page.join(name), format!("<html>{name}")).unwrap();
+    }
     fs::write(page.join("assets/index-B1xY_9-a.js"), "run()").unwrap();
     let cover = server.app.paths.covers().join("Pokémon - Sapphire.png");
     fs::write(&cover, "0123456789").unwrap();
 
-    for path in ["/", "/index.html", "/cover", "/overlay"] {
+    for (path, name) in
+        [("/", "index"), ("/index.html", "index"), ("/cover", "cover"), ("/overlay", "overlay")]
+    {
         let answer = server.get(path).await;
         assert_eq!(
             (&answer.body[..], answer.header("cache-control")),
-            (&b"<html>"[..], "no-store"),
+            (format!("<html>{name}.html").as_bytes(), "no-store"),
             "{path}"
         );
         assert_eq!(answer.header("content-type"), "text/html; charset=utf-8");

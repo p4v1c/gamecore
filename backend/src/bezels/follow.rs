@@ -6,7 +6,7 @@
 use std::{sync::Arc, time::Duration};
 
 use platform::{BezelEnd, BezelEvent, BezelWatch, BezelWindow, Cancel, Rect};
-use serde_json::{Value, json};
+use serde_json::json;
 use tokio::{sync::mpsc, time::sleep};
 
 use super::{
@@ -81,12 +81,7 @@ pub async fn attach_running(app: App) {
 /// What is drawn at this moment, for a page that has just connected.
 // ponytail: on a desktop, a page that connects while another window is active draws until the game has it again.
 pub fn shown(app: &App) -> Option<Event> {
-    lock(&app.bezels.shown).as_ref().map(|(_, data)| news("bezel:show", data.clone()))
-}
-
-// ponytail: names in text until `events.rs` has them: only its owner may add a variant.
-fn news(name: &str, data: Value) -> Event {
-    Event::Addon { name: name.to_owned(), data }
+    lock(&app.bezels.shown).as_ref().map(|(_, data)| Event::BezelShow(data.clone()))
 }
 
 /// Undoes what a follow leaves behind, however it ends: the server may drop it at any `await`.
@@ -107,7 +102,7 @@ impl Followed<'_> {
         let mut shown = lock(&self.app.bezels.shown);
         let data = json!({"system_id": placed.system_id, "rect": placed.hole, "asset": placed.asset,
             "source": placed.source, "space": {"w": space.w, "h": space.h}});
-        self.app.events.send(&news("bezel:show", data.clone()));
+        self.app.events.send(&Event::BezelShow(data.clone()));
         *shown = Some((self.run, data));
     }
 
@@ -115,7 +110,7 @@ impl Followed<'_> {
     fn hide(&self) {
         let mut shown = lock(&self.app.bezels.shown);
         if shown.take_if(|(run, _)| *run == self.run).is_some() {
-            self.app.events.send(&news("bezel:stop", json!({})));
+            self.app.events.send(&Event::BezelStop {});
         }
     }
 }
@@ -267,9 +262,7 @@ impl Followed<'_> {
                 Some(News::End(end)) => return Ok(end?),
                 Some(_) if !is_in_front() => return Ok(BezelEnd::Cancelled),
                 Some(News::Ready) => self.show(&plan.placed, plan.space),
-                Some(News::Focus(is_active)) => {
-                    self.app.events.send(&news_of_focus(is_active));
-                }
+                Some(News::Focus(active)) => self.app.events.send(&Event::BezelFocus { active }),
                 Some(News::Seen(seen)) => {
                     samples.push(seen);
                     let [first, second] = samples[..] else { continue };
@@ -302,10 +295,6 @@ impl Followed<'_> {
             .ok()?
             .then_some(seen)
     }
-}
-
-fn news_of_focus(is_active: bool) -> Event {
-    news("bezel:focus", json!({"active": is_active}))
 }
 
 #[cfg(test)]

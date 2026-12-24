@@ -66,6 +66,15 @@ impl Config {
         let port = |name: &str, default| text(name).parse().unwrap_or(default);
         let is_on = |name: &str| ["1", "true", "yes", "on"].contains(&text(name).to_lowercase().as_str());
 
+        let number = |name: &str| -> Option<f64> {
+            let written = text(name);
+            let number = written.parse().ok();
+            if number.is_none() && !written.is_empty() {
+                log::warn!("{name} is not a number, and is ignored: {written}");
+            }
+            number
+        };
+
         let version = version.trim();
         let mut scraper_languages =
             list(&variable("GAMECORE_SCRAPER_LANG").unwrap_or_else(|| "en,fr".to_owned()));
@@ -87,7 +96,7 @@ impl Config {
             screenscraper_user: secret("SCREENSCRAPER_USER"),
             screenscraper_password: secret("SCREENSCRAPER_PASSWORD"),
             catalog_url: text("GAMECORE_CATALOG_URL"),
-            standby_video_cap_gb: text("GAMECORE_STANDBY_VIDEO_CAP_GB").parse().ok(),
+            standby_video_cap_gb: number("GAMECORE_STANDBY_VIDEO_CAP_GB"),
             warm_media: list(&variable("GAMECORE_WARM_MEDIA").unwrap_or_else(|| WARM_MEDIA.to_owned())),
             builds_media_index: text("GAMECORE_MEDIA_INDEX") != "0",
         }

@@ -1,28 +1,23 @@
 //! Runs `gamecore-setup update` and sends its lines to the page. It fetches and checks; the part that
 //! replaces this server is started by it, and outlives both.
 
-use std::{
-    io::{BufRead, BufReader, Read},
-    path::Path,
-    process::{Child, Command, Stdio},
-    sync::{atomic::Ordering, mpsc},
-    thread,
-    time::{Duration, Instant},
-};
+use std::{path::Path, process::Command, sync::atomic::Ordering, time::Duration};
 
-use platform::{Os, files};
+use platform::files;
 use serde::{Deserialize, Serialize};
 
 use crate::{
     App,
-    foundation::{Error, Event, errors::Result},
+    foundation::{
+        Error, Event,
+        child_lines::{Ended, follow},
+        errors::Result,
+    },
 };
 
 /// `gamecore-setup update` ends by itself before: an hour for the download, 5 minutes for a game that is still
 /// played, 10 for the second half to be ready. Shorter, "aborted" would be said of an update that goes on.
 const LIMIT: Duration = Duration::from_secs(90 * 60);
-/// For what a program that has ended left in its pipe.
-const LAST_WORDS: Duration = Duration::from_millis(500);
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct Status {
@@ -58,11 +53,7 @@ fn not_installed(path: &Path, version: &str) -> Option<String> {
 }
 
 pub fn start(app: &App) -> Result<()> {
-    let name = match app.machine.capabilities.system {
-        Os::Linux => "gamecore-setup",
-        Os::Windows => "gamecore-setup.exe",
-    };
-    let program = app.paths.roots().root.join("bin").join(name);
+    let program = app.paths.setup_program();
     if !program.is_file() {
         return Err(Error::not_found(format!("Update script not found: {}", program.display())));
     }
@@ -78,11 +69,18 @@ pub(super) fn start_command(app: &App, command: Command, limit: Duration) -> Res
     let app = app.clone();
     tokio::spawn(async move {
         let inside = app.clone();
-        let work = move || Ok::<_, Error>(follow(command, limit, &|line| tell(&inside, line)));
+        let work = move || {
+            let screens = inside.events.flow();
+            let on_line = |line| {
+                log::info!("update: {line}");
+                screens.send(&Event::UpdateLog { line });
+            };
+            Ok::<_, Error>(follow(command, limit, &on_line))
+        };
         let ended = app.workers.run("update", limit + Duration::from_secs(30), work).await;
         let code = match ended {
             Ok(Ended::Code(code)) => code,
-            Ok(Ended::TooLong) => {
+            Ok(Ended::TooLate) => {
                 tell(&app, format!("[ERROR] Update timed out after {}s — aborted.", limit.as_secs()));
                 -1
             }
@@ -105,55 +103,4 @@ pub(super) fn start_command(app: &App, command: Command, limit: Duration) -> Res
 fn tell(app: &App, line: String) {
     log::info!("update: {line}");
     app.events.send(&Event::UpdateLog { line });
-}
-
-enum Ended {
-    Code(i32),
-    TooLong,
-    NotStarted(String),
-}
-
-/// The limit is for reading and for waiting together: a program that hangs never closes its pipe.
-fn follow(mut command: Command, limit: Duration, on_line: &dyn Fn(String)) -> Ended {
-    command.stdin(Stdio::null()).stdout(Stdio::piped()).stderr(Stdio::piped());
-    let mut child = match command.spawn() {
-        Ok(child) => child,
-        Err(error) => return Ended::NotStarted(error.to_string()),
-    };
-    let (lines, heard) = mpsc::channel();
-    read(child.stdout.take(), lines.clone());
-    read(child.stderr.take(), lines);
-    let end = Instant::now() + limit;
-    loop {
-        match heard.recv_timeout(Duration::from_millis(100)) {
-            Ok(line) => on_line(line),
-            Err(mpsc::RecvTimeoutError::Timeout) => {}
-            Err(mpsc::RecvTimeoutError::Disconnected) => thread::sleep(Duration::from_millis(20)),
-        }
-        if let Ok(Some(status)) = child.try_wait() {
-            while let Ok(line) = heard.recv_timeout(LAST_WORDS) {
-                on_line(line);
-            }
-            return Ended::Code(status.code().unwrap_or(-1));
-        }
-        if Instant::now() > end {
-            end_it(&mut child);
-            return Ended::TooLong;
-        }
-    }
-}
-
-/// Alone: until it hands over it starts nobody, and what it hands over to must live on.
-fn end_it(child: &mut Child) {
-    let _ = child.kill();
-    let _ = child.wait();
-}
-
-fn read(pipe: Option<impl Read + Send + 'static>, lines: mpsc::Sender<String>) {
-    thread::spawn(move || {
-        let Some(pipe) = pipe else { return };
-        for line in BufReader::new(pipe).split(b'\n').map_while(std::io::Result::ok) {
-            let _ = lines.send(String::from_utf8_lossy(&line).trim_end().to_owned());
-        }
-    });
 }

@@ -1,5 +1,9 @@
 //! Covers, pictures, clips and texts of the games: found, encoded, kept and fetched ahead. Spec 03.
 
+pub mod content;
+pub mod encode;
+pub mod kinds;
+pub mod matching;
 mod routes;
 
 use std::process::ExitCode;

@@ -105,7 +105,7 @@ pub fn act_on_preset(app: &App, system: &SystemId, rom: &str, action: &str) -> R
         return Err(Error::not_found("No shipped profile for this game"));
     }
     if action == "remove" {
-        title.dismiss()?
+        title.dismiss(app)?
     } else {
         title.bring_back(app, &Deadline::after(WRITE))?
     }

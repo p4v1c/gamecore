@@ -27,7 +27,7 @@ use crate::{
     App,
     foundation::{Error, GameKey, RunId, errors::Result, text},
     launch::{self, SessionRow},
-    packs::{LaunchPlan, PlanKind},
+    packs::{self, LaunchPlan, PlanKind},
 };
 
 /// Windows tries a file another program holds for two seconds, and one game may need several.
@@ -180,6 +180,14 @@ pub fn place(app: &App, run: RunId, plan: &LaunchPlan, profile: &Profile) -> Res
     let folder = root.join(profile.id.as_str()).join(&declared.folder);
     fs::create_dir_all(&folder)?;
     let folders = usable_folders(&declared, plan)?;
+    if declared.port_folder.is_none() {
+        // The text of a pack was checked as it was read. A link on this disk can only be seen now. The folder
+        // itself may be one, to the owner's other disk.
+        let files = declared.options.iter().map(|wanted| wanted.option.file.as_path());
+        for above in files.chain(folders.iter().map(|(path, _)| *path)).filter_map(Path::parent) {
+            packs::check_place(app, above)?;
+        }
+    }
 
     entry.games.retain(|game| game.run != run);
     entry.games.push(PlacedGame { run, game: plan.game.clone() });
@@ -192,7 +200,11 @@ pub fn place(app: &App, run: RunId, plan: &LaunchPlan, profile: &Profile) -> Res
     let placed = (|| {
         let options = declared.options.iter();
         let options = options.map(|wanted| Ok((wanted.option.clone(), wanted.value_in(&folder)?)));
-        save_options::place(&app.profiles.own_values, &options.collect::<Result<Vec<_>>>()?)?;
+        let options = options.collect::<Result<Vec<_>>>()?;
+        {
+            let _alone = packs::settings_alone(app);
+            save_options::place(&app.profiles.own_values, &options)?;
+        }
         for (path, name) in folders {
             save_folders::place(path, &folder.join(name), &root)?;
         }
@@ -282,7 +294,10 @@ fn keep_only(app: &App, still_there: impl Fn(&[PlacedGame]) -> Vec<PlacedGame>) 
 
 fn undo(app: &App, placed: &Placed) -> Result<()> {
     let root = root(app)?;
-    let mut answer = save_options::give_back(&app.profiles.own_values, &placed.options);
+    let mut answer = {
+        let _alone = packs::settings_alone(app);
+        save_options::give_back(&app.profiles.own_values, &placed.options)
+    };
     for folder in &placed.folders {
         answer = answer.and(save_folders::give_back(folder, &root));
     }

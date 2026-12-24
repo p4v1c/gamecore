@@ -8,7 +8,6 @@ use std::{
 };
 
 use platform::files;
-use sha1::{Digest, Sha1};
 
 use super::{
     pack_paths::{config_folder, expand, plain},
@@ -18,6 +17,7 @@ use crate::{
     App,
     foundation::{PackId, SystemId, errors::Result, text},
     packs::{self, LaunchPlan, Pack, PackKind, PlacedSaves, PlanKind, PortScript, ProfileSaves, SaveKey},
+    ports,
 };
 
 /// The folder of who plays, in the options of a pack.
@@ -130,7 +130,7 @@ fn of_port(system: &SystemId, port: &PortScript) -> Declared {
     let system = system.as_str().to_lowercase();
     let folder = |path: &PathBuf| DeclaredFolder {
         path: path.clone(),
-        name: port_folder_name(path),
+        name: ports::save_folder_name(path),
         is_optional: false,
     };
     let script = name_of(&port.path);
@@ -143,14 +143,6 @@ fn of_port(system: &SystemId, port: &PortScript) -> Declared {
         empty_save: None,
         port_folder: Some(text::stem(&script).into()),
     }
-}
-
-/// Readable, and two ports whose folders are both called `saves` get one each. On the players' disks: the
-/// spelling never changes.
-fn port_folder_name(path: &Path) -> String {
-    let digest = Sha1::digest(files::path_identity(path).as_bytes());
-    let digits: String = digest.iter().take(4).map(|byte| format!("{byte:02x}")).collect();
-    format!("{}-{digits}", name_of(path))
 }
 
 fn name_of(path: &Path) -> String {
@@ -280,7 +272,7 @@ mod tests {
     #[test]
     fn the_folder_of_a_port_keeps_its_name() {
         let path = Path::new("/home/player/Games/Uncharted/saves");
-        assert_eq!(port_folder_name(path), "saves-d6193084");
+        assert_eq!(ports::save_folder_name(path), "saves-d6193084");
     }
 
     // spec 04 R36

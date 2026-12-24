@@ -94,10 +94,12 @@ struct Named {
 
 async fn switch(State(app): State<App>, JsonBody(asked): JsonBody<Named>) -> Result<Json<Profile>> {
     refuse_longer("id", Some(&asked.id), LONGEST_ID)?;
-    // A launch that places saves now ends first: it is on the screen, and refuses the switch.
+    // Under the lock of the saves: a launch that comes now places those of whoever plays after this.
     let held = placement::lock(&app).await?;
     let switch = move |app: &App| {
         let _held = held;
+        // Its saves may be placed already, and `session` does not show it yet.
+        launch::check_free(app)?;
         people::switch(app, &asked.id, launch::session(app))
     };
     work(&app, "profiles", switch).await.map(Json)
@@ -130,6 +132,7 @@ async fn remove(State(app): State<App>, Path(id): Path<String>) -> Result<Json<V
     let held = placement::lock(&app).await?;
     let delete = move |app: &App| {
         let _held = held;
+        launch::check_free(app)?;
         people::delete(app, &id, launch::session(app))
     };
     Ok(Json(json!({"active": work(&app, "profiles", delete).await?})))

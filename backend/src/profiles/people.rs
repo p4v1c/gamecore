@@ -10,7 +10,7 @@ use super::{
 };
 use crate::{
     App, controllers,
-    foundation::{Error, Event, errors::Result, log_files::mask_mac, paths},
+    foundation::{Error, Event, errors::Result, log_files::mask_mac},
     launch::{SessionKind, SessionView},
     themes,
 };
@@ -92,7 +92,8 @@ pub fn create(app: &App, name: &str, color: Option<String>, avatar: Option<Strin
 }
 
 pub fn update(app: &App, id: &str, edit: Edit) -> Result<Profile> {
-    let is_theme_usable = edit.theme.as_ref().is_none_or(|theme| is_usable(app, theme.as_deref()));
+    let is_theme_usable =
+        edit.theme.as_ref().is_none_or(|theme| themes::check(app, theme.as_deref()).is_ok());
     let is_theme_sent = edit.theme.is_some();
     let (changed, is_active) = change(app, |book| {
         book.find(id)?;
@@ -122,14 +123,6 @@ pub fn update(app: &App, id: &str, edit: Edit) -> Result<Profile> {
     }
     announce(app, false);
     Ok(changed)
-}
-
-// ponytail: only looks for the theme's files; `themes` knows whether it loads, and refuses it then.
-fn is_usable(app: &App, theme: Option<&str>) -> bool {
-    theme.is_none_or(|id| {
-        !id.contains(['/', '\\'])
-            && paths::existing_inside(&app.paths.themes(), &format!("{id}/theme.json")).is_some()
-    })
 }
 
 /// Removes the record only: the saves and the hours of that person stay on the disk.

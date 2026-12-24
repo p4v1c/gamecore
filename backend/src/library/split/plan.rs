@@ -15,6 +15,7 @@ use super::console;
 use crate::{
     foundation::{PackId, errors::Result, paths::Paths, text},
     library::{games, ids, ids::names},
+    media,
     packs::Pack,
 };
 
@@ -209,7 +210,11 @@ fn filed_under(paths: &Paths, old: &PackId, new: &Pack, rom: &Path, name: &str) 
         add(paths.covers(), format!("{stem}{suffix}"), "cover");
     }
     add(paths.metadata(), format!("{stem}.json"), "metadata");
-    add(paths.media(), names::media_key(name), "media");
+    // As the present editions named it, and as this one does.
+    let folders = BTreeSet::from([names::media_key(name), media::folder_name(name)]);
+    for folder in folders {
+        add(paths.media(), folder, "media");
+    }
     let kind = new.per_game.as_ref().and_then(|settings| settings.key);
     if let Some(id) = ids::read(None, kind, rom, &ids::Checksums::default()).game_id {
         add(paths.per_game(), format!("{id}.json"), "per-game");

@@ -1,6 +1,43 @@
-//! Linux: bezel window. Not written yet: every answer is "unavailable".
+//! Linux: finds the window of a game, keeps it under its bezel and says when it goes. Spec 05 §1.12.
 
-use crate::{BezelEnd, BezelEvent, BezelWatch, BezelWindow, Cancel, Error, Result};
+mod desk;
+#[cfg(test)]
+mod tests;
+
+use std::time::Duration;
+
+use crate::{BezelEnd, BezelEvent, BezelWatch, BezelWindow, Cancel, Picture, Rect, Result};
+use desk::X11Desk;
+
+const LOOK_EVERY: Duration = Duration::from_millis(500);
+/// A window that has just come still changes its own size.
+const SETTLES: Duration = Duration::from_millis(500);
+/// For the window manager to do what it was asked.
+const OBEYS: Duration = Duration::from_millis(200);
+const TURN: Duration = Duration::from_millis(100);
+/// Counting the windows reads the whole list: once a second.
+const TURNS_TO_COUNT: u32 = 10;
+/// Focus passes through other windows for a moment at a start or a resume.
+const TURNS_AWAY: u32 = 3;
+
+/// What is asked of the display. The tests have one without a screen.
+trait Desk {
+    /// The windows of these classes, without dialogs nor those of a suspended game.
+    fn windows_of(&self, classes: &[String]) -> Result<Vec<u32>>;
+    /// The classes of all windows, for the log.
+    fn classes_shown(&self) -> Vec<String>;
+    fn is_active(&self, classes: &[String]) -> Result<bool>;
+    /// `None`: the window is gone.
+    fn place(&self, window: u32) -> Result<Option<Rect>>;
+    fn screen(&self) -> Result<Rect>;
+    /// Out of full screen, without decorations, there.
+    fn put(&self, window: u32, at: Rect) -> Result<()>;
+    fn ask_fullscreen(&self, window: u32) -> Result<()>;
+    /// Lets the window be read under what covers it.
+    fn uncover(&self, window: u32) -> Result<()>;
+    fn picture(&self, window: u32) -> Result<Picture>;
+    fn wait(&self, time: Duration);
+}
 
 #[derive(Default)]
 pub struct LinuxBezelWindow;
@@ -8,10 +45,97 @@ pub struct LinuxBezelWindow;
 impl BezelWindow for LinuxBezelWindow {
     fn watch(
         &self,
-        _watch: &BezelWatch,
-        _cancel: &Cancel,
-        _report: &mut dyn FnMut(BezelEvent),
+        watch: &BezelWatch,
+        cancel: &Cancel,
+        report: &mut dyn FnMut(BezelEvent),
     ) -> Result<BezelEnd> {
-        Err(Error::Unavailable)
+        follow(&X11Desk::open()?, watch, cancel, report)
     }
+}
+
+fn follow(
+    desk: &dyn Desk,
+    watch: &BezelWatch,
+    cancel: &Cancel,
+    report: &mut dyn FnMut(BezelEvent),
+) -> Result<BezelEnd> {
+    let Some(window) = find(desk, watch, cancel)? else {
+        if cancel.is_cancelled() {
+            return Ok(BezelEnd::Cancelled);
+        }
+        log::info!("no window of {:?} for a bezel, only {:?}", watch.classes, desk.classes_shown());
+        return Ok(BezelEnd::TimedOut);
+    };
+    desk.wait(SETTLES);
+    // Before the first move: several windows are a layout made by the game's launcher.
+    if desk.windows_of(&watch.classes)?.len() > 1 {
+        return Ok(BezelEnd::SeveralWindows);
+    }
+    // On a desktop the window stays full screen: out of it, the panel shows through the hole.
+    let kept_at = match (watch.is_console, watch.window) {
+        (false, _) => None,
+        (true, Some(at)) => Some(at),
+        (true, None) => Some(desk.screen()?),
+    };
+    match kept_at {
+        Some(at) => desk.put(window, at)?,
+        None => desk.ask_fullscreen(window)?,
+    }
+    if !watch.samples_at.is_empty()
+        && let Err(error) = desk.uncover(window)
+    {
+        log::debug!("the game may be read with its bezel over it: {error}");
+    }
+    desk.wait(OBEYS);
+    report(BezelEvent::Ready);
+
+    let mut samples = watch.samples_at.iter().peekable();
+    let mut turns_away = 0;
+    for turn in 1_u32.. {
+        if cancel.is_cancelled() {
+            break;
+        }
+        let Some(place) = desk.place(window)? else { return Ok(BezelEnd::WindowGone) };
+        if turn.is_multiple_of(TURNS_TO_COUNT) && desk.windows_of(&watch.classes)?.len() > 1 {
+            return Ok(BezelEnd::SeveralWindows);
+        }
+        if let Some(at) = kept_at {
+            if place != at {
+                desk.put(window, at)?;
+            }
+        } else if desk.is_active(&watch.classes)? {
+            if turns_away >= TURNS_AWAY {
+                report(BezelEvent::Focus(true));
+            }
+            turns_away = 0;
+        } else {
+            turns_away += 1;
+            if turns_away == TURNS_AWAY {
+                report(BezelEvent::Focus(false));
+            }
+        }
+        if samples.next_if(|at| **at <= TURN * (turn - 1)).is_some() {
+            match desk.picture(window) {
+                Ok(picture) => report(BezelEvent::Sample(picture)),
+                Err(error) => log::debug!("the picture of the game cannot be read: {error}"),
+            }
+        }
+        desk.wait(TURN);
+    }
+    Ok(BezelEnd::Cancelled)
+}
+
+fn find(desk: &dyn Desk, watch: &BezelWatch, cancel: &Cancel) -> Result<Option<u32>> {
+    let mut waited = Duration::ZERO;
+    while !cancel.is_cancelled() {
+        if let Some(window) = desk.windows_of(&watch.classes)?.first() {
+            return Ok(Some(*window));
+        }
+        if waited >= watch.timeout {
+            break;
+        }
+        desk.wait(LOOK_EVERY);
+        waited += LOOK_EVERY;
+    }
+    Ok(None)
 }

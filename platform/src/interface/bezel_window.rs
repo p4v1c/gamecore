@@ -18,9 +18,10 @@ pub struct Rect {
 #[derive(Debug, Clone)]
 pub struct BezelWatch {
     pub classes: Vec<String>,
-    /// Where the game's window is put, and kept.
-    pub window: Rect,
-    /// `false`: GameCore is an application on somebody's desktop, the window is never moved.
+    /// Where the game's window is put, and kept. `None`: the whole screen.
+    pub window: Option<Rect>,
+    /// `false`: GameCore is an application on somebody's desktop. The window is asked to be full screen, and
+    /// never moved.
     pub is_console: bool,
     pub timeout: Duration,
     /// When to take the pictures the hole is measured on, counted from `Ready`. Empty: none.
@@ -33,6 +34,7 @@ pub enum BezelEvent {
     Ready,
     /// Application mode: the game became, or is no longer, the active window.
     Focus(bool),
+    /// The whole window, in its own pixels.
     Sample(Picture),
 }
 

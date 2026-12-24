@@ -1,0 +1,85 @@
+# Launching, freezing and ending a game
+
+Two promises: a save is never lost, and a game never runs without its server knowing it.
+
+## Which file does what
+
+| File in `backend/src/launch/` | Holds |
+|---|---|
+| `mod.rs` | the functions other features call |
+| `pipeline.rs` | a launch, from the press to `game:started` |
+| `preparation.rs` | what is checked, then what is written, before the program starts |
+| `spawn.rs` | the environment, the row written before the start, the start |
+| `sessions.rs` | what runs and what is suspended, the gate, the run numbers. The only state |
+| `session_file.rs` | `config/session.json`, in the layouts of both present editions |
+| `switching.rs` | suspend, resume, one game for another |
+| `ending.rs` | the end of a game. Nothing else ends one |
+| `ending/kept_settings.rs` | the settings an emulator writes over when its window is closed |
+| `watcher.rs` | notices a game that ended by itself |
+| `adoption.rs` | finds the games of the former server |
+| `window.rs` | who is in front: the game or the interface |
+| `cover.rs`, `cover/` | the picture over a game that loads, and when it leaves |
+| `fake_game.rs`, `stand_in.rs` | only with the feature `fake`. `stand_in.rs` reads the grid by itself until `library` and `packs` are there, and is then deleted |
+
+The system's side is in `platform/src/<system>/`: `processes` (a tree of processes), `game_windows` (its windows), `desktop_access` (whether the TV shows our desktop).
+
+## A launch
+
+1. The gate: one launch at a time, one game on the screen. The claim and the run number are taken in one step. A dropped claim frees the place, whatever went wrong.
+2. The refusals. Nothing has been touched yet.
+3. The preparation. Only the saves can refuse the launch here; a slow or broken step is left out, and its `Deadline` stops it from writing later.
+4. The row in `session.json`, **then** the process, then the row again with the process.
+5. `game:started`, the window brought to the front, `game:presented`, the cover.
+
+A failure at any step, a panic too, gives the saves back, frees the place and sends `game:failed`.
+
+## States
+
+A session is `Foreground` or `Background` (frozen). Two marks go beside it: `closing`, so that a game closed twice is asked once, and `ending`, so that what it held is given back once. `sessions.rs` keeps them behind a lock held for a few instructions, and one asynchronous lock, `moves`, for the suspends and resumes, which must not cross.
+
+This is not the "one task, messages" of [architecture.md](architecture.md) section 7: every reader needs the state at once, without waiting.
+
+The run number goes up by one for each launch. It is written in `session.json` and kept through a restart, because the saves placed for a game are named by it. When placing the saves takes too long, the number is not used again: the late work gives back what it placed under a number no other game has.
+
+## An end
+
+Always the same order: thaw, ask to close when the pack says so (`savesOnClose`), wait for a late save (`lateSave`), end by force, put the settings back, give the saves back, forget the session, count the play time, `game:finished`.
+
+- Before a sleep the waits are those of `Sleep::sweep_budget`, and no late save is waited for.
+- A game that does not end keeps its place, and may be closed again.
+- The sessions left are never dropped while a process lives.
+
+## A server that is cut
+
+`backend/tests/pipeline.rs` cuts the real server at each of these points and starts another one.
+
+| Cut at | What the next server does |
+|---|---|
+| `launch:intent` | nothing started: the row goes away, the saves are given back |
+| `launch:spawned`, `launch:saved` | finds the game and goes on |
+| `suspend:frozen` | thaws it: the screen was still its own |
+| `ending:asked` ... `ending:forgotten` | the game has ended: starts clean |
+
+How a tree is found again:
+
+- **Linux**: its process group, checked by the boot and the start date of the leader, or the name in the environment of its processes (`GAMECORE_JOB`).
+- **Windows**: the name of its job. The name lives as long as a handle is open, so the game's first process holds one; a launcher that leaves passes it on.
+
+## Windows and Linux
+
+| | Linux | Windows |
+|---|---|---|
+| The tree | process group, and all its descendants | job |
+| Freeze | `SIGSTOP` | `NtSuspendProcess` |
+| Order of a suspend | freeze, then show the interface | show the interface, then freeze: a frozen window in front holds the pad |
+| Asking to close | `SIGTERM`, or its window for a Flatpak | its window |
+| Rights | the player's | the server's, or with `as_user` those of the player's shell |
+
+A freeze takes the whole tree or none of it.
+
+## Trying it
+
+- `cargo test -p backend --features fake launch` and `--test pipeline`: real processes, no window.
+- `GAMECORE_FAKE_GAME` makes the fake game save late, refuse to close, start a child and leave, or end by itself: see `fake_game.rs`.
+- The windows of Linux, on a real desktop: see the top of `platform/src/linux/game_windows/tests.rs`. It passed on Plasma (Wayland) and on openbox (X11).
+- The code of Windows is compiled and checked by clippy. It has not run yet.

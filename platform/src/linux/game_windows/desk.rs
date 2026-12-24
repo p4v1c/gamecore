@@ -115,6 +115,11 @@ impl Desk {
         })
     }
 
+    #[cfg(test)]
+    pub fn active(&self) -> Option<Window> {
+        self.numbers(self.root, self.atoms._NET_ACTIVE_WINDOW)?.first().copied()
+    }
+
     pub fn is_fullscreen(&self, window: Window) -> bool {
         let states = self.numbers(window, self.atoms._NET_WM_STATE).unwrap_or_default();
         states.contains(&self.atoms._NET_WM_STATE_FULLSCREEN)

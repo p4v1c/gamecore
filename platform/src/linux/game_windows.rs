@@ -4,6 +4,8 @@
 
 mod desk;
 mod picture;
+#[cfg(test)]
+mod tests;
 
 use std::{
     collections::HashMap,

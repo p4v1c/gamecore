@@ -5,7 +5,7 @@
  * `systems.list()` knows. The Studio home sets a console like a product page —
  * maker, year and kind above the name, a sentence under it — and none of that
  * exists on the box. Orbit already wrote it, keyed by pack id, in
- * `config/themes/orbit/lib/catalog.js`; the rows below are that table, reduced
+ * `themes/orbit/lib/catalog.js`; the rows below are that table, reduced
  * to what this screen prints.
  *
  * Copied rather than imported on purpose. A theme can be removed, renamed or

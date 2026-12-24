@@ -2,7 +2,7 @@
  * One layout, three surfaces — the seam, tested where it can actually break.
  *
  * The settings screen and the power menu used to live under
- * `config/themes/_shared/` and be imported by relative path from each theme.
+ * a folder of the themes and be imported by relative path from each theme.
  * They are host code now, handed to themes through `sdk.defaults`, and drawn by
  * the built-in UI directly.
  *

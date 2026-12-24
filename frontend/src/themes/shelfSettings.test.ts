@@ -147,7 +147,7 @@ const railMetas = (c: HTMLElement) =>
 
 describe('Shelf v2 — the settings rail', () => {
   it('declares every host settings page, and draws the eight the capture has', async () => {
-    // check-theme.mjs proves the DECLARATION is complete. This proves the rail
+    // shippedThemes.test.ts proves the DECLARATION is complete. This proves the rail
     // that is actually drawn is the capture's — eight rows, not the ten ids.
     // The two are different numbers on purpose: `update`, `standby` and
     // `storage` are sections of the System page, and `desktop` is in the power

@@ -112,12 +112,8 @@ export const DefaultKeyboard = VirtualKeyboard
  * the theme SDK's own idiom — `sdk.ui.html`, `sdk.api`, `sdk.input.onGp` — and
  * a theme passes its own sdk so the screen talks to the box through it.
  *
- * They used to live in `config/themes/_shared/` and be imported by relative
- * path from each theme. That made them a delivery problem (an update
- * only ships a theme directory whose `version` moved, and a fix here twice
- * failed to reach the box because nobody bumped it) and a safety problem (the
- * built-in UI is safe mode's fallback, and could not depend on a directory
- * shipped over the air). In the bundle they are simply always there.
+ * In the bundle, never in a theme's folder: the built-in interface is what safe
+ * mode falls back on, and an update ships a theme only when its `version` moved.
  *
  * They carry no colour. `settings.css` gives the built-in UI its palette;
  * a theme's own stylesheet gives it theirs.

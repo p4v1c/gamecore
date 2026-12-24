@@ -28,7 +28,7 @@ const LEFTOVERS: [&str; 2] = [
 pub struct KioskShell;
 
 fn command(settings: &Settings) -> String {
-    format!(r#""{}" shell"#, settings.root.join(r"bin\gamecore-session.exe").display())
+    format!(r#""{}" shell"#, session_task::session_program(&settings.root).display())
 }
 
 /// Of this edition, or the script of the Python one.
@@ -86,6 +86,7 @@ impl Step for KioskShell {
         if !settings.kiosk {
             return take_back(self, record, _say);
         }
+        super::need(&session_task::session_program(&settings.root))?;
         session_task::let_run_session(&settings.player)?;
         Profile::of(&settings.player)?.with_settings(remove_leftovers)?;
         let wanted = command(settings);
@@ -102,8 +103,8 @@ impl Step for KioskShell {
         let Some(noted) = super::noted(record, self.name()) else { return Ok(()) };
         // One that somebody else set since stays.
         if text_of(WINLOGON, SHELL)?.is_none_or(|shell| is_ours(&shell)) {
-            let former = former(noted.get("MachineShell").and_then(|shell| shell.as_str()));
-            registry::write(WINLOGON, SHELL, &former.into())?;
+            let noted = noted.get("MachineShell").and_then(Data::from_json);
+            registry::write(WINLOGON, SHELL, &former(noted.as_ref().and_then(Data::text)).into())?;
         }
         registry::delete(OURS, KIOSK_SHELL)?;
         if let Some(player) = record.setting("ConsoleUser")

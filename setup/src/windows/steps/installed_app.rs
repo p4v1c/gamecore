@@ -9,7 +9,10 @@ use crate::{
     release,
     settings::Settings,
     system::{Say, Step},
-    windows::win32::registry::{self, Data},
+    windows::{
+        steps::session_task::session_program,
+        win32::registry::{self, Data},
+    },
 };
 
 const KEY: &str = r"HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\GameCore";
@@ -76,6 +79,10 @@ impl Step for InstalledApp {
     }
 
     fn plan(&self, settings: &Settings, _record: &Record) -> Result<Vec<String>> {
+        // The Python edition is still there, with a way out of its own: `start-new-version` comes back to this.
+        if release::version_in(&settings.root)?.is_some() && !session_program(&settings.root).is_file() {
+            return Ok(vec![]);
+        }
         let is_listed = self.is_listed(&settings.root)?;
         Ok(if is_listed {
             vec![]

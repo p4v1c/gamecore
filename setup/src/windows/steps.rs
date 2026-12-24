@@ -14,6 +14,7 @@ pub mod device_lockdown;
 pub mod firewall;
 pub mod installed_app;
 pub mod kiosk_shell;
+mod new_version;
 pub mod openssh;
 pub mod power_plan;
 pub mod session_env;
@@ -24,7 +25,7 @@ pub mod values;
 pub mod wifi_location;
 mod windows_parts;
 
-use std::time::Duration;
+use std::{path::Path, time::Duration};
 
 use anyhow::{Result, bail};
 use serde_json::{Map, Value};
@@ -45,6 +46,7 @@ pub fn all(common: Common) -> Vec<Box<dyn Step>> {
         // Before the files come: it would read each of them.
         Box::new(defender::DefenderOff),
         common.program_files,
+        Box::new(new_version::StartNewVersion),
         common.data_folder,
         Box::new(data_rights::DataRights),
         common.bios_folder,
@@ -87,6 +89,12 @@ fn take_back(step: &dyn Step, record: &mut Record, say: Say) -> Result<()> {
     }
     step.undo(record, say)?;
     record.forget_step(step.name())
+}
+
+/// Asked before anything is made to start `program`. After a copy that failed, or that a power cut undid, the
+/// Python edition is whole and has none of our programs: what starts it stays as it is.
+fn need(program: &Path) -> Result<()> {
+    if program.is_file() { Ok(()) } else { bail!("{} is not there: nothing was changed", program.display()) }
 }
 
 /// A dry run needs no rights, and Windows tells some things to administrators only.

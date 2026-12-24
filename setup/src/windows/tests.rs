@@ -86,6 +86,9 @@ fn what_takes_the_place_of_the_desktop_comes_after_what_it_needs() {
         at("configure-autologon") < at("install-curtain") && at("set-kiosk-shell") < at("install-curtain")
     );
     assert!(at("register-session-task") < at("set-kiosk-shell"));
+    // Before anything that takes long or may be refused: the copy took away what Winlogon starts.
+    assert_eq!(at("start-new-version"), at(crate::steps::PROGRAM_FILES) + 1);
+    assert!(!steps[at("start-new-version")].replaces_the_desktop());
     assert!(at("turn-off-defender") < at(crate::steps::PROGRAM_FILES));
     for step in steps.iter().filter(|step| step.replaces_the_desktop()) {
         assert!(step.is_console_only(), "{}", step.name());

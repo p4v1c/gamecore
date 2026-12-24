@@ -44,7 +44,7 @@ struct Task<'a> {
     xml: TaskXml<'a>,
 }
 
-fn session_program(root: &Path) -> PathBuf {
+pub fn session_program(root: &Path) -> PathBuf {
     root.join(r"bin\gamecore-session.exe")
 }
 
@@ -217,8 +217,9 @@ impl Step for SessionTask {
     }
 
     fn apply(&self, settings: &Settings, record: &mut Record, say: Say) -> Result<()> {
-        let sid = accounts::sid_of(&qualified(&settings.player))?;
         let program = session_program(&settings.root);
+        super::need(&program)?;
+        let sid = accounts::sid_of(&qualified(&settings.player))?;
         if folders::has_download_mark(&settings.root)
             && let Err(error) = folders::remove_download_mark(&settings.root)
         {

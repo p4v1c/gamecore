@@ -10,7 +10,7 @@ use std::{
 
 use anyhow::{Context, Result};
 
-use super::sign_in;
+use super::{session_task::session_program, sign_in};
 use crate::{
     record::Record,
     settings::{Mode, Settings},
@@ -36,13 +36,8 @@ fn program() -> PathBuf {
     folder().join("gamecore-session.exe")
 }
 
-/// The one of the version that is installed.
-fn source(root: &Path) -> PathBuf {
-    root.join(r"bin\gamecore-session.exe")
-}
-
 fn is_there(root: &Path) -> Result<bool> {
-    let same = || -> std::io::Result<bool> { Ok(fs::read(source(root))? == fs::read(program())?) };
+    let same = || -> std::io::Result<bool> { Ok(fs::read(session_program(root))? == fs::read(program())?) };
     Ok(services::exists(SERVICE)? && same().unwrap_or(false))
 }
 
@@ -96,6 +91,9 @@ impl Step for Curtain {
     }
 
     fn apply(&self, settings: &Settings, _record: &mut Record, _say: Say) -> Result<()> {
+        if is_asked(settings) {
+            super::need(&session_program(&settings.root))?;
+        }
         // What is, and not what was asked: a curtain over a password box shuts everybody out.
         if !(is_asked(settings) && sign_in::is_effective(settings)) {
             return remove();
@@ -106,7 +104,7 @@ impl Step for Curtain {
         remove()?;
         folders::protect(&folder(), false)?;
         let program = program();
-        fs::copy(source(&settings.root), &program).with_context(|| program.display().to_string())?;
+        fs::copy(session_program(&settings.root), &program).with_context(|| program.display().to_string())?;
         services::create(&New {
             name: SERVICE,
             shown: "GameCore Curtain",

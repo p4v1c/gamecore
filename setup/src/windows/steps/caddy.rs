@@ -50,13 +50,12 @@ struct Wanted {
 impl Wanted {
     fn new(settings: &Settings) -> Self {
         let program = program(&settings.root);
-        let caddyfile = settings.root.join(r"install\Caddyfile");
         let data = data();
         Self {
             command: format!(
                 r#""{}" run --config "{}" --adapter caddyfile"#,
                 program.display(),
-                caddyfile.display()
+                caddyfile(&settings.root).display()
             ),
             program,
             // The one of an application opens and closes with it.
@@ -83,6 +82,10 @@ impl Wanted {
 
 fn program(root: &Path) -> PathBuf {
     root.join(r"caddy\caddy.exe")
+}
+
+fn caddyfile(root: &Path) -> PathBuf {
+    root.join(r"install\Caddyfile")
 }
 
 /// The authority every phone of the house was told to trust once: kept through every reinstall.
@@ -148,6 +151,7 @@ impl Step for WebAccess {
     }
 
     fn apply(&self, settings: &Settings, record: &mut Record, say: Say) -> Result<()> {
+        super::need(&caddyfile(&settings.root))?;
         let wanted = Wanted::new(settings);
         let mut has_changed = false;
         // SYSTEM runs it.

@@ -34,15 +34,26 @@ test('a server that does not answer does not keep the PC on', async () => {
   assert.deepEqual(await press('shutdown', { platform: 'linux', isDev: true }), ['/api/power/shutdown'])
 })
 
+test('a command that fails too is written down: the PC stays on', (t) => {
+  const { mock } = t.mock.method(console, 'error', () => {})
+  let run
+  const pressed = new Promise((done) => {
+    registerPowerIpc({ ipcMain: { on: (channel, fn) => { if (channel === 'system:shutdown') run = fn } }, platform: 'linux',
+      backend: { tell: async () => false }, exec: (_command, _options, ended) => { ended(new Error('refused')); ended(null); done() } })
+  })
+  run()
+  return pressed.then(() => assert.deepEqual(mock.calls.map(({ arguments: words }) => words), [['[power] shutdown:', 'refused']]))
+})
+
 /** @returns what the window was asked, after `event` */
-async function woken(event, { owned = false, win = true } = {}) {
+async function woken(event, { owned = false, win = true, isDev = false } = {}) {
   const calls = [], on = {}
   const listen = { on: (name, fn) => { on[name] = fn } }
   const window = { isFullScreen: () => false, setFullScreen: (v) => calls.push(`fullscreen:${v}`),
     show: () => calls.push('show'), focus: () => calls.push('focus'),
     webContents: { send: (channel) => calls.push(`send:${channel}`), invalidate: () => calls.push('repaint') } }
   register({ app: { whenReady: async () => {} }, ipcMain: listen, powerMonitor: listen,
-    getWindow: () => (win ? window : null), sessionOwnsScreen: () => owned })
+    getWindow: () => (win ? window : null), sessionOwnsScreen: () => owned, isDev })
   if (event === 'resume') assert.ok(!on.resume, 'subscribed before Electron is ready')
   await null
   on[event]()
@@ -56,6 +67,7 @@ test('a wake puts the interface back in front, and tells it', async () => {
   assert.deepEqual(await woken('resume'), [...IN_FRONT, 'send:power:resume'])
   assert.deepEqual(await woken('resume', { owned: true }), [])
   assert.deepEqual(await woken('resume', { win: false }), [])
+  assert.deepEqual(await woken('resume', { isDev: true }), ['show', 'focus', 'repaint', 'send:power:resume'], "a developer's desktop")
 })
 
 // spec 09 R37

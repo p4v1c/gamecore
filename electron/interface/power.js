@@ -24,34 +24,35 @@ function registerPowerIpc({ ipcMain, exec, backend, platform, appMode = false, i
       // In development the server is on an invented PC, and this one is somebody's.
       if (isDev) return
       console.warn(`[power] ${what}: the server did not, it is done here`)
-      exec(command(what, platform, appMode), { windowsHide: true })
+      exec(command(what, platform, appMode), { windowsHide: true },
+        (error) => { if (error) console.error(`[power] ${what}:`, error.message) })
     })
   }
 }
 
 /** The window back in front, whole and focused: after a sleep the pad may drive nothing,
  *  and the picture may come back with parts gone black. */
-function putInFront(win) {
-  if (!win.isFullScreen()) win.setFullScreen(true)
+function putInFront(win, isDev) {
+  if (!isDev && !win.isFullScreen()) win.setFullScreen(true)
   win.show()
   win.focus()
   win.webContents.invalidate()
 }
 
 /** Not over a game. Looked up at the time of the wake. */
-function wakeWindow({ getWindow, sessionOwnsScreen }) {
+function wakeWindow({ getWindow, sessionOwnsScreen, isDev }) {
   const win = getWindow()
   if (!win || sessionOwnsScreen()) return null
   console.log('[power] awake: the interface comes back in front')
-  putInFront(win)
+  putInFront(win, isDev)
   return win
 }
 
 /** Everything of this file. Windows sends no `resume` after a Modern Standby: the
  *  page asks (`shell:wake-window`) when the server says that the PC woke. */
-function register({ app, ipcMain, powerMonitor, getWindow, sessionOwnsScreen, ...power }) {
-  registerPowerIpc({ ipcMain, ...power })
-  const access = { getWindow, sessionOwnsScreen }
+function register({ app, ipcMain, powerMonitor, getWindow, sessionOwnsScreen, isDev, ...power }) {
+  registerPowerIpc({ ipcMain, isDev, ...power })
+  const access = { getWindow, sessionOwnsScreen, isDev }
   ipcMain.on('shell:wake-window', () => { wakeWindow(access) })
   // The page covers itself in black and asks the server. It needs no echo of its own request.
   app.whenReady().then(() => powerMonitor.on('resume', () => wakeWindow(access)?.webContents.send('power:resume')))

@@ -4,9 +4,9 @@
 //!
 //! Read through WMI, as `powercfg` answers in the language of the PC; written with `powercfg`.
 
-use std::{path::Path, time::Duration};
+use std::{path::Path, process::Command, time::Duration};
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 
 use super::{
     SOON, tool,
@@ -56,6 +56,7 @@ const SETTINGS: [Setting; 4] = [
 ];
 const FAST_STARTUP: [Wanted; 1] =
     [wanted(r"HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power", "HiberbootEnabled", 0)];
+const PROGRAM: &str = r"bin\gamecore.exe";
 const FAST_STARTUP_KEY: &str = "HiberbootEnabled";
 
 /// One setting of one plan, on mains (`AC`) or on battery (`DC`).
@@ -169,9 +170,7 @@ impl Step for PowerPlan {
 
     fn undo(&self, record: &Record, say: Say) -> Result<()> {
         // First the timers and the plan it held while it ran: it was ended, not closed.
-        if let Some(root) = record.setting("CodeRoot")
-            && let Err(error) = release_power(Path::new(root))
-        {
+        if let Err(error) = release_power(record) {
             say(Said::Warning(format!(
                 "Windows' screen and sleep timers are not put back (Settings > System > Power sets them): {error:#}"
             )));
@@ -194,16 +193,24 @@ impl Step for PowerPlan {
 }
 
 /// Only the server knows which values it replaced.
-fn release_power(root: &Path) -> Result<()> {
-    let program = root.join(r"bin\gamecore.exe");
-    if !program.is_file() {
+fn release_power(record: &Record) -> Result<()> {
+    let Some(root) = record.setting("CodeRoot").map(Path::new) else { return Ok(()) };
+    if !root.join(PROGRAM).is_file() {
         return Ok(());
     }
-    let answer = run(command(&program)?.arg("release-power"), Duration::from_secs(120), &mut |_| {})?;
+    let data = record.setting("DataRoot").context("the record does not say where the games are")?;
+    let answer = run(&mut releases_power(root, data)?, Duration::from_secs(120), &mut |_| {})?;
     if !answer.is_success() {
         bail!("{}", answer.complaint());
     }
     Ok(())
+}
+
+/// Its notes are in the data folder. Without that one it finds none, and says that all is well.
+fn releases_power(root: &Path, data: &str) -> Result<Command> {
+    let mut command = command(&root.join(PROGRAM))?;
+    command.arg("release-power").env("GAMECORE_PATH", root).env("GAMECORE_DATA", data);
+    Ok(command)
 }
 
 #[cfg(test)]
@@ -214,6 +221,16 @@ mod tests {
 
     fn stored(source: &str, setting: &str, value: u32) -> (String, u32) {
         (format!(r"Microsoft:PowerSettingDataIndex\{{{PLAN}}}\{source}\{{{setting}}}"), value)
+    }
+
+    // spec 11 R38
+    #[test]
+    fn the_server_finds_the_notes_of_what_it_took() {
+        let (root, data) = (r"C:\Program Files\GameCore", r"D:\Games");
+        let asked = releases_power(Path::new(root), data).unwrap();
+        let given = |name: &str| asked.get_envs().find(|(key, _)| *key == name).and_then(|(_, value)| value);
+        assert_eq!(given("GAMECORE_PATH"), Some(root.as_ref()));
+        assert_eq!(given("GAMECORE_DATA"), Some(data.as_ref()));
     }
 
     // spec 11 R38

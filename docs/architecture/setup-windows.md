@@ -24,6 +24,7 @@ No PowerShell, neither to install nor to update.
 | `desktop` | the owner, by hand | all; without them it opens a window of folders |
 | `curtain`, `curtain-draw` | the service `GameCoreCurtain`, and itself on each desktop of Windows | SYSTEM |
 | `finish-ssh` | a task of the start-up, when Windows puts OpenSSH in place at the next restart only | SYSTEM |
+| `guard` | the task `\GameCore\FinishUpdate`, at the start of a PC that was switched off in an update | SYSTEM |
 | `uninstall`, `uninstall-now` | the settings of Windows; then itself, once the question was answered | the player's, then all |
 
 The supervisor starts the server with every right and the interface with those of the player. The interface shows pages of the internet: it gets no key of an account in its environment, and its rights come from the shell of this sign-in.
@@ -42,6 +43,10 @@ Three minutes are left to a server that has never answered: it may be bringing a
 
 `Shell` set by another program is left alone, and an uninstall always leaves one that exists.
 
+## After a power cut in an update
+
+[update.md](update.md) says what the repair does. On Windows nothing can be ordered before the sign-in, which starts GameCore from the very folder that has to move, and Windows moves no folder a program runs from. So the task runs a copy of `gamecore-session` kept in the state folder: it stops GameCore, runs `gamecore-setup guard`, does both again when a sign-in came in between (three times at most), and starts what a console needs. An application stays closed.
+
 ## Automatic sign-in and curtain
 
 The password is an LSA secret and never a value of the registry. Windows signs in alone; where a person has to type a password there is no curtain, or nobody would see the question. The curtain lifts when the interface is shown, when somebody touches a key, and after its limit.
@@ -54,6 +59,8 @@ The password is an LSA secret and never a value of the registry. Windows signs i
 | data folder | the player and administrators. Other accounts lose it, and get it back at the uninstall |
 
 What an install runs with every right is downloaded and unpacked in the state folder, never in the temporary folder of an account, and its SHA-512 is compared.
+
+A release unpacked by Explorer carries the mark of a download in every file. The step `register-session-task` removes it from the program folder, or SmartScreen would question `GameCore.exe`.
 
 ## Defender
 

@@ -47,7 +47,7 @@ impl FakeSleep {
                 controls_of_event.upgrade().map_or(Ok(()), |controls| send(&state, make(&controls)))
             });
         };
-        declare("sleep", |controls| going_to_sleep(controls));
+        declare("sleep", going_to_sleep);
         declare("wake", |_| SystemEvent::Woke);
         declare("screen-off", |_| SystemEvent::ScreenOff);
         declare("screen-on", |_| SystemEvent::ScreenOn);

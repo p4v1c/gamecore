@@ -102,7 +102,7 @@ impl LinuxScreen {
 /// A program that talks to the X server of the TV, which the server's own unit knows nothing about.
 fn x_command(program: &str) -> Command {
     let mut command = session::command(program);
-    let env = LinuxDesktopAccess::default().child_env();
+    let env = LinuxDesktopAccess.child_env();
     env.remove.iter().for_each(|name| {
         command.env_remove(name);
     });

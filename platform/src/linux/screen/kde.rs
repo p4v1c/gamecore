@@ -4,7 +4,7 @@
 use std::{env, fs, os::unix::fs::FileTypeExt, path::PathBuf, process::Command, time::Duration};
 
 use rustix::process::getuid;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::run;
 use crate::{Error, IdleTimers, Result, linux::session};
@@ -60,7 +60,11 @@ pub fn read_timer() -> Result<Option<IdleTimers>> {
 }
 
 pub fn write_timer(timers: &IdleTimers) -> Result<()> {
-    let value = timers.0[NOTED].as_str().ok_or_else(|| Error::other("no timer of KDE in the note"))?;
+    let value = timers
+        .0
+        .get(NOTED)
+        .and_then(Value::as_str)
+        .ok_or_else(|| Error::other("no timer of KDE in the note"))?;
     run(wayland_command("kwriteconfig6").ok_or(Error::Unavailable)?.args(write_args(value)))?;
     // Without this the desktop goes on with what it read when its session began.
     zbus::block_on(session_call(

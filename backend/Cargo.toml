@@ -7,6 +7,9 @@ rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
 
+[lib]
+name = "backend"
+
 [[bin]]
 name = "gamecore"
 path = "src/main.rs"
@@ -49,7 +52,10 @@ zip.workspace = true
 
 [dev-dependencies]
 platform = { workspace = true, features = ["fake"] }
+futures-util.workspace = true
 tempfile.workspace = true
+tokio-tungstenite.workspace = true
+tower.workspace = true
 
 [features]
 # The fake PC, `/api/dev/*` and `gamecore fake-game`: development and tests only.

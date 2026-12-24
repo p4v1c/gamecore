@@ -44,13 +44,17 @@ quick-xml = "0.43"
 regex = "1.13"
 unicode-normalization = "0.1"
 unicode-properties = "0.1"
-jiff = "1.1"
+# 1.1.0 can hang when a logger asks the time, as ours does.
+jiff = "1.1.1"
 percent-encoding = "2.3"
 shlex = "2.0"
 anyhow = "1.0.105"
 log = { version = "0.4.35", features = ["std"] }
 
 tempfile = "3.27"
+tower = { version = "0.5", features = ["util"] }
+tokio-tungstenite = "0.29"
+futures-util = { version = "0.3", default-features = false }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"

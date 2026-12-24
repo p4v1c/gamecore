@@ -18,9 +18,6 @@ const SPARE_ROOM: u64 = 200 << 20;
 /// RetroArch, the largest, unpacks to less than 1 GB.
 const MAX_UNPACKED: u64 = 8 << 30;
 const MAX_ENTRIES: usize = 100_000;
-/// Each file is held in memory. The largest program of an emulator has less than 200 MB.
-// ponytail: `platform::files` has no writer that takes a stream; use it when it has one.
-const MAX_FILE: u64 = 1 << 30;
 /// For the dictionary of a 7z, in KiB. RetroArch's asks for 64 MiB.
 const MAX_MEMORY: usize = 1 << 20;
 const SEVENZ_MAGIC: &[u8] = b"7z\xbc\xaf\x27\x1c";
@@ -159,7 +156,7 @@ fn check(entries: Vec<Entry>, into: &Path, exclude: &[&str]) -> Result<Vec<Optio
     }
     let size = entries.iter().fold(0_u64, |size, entry| size.saturating_add(entry.size));
     need_room(into, size)?;
-    if size > MAX_UNPACKED || entries.iter().any(|entry| entry.size > MAX_FILE) {
+    if size > MAX_UNPACKED {
         return Err(Error::conflict("the archive is larger than allowed"));
     }
     Ok(entries
@@ -193,7 +190,7 @@ fn unpack_zip(archive: &Path, into: &Path, exclude: &[&str]) -> Result<Vec<PathB
         let may_run = file.unix_mode().is_some_and(|mode| mode & MAY_RUN != 0);
         writer.write(&path, &mut file, size, may_run).map_err(|error| unpacked(&error))?;
     }
-    Ok(writer.programs)
+    writer.finish()
 }
 
 fn unpack_7z(archive: &Path, into: &Path, exclude: &[&str]) -> Result<Vec<PathBuf>> {
@@ -224,22 +221,22 @@ fn unpack_7z(archive: &Path, into: &Path, exclude: &[&str]) -> Result<Vec<PathBu
             Ok(true)
         })
         .map_err(|error| unpacked(&error))?;
-    Ok(writer.programs)
+    writer.finish()
 }
 
 struct Writer<'a> {
     into: &'a Path,
     made: HashSet<PathBuf>,
+    files: Vec<PathBuf>,
     programs: Vec<PathBuf>,
 }
 
 impl<'a> Writer<'a> {
     fn new(into: &'a Path) -> Self {
-        Self { into, made: HashSet::new(), programs: Vec::new() }
+        Self { into, made: HashSet::new(), files: Vec::new(), programs: Vec::new() }
     }
 
-    /// On the disk itself when it returns: the renames of the commit rely on it. `size` is what the archive
-    /// announced, and what room was looked for.
+    /// `size` is what the archive announced, and what room was looked for.
     fn write(&mut self, path: &str, file: &mut dyn Read, size: u64, may_run: bool) -> io::Result<()> {
         let path = self.into.join(path);
         if let Some(folder) = path.parent()
@@ -247,16 +244,20 @@ impl<'a> Writer<'a> {
         {
             fs::create_dir_all(folder)?;
         }
-        let mut bytes = Vec::new();
-        file.take(size + 1).read_to_end(&mut bytes)?;
-        if bytes.len() as u64 != size {
+        if files::write_unflushed(&path, &mut file.take(size + 1))? != size {
             return Err(io::Error::other("a file has not the size it announced"));
         }
-        files::write_atomically(&path, &bytes)?;
         if may_run {
-            self.programs.push(path);
+            self.programs.push(path.clone());
         }
+        self.files.push(path);
         Ok(())
+    }
+
+    /// On the disk itself when it returns: the renames of the commit rely on it.
+    fn finish(self) -> Result<Vec<PathBuf>> {
+        files::flush(&self.files).map_err(|error| unpacked(&error))?;
+        Ok(self.programs)
     }
 }
 

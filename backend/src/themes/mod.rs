@@ -1,40 +1,36 @@
 //! The themes on this PC, and the one that is on. Spec 01 §2.6, §3.5.
+//!
+//! A theme is a folder of `config/themes/`. The interface runs its code; here only `theme.json` is read.
 
+mod choice;
+mod manifest;
 mod routes;
+#[cfg(test)]
+mod tests;
 
 use crate::{
-    App,
-    foundation::{Error, errors::Result, paths::Paths},
+    foundation::{json_store::JsonStore, paths::Paths},
     server::Task,
 };
 
+pub use choice::{active, check, choose, shipped};
 pub use routes::routes;
 
-#[derive(Default)]
-pub struct State {}
+/// What themes may ask of the interface: one more for each thing added, as in
+/// `frontend/src/lib/themeSdk.ts`.
+pub const SDK_VERSION: i64 = 12;
+
+pub struct State {
+    choice: JsonStore<choice::Choice>,
+}
 
 impl State {
-    pub fn new(_paths: &Paths) -> Self {
-        Self::default()
+    pub fn new(paths: &Paths) -> Self {
+        Self { choice: JsonStore::new(paths.config_file("theme.json"), |_| {}) }
     }
 }
 
 /// What runs beside the server for as long as it lives.
 pub fn background() -> Vec<Task> {
     Vec::new()
-}
-
-/// The theme on the screen. `None`: the built-in look. Blocks.
-pub fn active(_app: &App) -> Option<String> {
-    None
-}
-
-/// What a new box, or a new profile, shows. `None` when it does not load. Blocks.
-pub fn shipped(_app: &App) -> Option<String> {
-    None
-}
-
-/// Puts a theme on and tells the interface. Refused, with the reason, when it cannot be used. Blocks.
-pub fn choose(_app: &App, _theme: Option<&str>) -> Result<()> {
-    Err(Error::not_ready())
 }

@@ -1,138 +1,189 @@
-//! Installing on Windows. Written by the package `setup-windows`; until then every call says so.
+//! Installing on Windows, and what runs GameCore there. `docs/architecture/setup-windows.md`.
+//!
+//! Raw calls of Windows are in `win32/` and nowhere else.
+
+mod access;
+mod addon_tasks;
+mod curtain;
+mod fetch;
+mod folders;
+mod python;
+mod running;
+mod session;
+mod steps;
+mod system_version;
+mod task_xml;
+mod unpack;
+mod update;
+mod win32;
+mod windows_account;
 
 use std::{
     path::{Path, PathBuf},
     process::{Command, ExitCode},
 };
 
-use anyhow::{Result, bail};
-use platform::Os;
+use anyhow::{Result, anyhow};
+use platform::{EnvChange, Launch, Os, SESSION_VARIABLE, roots::Roots};
 
+pub use self::unpack::run_from_the_installer;
+use self::win32::{shell, signals, token};
 use crate::{
+    record::Record,
     secret::Secret,
-    settings::{Facts, Settings},
+    settings::{Facts, Mode, Settings, data_root_of_a_new_install},
     steps::Common,
     system::{Step, SystemSetup},
 };
 
 pub struct Windows;
 
-pub fn session(_arguments: &[String]) -> ExitCode {
-    eprintln!("gamecore-session: not written yet");
-    ExitCode::FAILURE
+/// The program `gamecore-session`.
+pub fn session(arguments: &[String]) -> ExitCode {
+    session::run(arguments)
 }
 
-fn not_ready<T>() -> Result<T> {
-    bail!("this part of the installer is not written yet")
+fn state_dir() -> PathBuf {
+    Roots::find().state
 }
 
 impl SystemSetup for Windows {
     fn facts(&self) -> Facts {
+        let player = windows_account::player();
+        let profile = player.as_deref().and_then(|player| windows_account::Profile::of(player).ok());
+        let documents = profile.as_ref().and_then(windows_account::Profile::documents);
+        let text = |path: &Path| path.to_string_lossy().into_owned();
+        let programs =
+            std::env::var_os("ProgramFiles").map_or_else(|| r"C:\Program Files".into(), PathBuf::from);
+        let folder = profile.map_or_else(|| PathBuf::from(r"C:\"), |profile| profile.folder);
         Facts {
             os: Os::Windows,
-            player: None,
-            root: PathBuf::from(r"C:\Program Files\GameCore"),
-            data: PathBuf::from(r"C:\GameCore"),
+            player,
+            root: programs.join("GameCore"),
+            data: data_root_of_a_new_install(&text(documents.as_ref().unwrap_or(&folder)), &text(&folder))
+                .into(),
         }
     }
 
     fn check_system(&self) -> Result<()> {
-        not_ready()
+        system_version::check(system_version::build()?)
     }
 
     fn state_dir(&self) -> PathBuf {
-        platform::roots::Roots::find().state
+        state_dir()
     }
 
     fn prepare_state_dir(&self) -> Result<()> {
-        not_ready()
+        folders::prepare_state(&state_dir())
     }
 
-    fn protect(&self, _folder: &Path) -> Result<()> {
-        not_ready()
+    fn protect(&self, folder: &Path) -> Result<()> {
+        folders::protect(folder, false)
     }
 
-    fn steps(&self, _common: Common) -> Vec<Box<dyn Step>> {
-        vec![]
+    fn steps(&self, common: Common) -> Vec<Box<dyn Step>> {
+        steps::all(common)
     }
 
     fn is_open(&self) -> bool {
-        false
+        // Seen from the sign-in of the player only, which is where an update runs.
+        signals::is_held(session::SESSION_MUTEX)
     }
 
-    fn stop_all(&self, _root: &Path) -> Result<()> {
-        not_ready()
+    fn stop_all(&self, root: &Path) -> Result<()> {
+        update::stop_all(root)
     }
 
     fn start_all(&self, _root: &Path) -> Result<()> {
-        not_ready()
+        update::start_all()
+    }
+
+    fn update_notice(&self, is_on: bool) {
+        update::notice(is_on);
     }
 
     fn interface_is_shown(&self) -> Option<bool> {
-        None
+        let record = Record::open(&state_dir()).ok()?;
+        running::shows(Path::new(record.setting("CodeRoot")?))
     }
 
-    fn refresh(&self, _root: &Path) -> Result<()> {
-        not_ready()
+    fn refresh(&self, root: &Path) -> Result<()> {
+        update::refresh(self, root)
     }
 
-    fn guard(&self, _is_on: bool) -> Result<()> {
-        not_ready()
+    fn guard(&self, is_on: bool) -> Result<()> {
+        update::set_guard(is_on)
     }
 
-    fn hand_over(&self, _archive: &Path) -> Result<()> {
-        not_ready()
+    fn hand_over(&self, archive: &Path) -> Result<()> {
+        update::hand_over(archive)
     }
 
     fn download_dir(&self) -> PathBuf {
-        std::env::temp_dir().join("gamecore-update")
+        update::download_dir()
     }
 
+    /// The server and its games have the rights of the installer here, and the player's folder is the player's
+    /// by the rights it gives to what comes in it.
     fn as_player(&self, _settings: &Settings, command: Command) -> Command {
         command
     }
 
-    /// The record holds a bare name for an account of this PC.
     fn account(&self, player: &str) -> String {
-        match std::env::var("COMPUTERNAME") {
-            Ok(pc) if !player.contains('\\') => format!("{pc}\\{player}"),
-            _ => player.to_owned(),
-        }
+        windows_account::qualified(player)
     }
 
-    fn give_to_player(&self, _settings: &Settings, _folder: &Path) -> Result<()> {
-        not_ready()
+    fn give_to_player(&self, settings: &Settings, folder: &Path) -> Result<()> {
+        folders::give(folder, &windows_account::qualified(&settings.player))
     }
 
-    fn addon_python(&self, _data: &Path, _refresh: bool) -> Result<Option<PathBuf>> {
-        not_ready()
+    fn addon_python(&self, data: &Path, refresh: bool) -> Result<Option<PathBuf>> {
+        python::for_addons(data, refresh).map(Some)
     }
 
     fn addon_was_installed(&self, _data: &Path) -> Result<()> {
-        Ok(())
+        let mode = Settings::installed(&Record::open(&state_dir())?, &self.facts())?.map(|it| it.mode);
+        addon_tasks::follow(mode.unwrap_or(Mode::Console))
     }
 
     fn is_administrator(&self) -> bool {
-        false
+        token::is_administrator()
     }
 
-    fn open_wizard(&self, _release: &Path, _address: &str) -> Result<()> {
-        not_ready()
+    /// With the player's rights: it is a browser.
+    fn open_wizard(&self, release: &Path, address: &str) -> Result<()> {
+        let mut name = [0_u8; 16];
+        getrandom::fill(&mut name).map_err(|error| anyhow!("no random number: {error}"))?;
+        let name = format!(r"Local\GameCore-{:032x}", u128::from_ne_bytes(name));
+        let launch = Launch {
+            program: release.join(r"shell\GameCore.exe"),
+            args: vec![address.into()],
+            env: EnvChange { set: vec![(SESSION_VARIABLE.into(), name.into())], remove: vec![] },
+            folder: Some(release.to_owned()),
+            log: None,
+            as_user: true,
+            held_script: None,
+        };
+        let opened = platform::real().processes.spawn(launch);
+        opened.map(drop).map_err(|error| anyhow!("the installer's window does not open: {error:?}"))
     }
 
-    fn check_logon_password(&self, _player: &str, _password: &Secret) -> Option<bool> {
-        None
+    fn check_logon_password(&self, player: &str, password: &Secret) -> Option<bool> {
+        steps::sign_in::is_password_of(player, password)
     }
 
     fn defender_lock(&self) -> Option<&'static str> {
-        None // not written yet
+        steps::defender::locks(true).first().map(|lock| lock.page)
     }
 
-    fn open_defender(&self, _page: &str) -> Result<()> {
-        not_ready()
+    fn open_defender(&self, page: &str) -> Result<()> {
+        shell::open(&format!("windowsdefender://{page}"))
     }
 
     fn restart_pc(&self) -> Result<()> {
-        not_ready()
+        steps::tool("shutdown.exe", &["/r", "/t", "0"], std::time::Duration::from_secs(30)).map(drop)
     }
 }
+
+#[cfg(test)]
+mod tests;

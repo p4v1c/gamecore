@@ -35,7 +35,10 @@ impl DisplayModes for LinuxDisplayModes {
         self.read(kscreen, xrandr, LIMIT)
     }
 
-    fn apply(&self, output: &str, mode: &DisplayMode, _keep: bool) -> Result<()> {
+    fn apply(&self, output: &str, mode: &DisplayMode, keep: bool) -> Result<()> {
+        if keep {
+            return Ok(());
+        }
         let mut command = match &mode.id {
             // One size and rate can be there twice: only the id names a mode.
             Some(id) => {

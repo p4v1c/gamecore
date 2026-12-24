@@ -14,8 +14,8 @@ export function useEmulatorOverlay(): void {
   useEffect(() => {
     let onScreen = useStore.getState().sessionGameKey
     const offs = [
-      onWsEvent('bezel:show', (data: OverlayData) => window.gamecore?.overlayShow?.(data)),
-      onWsEvent('bezel:focus', ({ active }: { active: boolean }) => window.gamecore?.overlayFocus?.(active)),
+      onWsEvent('bezel:show', data => window.gamecore?.overlayShow?.(data as unknown as OverlayData)),
+      onWsEvent('bezel:focus', data => window.gamecore?.overlayFocus?.(!!data.active)),
       onWsEvent('bezel:stop', () => window.gamecore?.overlayStop?.()),
       useStore.subscribe(({ sessionGameKey }) => {
         // On a change only: the store is written far more often.

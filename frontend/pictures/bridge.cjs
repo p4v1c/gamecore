@@ -8,5 +8,5 @@ window.gamecore = {
   bootReady() {}, reboot() {}, shutdown() {}, quit() {}, sessionScreen() {}, setUiScale() {},
   batteryToast() {}, controllerToast() {}, storageToast() {}, coverShow() {}, coverHide() {}, coverFill() {},
   onCoverGame: on('coverGame'), onCoverLeave: on('coverLeave'), onCoverReset: on('coverReset'),
-  overlayStart() {}, overlayStop() {}, onOverlayShow: on('overlayShow'), onOverlayWaiting: on('overlayWaiting'), onOverlayHide: on('overlayHide'),
+  overlayShow() {}, overlayFocus() {}, overlayStop() {}, onOverlayShow: on('overlayShow'),
 }

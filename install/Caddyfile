@@ -1,0 +1,108 @@
+# GameCore: the only port of this PC that the home network reaches.
+#
+# One file for Linux and Windows, used as it is. What differs is in the environment of the service:
+#
+#   GAMECORE_BACKEND_PORT  8765   the server of GameCore, on this PC only
+#   GAMECORE_LAN_PORT      8443   this door
+#   GAMECORE_CADDY_ADMIN   off    Linux: unix//run/caddy/admin.socket, which `caddy trust` needs
+#   XDG_DATA_HOME          /var/lib    the folder whose caddy/ holds the authority of the certificates
+#
+# The authority must stay where it is: every phone of the house was told once to trust it.
+#
+# The TV does not come through here. docs/architecture/auth.md tells who may ask what.
+{
+	# On its default, 127.0.0.1:2019, it asks for nothing: any program of the PC could read the
+	# authority's key or take the password away.
+	admin {$GAMECORE_CADDY_ADMIN:off}
+	# No second port for plain HTTP.
+	auto_https disable_redirects
+	# A page left open on a phone otherwise holds the PC's shutdown for ever.
+	grace_period 3s
+	# Certificates are made for the address the phone used, which changes with the network. Only for
+	# names of this PC: a phone could otherwise have them made without end.
+	on_demand_tls {
+		ask http://127.0.0.1:{$GAMECORE_BACKEND_PORT:8765}/api/auth/tls-ask
+	}
+}
+
+https://:{$GAMECORE_LAN_PORT:8443} {
+	tls internal {
+		on_demand
+	}
+
+	# Without the password: the authority's certificate, to be trusted once.
+	handle /gc/ca.crt {
+		root * {$XDG_DATA_HOME:/var/lib}/caddy/pki/authorities/local
+		rewrite * /root.crt
+		header Content-Type application/pem-certificate-chain
+		header Content-Disposition "attachment; filename=gamecore-ca.crt"
+		file_server
+	}
+
+	# Without the password: the sign-in. One by one: /api/auth/* would open change-password too.
+	@public path /login /login/* /api/auth/login /api/auth/logout /api/auth/verify
+	handle @public {
+		request_body {
+			max_size 16KB
+		}
+		reverse_proxy 127.0.0.1:{$GAMECORE_BACKEND_PORT:8765}
+	}
+
+	# Without the password: the names of the addons, for the bar their pages share.
+	handle /gc/addons {
+		reverse_proxy 127.0.0.1:{$GAMECORE_BACKEND_PORT:8765}
+	}
+
+	# All the rest needs a session.
+	handle {
+		forward_auth 127.0.0.1:{$GAMECORE_BACKEND_PORT:8765} {
+			uri /api/auth/verify
+			copy_headers X-GC-User
+		}
+
+		# With a session too: starting games, updating and installing are for this PC only.
+		handle /api/* {
+			error 403
+		}
+
+		# The addons. The path is passed whole: each takes its own prefix off (ADDON_BASE).
+		# Their pages name files relative to a folder, hence the final slash.
+		redir /roms /roms/ 308
+		redir /saves /saves/ 308
+		redir /rpcs3 /rpcs3/ 308
+		redir /bios /bios/ 308
+		redir /twitch /twitch/ 308
+		handle /roms/* {
+			reverse_proxy 127.0.0.1:8770
+		}
+		handle /rpcs3/* {
+			reverse_proxy 127.0.0.1:8771
+		}
+		handle /saves/* {
+			reverse_proxy 127.0.0.1:8772
+		}
+		handle /bios/* {
+			reverse_proxy 127.0.0.1:8773
+		}
+
+		# EmberTV signs its own certificate, and never leaves this PC. It compares Host with Origin
+		# before it takes a message, and Caddy would replace Host on the way to an https address.
+		handle /twitch/* {
+			reverse_proxy https://127.0.0.1:8097 {
+				transport http {
+					tls
+					tls_insecure_skip_verify
+				}
+				header_up Host {hostport}
+			}
+		}
+
+		# The interface of the TV does not work without /api.
+		redir / /roms/ 302
+
+		# Pictures and covers, for the pages of the addons.
+		handle {
+			reverse_proxy 127.0.0.1:{$GAMECORE_BACKEND_PORT:8765}
+		}
+	}
+}

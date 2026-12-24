@@ -1,0 +1,201 @@
+/* ===========================================================================
+   SETTINGS — the reference capture's screen
+   One surface: a numbered rail that never leaves, the category beside it, and
+   a third column of detail where there is detail to show.
+
+   Paper and teal, from the capture, rather than the drawer's near-black and
+   gold. That is the one contestable reading of "the capture is the reference"
+   — and it is one variable. Set --set-acc to var(--gc-accent) and the whole
+   screen wears the shelf's seal gold instead.
+
+   The host pages this screen still falls back to keep the dark --gc-overlay-*
+   treatment above: they write their text in hardcoded white, and a paper panel
+   behind them would hand you white-on-white.
+   =========================================================================== */
+/* THE paper pattern, defined once.
+   The home wall and the settings screen each used to draw their own — a Truchet
+   weave here, the reference capture's rings-and-arcs there — and they are meant
+   to be the same wall seen from two screens. Two definitions is how they came
+   to differ, so there is one, and both read it. */
+:root {
+  --gc-paper-pattern: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'><g fill='none' stroke='%2316897a' stroke-width='6'><circle cx='30' cy='30' r='21'/><circle cx='90' cy='90' r='21'/><path d='M60 0a30 30 0 0 1 0 60 30 30 0 0 0 0 60'/><path d='M0 60a30 30 0 0 1 60 0 30 30 0 0 0 60 0'/></g></svg>");
+  --gc-paper-tile: 120px;
+}
+
+/* On :root rather than on .gcs-set: the power menu wears the same paper and is
+   not inside the settings screen. One palette, two surfaces. */
+:root {
+  --set-acc:      #127a6d;   /* white on it 5.2:1 (#16897a was 4.3) */
+  --set-acc-deep: #0d6459;
+  --set-ink:      #17171a;
+  --set-ink-2:    rgba(23, 23, 26, 0.75);
+  --set-ink-3:    rgba(23, 23, 26, 0.66);   /* ≥ 4.5:1 on paper and on white cards */
+  --set-line:     rgba(23, 23, 26, 0.09);
+  --set-card:     rgba(255, 255, 255, 0.94);
+
+  /* status, dark enough for a white card (≥ 4.5:1 on their own 14 % tint) */
+  --set-danger:      #b23b3b;
+  --set-danger-deep: #8f2f2f;
+  --set-danger-rgb:  178, 59, 59;
+  --set-alert:       #b23b3b;
+  --set-warn:        #8a5a00;
+  --set-info:        #1d64a8;
+  --set-ok:          #1f7a3f;
+}
+
+.gcs-set {
+  background: var(--paper);
+}
+
+/* The capture's wallpaper: a mask over the paper, never a picture, so it costs
+   one paint and no decode. */
+/* rail | main | aside. The aside collapses when a page has no detail column. */
+/* Two different facts, two different marks: `sel` is the category the middle
+   column is showing, `on` is where the d-pad is. They are the same row until
+   the cursor moves into the middle column, and then they are not — which is
+   the only cue that the rail has stopped answering. */
+.gcs-set-row[data-danger="1"][data-on="1"] { background: #b23b3b; }
+
+.gcs-set-num {
+  color: var(--set-ink-3);
+}
+.gcs-set-rail[data-zone="off"] .gcs-set-row[data-sel="1"] .gcs-set-num { color: var(--set-ink-2); }
+
+/* The live value. Empty when its endpoint did not answer — deliberately empty,
+   never a dash, which reads as a measurement of "none". */
+.gcs-set-label i {
+  color: var(--set-ink-3);
+}
+.gcs-set-rail[data-zone="off"] .gcs-set-row[data-sel="1"] .gcs-set-label i { color: var(--set-ink-3); }
+
+/* The caption under the title and the button hints are read on the wall: a paper
+   plate each, as on the other screens (base.css). */
+.gcs-set-crumb, .gcs-set-foot .gcs-set-hints {
+  width: fit-content; padding: 5px 14px; border-radius: var(--r-chip);
+  background: var(--paper); box-shadow: 0 0 0 1px var(--rule); font-size: 16px;
+}
+
+.gcs-set-hints kbd {
+  border-radius: 7px;
+  background: var(--board);
+  color: var(--paper);
+}
+/* ── Wi-Fi ───────────────────────────────────────────────────────────────── */
+.gcs-wifi-row {
+  background: #fff;
+}
+/* The selected row is marked even when the rail has the cursor, so moving back
+   into this column does not lose your place. */
+/* The capture fills the selected row, and that fill is what the detail column
+   is describing — it has to be visible while the cursor is over on the rail,
+   or the right-hand panel is captioning nothing. Focus then reads as the
+   heavier border on top of the same fill. */
+.gcs-wifi-row[data-sel="1"] {
+  background: color-mix(in srgb, var(--set-acc) 12%, #fff);
+}
+.gcs-wifi-row[data-on="1"] {
+  background: color-mix(in srgb, var(--set-acc) 18%, #fff);
+}
+.gcs-wifi-bars i {
+  background: rgba(23, 23, 26, 0.16);
+}
+.gcs-wifi-sec {
+  background: rgba(23, 23, 26, 0.06);
+}
+/* The password dialog. The capture draws a text field; a box driven from a
+   sofa has no keyboard, so the host's on-screen one goes inside it. */
+.gcs-set-dialog {
+  background: #F8F7F4;
+}
+/* The host's on-screen keyboard, in paper.
+   It used to sit on a slab of warm near-black dropped into this dialog — the
+   only way to read white lettering on a light card, and a black rectangle in
+   the middle of a paper screen. The component reads `--gc-kb-*` now, so the
+   keys can be paper too and the slab is gone.
+
+   Set here rather than on :root deliberately: the same keyboard draws the game
+   search inside the host's dark overlay, and paper ink there would be
+   invisible for exactly the reason this block exists. */
+.gcs-set-kb {
+  --gc-kb-field: rgba(23, 23, 26, 0.05);
+  --gc-kb-key: #FFFFFF;
+  --gc-kb-key-edge: rgba(23, 23, 26, 0.14);
+  --gc-kb-ink: var(--set-ink);
+  --gc-kb-field-ink: var(--set-ink);
+  --gc-kb-ink-strong: var(--set-ink);
+  --gc-kb-ink-dim: var(--set-ink-2);
+  --gc-kb-ink-faint: var(--set-ink-3);
+  --gc-accent-soft: var(--set-acc-deep);
+  --gc-accent-bright: var(--set-acc-deep);
+  background: rgba(23, 23, 26, 0.03);
+}
+
+/* power */
+.cz-power-head {
+  margin: 16px 0 6px;
+  font-family: var(--font-body, inherit); font-variant-numeric: tabular-nums; font-size: 14px; color: rgba(237, 234, 227, 0.78);
+}
+.cz-power-row { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 12px; cursor: pointer; border: 1px solid transparent; transition: background-color 160ms ease, border-color 160ms ease; }
+.cz-power-row[data-on="1"] { background: color-mix(in srgb, var(--row-accent, #B8892B) 16%, transparent); border-color: color-mix(in srgb, var(--row-accent, #B8892B) 55%, transparent); }
+.cz-power-row[data-confirm="1"] { background: rgba(200, 70, 50, 0.2); border-color: rgba(200, 70, 50, 0.6); }
+.cz-power-row[data-dim="1"] { opacity: 0.35; }
+.cz-power-icon { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; background: rgba(237, 234, 227, 0.07); color: var(--row-accent, #B8892B); }
+.cz-power-icon[data-pulse="1"] { animation: cz-pulse 1.1s ease-in-out infinite; }
+@keyframes cz-pulse { 50% { opacity: 0.45; } }
+.cz-power-text { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.cz-power-text b { font-size: 16px; font-weight: 500; }
+.cz-power-text i { font-style: normal; font-size: 14px; color: rgba(237, 234, 227, 0.78); }
+.cz-power-cancel {
+  width: 100%; margin-top: 12px; padding: 11px; border-radius: 11px; cursor: pointer;
+  border: 1px solid var(--gc-overlay-border); background: transparent;
+  color: rgba(237, 234, 227, 0.7); font-family: var(--font-body); font-size: 15px;
+}
+.cz-power-cancel:disabled { opacity: 0.3; cursor: default; }
+
+/* ── Settings → Controllers ───────────────────────────────────────────────
+   This page renders inside the HOST's Overlay, which styles itself inline and
+   sets no colour on its children. Every rule here states its own ink; the
+   panel rows elsewhere in this file inherit theirs from .cz-panel, which is
+   not in this tree. */
+.cz-ctl-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 12px 14px; margin-bottom: 6px; border-radius: 12px;
+  background: rgba(237, 234, 227, 0.05);
+  border: 1px solid var(--gc-overlay-border);
+  font-family: var(--font-body); color: #EDEAE3;
+}
+.cz-ctl-slot {
+  flex: 0 0 auto; display: grid; place-items: center;
+  min-width: 44px; height: 30px; padding: 0 8px; border-radius: 8px;
+  background: color-mix(in srgb, var(--gc-accent) 18%, transparent);
+  font-family: var(--font-body, inherit); font-variant-numeric: tabular-nums; font-size: 14px; color: var(--gc-accent-bright);
+}
+.cz-ctl-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cz-ctl-text b {
+  font-size: 14px; font-weight: 500;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cz-ctl-text i { font-style: normal; font-size: 14px; color: rgba(237, 234, 227, 0.78); }
+.cz-ctl-head {
+  margin: 18px 0 8px;
+  font-family: var(--font-body, inherit); font-variant-numeric: tabular-nums; font-size: 14px; color: rgba(237, 234, 227, 0.78);
+}
+.cz-ctl-note {
+  font-family: var(--font-body); font-size: 14px; line-height: 1.9;
+  color: rgba(237, 234, 227, 0.78);
+}
+.cz-ctl-note b { color: #EDEAE3; font-weight: 500; }
+
+/* themes */
+.cz-theme-dot {
+  width: 13px; height: 13px; border-radius: 50%; flex: 0 0 auto;
+  border: 2px solid rgba(237, 234, 227, 0.3);
+}
+.cz-row[data-current="1"] .cz-theme-dot { background: var(--gc-accent); border-color: var(--gc-accent); }
+.cz-row[data-off="1"] { opacity: 0.4; cursor: default; }
+.cz-theme-tag {
+  font-family: var(--font-body, inherit); font-variant-numeric: tabular-nums; font-size: 14px;
+  color: var(--gc-accent-soft);
+}
+.cz-note { padding: 14px; font-size: 14px; color: rgba(237, 234, 227, 0.78); }
+

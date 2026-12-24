@@ -1,0 +1,19 @@
+/* Summer — split by concern under css/. Order below is the cascade order;
+ * keep it. Tests read the whole sheet through read_css(), which inlines
+ * these @imports. */
+@import url("css/base.css");
+@import url("css/home.css");
+@import url("css/settings-rows.css");
+@import url("css/splash.css");
+@import url("css/library.css");
+@import url("css/box3d.css");
+@import url("css/themes-picker.css");
+@import url("css/power.css");
+@import url("css/controller.css");
+@import url("css/handover.css");
+@import url("css/standby.css");
+@import url("css/settings.css");
+@import url("css/settings-pages.css");
+@import url("css/tideline.css");
+@import url("css/who.css");
+@import url("css/profile.css");

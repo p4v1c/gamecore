@@ -1,0 +1,16 @@
+/* Orbit — split by concern under css/. Order below is the cascade order;
+ * keep it. Tests read the whole sheet through read_css(), which inlines
+ * these @imports. */
+@import url("css/base.css");
+@import url("css/shell.css");
+@import url("css/cover-art.css");
+@import url("css/session-menu.css");
+@import url("css/ceremony.css");
+@import url("css/gallery.css");
+@import url("css/frame.css");
+@import url("css/settings.css");
+@import url("css/power.css");
+@import url("css/controller.css");
+@import url("css/legibility.css");
+@import url("css/who.css");
+@import url("css/standby.css");

@@ -1,0 +1,20 @@
+/* The controller screen on ivory paper: warm line art, a ruled head, brass
+   for what is lit. The host's markup, DefaultGamepadView.tsx; layout in
+   settings/css/gamepad.css. */
+.shelf-pad.gcs-pad-scrim {
+  --pad-scrim: rgba(48, 41, 28, 0.3);
+  --pad-bg: repeating-linear-gradient(0deg, #00000002 0 1px, transparent 1px 4px), #faf8f1;
+  --pad-shadow: 0 3px 0 #d3cbbb, 0 25px 70px #392c2333; --pad-radius: 6px;
+  --pad-ink: #292720; --pad-muted: #6f685b; --pad-line: #dcd6c9;
+  --pad-accent: #86692b; --pad-control: #eee9de; --pad-hover: #e6dfcf;
+  --pad-ok: #68816c; --pad-warn: #9a5a00;
+  --pd-pos: #96732d; --pd-body: #eae4d8; --pd-body-line: #a69d8a; --pd-center: #d5cbb8;
+  --pd-part: #faf7ef; --pd-line: #857c6a; --pd-knob: #c8beab; --pd-well: #ddd4c2; --pd-label: #554b38;
+  --pd-lit: #c5a45a; --pd-lit-line: #765719;
+}
+.shelf-pad .gcs-pad-head { border-bottom: 2px solid #393329; }
+.shelf-pad .gcs-pad-head h2 { font-weight: 750; }
+.shelf-pad .gcs-pad-player { padding: 5px 8px; border: 1px solid var(--pad-line); border-radius: 2px; }
+.shelf-pad .gcs-pad-art { filter: drop-shadow(0 15px 10px #75634225); }
+.shelf-pad .gcs-pad-map { border-radius: 3px; }
+.shelf-pad .gcs-pad-close { border-radius: 3px; }

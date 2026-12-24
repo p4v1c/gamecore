@@ -53,7 +53,7 @@ https://:{$GAMECORE_LAN_PORT:8443} {
 		reverse_proxy 127.0.0.1:{$GAMECORE_BACKEND_PORT:8765}
 	}
 
-	# All the rest needs a session.
+	# All the rest needs a session. Caddy answers the redirects below before it asks for one: they tell nothing.
 	handle {
 		forward_auth 127.0.0.1:{$GAMECORE_BACKEND_PORT:8765} {
 			uri /api/auth/verify

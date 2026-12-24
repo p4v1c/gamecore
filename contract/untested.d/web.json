@@ -1,6 +1,7 @@
 {
   "rules": {
     "01 R23": "until setup-linux: `gamecore-addon auth-reset` must run `gamecore auth-reset` in the player's account (SystemSetup::as_player). `sudo gamecore auth-reset` typed by hand is not covered, docs/architecture/auth.md says so",
+    "01 R24": "until settings: the profile of a Wi-Fi network is its work",
     "01 R65": "the command of the addons is in setup/src/addons.rs, with its tests",
     "01 R66": "the command of the addons is in setup/src/addons.rs, with its tests",
     "01 R67": "the command of the addons is in setup/src/addons.rs, with its tests; the server tells it both folders",

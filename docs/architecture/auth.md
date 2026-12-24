@@ -52,3 +52,5 @@ The cookie is `<expiry>.<generation>.<hmac>`. A new password adds one to the gen
 ## Caddy
 
 One `Caddyfile` for both systems, used as it is; its first lines list the variables the service must set. **The authority's folder never moves**: every phone was told once to trust that certificate. The admin port is off unless Linux gives it a socket that only Caddy's account can open.
+
+After a change of this file: `caddy validate --adapter caddyfile --config install/Caddyfile`. Tests of the server read it for what is public and what is refused (`auth/tests.rs`).

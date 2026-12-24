@@ -141,6 +141,20 @@ function followRust(server) {
   }
 }
 
+/** The interface stays behind its first picture until it knows the grid: it gets an empty one. */
+// ponytail: only while `packs` is not written; delete it with the last "not ready yet" of the grid.
+const emptyGrid = {
+  name: 'empty-grid',
+  configureServer({ middlewares }) {
+    middlewares.use(async (request, response, next) => {
+      if (!['/api/systems', '/api/apps'].includes(request.url)) return next()
+      const status = await fetch(SERVER + request.url).then((answer) => answer.status, () => 0)
+      if (status !== 503) return next()
+      response.setHeader('content-type', 'application/json').end('[]')
+    })
+  },
+}
+
 async function startPage() {
   const require = createRequire(join(ROOT, 'frontend/package.json'))
   const { createServer } = await import(pathToFileURL(join(dirname(require.resolve('vite/package.json')), 'dist/node/index.js')))
@@ -150,6 +164,7 @@ async function startPage() {
   const page = await createServer({
     root: join(ROOT, 'frontend'),
     configFile: join(ROOT, 'frontend/vite.config.ts'),
+    plugins: [emptyGrid],
     server: { port: PAGE_PORT, strictPort: true, open: false, proxy: Object.fromEntries(paths.map((path) => [path, target])) },
   })
   await page.listen()

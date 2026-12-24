@@ -147,7 +147,7 @@ const railMetas = (c: HTMLElement) =>
 
 describe('Shelf v2 — the settings rail', () => {
   it('declares every host settings page, and draws the eight the capture has', async () => {
-    // check-theme.mjs proves the DECLARATION is complete. This proves the rail
+    // shippedThemes.test.ts proves the DECLARATION is complete. This proves the rail
     // that is actually drawn is the capture's — eight rows, not the ten ids.
     // The two are different numbers on purpose: `update`, `standby` and
     // `storage` are sections of the System page, and `desktop` is in the power
@@ -573,6 +573,7 @@ describe('the shared screen — the host parts it borrows', () => {
     expect(kb!.children.length).toBeGreaterThan(0)
   })
 
+  // spec 10 R64
   it('opens the password prompt empty, every time', async () => {
     // The bug this comes from, on a real box: the field still held the key
     // from an earlier attempt, the player typed the new one after it, and

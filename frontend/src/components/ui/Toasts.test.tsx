@@ -309,6 +309,7 @@ describe('HUD appearance and battery severity', () => {
     expect(screen.getByText('Controller 1 battery at 5%').style.color).toBe('rgb(174, 40, 52)')
   })
 
+  // spec 10 R58
   it('rejects hostile tokens and keeps the mapping offer in-app for 30 seconds', () => {
     vi.useFakeTimers()
     try {
@@ -332,6 +333,7 @@ describe('HUD appearance and battery severity', () => {
 })
 
 
+// spec 10 R23
 it('keeps game errors readable when the shared toast panel is light', () => {
   document.documentElement.style.setProperty('--gc-hud-panel', '#fffdf7')
   render(<Toasts />)
@@ -345,6 +347,7 @@ describe('the controller named after its profile', () => {
     useStore.getState().setActiveProfile('', ''); useStore.getState().setPads([], {})
   })
 
+  // spec 10 R71
   it('names an arriving linked pad after its profile, not the active one', async () => {
     const DS4 = '84:30:95:07:c8:1c'
     vi.stubGlobal('fetch', vi.fn(async (url: string) => ({

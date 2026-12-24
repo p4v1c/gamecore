@@ -27,6 +27,7 @@ describe('padLayout', () => {
     expect(m.get(1)?.player).toBe(2)
   })
 
+  // spec 10 R76
   it('gives an XInput pad, which has no ids in the browser, the row left for it', () => {
     const XINPUT = 'Xbox 360 Controller (XInput STANDARD GAMEPAD)'
     const m = matchRoster([gp(0, XINPUT), gp(1, DS4)],
@@ -50,6 +51,7 @@ describe('padLayout', () => {
     expect(presentControls(state({ pressed: Array(16).fill(false) }), undefined).has('home')).toBe(false)
   })
 
+  // spec 10 R75
   it('names what is held by position, not by symbol', () => {
     const pressed = Array(17).fill(false); pressed[1] = true; pressed[3] = true
     expect(pressedControls(state({ pressed }))).toEqual({ east: true, north: true })

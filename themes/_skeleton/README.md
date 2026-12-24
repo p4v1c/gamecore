@@ -1,6 +1,6 @@
 # Skeleton theme
 
-1. Copy this folder to `config/themes/<your-id>/` — the folder name **must**
+1. Copy this folder to `config/themes/<your-id>/` of the data folder — the folder name **must**
    match `id` in `theme.json`.
 2. List the surfaces you implement in `provides`.
 3. Return one component per declared surface from `index.js`.
@@ -70,7 +70,7 @@ a downloaded font to make a long message fit.
 
 For the theme itself, ship the font: put the files and their licence in
 `fonts/<family>/` and declare them with `@font-face` in your stylesheet (see
-`config/themes/shelf/css/base.css`). Never load fonts from the internet: the
+`themes/shelf/css/base.css`). Never load fonts from the internet: the
 box is often offline. Write the theme's choices down in a `DESIGN.md`
 (`.claude/skills/gamecore-human-touch`).
 

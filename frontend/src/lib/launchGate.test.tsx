@@ -19,6 +19,7 @@ beforeEach(() => {
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
+// spec 10 R20
 it('resumes the same game without sending a second launch', async () => {
   const foreground = vi.spyOn(api.games, 'foreground').mockResolvedValue({
     game_key: held.gameKey, system_id: held.systemId, session: held.session,
@@ -31,6 +32,7 @@ it('resumes the same game without sending a second launch', async () => {
   expect(useStore.getState().backgroundSessions).toEqual([])
 })
 
+// spec 10 R20
 it('blocks a different game and raises the host-owned themed dialog', async () => {
   await expect(Promise.resolve(gateGameLaunch('pcsx2', 'Shadow.iso'))).resolves.toBe('blocked')
   expect(useStore.getState().launchConflict).toEqual(held)
@@ -42,6 +44,7 @@ it('blocks a different game and raises the host-owned themed dialog', async () =
   expect(useStore.getState().launchConflict).toBeNull()
 })
 
+// spec 10 R20
 it('does not apply the game-only gate to a background application', async () => {
   act(() => useStore.setState({
     backgroundSessions: [{ gameKey: 'youtube', systemId: 'youtube', session: 8, kind: 'app' }],

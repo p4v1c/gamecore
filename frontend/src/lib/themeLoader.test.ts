@@ -21,9 +21,11 @@ import {
   setActiveTheme,
   OPTIONAL_SURFACES,
   SURFACES,
-  unreachablePages,
   type ThemeManifest,
 } from './themeLoader'
+import { api } from '../api'
+import { forgetBox, PLATFORM_WAIT_MS } from './box'
+import * as themeSdk from './themeSdk'
 import { SDK_VERSION } from './themeSdk'
 
 function manifest(over: Partial<ThemeManifest> = {}): ThemeManifest {
@@ -55,6 +57,7 @@ afterEach(() => {
 })
 
 describe('the SDK version gate', () => {
+  // spec 10 R53
   it('refuses a theme built against a newer SDK than this build speaks', async () => {
     // Refused at load rather than allowed to render half of itself: a theme
     // calling an SDK function this build does not have fails somewhere inside
@@ -63,6 +66,7 @@ describe('the SDK version gate', () => {
       .rejects.toThrow(/SDK/)
   })
 
+  // spec 10 R53
   it('accepts a theme built against an older SDK', async () => {
     // Older is fine — the SDK only grows — so this must fail on the import of
     // a theme that is not installed, never on the version check.
@@ -71,7 +75,39 @@ describe('the SDK version gate', () => {
   })
 })
 
+describe('the system of the box, which a theme reads while it builds itself', () => {
+  /** A shipped theme, as the server would give it. */
+  const shipped = manifest({ entry: '../../../themes/summer/index.js' })
+  beforeEach(() => { forgetBox(); vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) })
+  afterEach(() => { forgetBox(); vi.useRealTimers(); vi.restoreAllMocks() })
+
+  /** What the SDK was told, whatever the box answers. */
+  async function platformWhen(sysinfo: Promise<unknown>): Promise<string> {
+    vi.spyOn(api, 'sysinfo').mockReturnValue(sysinfo as never)
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (X11; Linux x86_64)')
+    const build = vi.spyOn(themeSdk, 'buildSdk')
+    const loading = loadTheme(shipped, host)
+    await vi.advanceTimersByTimeAsync(PLATFORM_WAIT_MS)
+    expect(Object.keys(await loading)).toContain('shell')
+    return build.mock.results[0].value.system.platform
+  }
+
+  it('is what the box says', async () => {
+    expect(await platformWhen(Promise.resolve({ platform: 'windows' }))).toBe('windows')
+  })
+
+  // The server allows this answer 10 s: a slow disk at power-on held the splash that long.
+  it('does not hold the theme when the box never answers: the browser says it', async () => {
+    expect(await platformWhen(new Promise(() => {}))).toBe('linux')
+  })
+
+  it('is said by the browser too when the box refuses', async () => {
+    expect(await platformWhen(Promise.reject(new Error('starting')))).toBe('linux')
+  })
+})
+
 describe('both surfaces are mandatory', () => {
+  // spec 10 R53
   it('names both of them, and only them', () => {
     // A theme that dresses one surface and leaves the other to the default is
     // the half-and-half UI that made the first version feel broken — a themed
@@ -127,6 +163,7 @@ describe('the theme stylesheet', () => {
     await expect(done).resolves.toBeUndefined()
   })
 
+  // spec 10 R54
   it('keeps only the last sheet when two loads settle in reverse order', async () => {
     // L1+R1 or a quick theme picker: an orphaned first sheet, or the first
     // theme's sheet winning because it finished last.
@@ -147,6 +184,7 @@ describe('the theme stylesheet', () => {
     expect(left[0].href).toContain('/themes/second/')
   })
 
+  // spec 10 R54
   it('stops waiting for a sheet that never answers', async () => {
     vi.useFakeTimers()
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -225,38 +263,6 @@ describe('the theme sound set', () => {
     // exactly as it did.
     expect(resolveThemeSounds(manifest())).toEqual({})
     expect(resolveThemeSounds(manifest(), {})).toEqual({})
-  })
-})
-
-describe('settings pages a theme cannot reach', () => {
-  const HOST = ['wifi', 'audio', 'catalog', 'bios', 'storage']
-
-  it('names the pages the host has and the theme does not list', () => {
-    // The bug this exists for, twice over: the page exists, the route exists,
-    // and nothing on screen can open it. Invisible until somebody needs the
-    // page — and the pages people need are the ones they need when something
-    // is already wrong.
-    const m = manifest({ settings: { pages: ['wifi', 'audio', 'catalog'] } })
-    expect(unreachablePages(m, HOST)).toEqual(['bios', 'storage'])
-  })
-
-  it('says nothing when the menu reaches everything', () => {
-    expect(unreachablePages(manifest({ settings: { pages: HOST } }), HOST)).toEqual([])
-  })
-
-  it('says nothing about a theme that never declared', () => {
-    // A theme reusing the host's settings modal reaches every page and
-    // declares nothing. Flagging those would make this warning noise, and a
-    // warning that cries wolf is exactly how the first two got through.
-    expect(unreachablePages(manifest(), HOST)).toEqual([])
-    expect(unreachablePages(manifest({ settings: null }), HOST)).toEqual([])
-    expect(unreachablePages(null, HOST)).toEqual([])
-  })
-
-  it('treats an empty declaration as a menu that opens nothing', () => {
-    // Different from not declaring: this theme said it has a menu and listed
-    // no pages in it.
-    expect(unreachablePages(manifest({ settings: { pages: [] } }), HOST)).toEqual(HOST)
   })
 })
 

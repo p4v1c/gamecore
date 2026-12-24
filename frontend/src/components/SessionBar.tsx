@@ -16,7 +16,7 @@
  * confirming here would also launch the game underneath.
  */
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { motion, AnimatePresence } from 'framer-motion'
+import { ComeAndGo, Moving } from './ui/ComeAndGo'
 import { useStore, type BackgroundSession } from '../store'
 import { onGp } from '../hooks/useGamepad'
 import { onWsEvent } from '../hooks/useWebSocket'
@@ -433,7 +433,7 @@ export default function SessionBar(
   }
 
   return (
-    <AnimatePresence>
+    <ComeAndGo>
       {sessions.length > 0 && (
         /* The HOST supplies the layer and the theme draws inside it — the same
            bargain as the themed splash in App.tsx, and for the same reason.
@@ -442,10 +442,9 @@ export default function SessionBar(
            header. A bar that had to position itself would force every theme to
            break that rule to be visible at all. Over the theme's decoration
            (400, DefaultShell): Summer's grass grew across the words. */
-        <motion.div
+        <Moving
           key="session-bar"
-          initial={{ y: 90, opacity: 0 }} animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 90, opacity: 0 }} transition={{ duration: 0.22 }}
+          from={{ transform: 'translateY(90px)', opacity: 0 }} ms={220}
           style={{ position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 410 }}
         >
           {/* A theme can lose the bar by CRASHING as surely as by omitting it,
@@ -459,12 +458,11 @@ export default function SessionBar(
           <ErrorBoundary fallback={<DefaultSessionBarView {...viewProps} />}>
             <View {...viewProps} />
           </ErrorBoundary>
-        </motion.div>
+        </Moving>
       )}
       {menu && current && (
-        <motion.div key="session-menu"
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          transition={{ duration: SESSION_MENU_EXIT_MS / 1000 }}
+        <Moving key="session-menu"
+          from={{ opacity: 0 }} ms={SESSION_MENU_EXIT_MS}
           style={{
             /* The same two variables every other overlay in the front end
                reads for its scrim (components/ui/index.tsx), with the values
@@ -483,8 +481,8 @@ export default function SessionBar(
           <ErrorBoundary fallback={<DefaultSessionMenuView {...menuProps} />}>
             <MenuView {...menuProps} />
           </ErrorBoundary>
-        </motion.div>
+        </Moving>
       )}
-    </AnimatePresence>
+    </ComeAndGo>
   )
 }

@@ -85,38 +85,17 @@ The reference capture draws Settings as **one screen**: a numbered rail on the
 left that never leaves, the category's contents beside it, and — for Wi-Fi — a
 third column of detail. That is what this is.
 
-An earlier pass here concluded the three-column layout was impossible, and it
-was, for as long as every category resolved to `sdk.defaults.DefaultSettingsPages`.
-Those pages are each a `position: fixed; inset: 0` overlay, and the only handles
-a theme gets on one are `--gc-overlay-{scrim,blur,panel,border,radius}` — colour,
-blur, corners. None insets the layer, so a host page shown "on the right" covers
-the rail whatever the theme does, and boxing it into a column nests
-`position: fixed` inside a flex parent, which is exactly what shattered the
-Wi-Fi page and painted it black.
-
-The way through is the one the SDK documents: `{ ...DefaultSettingsPages,
-...ownPages }`. A page written in `views/pages/` is ordinary markup, so it sits
-in the middle column and the rail stays put. All eight categories are written
-that way now, so nothing on this screen opens an overlay any more — but the
-merge is what let the rewrite happen one page at a time rather than all at once.
-
-**Pages are bare.** `views/settings.js` carries the overlay, once. A page that
-wrapped itself in a panel would rebuild the nested `position: fixed` that broke
-this screen before. The docstring in `frontend/src/components/defaults.tsx`
-still describes the host's pages the old way ("fragments, not modals"); the SDK
-table and `summer/views/settings.js` are the ones telling the truth.
+The screen is the host's (`sdk.defaults.createSettings`), dressed by `css/settings.css`.
 
 **Every value is read or absent.** The capture's own figures — `−42 dBm`, `82 %`
 battery, `2.4.0 → 2.4.2` — have no source on this box. A rail that invents them
 cannot be trusted for the ones that are real, so a row whose endpoint did not
 answer shows nothing. Not a dash: a dash reads as a measurement of "none".
 
-**Eight rows, ten declared pages.** `update`, `standby` and `storage` are
-sections of the System page; `desktop` is in the power menu, where the capture
-puts leaving the front end. `settings.pages` still lists all ten because the
-declaration is about what a player can REACH, and every one of those settings is
-reachable. If the host ever gains an eleventh page, `check-theme.mjs` will say
-so and somebody will have to give it a home — which is the guard working.
+**The declared pages.** `settings.pages` lists every id of the host because the
+declaration is about what a player can REACH: `update`, `standby` and `storage`
+are sections of the System page, `desktop` is in the power menu. A page the host
+gains later fails `frontend/src/themes/shippedThemes.test.ts` until it has a home.
 
 **The palette is the capture's paper and teal**, not the shelf's seal gold. That
 is the one contestable reading of "the capture is the reference", and it lives
@@ -298,8 +277,8 @@ Six animated elements at rest, and every one stops.
 
 ## Installing and testing
 
-1. Copy this folder to `config/themes/shelf/` on the box — drag & drop through
-   the rom-manager addon from any browser on the LAN, or over SSH.
+1. Shelf ships with GameCore. For another box, copy this folder to
+   `config/themes/shelf/` of its data folder.
 2. Settings → Themes → Shelf.
 3. Theme files are served `no-store`, so editing is save-and-reload. If a
    reload seems to change nothing the theme failed to load rather than loading

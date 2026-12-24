@@ -7,5 +7,7 @@
   --gc-ink-3: rgba(255, 255, 255, 0.6);
 }
 
+@keyframes gc-pulse { 50% { opacity: 0.35; } }
+
 /* Set by hooks/useRestUnderDiscord.ts. */
 .under-discord *, .under-discord ::before, .under-discord ::after { animation-play-state: paused !important; }

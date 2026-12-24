@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, type ComponentType } from 'react'
 import { GLYPHS, Glyph } from '.'
-import { motion, AnimatePresence } from 'framer-motion'
+import { ComeAndGo, Moving, spring } from './ComeAndGo'
 import { onWsEvent } from '../../hooks/useWebSocket'
 import { useStore } from '../../store'
 import type { Toast, ToastsViewProps } from './toasts/types'
@@ -8,6 +8,8 @@ import { readHudTheme, batteryNotice } from './toasts/theme'
 import { controllerTitle, refreshPlayers } from '../../lib/players'
 
 const TOAST_MS = 10000
+const SLIDE_MS = 500
+const SLIDE = spring(400, 30, SLIDE_MS)
 
 /**
  * A toast carrying a button stays up longer.
@@ -269,18 +271,15 @@ export function DefaultToastsView({ toasts, onDismiss }: ToastsViewProps) {
       display: 'flex', flexDirection: 'column', gap: 10, alignItems: 'flex-end',
       pointerEvents: 'none',
     }}>
-      <AnimatePresence>
+      <ComeAndGo>
         {toasts.map(toast => {
           const t = { ...toast, accent: theme[toast.tone || ''] || toast.accent }
           const wash = t.accent.length === 7 ? `${t.accent}20` : t.accent
           return (
-            <motion.div
+            <Moving
               key={t.id}
               role="status"
-              initial={{ opacity: 0, x: 60, scale: 0.95 }}
-              animate={{ opacity: 1, x: 0, scale: 1 }}
-              exit={{ opacity: 0, x: 60, scale: 0.95 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+              from={{ opacity: 0, transform: 'translateX(60px) scale(0.95)' }} ms={SLIDE_MS} easing={SLIDE}
               style={{
                 display: 'flex', alignItems: 'center', gap: themed ? 14 : 12,
                 padding: themed ? '14px 18px' : '12px 16px', borderRadius: theme.radius || (themed ? 14 : 12), minWidth: 280, maxWidth: themed ? 544 : 380,
@@ -315,10 +314,10 @@ export function DefaultToastsView({ toasts, onDismiss }: ToastsViewProps) {
                   >{t.action.label}</button>
                 )}
               </div>
-            </motion.div>
+            </Moving>
           )
         })}
-      </AnimatePresence>
+      </ComeAndGo>
     </div>
   )
 }

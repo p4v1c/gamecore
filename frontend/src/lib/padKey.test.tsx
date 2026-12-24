@@ -48,6 +48,7 @@ describe('the host’s global buttons', () => {
   const sdk = buildSdk('shelf', { selectTheme: async () => {} } as never)
   const onGp = sdk.input.onGp as (e: string, h: () => void) => () => void
 
+  // spec 10 R44
   it.each(['gp:guide', 'gp:menu', 'gp:power'])('cannot be bound by a theme: %s', (event) => {
     // A theme handler on these ran a second action on the same press.
     let ran = false

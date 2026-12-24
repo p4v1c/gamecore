@@ -106,4 +106,6 @@ export interface SavedMapping {
   guid: string
   name: string
   line: string
+  /** Whether emulators receive this mapping. */
+  served: boolean
 }

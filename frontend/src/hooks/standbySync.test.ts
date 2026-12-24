@@ -35,6 +35,7 @@ beforeEach(() => { useStore.setState({ standby: 'off' }) })
 afterEach(() => { vi.restoreAllMocks() })
 
 describe('asking the box where it is', () => {
+  // spec 10 R48
   it('takes the sleep it missed', async () => {
     answer('sleep')
     await syncStandby()

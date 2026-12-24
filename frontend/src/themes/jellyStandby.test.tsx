@@ -13,7 +13,7 @@ import { useStore } from '../store'
 
 const THEME = '../../../themes/jelly'
 const GAMES = ['Golden Sun (Europe).gba', 'Metroid Fusion (Europe).gba', 'Wario Land 4 (Europe).gba']
-  .map((filename) => ({ filename, display_name: filename.replace(/ \(.*$/, ''), path: `/roms/gba/${filename}` }))
+  .map((filename) => ({ system_id: 'gba', filename, display_name: filename.replace(/ \(.*$/, ''), path: `/roms/gba/${filename}` }))
 
 let frames: FrameRequestCallback[] = []
 let clock = 0
@@ -49,7 +49,7 @@ beforeEach(() => {
   vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
   vi.spyOn(HTMLMediaElement.prototype, 'load').mockImplementation(() => {})
   vi.spyOn(api.systems, 'list').mockResolvedValue([{ id: 'gba', name: 'Game Boy Advance', kind: 'emulator' }] as never)
-  vi.spyOn(api.games, 'list').mockResolvedValue(GAMES as never)
+  vi.spyOn(api.games, 'all').mockResolvedValue(GAMES as never)
   vi.spyOn(api.playtime, 'all').mockResolvedValue([] as never)
   vi.spyOn(api.standby, 'videos').mockResolvedValue({ videos: [], stills: [] } as never)
   vi.spyOn(api.standby, 'exit').mockResolvedValue({ ok: true } as never)

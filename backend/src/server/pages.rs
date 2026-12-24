@@ -2,7 +2,7 @@
 
 use axum::{
     Json, Router,
-    extract::{Path, Request, State},
+    extract::{Request, State},
     http::{HeaderMap, Method, StatusCode, header::ALLOW},
     response::{IntoResponse, Response},
     routing::get,
@@ -10,7 +10,10 @@ use axum::{
 use percent_encoding::percent_decode_str;
 use serde_json::json;
 
-use super::static_files::{self, Cache};
+use super::{
+    Path,
+    static_files::{self, Cache},
+};
 use crate::App;
 
 pub fn routes() -> Router<App> {

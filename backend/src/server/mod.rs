@@ -21,7 +21,7 @@ use std::{io, net::SocketAddr};
 use axum::serve::ListenerExt;
 use tokio::net::TcpListener;
 
-pub use answers::{JsonBody, Query, not_ready};
+pub use answers::{JsonBody, Path, Query, not_ready};
 pub use background::{Task, run_tasks};
 pub use guard::is_allowed;
 pub use routes::router;

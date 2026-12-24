@@ -36,7 +36,10 @@ impl Url {
 
     /// Where a `Location` header leads from here.
     pub fn join(&self, location: &str) -> Self {
-        if location.contains("://") {
+        // An address inside the query does not make the location absolute.
+        let scheme_ends = location.find(['/', '?', '#']).unwrap_or(location.len());
+        let (before, after) = location.split_at(scheme_ends);
+        if before.ends_with(':') && after.starts_with("//") {
             return Self::new(location);
         }
         let (scheme, rest) = self.0.split_once("://").unwrap_or(("https", ""));
@@ -110,6 +113,8 @@ mod tests {
             ("//b.example/x", "https://b.example/x"),
             ("/three", "https://a.example/three"),
             ("three", "https://a.example/one/three"),
+            ("/go?to=https://b.example/x", "https://a.example/go?to=https://b.example/x"),
+            ("go?to=https://b.example/x", "https://a.example/one/go?to=https://b.example/x"),
         ] {
             assert_eq!(from.join(location).reveal(), wanted);
         }

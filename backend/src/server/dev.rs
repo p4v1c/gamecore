@@ -2,13 +2,13 @@
 
 use axum::{
     Json, Router,
-    extract::{Path, State},
+    extract::State,
     routing::{get, post},
 };
 use platform::fake::Controls;
 use serde_json::{Value, json};
 
-use super::JsonBody;
+use super::{JsonBody, Path};
 use crate::{
     App,
     foundation::{Error, errors::Result},

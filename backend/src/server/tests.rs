@@ -41,6 +41,17 @@ async fn an_unknown_address_is_a_404_and_never_the_interface() {
     assert_eq!(ask(&server, Method::DELETE, "/api/settings/audio").await, not_allowed);
 }
 
+// spec 01 §2.1
+#[tokio::test]
+async fn what_axum_refuses_by_itself_is_answered_like_the_rest() {
+    let server = TestServer::start();
+    let large = vec![b' '; 3 * 1024 * 1024];
+    let answer = server.ask(Method::POST, "/api/settings/audio/volume", &[], large).await;
+    assert_eq!(answer.status, StatusCode::PAYLOAD_TOO_LARGE);
+    assert!(answer.json()["detail"].is_string());
+    assert_eq!(ask(&server, Method::GET, "/covers/%FF").await, refusal(404, "Not Found"));
+}
+
 #[tokio::test]
 async fn a_route_that_is_not_written_says_so() {
     let server = TestServer::start();

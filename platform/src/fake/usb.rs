@@ -18,7 +18,7 @@ impl FakeUsb {
 impl Usb for FakeUsb {
     fn inventory(&self) -> Result<HashMap<String, String>> {
         self.controls.check("usb")?;
-        Ok(HashMap::from([("057e:0337".to_owned(), "WUP-028".to_owned())]))
+        Ok(HashMap::from([("057e:0337".to_owned(), "Invented Adapter".to_owned())]))
     }
 
     fn announce_again(&self) -> Result<()> {

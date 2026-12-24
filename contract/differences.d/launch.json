@@ -1,0 +1,211 @@
+[
+  {
+    "recording": "linux/1505-app-missing",
+    "at": [
+      "body.detail",
+      "events"
+    ],
+    "why": "One sentence for both systems, that of Windows: the name of the program and what to do, not a path of the disk.",
+    "spec": "05 R16"
+  },
+  {
+    "recording": "linux/1509-game",
+    "at": [
+      "files.config/session.json.launch_args[0]",
+      "files.config/session.json.sessions[0].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "linux/1512-background",
+    "at": [
+      "files.config/session.json.launch_args[0]",
+      "files.config/session.json.sessions[0].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "linux/1515-app-over-game",
+    "at": [
+      "files.config/session.json.launch_args[0]",
+      "files.config/session.json.sessions[0].launch_args[0]",
+      "files.config/session.json.sessions[1].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "linux/1518-foreground-game",
+    "at": [
+      "files.config/session.json.launch_args[0]",
+      "files.config/session.json.sessions[0].launch_args[0]",
+      "files.config/session.json.sessions[1].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "linux/1520-kill-app",
+    "at": [
+      "files.config/session.json.launch_args[0]",
+      "files.config/session.json.sessions[0].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "linux/1613-launch-app",
+    "at": [
+      "files.config/session.json.launch_args[0]",
+      "files.config/session.json.sessions[0].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "linux/1509-game",
+    "at": [
+      "events"
+    ],
+    "why": "The window of the fake PC is there at once, so game:presented comes within the answer; its game had none. standby:exit waits for power.",
+    "spec": "05 R57"
+  },
+  {
+    "recording": "linux/1515-app-over-game",
+    "at": [
+      "events"
+    ],
+    "why": "The window of the fake PC is there at once, so game:presented comes within the answer; its game had none. standby:exit waits for power.",
+    "spec": "05 R57"
+  },
+  {
+    "recording": "linux/1613-launch-app",
+    "at": [
+      "events"
+    ],
+    "why": "The window of the fake PC is there at once, so game:presented comes within the answer; its game had none. standby:exit waits for power.",
+    "spec": "05 R57"
+  },
+  {
+    "recording": "windows/1505-app-missing",
+    "at": [
+      "events"
+    ],
+    "why": "standby:exit is sent by power, which is not written yet.",
+    "spec": "08 R16",
+    "until": "power"
+  },
+  {
+    "recording": "windows/1509-game",
+    "at": [
+      "files.config/session.json.sessions[0].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "windows/1512-background",
+    "at": [
+      "files.config/session.json.sessions[0].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "windows/1515-app-over-game",
+    "at": [
+      "files.config/session.json.sessions[0].launch_args[0]",
+      "files.config/session.json.sessions[1].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "windows/1518-foreground-game",
+    "at": [
+      "files.config/session.json.sessions[0].launch_args[0]",
+      "files.config/session.json.sessions[1].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "windows/1520-kill-app",
+    "at": [
+      "files.config/session.json.sessions[0].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "windows/1613-launch-app",
+    "at": [
+      "files.config/session.json.sessions[0].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "windows/1509-game",
+    "at": [
+      "events"
+    ],
+    "why": "The window of the fake PC is there at once, so game:presented comes within the answer; its game had none. standby:exit waits for power.",
+    "spec": "05 R57"
+  },
+  {
+    "recording": "windows/1515-app-over-game",
+    "at": [
+      "events"
+    ],
+    "why": "The window of the fake PC is there at once, so game:presented comes within the answer; its game had none. standby:exit waits for power.",
+    "spec": "05 R57"
+  },
+  {
+    "recording": "windows/1613-launch-app",
+    "at": [
+      "events"
+    ],
+    "why": "The window of the fake PC is there at once, so game:presented comes within the answer; its game had none. standby:exit waits for power.",
+    "spec": "05 R57"
+  },
+  {
+    "recording": "linux/1412-open",
+    "at": [
+      "files.config/session.json.launch_args[0]",
+      "files.config/session.json.sessions[0].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "windows/1412-open",
+    "at": [
+      "files.config/session.json.sessions[0].launch_args[0]"
+    ],
+    "why": "The recorded game is a script run by Python; here the program is itself the game, so its argument has another name.",
+    "spec": "05 §3.1"
+  },
+  {
+    "recording": "windows/1524-emulator-missing",
+    "at": [
+      "status",
+      "body.detail",
+      "events"
+    ],
+    "why": "The recording had the catalogue of the present edition. The harness gives this one its test pack only, so PPSSPP is a tile of the owner. Its sentence is tested in packs.",
+    "spec": "05 §1.2",
+    "until": "integration"
+  },
+  {
+    "recording": "linux/1524-emulator-missing",
+    "at": [
+      "events"
+    ],
+    "why": "The recording had the catalogue of the present edition. The harness gives this one its test pack only, so PPSSPP is a tile of the owner. Its sentence is tested in packs.",
+    "spec": "05 §1.6",
+    "until": "integration"
+  }
+]

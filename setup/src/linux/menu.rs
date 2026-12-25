@@ -63,7 +63,7 @@ desktop=$(xdg-user-dir DESKTOP 2>/dev/null)
 [ -n "$desktop" ] || desktop=$HOME/Desktop
 if grep -qs gamecore "$desktop/GameCore.desktop"; then rm -f "$desktop/GameCore.desktop"; fi
 if grep -qs GameCore .config/autostart/picom.desktop; then rm -f .config/autostart/picom.desktop; fi
-for profile in electron browser portal discord youtube twitch; do rm -rf ".config/gamecore-$profile"; done
+for profile in electron browser portal discord youtube twitch wizard; do rm -rf ".config/gamecore-$profile"; done
 for mark in bak-multids4 bak-preinstall; do
     for folder in .config .local/share .var/app; do
         [ -d "$folder" ] || continue
@@ -184,6 +184,7 @@ mod tests {
             fs::write(file, text).unwrap();
         };
         put(".config/gamecore-browser/Cookies", "x");
+        put(".config/gamecore-wizard/Cookies", "x");
         put(".config/Electron/Cookies", "mine");
         put(".config/chromium/Cookies", "mine");
         put(".config/mgba/a b.ini", "GameCore's");
@@ -200,7 +201,8 @@ mod tests {
             .unwrap();
         assert!(done.success());
         let has = |path: &str| home.path().join(path).exists();
-        assert!(!has(".config/gamecore-browser") && !has(".config/autostart/picom.desktop"));
+        assert!(!has(".config/gamecore-browser") && !has(".config/gamecore-wizard"));
+        assert!(!has(".config/autostart/picom.desktop"));
         assert!(!has("Desktop/GameCore.desktop") && has("Desktop/other.desktop"));
         assert!(has(".config/Electron/Cookies") && has(".config/chromium/Cookies"));
         assert_eq!(fs::read_to_string(home.path().join(".config/mgba/a b.ini")).unwrap(), "mine");

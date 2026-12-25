@@ -108,6 +108,9 @@ impl SystemSetup for WholePc {
     fn as_player(&self, _settings: &Settings, command: Command) -> Command {
         command
     }
+    fn check_account(&self, settings: &Settings) -> Result<()> {
+        self.fake.check_account(settings)
+    }
     fn give_to_player(&self, settings: &Settings, folder: &Path) -> Result<()> {
         self.fake.give_to_player(settings, folder)
     }

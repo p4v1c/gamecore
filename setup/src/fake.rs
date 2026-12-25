@@ -54,6 +54,7 @@ pub struct Behaviour {
     pub defender_lock: Option<&'static str>,
     /// Folders that belong to another account than the player's, until they are given.
     pub of_another: Vec<PathBuf>,
+    pub missing_account: Option<String>,
 }
 
 pub struct FakeSystem {
@@ -103,6 +104,7 @@ impl FakeSystem {
                 is_administrator: false,
                 defender_lock: None,
                 of_another: vec![],
+                missing_account: None,
             }),
             asked: Mutex::default(),
             server: Mutex::default(),
@@ -247,7 +249,13 @@ impl SystemSetup for FakeSystem {
         command
     }
 
-    fn give_to_player(&self, _settings: &Settings, folder: &Path) -> Result<()> {
+    fn check_account(&self, settings: &Settings) -> Result<()> {
+        let is_missing = held(&self.behaviour).missing_account.as_ref() == Some(&settings.player);
+        if is_missing { bail!("no account named {}", settings.player) } else { Ok(()) }
+    }
+
+    fn give_to_player(&self, settings: &Settings, folder: &Path) -> Result<()> {
+        self.check_account(settings)?;
         self.behave(|pc| pc.of_another.retain(|other| !other.starts_with(folder)));
         self.note(format!("give {}", folder.display()))
     }

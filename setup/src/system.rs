@@ -130,6 +130,8 @@ pub trait SystemSetup: Send + Sync {
     fn account(&self, player: &str) -> String {
         player.to_owned()
     }
+    /// An error names the account that this PC does not have.
+    fn check_account(&self, settings: &Settings) -> Result<()>;
     /// What is in this folder of the player belongs to the player, who may change and delete it.
     fn give_to_player(&self, settings: &Settings, folder: &Path) -> Result<()>;
     /// Whether it is already. Windows asks nobody: a step of its own gives the rights each time.

@@ -41,6 +41,8 @@ The folder of the player stays whole: no option deletes games, saves or settings
 | `--remove-packages` | Linux: the packages this installer brought and nothing else needs |
 | `--remove-user` | Linux: the account, when this installer made it |
 
+What the wizard used goes with the rest: `<state>/wizard`, and `gamecore-wizard` in the player's profile. When another account sat at the PC during the install, its `gamecore-wizard` stays: the record names the player only.
+
 Options of the Python editions that are gone: `--purge` deleted the games, and no command of this edition does; `--user` and `--path` guessed for a PC without a record, where nothing says what is ours; `--yes` and `-Unattended`, because this command never asks. The question belongs to whoever starts it, such as the entry of Windows' installed applications.
 
 ## A GameCore that runs

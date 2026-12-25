@@ -91,6 +91,9 @@ fn an_uninstall_puts_back_what_the_install_changed_and_leaves_the_games() {
     fs::write(pc.fake.data().join("emu/nes/a.nes"), "a game").unwrap();
     // A second run is no reason to forget what was there first.
     assert_eq!(run(&pc, request(&pc)).0.unwrap(), Outcome::Complete);
+    let of_the_wizard = pc.fake.state_dir().join("wizard");
+    fs::create_dir_all(of_the_wizard.join("addons")).unwrap();
+    fs::write(of_the_wizard.join("setup.lock"), "").unwrap();
 
     pc.fake.asked();
     assert_eq!(uninstall(&pc.system, Also::default(), false, &|_| {}).unwrap(), Outcome::Complete);
@@ -100,7 +103,7 @@ fn an_uninstall_puts_back_what_the_install_changed_and_leaves_the_games() {
         (of(&pc, "services").as_deref(), of(&pc, "extra"), of(&pc, "desktop")),
         (Some("before"), None, None)
     );
-    assert!(!pc.fake.root().exists());
+    assert!(!pc.fake.root().exists() && !of_the_wizard.exists());
     assert_eq!(of(&pc, "data/emu/nes/a.nes").as_deref(), Some("a game"));
     assert!(Record::open(&pc.fake.state_dir()).unwrap().is_empty());
 }

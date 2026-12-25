@@ -118,6 +118,10 @@ fn dispatch(system: &Arc<dyn SystemSetup>, name: &str, rest: &[String]) -> Resul
             let given = account_only(&mut rest)?;
             let record = crate::record::Record::open(&system.state_dir())?;
             let settings = Settings::resolve(&given, &record, &system.facts())?.0;
+            if system.is_administrator() {
+                // Before anything is made.
+                system.check_account(&settings)?;
+            }
             // Run by the player, what is copied is the player's already.
             let give = |folder: &Path| {
                 if system.is_administrator() { system.give_to_player(&settings, folder) } else { Ok(()) }
@@ -353,6 +357,7 @@ mod tests {
     use std::fs;
 
     use super::*;
+    use crate::fake::FakeSystem;
 
     fn arguments(text: &str) -> Arguments {
         Arguments(text.split_whitespace().map(str::to_owned).collect())
@@ -375,6 +380,25 @@ mod tests {
         for wrong in ["--cpoy", "USERNAME=sam", "GAMECORE_DATA=/x", "WEB_PASSWORD=x"] {
             assert!(account_only(&mut arguments(wrong)).is_err(), "{wrong}");
         }
+    }
+
+    /// An empty folder of root's stayed, and the right run after it left the new folder to root.
+    #[test]
+    fn move_data_for_an_account_that_does_not_exist_makes_nothing() {
+        let folder = tempfile::tempdir().unwrap();
+        let (from, to) = (folder.path().join("GameCore"), folder.path().join("moved"));
+        fs::create_dir_all(from.join("emu/nes")).unwrap();
+        let fake = Arc::new(FakeSystem::new(folder.path(), platform::Os::Linux));
+        fake.behave(|pc| (pc.is_administrator, pc.missing_account) = (true, Some("smo".to_owned())));
+        let system: Arc<dyn SystemSetup> = fake.clone();
+        let run = |player: &str| {
+            let line = format!("--from {} --to {} --copy USER_NAME={player}", from.display(), to.display());
+            dispatch(&system, "move-data", &arguments(&line).0)
+        };
+        assert!(run("smo").unwrap_err().to_string().contains("smo"));
+        assert!(!to.exists());
+        let _ = run("sam").unwrap();
+        assert!(fake.asked().contains(&format!("give {}", to.display())));
     }
 
     // spec 11 R18

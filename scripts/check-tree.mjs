@@ -29,7 +29,7 @@ const isTest = (path) => /(^|\/)tests?(\/|\.rs$)|_tests?\.rs$|\.test\./.test(pat
 /** The lines of a Rust file that run in a release: without its tests at the end, its comments and its strings. */
 function shippedLines(text) {
   const lines = text.split('\n')
-  const end = lines.findIndex((line, at) => line === '#[cfg(test)]' && lines[at + 1]?.startsWith('mod tests'))
+  const end = lines.findIndex((line, at) => line === '#[cfg(test)]' && /^(pub )?mod tests/.test(lines[at + 1]))
   return lines.slice(0, end < 0 ? undefined : end)
     .map((line) => line.replace(/"(?:[^"\\]|\\.)*"/g, '""').replace(/\/\/.*$/, ''))
 }

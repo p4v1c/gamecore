@@ -10,6 +10,12 @@ Rendered at 512x512 from the vector sources in
 atomiswave, dreamcast, fds, gamegear, mame, mastersystem, megacd, megadrive, naomi, naomigd, nes, pcengine,
 pcenginecd, saturn, sega32x, sg1000, supergrafx.
 
+`switch2` is `catalog/switch/logo.png` recoloured: charcoal body, the two dots in the cyan and red of the
+Switch 2 stick rings. Same shapes, no new drawing.
+
+The logos of `rpcs3`, `ryujinx` and `switch` came with the first edition of GameCore, which did not write down
+their source.
+
 The logo of `ppsspp` came with the first edition of GameCore, which did not write down its source.
 
 Console names and logos are trademarks of their owners.

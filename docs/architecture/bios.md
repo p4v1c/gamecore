@@ -31,4 +31,11 @@ A file that is already there stays, unless the player chose the dropped one, or 
 
 ## Firmwares of the PlayStation 3 and the Switch
 
-They are recognised and grouped (one row per firmware, never two mixed), and handed to `InstallFirmware`. No pack of this version installs one, so the row says so. When a pack does, give its function to `Watcher::default`. What is around it is ready and tested: games of that console are refused meanwhile, a game that has started puts the install off, and an install cut by a power cut is done again.
+They are recognised and grouped (one row per firmware, never two mixed), and handed to `install_firmware` of the pack (`catalog/<id>/hooks.rs`). Games of that console are refused meanwhile, a game that has started puts the install off, and an install cut by a power cut is done again.
+
+- PlayStation 3 (`catalog/rpcs3/firmware.rs`): RPCS3 installs its `PS3UPDAT.PUP` itself, without a window (`Programs::run_unseen`). It says that all went well whatever happened, so its files are read afterwards.
+- Switch (`catalog/switch/firmware.rs`): each file is checked by its name, the first half of its SHA-256, then the whole folder of the firmware is put in place at once.
+
+One that is installed is never replaced by another version, unless the player chose the dropped one. A firmware copied beside the emulator, as older versions for Windows asked, is moved to `bios/`.
+
+A native port in the tile of one of these consoles needs neither firmware, nor keys, nor emulator.

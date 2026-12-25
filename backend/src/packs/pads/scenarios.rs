@@ -15,7 +15,10 @@ use super::{
     },
     generate, release,
 };
-use crate::{controllers::ConnectedPad, foundation::worker::Deadline, server::testing::TestServer};
+use crate::{
+    controllers::ConnectedPad, emulators::testing::pretend_installed, foundation::worker::Deadline,
+    server::testing::TestServer,
+};
 
 pub const LONG: Duration = Duration::from_secs(60);
 
@@ -210,12 +213,16 @@ pub fn replay(name: &str) {
             let steps = NAMES.iter().find(|(known, _)| *known == scenario);
             let (_, steps) = steps.unwrap_or_else(|| panic!("no scenario is named {scenario}"));
             let mut pc = Played::on(name, system);
+            // An emulator with an SDL of its own is asked through it.
+            pretend_installed(&pc.server.app, &pc.pack.id);
             pc.lay(&tests.join("before").join(folder).join(&scenario));
             let said: Vec<_> = steps.iter().flat_map(|step| pc.step(step)).collect();
             let recorded = files_in(&expected);
             assert!(!recorded.is_empty(), "{name}/{folder}/{scenario} expects nothing");
             for file in recorded {
                 let wanted = fs::read_to_string(expected.join(&file)).unwrap();
+                let data = &pc.server.app.paths.roots().data;
+                let wanted = wanted.replace("@GAMECORE_DATA@", &data.to_string_lossy());
                 assert!(
                     pc.text(&file) == wanted,
                     "{name}/{folder}/{scenario}/{file}: {said:?}\n{}",

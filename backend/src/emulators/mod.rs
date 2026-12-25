@@ -24,6 +24,7 @@ use crate::{
 
 pub use programs::install_cpp_runtime;
 pub use routes::routes;
+pub use web::page;
 
 #[derive(Default)]
 pub struct State {
@@ -89,6 +90,11 @@ pub fn emu_command(args: &[String]) -> ExitCode {
 #[cfg(test)]
 pub mod testing {
     pub use super::archive::tests::zip_of;
+
+    /// The internet of this PC.
+    pub fn web(app: &super::App) -> &super::web::Pretended {
+        &app.emulators.web
+    }
 
     /// The program of a pack, as if somebody had installed it.
     pub fn pretend_installed(app: &super::App, id: &super::PackId) {

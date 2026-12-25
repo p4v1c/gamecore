@@ -31,7 +31,7 @@ use crate::{
 
 const LONGEST_NAME: usize = 60;
 
-/// What each program calls itself, by its file: read once, the list is asked every second.
+/// What each program calls itself, by its file: read once, the list is asked five times a second.
 #[derive(Default)]
 pub struct Names(Mutex<HashMap<String, String>>);
 

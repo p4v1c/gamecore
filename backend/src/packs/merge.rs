@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use platform::{Os, flatpak_app, split_words};
 use serde_json::{Map, Value, json};
 
-use super::{Install, LaunchKind, Pack, PackKind, PackLaunch, Tile, loader::Catalogue};
+use super::{Install, LaunchKind, Pack, PackKind, PackLaunch, Tile, loader::Catalogue, tile::retroarch};
 use crate::foundation::PackId;
 
 const APP_ID: &str = "@APPID@";
@@ -50,16 +50,17 @@ impl Merge<'_> {
         let mut merged = Merged::default();
         for row in rows {
             let mut row = row.clone();
-            let pack = row
-                .get("id")
-                .and_then(Value::as_str)
-                .and_then(|id| self.pack(id))
-                .filter(|pack| pack.kind == self.kind);
-            // A tile made by hand has no pack, and is not ours to touch.
-            if let (Some(pack), Some(fields)) = (pack, row.as_object_mut()) {
-                let changes = self.update(fields, pack);
+            let id = row.get("id").and_then(Value::as_str).unwrap_or_default().to_owned();
+            let pack = self.pack(&id);
+            if let Some(fields) = row.as_object_mut() {
+                let changes = match pack {
+                    Some(pack) if pack.kind == self.kind => self.update(fields, pack),
+                    // The same id in the other file is another tile.
+                    Some(_) => Vec::new(),
+                    None => self.free_of_the_script(fields).into_iter().collect(),
+                };
                 merged.is_changed |= !changes.is_empty();
-                merged.notes.extend(changes.into_iter().map(|change| format!("{}: {change}", pack.id)));
+                merged.notes.extend(changes.into_iter().map(|change| format!("{id}: {change}")));
             }
             merged.rows.push(row);
         }
@@ -150,6 +151,15 @@ impl Merge<'_> {
         changes
     }
 
+    /// A tile without a pack is the owner's, and is not ours to touch. But the Python editions had consoles
+    /// that have no pack here, and what started them is no more.
+    fn free_of_the_script(&self, row: &mut Map<String, Value>) -> Option<String> {
+        let args = retroarch_line(row.get("args")?.as_str()?)?;
+        row.insert("path".to_owned(), retroarch(self.system).into());
+        row.insert("args".to_owned(), args.into());
+        Some(format!("launcher updated — {}", script_is_gone()))
+    }
+
     /// Whether an older version wrote these arguments.
     fn is_former(&self, args: &str, launch: &PackLaunch) -> bool {
         let expanded = (self.expand)(args);
@@ -163,12 +173,7 @@ impl Merge<'_> {
         if launch.kind != LaunchKind::Retroarch || self.is_former(args, launch) {
             return None;
         }
-        let (_, after) = args.split_once(FORMER_RETROARCH)?;
-        let after = after.trim_start_matches(['"', '\'']).trim_end();
-        let after = after.strip_suffix(" --").unwrap_or(after);
-        // Without a core the script started nothing.
-        let (before, core) = after.split_once(" --core")?;
-        let kept = format!("{before} --libretro{core} --fullscreen").trim().to_owned();
+        let kept = retroarch_line(args)?;
         let (retroarch, own) = pack.launcher(self.system);
         let words = |line: &str| split_words(&(self.expand)(line), self.system == Os::Linux);
         (words(&kept) != words(&own)).then_some((retroarch, kept))
@@ -186,7 +191,7 @@ impl Merge<'_> {
             return Some(format!("carries {args:?}, which an older version wrote"));
         }
         if launch.kind == LaunchKind::Retroarch && args.contains(FORMER_RETROARCH) {
-            return Some(format!("starts by {FORMER_RETROARCH}, which is no more"));
+            return Some(script_is_gone());
         }
         if self.system == Os::Linux && path == "flatpak" {
             let words: Vec<&str> = args.split_whitespace().collect();
@@ -253,6 +258,20 @@ impl Merge<'_> {
             merged.is_changed = true;
         }
     }
+}
+
+/// The arguments of RetroArch in a line of the former script. `None`: another line, or one without a core,
+/// which started nothing.
+fn retroarch_line(args: &str) -> Option<String> {
+    let (_, after) = args.split_once(FORMER_RETROARCH)?;
+    let after = after.trim_start_matches(['"', '\'']).trim_end();
+    let after = after.strip_suffix(" --").unwrap_or(after);
+    let (before, core) = after.split_once(" --core")?;
+    Some(format!("{before} --libretro{core} --fullscreen").trim().to_owned())
+}
+
+fn script_is_gone() -> String {
+    format!("starts by {FORMER_RETROARCH}, which is no more")
 }
 
 /// The launcher of the pack on this PC: its native program, when that is here.

@@ -33,7 +33,7 @@ Every folder a pack may write in is checked when it is read (`pack/places.rs`, `
 
 | Asked | File | Good to know |
 |---|---|---|
-| the grid after an update | `merge.rs`, pure: rows and packs in, rows and notes out | what the owner changed stays; only a launcher that points at nothing is repaired. A line of the former RetroArch script is written anew with the owner's own core, settings and options |
+| the grid after an update | `merge.rs`, pure: rows and packs in, rows and notes out | what the owner changed stays; only a launcher that points at nothing is repaired. A line of the former RetroArch script is written anew with the owner's own core, settings and options, also for a console that has no pack here: it starts, without what a pack adds (pads, saves, bezel) |
 | the tile | `tile.rs` | one builder, for an install and an update |
 | the first settings | `seed.rs` | the player's file is copied once to `.bak-preinstall`; ours is never |
 | pads | `pads.rs`, `pads/retroarch.rs` | below |

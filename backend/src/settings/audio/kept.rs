@@ -20,9 +20,9 @@ use crate::{
     foundation::{errors::Result, json_store::JsonStore, paths::Paths},
 };
 
-/// ponytail: a level may come this late to a program that starts. Windows can call back for a new session
-/// (`IAudioSessionNotification`), if that is ever heard.
-const LOOK_EVERY: Duration = Duration::from_secs(1);
+/// ponytail: a level may come this late to a program that starts: at one second, a muted Discord was heard.
+/// Windows can call back for a new session (`IAudioSessionNotification`), if this is still heard.
+const LOOK_EVERY: Duration = Duration::from_millis(200);
 const FULL: Level = Level { volume: 100, muted: false };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

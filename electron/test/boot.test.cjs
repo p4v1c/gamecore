@@ -62,15 +62,21 @@ test('Windows: the window is shown fullscreen from its creation, never resized i
   // Loaded is not drawn: files seen for the first time took 10 s more, and the TV was grey.
   r.windows[0].webContents.emit('did-finish-load')
   assert.equal(r.windows[0].opacity, undefined)
+  // On a slow PC it came 6 s after the page, and nothing is drawn before it.
+  t.mock.timers.tick(30_000)
+  assert.equal(r.windows[0].opacity, undefined)
   r.windows[0].emit('ready-to-show')
+  // The picture is made, and not yet on the screen: grey for 0.2 s.
+  assert.equal(r.windows[0].opacity, undefined)
+  t.mock.timers.tick(500)
   assert.equal(r.windows[0].opacity, 1)
-  t.mock.timers.tick(10_000)
+  t.mock.timers.tick(60_000)
   assert.deepEqual(r.warnings, [])
   // Never a window that is there and cannot be seen.
   const silent = rig({ platform: 'win32' })
   silent.context.createWindow()
   silent.windows[0].webContents.emit('did-finish-load')
-  t.mock.timers.tick(10_000)
+  t.mock.timers.tick(60_000)
   assert.equal(silent.windows[0].opacity, 1)
   assert.match(silent.warnings[0], /no first picture/)
 })

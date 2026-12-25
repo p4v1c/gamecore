@@ -1,10 +1,12 @@
 //! The routes, on a temporary folder and a fake PC.
 
+use std::time::Duration;
+
 use axum::http::StatusCode;
 use platform::Os;
 use serde_json::{Value, json};
 
-use super::{clamp_percent, kept::settle};
+use super::{bring_back, clamp_percent, kept::settle};
 use crate::server::testing::TestServer;
 
 #[tokio::test]
@@ -157,7 +159,7 @@ async fn presses_that_wait_become_one_change() {
         set(json!({"app": "snes", "muted": true})),
         set(json!({"app": "discord", "volume": 10})),
         async {
-            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            tokio::time::sleep(Duration::from_millis(100)).await;
             drop(busy);
         }
     );
@@ -226,6 +228,20 @@ async fn a_level_comes_back_to_the_program_it_was_given_to_and_to_no_other() {
     server.pc().happen("plays", &body).unwrap();
     settle(&server.app).unwrap();
     assert_eq!(calls().last().unwrap(), "audio: again: Some(100) Some(false)");
+}
+
+// Discord, muted, was heard for 0.86 s at its start: the look was once a second.
+#[tokio::test]
+async fn a_program_that_starts_has_its_level_before_it_is_well_heard() {
+    let server = over_a_game(Os::Windows).await;
+    plays(&server, "first", json!({"process": 1001}));
+    server.post("/api/settings/audio/app", json!({"app": "snes", "muted": true})).await;
+    let looks = tokio::spawn(bring_back(server.app.clone()));
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    plays(&server, "second", json!({"process": 1001}));
+    tokio::time::sleep(Duration::from_millis(600)).await;
+    looks.abort();
+    assert!(server.app.machine.audio.streams().unwrap().iter().all(|stream| stream.level.muted));
 }
 
 #[tokio::test]

@@ -1,0 +1,70 @@
+{
+  "id": "stremio",
+  "kind": "app",
+  "label": "Stremio",
+  "emulatorName": "Stremio",
+  "description": "Media center (gamepad-friendly)",
+  "platform": "Media",
+  "color": "#8a5fff",
+  "order": 3,
+  "launch": {
+    "fullscreen": {
+      "timeoutSec": 60
+    },
+    "session": true
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "com.stremio.Stremio"
+      ]
+    },
+    "sandbox": {
+      "device": [
+        "all"
+      ],
+      "filesystem": [
+        "host"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@",
+      "fullscreen": {
+        "wmClass": [
+          "stremio",
+          "Stremio",
+          "com.stremio.Stremio"
+        ]
+      },
+      "gamepadTrigger": true,
+      "formerArgs": [
+        "/opt/Stremio/stremio-tv.sh"
+      ]
+    }
+  },
+  "windows": {
+    "launch": {
+      "path": "@EMULATORS@/stremio/stremio-shell-ng.exe",
+      "fullscreen": {
+        "wmClass": [
+          "stremio"
+        ]
+      },
+      "asUser": true,
+      "ready": {
+        "wmClass": [
+          "stremio"
+        ],
+        "timeoutSec": 60,
+        "handOver": "painted",
+        "handOverSec": 45
+      },
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/catalog/stremio/files/stremio_session.py\""
+      ]
+    }
+  },
+  "hooks": true
+}

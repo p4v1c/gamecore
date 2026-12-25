@@ -71,7 +71,6 @@ https://:{$GAMECORE_LAN_PORT:8443} {
 		redir /saves /saves/ 308
 		redir /rpcs3 /rpcs3/ 308
 		redir /bios /bios/ 308
-		redir /twitch /twitch/ 308
 		handle /roms/* {
 			reverse_proxy 127.0.0.1:8770
 		}
@@ -83,18 +82,6 @@ https://:{$GAMECORE_LAN_PORT:8443} {
 		}
 		handle /bios/* {
 			reverse_proxy 127.0.0.1:8773
-		}
-
-		# EmberTV signs its own certificate, and never leaves this PC. It compares Host with Origin
-		# before it takes a message, and Caddy would replace Host on the way to an https address.
-		handle /twitch/* {
-			reverse_proxy https://127.0.0.1:8097 {
-				transport http {
-					tls
-					tls_insecure_skip_verify
-				}
-				header_up Host {hostport}
-			}
 		}
 
 		# The interface of the TV does not work without /api.

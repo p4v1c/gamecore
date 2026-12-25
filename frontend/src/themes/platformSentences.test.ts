@@ -6,8 +6,8 @@ const THEMES = '../../../themes'
 beforeEach(() => { vi.resetModules() })
 afterEach(() => { vi.unstubAllGlobals() })
 
-/** The sentence for Twitch once the theme is built on that system. */
-async function twitch(theme: string, platform: string): Promise<string> {
+/** The sentence for the PC once the theme is built on that system. */
+async function pc(theme: string, platform: string): Promise<string> {
   vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({}) })))
   const sdk = buildSdk(theme, { selectTheme: vi.fn(async () => {}) })
   sdk.system.platform = platform
@@ -15,12 +15,12 @@ async function twitch(theme: string, platform: string): Promise<string> {
   create(sdk)
   const file = theme === 'shelf' ? 'consoles' : 'catalog'
   const texts = await import(/* @vite-ignore */ `${THEMES}/${theme}/lib/${file}.js`)
-  const app = { id: 'twitch', kind: 'app' }
-  return JSON.stringify((texts.appStyle ?? texts.describe)(app))
+  const app = { id: 'lutris', kind: 'console' }
+  return JSON.stringify((texts.describe ?? texts.meta)(app))
 }
 
-it.each(['jelly', 'orbit', 'shelf'])('%s names the Twitch of this system', async (theme) => {
-  expect(await twitch(theme, 'linux')).toContain('EmberTV')
+it.each(['orbit', 'shelf'])('%s names the PC games of this system', async (theme) => {
+  expect(await pc(theme, 'linux')).toContain('Lutris')
   vi.resetModules()
-  expect(await twitch(theme, 'windows')).not.toContain('EmberTV')
+  expect(await pc(theme, 'windows')).not.toContain('through Lutris')
 })

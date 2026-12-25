@@ -23,7 +23,7 @@ phone ── https :8443 ── Caddy ──┬─ /api/auth/verify: is this coo
 |---|---|---|
 | `/login`, `/api/auth/login`, `logout`, `verify`, `/gc/addons`, `/gc/ca.crt` | yes | yes |
 | all other `/api/*`, `change-password` included | no | **no**, 403 |
-| `/roms/ /saves/ /rpcs3/ /bios/ /twitch/` | no | the addon |
+| `/roms/ /saves/ /rpcs3/ /bios/` | no | the addon |
 | the rest: pictures, covers, themes | no | the server |
 
 The public paths are written one by one. `/api/auth/*` once opened `change-password` to the whole house.

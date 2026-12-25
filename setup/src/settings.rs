@@ -58,7 +58,7 @@ const KEYS: [Key; 26] = [
     told_once("SS_DEV_PASSWORD"),
     told_once("SS_USER"),
     told_once("SS_PASSWORD"),
-    // Accepted and unused: this edition ships no pack that asks for them.
+    // Accepted and unused: Twitch signs in by itself, with a code.
     told_once("TWITCH_CLIENT_ID"),
     told_once("TWITCH_CLIENT_SECRET"),
 ];
@@ -174,7 +174,7 @@ impl Settings {
             if !KEYS.iter().any(|known| known.name == key) {
                 warnings.push(format!("{key} is not a setting of this installer: is it a typing mistake?"));
             } else if key.starts_with("TWITCH_") && !value.is_empty() {
-                warnings.push(format!("{key} is not used: this edition has no Twitch tile yet"));
+                warnings.push(format!("{key} is not used: Twitch signs in by itself, with a code"));
             }
             if value.contains(char::is_control) {
                 bail!("{key} holds a line break or another character nobody can type");

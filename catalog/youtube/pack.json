@@ -1,0 +1,28 @@
+{
+  "id": "youtube",
+  "kind": "app",
+  "label": "YouTube",
+  "emulatorName": "YouTube",
+  "platform": "Web",
+  "color": "#ff0000",
+  "order": 1,
+  "linux": {
+    "launch": {
+      "path": "@GAMECORE_PATH@/shell/GameCore",
+      "args": "--ozone-platform=x11 --gamecore-tv=youtube",
+      "formerArgs": [
+        "--profile '@HOME@/.mozilla/firefox/youtube-tv' --kiosk 'https://www.youtube.com/tv' "
+      ]
+    }
+  },
+  "windows": {
+    "launch": {
+      "path": "@GAMECORE_PATH@/shell/GameCore.exe",
+      "args": "--gamecore-tv=youtube"
+    }
+  },
+  "description": "YouTube's TV app, driven by the pad",
+  "launch": {
+    "asUser": true
+  }
+}

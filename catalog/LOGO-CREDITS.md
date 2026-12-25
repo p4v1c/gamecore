@@ -12,4 +12,8 @@ pcenginecd, saturn, sega32x, sg1000, supergrafx.
 
 The logo of `ppsspp` came with the first edition of GameCore, which did not write down its source.
 
+So did those of `browser`, `steam`, `stremio`, `twitch` and `youtube`.
+
+`lutris` (PC) is the monitor icon approved for the PC case work; it is not the Lutris logo.
+
 Console names and logos are trademarks of their owners.

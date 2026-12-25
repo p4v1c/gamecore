@@ -116,7 +116,6 @@ export const describeLinux = () => {
   CONSOLES.shadps4[3] = 'The current PlayStation generation. Runs in shadPS4; compatibility varies by game.'
   CONSOLES.switch2[3] = 'The second Switch. Native ports first, Eglantine for the rest; needs keys.'
   CONSOLES.lutris[3] = 'Your PC games, run through Lutris and Wine without leaving the couch.'
-  APPS.twitch[2] = 'Twitch through EmberTV, the TV interface from the GameCore pack.'
 }
 
 export const isApp = (s) => s?.kind === 'app' || s?.type === 'app' || s?.type === 'application'

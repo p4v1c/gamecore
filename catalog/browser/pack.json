@@ -1,0 +1,29 @@
+{
+  "id": "browser",
+  "kind": "app",
+  "label": "Browser",
+  "emulatorName": "GameCore Browser",
+  "description": "Web browser driven entirely by the gamepad (PS5-style cursor and keyboard)",
+  "platform": "Web",
+  "color": "#3d7bfd",
+  "order": 4,
+  "linux": {
+    "launch": {
+      "path": "@GAMECORE_PATH@/shell/GameCore",
+      "args": "--ozone-platform=x11 --gamecore-browser",
+      "formerArgs": [
+        "'@GAMECORE_PATH@/electron/browser'",
+        "'@GAMECORE_PATH@/catalog/browser/app'"
+      ]
+    }
+  },
+  "windows": {
+    "launch": {
+      "path": "@GAMECORE_PATH@/shell/GameCore.exe",
+      "args": "--gamecore-browser"
+    }
+  },
+  "launch": {
+    "asUser": true
+  }
+}

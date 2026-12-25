@@ -1,0 +1,28 @@
+{
+  "id": "twitch",
+  "kind": "app",
+  "label": "Twitch",
+  "platform": "Web",
+  "color": "#800080",
+  "order": 2,
+  "linux": {
+    "launch": {
+      "path": "@GAMECORE_PATH@/shell/GameCore",
+      "args": "--ozone-platform=x11 --gamecore-tv=twitch",
+      "formerArgs": [
+        "--profile '@HOME@/.mozilla/firefox/twitch-tv' --kiosk 'https://localhost:8097/' "
+      ]
+    }
+  },
+  "windows": {
+    "launch": {
+      "path": "@GAMECORE_PATH@/shell/GameCore.exe",
+      "args": "--gamecore-tv=twitch"
+    }
+  },
+  "emulatorName": "Twitch",
+  "description": "Twitch's TV app, driven by the pad",
+  "launch": {
+    "asUser": true
+  }
+}

@@ -24,7 +24,7 @@ const PLAIN_EXTRACTOR = /\bextract::(?:(?:Path|Query|Json)\b|\{[^}]*\b(?:Path|Qu
 const AXUM_ALLOWED = /axum::(?:http::StatusCode|Router)\b/
 const FREE_WRITE = /\b(?:fs::write|fs::copy|File::create|File::create_new|OpenOptions::new)\(/
 
-const isTest = (path) => /(^|\/)tests?(\/|\.rs$)|\.test\./.test(path)
+const isTest = (path) => /(^|\/)tests?(\/|\.rs$)|_tests?\.rs$|\.test\./.test(path)
 
 /** The lines of a Rust file that run in a release: without its tests at the end, its comments and its strings. */
 function shippedLines(text) {
@@ -57,7 +57,8 @@ export function checkFile(path, text) {
 
 function checkRust(path, text) {
   const found = []
-  const inBackend = path.startsWith('backend/src/')
+  // The code of a pack is compiled into the server.
+  const inBackend = /^(backend\/src|catalog)\//.test(path)
   const inServer = path.startsWith('backend/src/server/') || basename(path) === 'routes.rs'
   const inFoundation = path.startsWith('backend/src/foundation/')
   if (inBackend && path !== 'backend/src/server/answers.rs' && PLAIN_EXTRACTOR.test(text)) {
@@ -65,7 +66,7 @@ function checkRust(path, text) {
   }
   shippedLines(text).forEach((line, index) => {
     const at = `${path}:${index + 1}`
-    if (path.startsWith('backend/') && SYSTEM_CONDITION.test(line)) found.push(`${at}: what a system does goes in platform/`)
+    if (/^(backend|catalog)\//.test(path) && SYSTEM_CONDITION.test(line)) found.push(`${at}: what a system does goes in platform/`)
     // The installer's own calls (registry, services, tasks, accounts) serve nobody else: one folder of it has them.
     if (!/^(platform|setup\/src\/windows\/win32)\//.test(path) && /\bunsafe\b(?!_code)/.test(line)) found.push(`${at}: unsafe is for platform/ and setup/src/windows/win32/ only`)
     if (!inBackend || isTest(path)) return

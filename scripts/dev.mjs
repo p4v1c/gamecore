@@ -204,7 +204,7 @@ async function main() {
 
   await server.start()
   // The old server runs until the new one is built.
-  follow(['backend/src', 'platform/src'], async () => { if (await build()) await server.start() })
+  follow(['backend/src', 'platform/src', 'catalog'], async () => { if (await build()) await server.start() })
   // The page is to be loaded again by hand: the interface keeps the theme it started with.
   follow(['themes'], copyThemes)
   await startPage()

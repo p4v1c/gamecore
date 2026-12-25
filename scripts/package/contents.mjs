@@ -6,7 +6,8 @@ const OTHER_INSTALL = { linux: 'install/windows/', windows: 'install/linux/' }
 const COPIED = ['backend/data/', 'catalog/', 'install/', 'themes/']
 /** Electron runs what is in this folder of its own. */
 const SHELL_CODE = 'shell/resources/app/'
-const NOT_SHIPPED = /(^|\/)(tests?|node_modules)\/|(^|\/)(\.gitattributes|package-lock\.json)$/
+/** The code of a pack is in the program. */
+const NOT_SHIPPED = /(^|\/)(tests?|node_modules)\/|(^|\/)(\.gitattributes|package-lock\.json)$|^catalog\/.*\.rs$/
 
 /** Where a tracked file goes in the release. `null`: it stays here. */
 export function placeOf(path, system) {

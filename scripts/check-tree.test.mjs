@@ -24,6 +24,14 @@ test('what a system does stays in platform', () => {
   assert.equal(refused('backend/src/lib.rs', '#![forbid(unsafe_code)]'), 0)
 })
 
+test('the code of a pack has the rules of the server', () => {
+  assert.equal(refused('catalog/gba/pads.rs', 'if cfg!(windows) {}'), 1)
+  assert.equal(refused('catalog/gba/pads.rs', 'unsafe { a() }'), 1)
+  assert.equal(refused('catalog/gba/pads.rs', 'fs::write(path, bytes)?;'), 1)
+  assert.equal(refused('catalog/gba/hooks_tests.rs', 'fs::write(path, bytes)?;'), 0)
+  assert.equal(refused('catalog/gba/pads.rs', 'x\n'.repeat(801)), 1)
+})
+
 test('axum and free writes have their places', () => {
   assert.equal(refused('backend/src/media/routes.rs', 'use axum::Json;'), 0)
   assert.equal(refused('backend/src/media/covers.rs', 'use axum::Json;'), 1)

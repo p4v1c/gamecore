@@ -42,6 +42,7 @@ test('each tracked file goes to its place, or stays', () => {
   for (const [path, linux, windows] of [
     ['catalog/nes/pack.json', 'catalog/nes/pack.json', 'catalog/nes/pack.json'],
     ['catalog/nes/tests/fixtures/linux/one-ds4/nes.cfg', null, null],
+    ['catalog/gba/pads.rs', null, null],
     ['backend/data/gamecontrollerdb.txt', 'backend/data/gamecontrollerdb.txt', 'backend/data/gamecontrollerdb.txt'],
     ['backend/src/main.rs', null, null],
     ['install/linux/gamecore.service', 'install/linux/gamecore.service', null],

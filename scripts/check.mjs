@@ -10,6 +10,7 @@ const STEPS = [
   ['rules of the tree', 'node scripts/check-tree.mjs'],
   ['tests of the scripts', 'node --test scripts/*.test.mjs'],
   ['format', 'cargo fmt --check'],
+  ['format of the packs', 'node scripts/format-packs.mjs --check'],
   ['lints', 'cargo clippy --workspace --all-targets --features fake -- -D warnings'],
   ['lints of the release', 'cargo clippy --workspace -- -D warnings'],
   ['the other system', `cargo clippy -p platform --all-targets --features fake --target ${OTHER_SYSTEM} -- -D warnings`],

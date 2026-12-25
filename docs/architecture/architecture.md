@@ -97,6 +97,7 @@ Subcommands:
 | `gamecore emu <list, install, update, remove, configure, ...>` | the present `gamecore-emu` (spec 07 §1.12) |
 | `gamecore port <...>`, `split-systems`, `import-data` | owner's commands (spec 02 §1.11, 1.12) |
 | `gamecore probe-sdl <question> <library>` | short process: a foreign library that crashes does not take the server |
+| `gamecore probe-joysticks` | short process: the numbers Windows gives to the pads. In one that lives on, DirectInput misses the new ones and crashes on those that left |
 | `gamecore share-sound --exclude <pid>` | sound of the PC without Discord |
 | `gamecore check-packs [folder]`, `build-media-index`, `auth-reset`, `release-power` | checks and repairs |
 | `gamecore fake-game` | only with the feature `fake`: the game of the sandbox and of the tests |

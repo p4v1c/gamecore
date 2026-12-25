@@ -44,13 +44,16 @@ pub fn body<'t>(text: &'t str, header: &str) -> Option<&'t str> {
 /// Puts this body under the header. A missing section goes at the end, after one empty line.
 pub fn set_body(text: &str, header: &str, body: &str) -> String {
     let end = end_of_line(text);
+    // Else the next header would share the last line of a body that was cut there.
+    let last = if body.is_empty() || body.ends_with('\n') { "" } else { end };
     match span(text, header) {
         Some(span) => {
             let start = span.start + body_start(text.get(span.clone()).unwrap_or_default());
             let head = text.get(..start).unwrap_or_default();
             // A header that ends the file without an end of line.
             let missing = if head.ends_with('\n') { "" } else { end };
-            [head, missing, body, text.get(span.end..).unwrap_or_default()].concat()
+            let rest = text.get(span.end..).unwrap_or_default();
+            [head, missing, body, if rest.is_empty() { "" } else { last }, rest].concat()
         }
         None if text.trim().is_empty() => format!("[{header}]{end}{body}"),
         None => format!("{}{end}{end}[{header}]{end}{body}", text.trim_end()),
@@ -150,6 +153,7 @@ mod tests {
         assert_eq!(set_body("", "New", "b = 2\n"), "[New]\nb = 2\n");
         assert_eq!(set_body("[New]", "New", "b = 2\n"), "[New]\nb = 2\n");
         assert_eq!(set_body("[a]\r\nx = 1\r\n", "b", "y = 2\r\n"), "[a]\r\nx = 1\r\n\r\n[b]\r\ny = 2\r\n");
+        assert_eq!(set_body("[a]\nx = 1\n[b]\n", "a", "x = 2"), "[a]\nx = 2\n[b]\n", "a body that was cut");
         assert_eq!(without(TEXT, "Pad1"), TEXT.replace("[Pad1]\nType = X\nUp=SDL-0/+Y\n\n", ""));
         assert_eq!(without(TEXT, "None"), TEXT);
     }

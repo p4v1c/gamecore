@@ -7,8 +7,8 @@ Rendered at 512x512 from the vector sources in
 [baxysquare/baxy-retroarch-themes](https://github.com/baxysquare/baxy-retroarch-themes)
 (`Systematic/src/pdf`); no other change.
 
-atomiswave, dreamcast, fds, gamegear, mame, mastersystem, megacd, megadrive, naomi, naomigd, nes, pcengine,
-pcenginecd, saturn, sega32x, sg1000, supergrafx.
+atomiswave, dreamcast, fds, gamegear, gb, gba, gbc, mame, mastersystem, megacd, megadrive, naomi, naomigd, nes,
+pcengine, pcenginecd, saturn, sega32x, sg1000, snes9x, supergrafx.
 
 `wii` is drawn for GameCore in that style: Systematic has no Wii with its Wii Remote, and its console alone
 reads as a blank white card on a tile. Same palette, same 16 px half-white outline; source in
@@ -19,7 +19,10 @@ rest.
 `catalog/dolphin/logo.png`. `dolphin` keeps the logo it had before the split into one pack for each console,
 and is shown only on a PC that has not run `gamecore split-systems` yet.
 
-The logos of `dolphin`, `duckstation`, `pcsx2`, `ppsspp`, `shadps4` and `xenia` came with the first edition of
-GameCore, which did not write down their source.
+The logos of `cemu`, `dolphin`, `duckstation`, `gopher64`, `pcsx2`, `ppsspp`, `shadps4` and `xenia` came with the
+first edition of GameCore, which did not write down their source.
+
+`mgba` keeps the logo it had before the split into one pack per system; it is shown only on a PC that has not run
+`gamecore split-systems` yet.
 
 Console names and logos are trademarks of their owners.

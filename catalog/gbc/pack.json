@@ -1,0 +1,101 @@
+{
+  "id": "gbc",
+  "kind": "emulator",
+  "label": "Game Boy Color",
+  "emulatorName": "mGBA",
+  "platform": "GBC",
+  "family": "Nintendo",
+  "color": "#d81b60",
+  "sharesEmulator": "gba",
+  "order": 10,
+  "roms": {
+    "dir": "emu/gbc",
+    "extensions": [
+      "*.gbc",
+      "*.zip"
+    ]
+  },
+  "bios": {
+    "files": [
+      {
+        "file": "gbc_bios.bin",
+        "required": false,
+        "note": "Game Boy Color boot ROM: the logo at power-on. mGBA plays without it, with its own replacement."
+      }
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo Game Boy Color",
+      "Nintendo Game Boy"
+    ],
+    "tgdbId": 41,
+    "screenscraper": [
+      10
+    ],
+    "libretro": [
+      "Nintendo - Game Boy Color"
+    ],
+    "mediaAlias": [
+      "gbc"
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "mGBA stores its per-game overrides inside its own single config file, keyed by game code, rather than in a file per game. Writing that safely means editing a file mGBA rewrites wholesale, which is a different mechanism from this one."
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "io.mgba.mGBA"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@ --fullscreen",
+      "preferIfPresent": {
+        "path": "/usr/bin/mgba-qt",
+        "args": "--fullscreen"
+      }
+    },
+    "bios": {
+      "dir": "@FLATPAK_CONFIG@/mgba",
+      "nativeDir": "@HOME@/.config/mgba"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "mgba-qt",
+          "mgba",
+          "mGBA",
+          "io.mgba.mGBA"
+        ]
+      },
+      "asset": "gbc.png"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "github",
+      "dir": "mgba",
+      "entry": "mGBA.exe",
+      "repo": "mgba-emu/mgba",
+      "asset": "mGBA-*-win64.7z",
+      "version": "0.10.5",
+      "sha256": "b497a57c7d9093834dadc64f33a90f7c411439c21fdb8a0143255a45ea37563a",
+      "portable": "portable.ini"
+    },
+    "launch": {
+      "path": "@EMULATORS@/mgba/mGBA.exe",
+      "args": "--fullscreen",
+      "ready": {
+        "title": "^mGBA - .+ - ",
+        "timeoutSec": 20
+      }
+    },
+    "bios": {
+      "dir": "@EMULATORS@/mgba"
+    }
+  }
+}

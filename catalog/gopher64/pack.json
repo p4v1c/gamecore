@@ -1,0 +1,149 @@
+{
+  "id": "gopher64",
+  "kind": "emulator",
+  "label": "Nintendo 64",
+  "emulatorName": "Rosalie's Mupen GUI",
+  "platform": "N64",
+  "family": "Nintendo",
+  "color": "#b400ff",
+  "order": 8,
+  "roms": {
+    "dir": "emu/gopher64",
+    "extensions": [
+      "*.n64",
+      "*.z64",
+      "*.v64",
+      "*.zip"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 4,
+    "order": 4,
+    "strategy": "own",
+    "target": "mupen64plus.cfg"
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo 64"
+    ],
+    "tgdbId": 3,
+    "screenscraper": [
+      14
+    ],
+    "libretro": [
+      "Nintendo - Nintendo 64"
+    ],
+    "mediaAlias": [
+      "nintendo 64"
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "An N64 cartridge dump carries no serial, so its identity has to be a hash of the file. gameid can compute one; what is unverified is whether RMG reads per-game settings from a file at all rather than from its own database."
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "com.github.Rosalie241.RMG"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@ -f -n -q"
+    },
+    "config": {
+      "dest": "@FLATPAK_CONFIG@/RMG"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "RMG",
+          "Rosalie's Mupen GUI",
+          "gopher64",
+          "Gopher64"
+        ]
+      },
+      "asset": "gopher64.png"
+    },
+    "profileSaves": {
+      "keys": [
+        {
+          "config": "mupen64plus.cfg",
+          "section": "Core",
+          "key": "Version",
+          "default": "1.01"
+        },
+        {
+          "config": "mupen64plus.cfg",
+          "section": "Core",
+          "key": "SaveSRAMPath",
+          "value": "@SAVES@/sram/",
+          "default": "@FLATPAK_DATA@/RMG/Save/Game",
+          "quote": true
+        },
+        {
+          "config": "mupen64plus.cfg",
+          "section": "Core",
+          "key": "SaveStatePath",
+          "value": "@SAVES@/states/",
+          "default": "@FLATPAK_DATA@/RMG/Save/State",
+          "quote": true
+        },
+        {
+          "config": "mupen64plus.cfg",
+          "section": "Core",
+          "key": "ScreenshotPath",
+          "default": "@FLATPAK_DATA@/RMG/Screenshots",
+          "quote": true
+        },
+        {
+          "config": "mupen64plus.cfg",
+          "section": "Rosalie's Mupen GUI Core Settings",
+          "key": "HasForceUsedSetOnce",
+          "default": "True"
+        }
+      ]
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "github",
+      "dir": "rmg",
+      "entry": "RMG.exe",
+      "repo": "Rosalie241/RMG",
+      "asset": "RMG-Portable-Windows64-v*.zip",
+      "version": "latest",
+      "portable": "portable.txt"
+    },
+    "launch": {
+      "path": "@EMULATORS@/rmg/RMG.exe",
+      "args": "-f -n -q",
+      "ready": {
+        "title": " - Rosalie's Mupen GUI",
+        "timeoutSec": 30
+      }
+    },
+    "config": {
+      "dest": "@EMULATORS@/rmg/Config"
+    },
+    "profileSaves": {
+      "keys": [
+        {
+          "config": "mupen64plus.cfg",
+          "section": "Core",
+          "key": "SaveSRAMPath",
+          "value": "@SAVES@/sram/",
+          "quote": true
+        },
+        {
+          "config": "mupen64plus.cfg",
+          "section": "Core",
+          "key": "SaveStatePath",
+          "value": "@SAVES@/states/",
+          "quote": true
+        }
+      ]
+    }
+  }
+}

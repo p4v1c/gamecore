@@ -1,0 +1,132 @@
+{
+  "id": "gba",
+  "kind": "emulator",
+  "label": "Game Boy Advance",
+  "emulatorName": "mGBA",
+  "platform": "GBA",
+  "family": "Nintendo",
+  "color": "#4f46c8",
+  "order": 10,
+  "roms": {
+    "dir": "emu/gba",
+    "extensions": [
+      "*.gba",
+      "*.zip"
+    ]
+  },
+  "bios": {
+    "files": [
+      {
+        "file": "gba_bios.bin",
+        "required": false,
+        "note": "Game Boy Advance BIOS: the logo at power-on. mGBA plays without it, with its own replacement."
+      }
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 1,
+    "order": 2,
+    "strategy": "own",
+    "target": "config.ini",
+    "seedMustNotContain": [
+      "^device0=.",
+      "^\\[gba\\.input-profile\\."
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo Game Boy Advance"
+    ],
+    "tgdbId": 5,
+    "screenscraper": [
+      12
+    ],
+    "libretro": [
+      "Nintendo - Game Boy Advance"
+    ],
+    "mediaAlias": [
+      "gba"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "config.ini",
+        "section": "ports.qt",
+        "key": "savegamePath",
+        "value": "@SAVES@"
+      },
+      {
+        "config": "config.ini",
+        "section": "ports.qt",
+        "key": "savestatePath",
+        "value": "@SAVES@/states"
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "mGBA stores its per-game overrides inside its own single config file, keyed by game code, rather than in a file per game. Writing that safely means editing a file mGBA rewrites wholesale, which is a different mechanism from this one."
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "io.mgba.mGBA"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@ --fullscreen",
+      "preferIfPresent": {
+        "path": "/usr/bin/mgba-qt",
+        "args": "--fullscreen"
+      }
+    },
+    "bios": {
+      "dir": "@FLATPAK_CONFIG@/mgba",
+      "nativeDir": "@HOME@/.config/mgba"
+    },
+    "config": {
+      "dest": "@FLATPAK_CONFIG@/mgba",
+      "nativeDest": "@HOME@/.config/mgba"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "mgba-qt",
+          "mgba",
+          "mGBA",
+          "io.mgba.mGBA"
+        ]
+      },
+      "asset": "gba.png"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "github",
+      "dir": "mgba",
+      "entry": "mGBA.exe",
+      "repo": "mgba-emu/mgba",
+      "asset": "mGBA-*-win64.7z",
+      "version": "0.10.5",
+      "sha256": "b497a57c7d9093834dadc64f33a90f7c411439c21fdb8a0143255a45ea37563a",
+      "portable": "portable.ini"
+    },
+    "launch": {
+      "path": "@EMULATORS@/mgba/mGBA.exe",
+      "args": "--fullscreen",
+      "ready": {
+        "title": "^mGBA - .+ - ",
+        "timeoutSec": 20
+      }
+    },
+    "bios": {
+      "dir": "@EMULATORS@/mgba"
+    },
+    "config": {
+      "dest": "@EMULATORS@/mgba"
+    }
+  }
+}

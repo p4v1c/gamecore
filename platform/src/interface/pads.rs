@@ -163,12 +163,25 @@ pub struct SdlPad {
     pub name: String,
     pub path: String,
     pub address: Option<String>,
+    /// As this SDL writes it: the address, for a Bluetooth pad. Empty: it has none.
+    #[serde(default)]
+    pub serial: String,
     pub axes: u8,
     /// The whole mapping line. Empty: this SDL has none.
     pub mapping: String,
     /// The player number this SDL gives it: on Windows the XInput slot of an Xbox pad. SDL3 only.
     #[serde(default)]
     pub number: Option<u8>,
+}
+
+/// A pad as Windows' old joystick API (winmm) numbers it. Some emulators read their pads by it alone.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+pub struct Joystick {
+    pub number: u32,
+    pub vendor: u16,
+    pub product: u16,
+    /// As SDL gives it, but for the case of its letters: `XInput#0` for a pad of Windows' Xbox driver.
+    pub path: String,
 }
 
 /// Reads the pads. One thread for the whole life of the server, the only one that calls SDL.
@@ -199,6 +212,10 @@ pub trait PadFacts: Send + Sync {
     fn sdl_library(&self, version: SdlVersion) -> PathBuf;
     /// Linux: how many input devices the account may not read, of how many.
     fn refused_devices(&self) -> Option<(usize, usize)>;
+    /// Windows: every joystick plugged in, by number. Blocks for `limit` at most.
+    fn joysticks(&self, _limit: Duration) -> Result<Vec<Joystick>> {
+        Ok(Vec::new())
+    }
 }
 
 #[cfg(test)]

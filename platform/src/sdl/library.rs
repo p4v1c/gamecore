@@ -142,6 +142,8 @@ library! {
         path_of = b"SDL_GetGamepadPathForID\0": extern "C" fn(u32) -> *const c_char;
         number_of = b"SDL_GetGamepadPlayerIndexForID\0": extern "C" fn(u32) -> c_int;
         guid_of = b"SDL_GetGamepadGUIDForID\0": extern "C" fn(u32) -> Guid;
+        open_gamepad = b"SDL_OpenGamepad\0": extern "C" fn(u32) -> Option<&'static Controller>;
+        serial = b"SDL_GetGamepadSerial\0": extern "C" fn(&Controller) -> *const c_char;
     }
 }
 

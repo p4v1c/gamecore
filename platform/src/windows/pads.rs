@@ -1,9 +1,10 @@
 //! Windows knows nothing of a pad that SDL does not say. What is here is how SDL must read them, and where
 //! GameCore's own copies are. Port of the Python `platform/gamepads.py`. Spec 06 §1.1.
 
-use std::path::PathBuf;
+use std::{path::PathBuf, time::Duration};
 
-use crate::{Battery, PadFacts, PadInfo, SdlVersion};
+use super::joysticks;
+use crate::{Battery, Joystick, PadFacts, PadInfo, Result, SdlVersion};
 
 #[derive(Default)]
 pub struct WindowsPadFacts;
@@ -53,5 +54,9 @@ impl PadFacts for WindowsPadFacts {
 
     fn refused_devices(&self) -> Option<(usize, usize)> {
         None
+    }
+
+    fn joysticks(&self, limit: Duration) -> Result<Vec<Joystick>> {
+        joysticks::ask(limit)
     }
 }

@@ -175,8 +175,13 @@ async fn a_level_comes_back_to_the_program_it_was_given_to_and_to_no_other() {
     shell("interface");
     settle(&server.app).unwrap();
     assert!(calls().is_empty(), "nothing was ever asked: what Windows remembers stays");
+    // Set in the volume mixer of Windows, before the first level was ever kept.
+    let quiet = json!({"name": "quiet", "process": 1002, "sound_id": "interface", "percent": 80});
+    server.pc().happen("plays", &quiet).unwrap();
     server.post("/api/settings/audio/app", json!({"app": "snes", "volume": 30})).await;
     server.post("/api/settings/audio/app", json!({"app": "snes", "muted": true})).await;
+    settle(&server.app).unwrap();
+    assert!(!calls().iter().any(|call| call.contains("quiet")), "what played already stays as it is");
     let file = std::fs::read_to_string(server.app.paths.config_file("app-volumes.json")).unwrap();
     assert_eq!(serde_json::from_str::<Value>(&file).unwrap(), json!({"snes": {"volume": 30, "muted": true}}));
 
@@ -197,6 +202,25 @@ async fn a_level_comes_back_to_the_program_it_was_given_to_and_to_no_other() {
     server.pc().happen("plays", &body).unwrap();
     settle(&server.app).unwrap();
     assert_eq!(calls().last().unwrap(), "audio: again: Some(100) Some(false)");
+}
+
+#[tokio::test]
+async fn a_program_that_is_ending_does_not_keep_the_others_from_their_level() {
+    let server = over_a_game(Os::Windows).await;
+    plays(&server, "ending", json!({"process": 1001}));
+    plays(&server, "alive", json!({"process": 1001}));
+    server.pc().refuse("ending", true);
+    let heard =
+        || server.app.machine.audio.streams().unwrap().iter().map(|it| it.level.percent).collect::<Vec<_>>();
+    server.post("/api/settings/audio/app", json!({"app": "snes", "volume": 30})).await;
+    assert_eq!(heard(), [100, 30]);
+
+    plays(&server, "next", json!({"process": 1001}));
+    settle(&server.app).unwrap();
+    assert_eq!(heard(), [100, 30, 30]);
+    server.pc().refuse("ending", false);
+    settle(&server.app).unwrap();
+    assert_eq!(heard()[1..], [30, 30]);
 }
 
 #[tokio::test]

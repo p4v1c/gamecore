@@ -7,7 +7,7 @@ use std::{
     time::Duration,
 };
 
-use platform::{AudioLevel, LevelChange};
+use platform::{AudioLevel, LevelChange, SoundStream};
 use serde::{Deserialize, Serialize};
 use tokio::time::sleep;
 
@@ -49,7 +49,12 @@ impl Kept {
     }
 
     /// A full disk is only said: the program obeys all the same. Blocks.
-    pub fn remember(&self, id: &str, level: AudioLevel) {
+    pub fn remember(&self, app: &App, streams: &[SoundStream], id: &str, level: AudioLevel) {
+        if self.file.read().is_empty() {
+            // The first level ever kept: what plays already stays as it is.
+            let present = streams.iter().map(|stream| (stream.id.clone(), owner(app, stream)));
+            *self.settled.lock().unwrap_or_else(PoisonError::into_inner) = present.collect();
+        }
         let level = Level { volume: level.percent, muted: level.muted };
         let written = self.file.change(|levels| {
             levels.insert(id.to_owned(), level);
@@ -99,7 +104,11 @@ pub fn settle(app: &App) -> Result<()> {
         let key = (stream.id, owner);
         if !settled.contains(&key) && stream.level != (AudioLevel { percent: volume, muted }) {
             let change = LevelChange { percent: Some(volume), muted: Some(muted) };
-            app.machine.audio.set_stream(&key.0, change)?;
+            if let Err(error) = app.machine.audio.set_stream(&key.0, change) {
+                // The others still get theirs, and this one is tried again.
+                log::debug!("the level of {} is not put back: {error}", key.1);
+                continue;
+            }
         }
         now.insert(key);
     }

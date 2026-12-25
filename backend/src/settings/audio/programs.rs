@@ -76,11 +76,16 @@ pub async fn set(app: &App, id: String, volume: Option<i64>, muted: Option<bool>
         let streams = audio.streams()?;
         let mine = one_row(&of_worker, &streams, &id);
         let Some(present) = mine.iter().map(|stream| stream.level).reduce(both) else { return Ok(false) };
-        mine.iter().try_for_each(|stream| audio.set_stream(&stream.id, LevelChange { percent, muted }))?;
         if !audio.keeps_levels() && !id.starts_with(OTHER) {
             let muted = muted.unwrap_or(present.muted);
             let level = AudioLevel { percent: percent.unwrap_or(present.percent), muted };
-            of_worker.settings.audio.kept.remember(&id, level);
+            of_worker.settings.audio.kept.remember(&of_worker, &streams, &id, level);
+        }
+        // One that is ending must not keep the others from theirs.
+        let change = LevelChange { percent, muted };
+        let set: Vec<_> = mine.iter().map(|stream| audio.set_stream(&stream.id, change)).collect();
+        for done in set {
+            done?;
         }
         Ok::<_, Error>(true)
     });

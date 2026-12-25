@@ -180,6 +180,19 @@ describe('the applications that are playing', () => {
     expect(focused()).toContain('discord')
   })
 
+  it('one reading that fails keeps the list and the cursor, two say so', async () => {
+    apps = [app('discord')]
+    const { page, focused } = show()
+    await waitFor(() => expect(page.textContent).toContain('discord'))
+    await press('dpad-down')
+    await press('dpad-down')
+    apps = new Error('down')
+    await nextPoll()
+    expect(focused()).toContain('discord')
+    await nextPoll()
+    expect(page.textContent).toContain('Applications unavailable')
+  })
+
   it.each([[[], 'No application is playing'], [new Error('down'), 'Applications unavailable']])(
     'nothing to list is said in words, and the rest of the page works', async (answer, said) => {
       apps = answer as App[] | Error

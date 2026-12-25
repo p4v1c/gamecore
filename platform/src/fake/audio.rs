@@ -99,6 +99,8 @@ impl Audio for FakeAudio {
 
     fn set_stream(&self, id: &str, change: LevelChange) -> Result<()> {
         self.controls.act("audio", format!("{id}: {:?} {:?}", change.percent, change.muted))?;
+        // One program alone may refuse too: it is ending.
+        self.controls.check(id)?;
         let mut streams = lock(&self.streams);
         let stream = streams.iter_mut().find(|stream| stream.id == id).ok_or(Error::Unavailable)?;
         stream.level.percent = change.percent.unwrap_or(stream.level.percent);

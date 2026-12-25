@@ -13,15 +13,23 @@ export const createUseAppVolumes = ({ useState, useEffect, useRef }, audio) => (
   // Every order counts. A list read before the last one shows the old level.
   const orders = useRef({ sent: 0, waiting: 0 })
   const alive = useRef(true)
+  // Readings failed in a row.
+  const missed = useRef(0)
 
   const show = (list) => { now.current = list; setApps(list) }
   const read = () => {
     const before = orders.current.sent
     return audio.apps().then((list) => {
       if (!alive.current) return
+      missed.current = 0
       setFailed(false)
       if (!orders.current.waiting && orders.current.sent === before) show(Array.isArray(list) ? list : [])
-    }).catch(() => { if (alive.current) { setFailed(true); show([]) } })
+    }).catch(() => {
+      if (!alive.current) return
+      missed.current += 1
+      // One miss keeps the list: emptied, the cursor and the next press go to a neighbour.
+      if (missed.current > 1 || !now.current.length) { setFailed(true); show([]) }
+    })
   }
 
   useEffect(() => {

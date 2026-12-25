@@ -115,7 +115,7 @@ fn dispatch(system: &Arc<dyn SystemSetup>, name: &str, rest: &[String]) -> Resul
                 .option("--from")?
                 .map_or_else(|| fetch::installed(&**system).map(|s| s.root), |from| Ok(from.into()))?;
             let is_real = rest.flag("--copy");
-            let given = key_values(&mut rest)?;
+            let given = account_only(&mut rest)?;
             let record = crate::record::Record::open(&system.state_dir())?;
             let settings = Settings::resolve(&given, &record, &system.facts())?.0;
             // Run by the player, what is copied is the player's already.
@@ -212,6 +212,15 @@ fn key_values(rest: &mut Arguments) -> Result<conf::Values> {
             );
         }
         given.insert(key.to_owned(), value.to_owned());
+    }
+    Ok(given)
+}
+
+/// `move-data` uses no other setting: one given to it would be dropped without a word.
+fn account_only(rest: &mut Arguments) -> Result<conf::Values> {
+    let given = key_values(rest)?;
+    if let Some(key) = given.keys().find(|key| *key != "USER_NAME") {
+        bail!("move-data takes USER_NAME=<account> and no other setting, not {key}");
     }
     Ok(given)
 }
@@ -361,9 +370,11 @@ mod tests {
     /// Root on a PC that has no GameCore any more: nothing else says who plays.
     #[test]
     fn move_data_takes_the_account_and_no_word_nobody_expects() {
-        let given = key_values(&mut arguments("USER_NAME=sam")).unwrap();
+        let given = account_only(&mut arguments("USER_NAME=sam")).unwrap();
         assert_eq!(given["USER_NAME"], "sam");
-        assert!(key_values(&mut arguments("--cpoy")).is_err());
+        for wrong in ["--cpoy", "USERNAME=sam", "GAMECORE_DATA=/x", "WEB_PASSWORD=x"] {
+            assert!(account_only(&mut arguments(wrong)).is_err(), "{wrong}");
+        }
     }
 
     // spec 11 R18

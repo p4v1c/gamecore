@@ -64,12 +64,15 @@ test('Windows: the window is shown fullscreen from its creation, never resized i
   assert.equal(r.windows[0].opacity, undefined)
   r.windows[0].emit('ready-to-show')
   assert.equal(r.windows[0].opacity, 1)
+  t.mock.timers.tick(10_000)
+  assert.deepEqual(r.warnings, [])
   // Never a window that is there and cannot be seen.
   const silent = rig({ platform: 'win32' })
   silent.context.createWindow()
   silent.windows[0].webContents.emit('did-finish-load')
   t.mock.timers.tick(10_000)
   assert.equal(silent.windows[0].opacity, 1)
+  assert.match(silent.warnings[0], /no first picture/)
 })
 
 // spec 09 R5

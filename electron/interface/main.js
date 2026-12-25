@@ -87,7 +87,11 @@ function createWindow() {
   }
   win.once('ready-to-show', reveal)
   // Never a window that is there and cannot be seen.
-  if (IS_WINDOWS) win.webContents.once('did-finish-load', () => setTimeout(reveal, FIRST_PICTURE_MS))
+  if (IS_WINDOWS) win.webContents.once('did-finish-load', () => setTimeout(() => {
+    if (win.isDestroyed() || win.getOpacity() > 0) return
+    console.warn(`[boot] no first picture ${FIRST_PICTURE_MS} ms after the page: the window is shown anyway`)
+    reveal()
+  }, FIRST_PICTURE_MS))
   if (!IS_DEV) keepFullscreen({ win, screen, platform })
 
   // A page that died leaves its last picture on the TV.

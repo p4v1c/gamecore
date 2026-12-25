@@ -414,7 +414,7 @@ download -> SHA-256 and signature -> room on disk -> unpack in <ROOT>/.update/ne
 - L: the server downloads without rights. The helper copies the archive to a folder of root, checks its **signature** there, and installs units, sudoers and itself only from that copy.
 - The previous version must be able to read what the new one wrote; otherwise the update says that it cannot go back.
 
-**Helper verbs** (closed; the ids come from `/usr/lib/gamecore/catalog`, root's copy): `install-packages <pack>`, `remove-packages <pack>`, `udev <pack>`, `swap`, `swap-back`, `refresh`, `session <console, desktop, once>`, `suspend`, `poweroff`, `reboot`. Sudoers names whole command lines.
+**Helper verbs** (closed; the ids come from `/usr/lib/gamecore/catalog`, root's copy): `install-packages <pack>`, `remove-packages <pack>`, `udev <pack>`, `remove-udev <pack>`, `host-access <pack>`, `remove-host-access <pack>`, `swap`, `swap-back`, `refresh`, `session <console, desktop, once>`, `suspend`, `poweroff`, `reboot`. Sudoers names whole command lines.
 
 **Signing key**: made and kept by the owner. Until then a development key, which release builds refuse.
 

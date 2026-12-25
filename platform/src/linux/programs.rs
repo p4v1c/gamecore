@@ -40,6 +40,10 @@ impl Default for LinuxPrograms {
 }
 
 impl Programs for LinuxPrograms {
+    fn set_registry_flags(&self, _key: &str, _name: &str, _flags: u64) -> Result<()> {
+        Ok(())
+    }
+
     fn expand(&self, text: &str, places: &Places) -> String {
         let mut text = [
             ("@GAMECORE_DATA@", &places.data),

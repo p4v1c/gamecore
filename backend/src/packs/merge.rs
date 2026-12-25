@@ -76,6 +76,25 @@ impl Merge<'_> {
         let mut changes = Vec::new();
         let text =
             |row: &Map<String, Value>, key| row.get(key).and_then(Value::as_str).unwrap_or("").to_owned();
+        if pack.ports_only && row.get("portsOnly") != Some(&Value::Bool(true)) {
+            let former = format!("{} {}", text(row, "path"), text(row, "args"));
+            for gone in ["scanDirs", "consoles", "fullscreen", "gamepadTrigger", "usb"] {
+                row.remove(gone);
+            }
+            row.extend(
+                [
+                    ("path", json!("")),
+                    ("args", json!("")),
+                    ("extensions", json!([])),
+                    ("portsOnly", json!(true)),
+                ]
+                .map(|(key, value)| (key.to_owned(), value)),
+            );
+            changes.push(format!(
+                "runs native ports only, and no longer starts {:?}. That emulator, its games and its saves stay on the disk",
+                former.trim()
+            ));
+        }
         let present = (text(row, "path"), text(row, "args"));
         let own = launcher_on(pack, self.system, self.is_there);
         if present != own

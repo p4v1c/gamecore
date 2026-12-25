@@ -42,6 +42,20 @@ impl Root {
         written().map_err(|error| format!("{}: {error}", file.display()))
     }
 
+    /// `false`: it was not there.
+    pub fn remove(&self, path: &str) -> Result<bool, String> {
+        match fs::remove_file(self.file(path)) {
+            Ok(()) => Ok(true),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(format!("{path}: {error}")),
+        }
+    }
+
+    /// The programs of this PC do not know the folder of a test.
+    fn is_of_a_test(&self) -> bool {
+        cfg!(test) && self.folder != Path::new("/")
+    }
+
     /// A program by its full path, with nothing of the caller's environment. What it says goes to the caller.
     fn command(program: &str, arguments: &[&str]) -> Command {
         let mut command = Command::new(program);
@@ -51,6 +65,9 @@ impl Root {
     }
 
     pub fn run(&self, program: &str, arguments: &[&str], limit: Duration) -> Result<(), String> {
+        if self.is_of_a_test() {
+            return Ok(());
+        }
         let mut child =
             Self::command(program, arguments).spawn().map_err(|error| format!("{program}: {error}"))?;
         let end = Instant::now() + limit;
@@ -69,6 +86,9 @@ impl Root {
     }
 
     pub fn answer(&self, program: &str, arguments: &[&str]) -> Result<String, String> {
+        if self.is_of_a_test() {
+            return Ok(String::new());
+        }
         let answer = Self::command(program, arguments).output();
         let answer = answer.map_err(|error| format!("{program}: {error}"))?;
         Ok(String::from_utf8_lossy(&answer.stdout).into_owned())

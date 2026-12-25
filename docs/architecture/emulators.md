@@ -59,7 +59,8 @@ Files that are not on the receipt are the player's (saves, settings): an update 
 
 - Linux: AppImages and archives have receipts, so they can be updated, removed and repaired. A half-written file never takes the final name.
 - `catalog:done` has a `message` on both systems, and `GET /catalog` has `present` and `version` on both.
-- Nothing from a pack is run. `postInstall`, `files`, `services`, `sources` and `hostAccess` are not applied by this version, and the install says it, one line for each.
+- Nothing from a pack is run. `packages`, the USB rules and `hostAccess` (`uinput`, `gamemode`) are asked of the root helper once the program is there, for the pack and for the one whose emulator it runs on; an error is told and the install goes on. They are taken back when the program is deleted, unless a pack on the grid still needs them (`privileged.rs`). `sandbox` is the override of the Flatpak, reset when the application goes.
+- `postInstall`, `files`, `services`, `sources`, `secrets` and `hostAccess.ptrace` belong to the Python editions: what they did is code of the pack, in `after_install` and `background`. `gamecore check-packs` refuses a pack that still names one.
 - Root only does what its helper knows, by the name of the pack, from its own copy of the catalogue.
 
 ## To add a provider

@@ -200,7 +200,7 @@ fn install_one(run: &mut Run<'_>, store: &Store, pack: &Arc<Pack>) {
         // A tile that starts nothing helps nobody.
         Err(error) => return run.fail(id, error.words()),
     }
-    if let Err(error) = privileged::apply(app, &program, &mut |line| run.detail(line)) {
+    if let Err(error) = privileged::apply(app, pack, &mut |line| run.detail(line)) {
         run.fail(id, error.words());
     }
     if let Err(error) = keep.and_then(|keep| packs::write_seed(app, id, &keep)) {
@@ -237,7 +237,8 @@ pub fn remove(run: &mut Run<'_>, asked: &[Arc<Pack>], with_files: bool) -> Resul
     if !with_files {
         return Ok(());
     }
-    let staying: Vec<Arc<Pack>> = on_the_grid(app)?.iter().map(|pack| with_program_of(app, pack)).collect();
+    let on_the_grid = on_the_grid(app)?;
+    let staying: Vec<Arc<Pack>> = on_the_grid.iter().map(|pack| with_program_of(app, pack)).collect();
     let staying: Vec<&Pack> = staying.iter().map(|pack| &**pack).collect();
     for pack in asked {
         let program = with_program_of(app, pack);
@@ -249,7 +250,13 @@ pub fn remove(run: &mut Run<'_>, asked: &[Arc<Pack>], with_files: bool) -> Resul
         }
         match programs::remove(app, &store, &program, &staying, &mut |line| run.detail(line)) {
             Ok(done) => run.detail(&format!("OK {}", done.message)),
-            Err(error) => run.fail(&pack.id, error.words()),
+            Err(error) => {
+                run.fail(&pack.id, error.words());
+                continue;
+            }
+        }
+        if let Err(error) = privileged::undo(app, pack, &on_the_grid, &mut |line| run.detail(line)) {
+            run.fail(&pack.id, error.words());
         }
     }
     Ok(())

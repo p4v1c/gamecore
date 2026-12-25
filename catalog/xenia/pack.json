@@ -1,0 +1,85 @@
+{
+  "id": "xenia",
+  "kind": "emulator",
+  "label": "Xbox 360",
+  "emulatorName": "Xenia Canary",
+  "platform": "X360",
+  "family": "Microsoft",
+  "color": "#107c10",
+  "order": 11,
+  "roms": {
+    "dir": "emu/xenia",
+    "extensions": [
+      "*.iso",
+      "*.xex"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 0,
+    "strategy": "none"
+  },
+  "scraper": {
+    "launchbox": [
+      "Microsoft Xbox 360"
+    ],
+    "tgdbId": 15,
+    "screenscraper": [
+      33
+    ],
+    "libretro": [
+      "Microsoft - Xbox 360"
+    ],
+    "mediaAlias": [
+      "xbox 360"
+    ]
+  },
+  "profileSaves": {
+    "supported": false,
+    "why": "Xenia keeps title updates and DLC in the same content folder as the saves, so a profile of its own would lose them."
+  },
+  "perGame": {
+    "supported": false,
+    "why": "Xenia does keep a config per title id, but this pack ships no reader for a 360 container and nobody has verified the path against a real install."
+  },
+  "linux": {
+    "install": {
+      "provider": "github-archive",
+      "repo": "xenia-canary/xenia-canary-releases",
+      "asset": "xenia_canary_windows_.zip",
+      "assetPattern": "*windows*",
+      "dest": "xenia",
+      "entrypoint": "xenia_canary.exe",
+      "magic": "PK",
+      "requires": [
+        "wine"
+      ],
+      "version": "latest"
+    },
+    "launch": {
+      "path": "/usr/bin/wine",
+      "args": "'@EMULATORS@/xenia/xenia_canary.exe' --fullscreen=true"
+    }
+  },
+  "windows": {
+    "hooks": true,
+    "install": {
+      "provider": "github",
+      "repo": "xenia-canary/xenia-canary",
+      "asset": "xenia_canary_windows.7z",
+      "version": "latest",
+      "dir": "xenia",
+      "entry": "xenia_canary.exe",
+      "portable": "portable.txt",
+      "runtimes": [
+        "vcredist-x64"
+      ]
+    },
+    "launch": {
+      "path": "@EMULATORS@/xenia/xenia_canary.exe",
+      "args": "--fullscreen=true"
+    },
+    "config": {
+      "dest": "@EMULATORS@/xenia"
+    }
+  }
+}

@@ -155,6 +155,7 @@ fn as_sdl2_sees(pad: &PadInfo, hidapi: Option<bool>) -> SdlPad {
         address: pad.address.clone(),
         axes: pad.counts.axes,
         mapping: String::new(),
+        number: None,
     }
 }
 

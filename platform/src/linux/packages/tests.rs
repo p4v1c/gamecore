@@ -142,7 +142,11 @@ fn packages_of_the_system_go_through_the_helper_by_the_name_of_the_pack() {
     let mut lines = Vec::new();
     pc.packages.install(&source, &mut |line| lines.push(line.to_owned())).unwrap();
     pc.packages.remove(&source, &mut |_| {}).unwrap();
-    pc.packages.write_usb_rules("nes", &mut |_| {}).unwrap();
+    for (right, is_given) in
+        [(PackRight::Usb, true), (PackRight::Usb, false), (PackRight::Host, true), (PackRight::Host, false)]
+    {
+        pc.packages.set_right("nes", right, is_given, &mut |_| {}).unwrap();
+    }
     lines.sort();
     assert_eq!(lines, ["the end", "working"]);
     let asked: Vec<_> = pc.asked().into_iter().filter(|call| call.starts_with("sudo")).collect();
@@ -152,7 +156,10 @@ fn packages_of_the_system_go_through_the_helper_by_the_name_of_the_pack() {
         [
             format!("{helper} install-packages nes"),
             format!("{helper} remove-packages nes"),
-            format!("{helper} udev nes")
+            format!("{helper} udev nes"),
+            format!("{helper} remove-udev nes"),
+            format!("{helper} host-access nes"),
+            format!("{helper} remove-host-access nes"),
         ]
     );
 }

@@ -6,7 +6,7 @@ use std::{
 };
 
 use super::controls::{Controls, lock};
-use crate::{CppRuntime, PackageSource, Packages, Result};
+use crate::{CppRuntime, PackRight, PackageSource, Packages, Result};
 
 pub struct FakePackages {
     controls: Arc<Controls>,
@@ -59,8 +59,15 @@ impl Packages for FakePackages {
         Ok(())
     }
 
-    fn write_usb_rules(&self, pack: &str, line: &mut dyn FnMut(&str)) -> Result<()> {
-        self.controls.act("packages", format!("usb rules {pack}"))?;
+    fn set_right(
+        &self,
+        pack: &str,
+        right: PackRight,
+        is_given: bool,
+        line: &mut dyn FnMut(&str),
+    ) -> Result<()> {
+        let verb = if is_given { "give" } else { "take back" };
+        self.controls.act("packages", format!("{verb} {right:?} of {pack}"))?;
         line("Done by the fake helper");
         Ok(())
     }

@@ -55,6 +55,9 @@ pub trait Programs: Send + Sync {
     /// The SDL an emulator loads: of its Flatpak or that runtime's, or the DLL in its folder. `None`: it has
     /// none, and the answer of another library must never be given instead.
     fn sdl_library(&self, launcher: &Launcher, version: SdlVersion) -> Result<Option<PathBuf>>;
+    /// Windows: sets these bits of a number that a program keeps in the registry of the player's account, and
+    /// leaves the others. `key` is under `HKEY_CURRENT_USER`. Linux: nothing.
+    fn set_registry_flags(&self, key: &str, name: &str, flags: u64) -> Result<()>;
 }
 
 /// Splits a line of arguments: quotes hold a word together and are taken away. `escapes`: a backslash makes

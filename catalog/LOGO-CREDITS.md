@@ -10,6 +10,16 @@ Rendered at 512x512 from the vector sources in
 atomiswave, dreamcast, fds, gamegear, mame, mastersystem, megacd, megadrive, naomi, naomigd, nes, pcengine,
 pcenginecd, saturn, sega32x, sg1000, supergrafx.
 
-The logo of `ppsspp` came with the first edition of GameCore, which did not write down its source.
+`wii` is drawn for GameCore in that style: Systematic has no Wii with its Wii Remote, and its console alone
+reads as a blank white card on a tile. Same palette, same 16 px half-white outline; source in
+`catalog/wii/logo-source.svg`, outline added when rendering to `logo.png`. Released under CC BY 4.0 like the
+rest.
+
+`gamecube` is the purple cube the `dolphin` tile has always shown, copied unchanged from
+`catalog/dolphin/logo.png`. `dolphin` keeps the logo it had before the split into one pack for each console,
+and is shown only on a PC that has not run `gamecore split-systems` yet.
+
+The logos of `dolphin`, `duckstation`, `pcsx2`, `ppsspp`, `shadps4` and `xenia` came with the first edition of
+GameCore, which did not write down their source.
 
 Console names and logos are trademarks of their owners.

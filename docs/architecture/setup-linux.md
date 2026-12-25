@@ -21,7 +21,7 @@ Arch Linux, Manjaro and what is made from them. The order of events, the record 
 |---|---|---|
 | `/opt/GameCore` | root | the release. Of the player: only the folders of an old install whose data is inside |
 | `/userdata` | player | games, saves, settings. A btrfs volume of its own where the disk is btrfs: a snapshot of the system that is put back does not take the saves back in time |
-| `/var/lib/gamecore` | root | the record, the lock, the update's folder, `previous-session`, `rearm-console`, `helper-packages` |
+| `/var/lib/gamecore` | root | the record, the lock, the update's folder, `previous-session`, `rearm-console`, `helper-packages`, `helper-gamemode` |
 | `/usr/lib/gamecore` | root | copies of the three programs root runs, and of every `pack.json` |
 | `/var/cache/gamecore` | player | the download of an update |
 | `/usr/local/bin/gamecore-*` | root | the commands people type |
@@ -34,7 +34,7 @@ Arch Linux, Manjaro and what is made from them. The order of events, the record 
 
 The server and the interface run as the player. What needs root is asked with `sudo -n`, by whole command lines in `/etc/sudoers.d/gamecore`: no pattern, no program without its words. The file is read by `visudo` before it is put in place, because one wrong file there leaves the PC without anybody who can be root.
 
-`gamecore-helper` knows three verbs without a word (`suspend`, `poweroff`, `reboot`) and three with the id of a pack (`install-packages`, `remove-packages`, `udev`). It reads what they mean in root's own copy of the catalogue, clears its environment and refuses everything else.
+`gamecore-helper` knows three verbs without a word (`suspend`, `poweroff`, `reboot`) and six with the id of a pack (`install-packages`, `remove-packages`, `udev`, `remove-udev`, `host-access`, `remove-host-access`). It reads what they mean in root's own copy of the catalogue, clears its environment and refuses everything else.
 
 Do not make root run, or read orders from, a file in a place the player can write. The Python edition had `sudo` lines for scripts of a program folder that was the player's, who could write another script there. `refuse_a_place_of_others` looks at the file and at every folder above it, and refuses links. That is also why an install under a home folder is refused.
 

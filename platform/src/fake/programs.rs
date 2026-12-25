@@ -19,6 +19,10 @@ impl FakePrograms {
 }
 
 impl Programs for FakePrograms {
+    fn set_registry_flags(&self, key: &str, name: &str, flags: u64) -> Result<()> {
+        self.controls.act("programs", format!("flags {flags} of {key} {name}"))
+    }
+
     fn expand(&self, text: &str, places: &Places) -> String {
         let is_linux = self.controls.system == Os::Linux;
         let app = places.home.join(".var/app").join(places.app_ids.first().map_or("", String::as_str));

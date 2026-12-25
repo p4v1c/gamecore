@@ -20,6 +20,9 @@ pub struct Input(pub Pc);
 
 const RULES: &str = "/etc/udev/rules.d";
 const IN_GROUP: &str = "in-group";
+/// Written by `gamecore-helper` for the packs that ask for it.
+const UINPUT: &str = "/etc/modules-load.d/gamecore-uinput.conf";
+const JOINED_GAMEMODE: &str = "/var/lib/gamecore/helper-gamemode";
 
 fn rules() -> [Wanted; 1] {
     [Wanted::new("/etc/udev/rules.d/99-gamecore-input.rules", text!("99-gamecore-input.rules"))]
@@ -83,6 +86,12 @@ impl Step for Input {
 
     fn undo(&self, record: &Record, _say: Say) -> Result<()> {
         self.delete_rules()?;
+        remove(&self.0.file(UINPUT))?;
+        if let Some(player) = self.0.text(JOINED_GAMEMODE)? {
+            // Refused when the group went with its package.
+            self.0.ask("gpasswd", &["-d", player.trim(), "gamemode"])?;
+            remove(&self.0.file(JOINED_GAMEMODE))?;
+        }
         let was_in = match record.step(self.name()).and_then(|noted| noted.get(IN_GROUP)?.as_bool()) {
             Some(was_in) => was_in,
             None => !former::is_set(record, "INPUT_GROUP_ADDED"),
@@ -113,11 +122,20 @@ mod tests {
                 fake.asked().iter().any(|line| line.ends_with("usermod -aG input player")),
                 is_taken_back
             );
+            // What the helper gave for a pack goes too, and only that.
+            if is_taken_back {
+                for (path, text) in [(UINPUT, "uinput\n"), (JOINED_GAMEMODE, "player\n")] {
+                    std::fs::create_dir_all(pc.file(path).parent().unwrap()).unwrap();
+                    std::fs::write(pc.file(path), text).unwrap();
+                }
+            }
             step.undo(&record, &quiet).unwrap();
-            assert_eq!(
-                fake.asked().iter().any(|line| line.ends_with("gpasswd -d player input")),
-                is_taken_back
-            );
+            assert!(!pc.file(UINPUT).exists() && !pc.file(JOINED_GAMEMODE).exists());
+            let asked = fake.asked();
+            for group in ["gamemode", "input"] {
+                let line = format!("gpasswd -d player {group}");
+                assert_eq!(asked.iter().any(|asked| asked.ends_with(&line)), is_taken_back, "{group}");
+            }
             assert!(!pc.file("/etc/udev/rules.d/99-gamecore-input.rules").exists());
         }
     }

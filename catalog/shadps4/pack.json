@@ -1,0 +1,32 @@
+{
+  "id": "shadps4",
+  "kind": "emulator",
+  "label": "PlayStation 4",
+  "platform": "PS4",
+  "family": "Sony",
+  "color": "#003791",
+  "order": 12,
+  "roms": {
+    "dir": "emu/shadps4",
+    "extensions": [],
+    "scanDirs": false
+  },
+  "scraper": {
+    "launchbox": [
+      "Sony Playstation 4"
+    ],
+    "tgdbId": 4919,
+    "mediaAlias": [
+      "ps4"
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "Native ports only: each game keeps its settings in its own menus, and there is no emulator to configure."
+  },
+  "emulatorName": "Native ports",
+  "description": "PS4 games recompiled for the PC (native ports)",
+  "portsOnly": true,
+  "linux": {},
+  "windows": {}
+}

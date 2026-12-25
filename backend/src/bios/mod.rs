@@ -20,6 +20,7 @@ use crate::{
     server::Task,
 };
 
+pub use check::folder_of;
 pub use place::Outcome;
 pub use routes::routes;
 

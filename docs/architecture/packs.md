@@ -134,7 +134,8 @@ Of the eleven emulators with pads to write and are not RetroArch, only PCSX2 and
 - The code runs twice for one pad, first without the lock, then with it on the texts of that moment. SDL is asked in the first and its answers are kept, so a slow one makes no other pad wait.
 - `restore` gets the mapping the owner once made by hand (`config/controller-snapshots/<id>/`, also under the names of the packs this one replaced). It wins over `set_up`, unless the code answers `None`: of no use.
 - `release` takes the player's lines away and leaves the rest: it does not go back to the seed. With it, `can_release` says `true`.
-- `renumber` runs just before a start, by the numbers of the emulator's own SDL.
+- `renumber` runs just before a start, by the numbers of the emulator's own SDL. `SdlPad.number` is the player number SDL3 gives; SDL2 goes by the order of the list.
+- Settings that are no pad's, such as the BIOS of PCSX2, are changed with `pads::edit` in `prepare`: the same care.
 
 Whoever changes an emulator's settings file holds `packs::settings_alone` from the reading to the writing: two pads that come at once would else undo each other. Putting the settings back at the end of a game is `launch`'s.
 

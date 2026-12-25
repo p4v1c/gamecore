@@ -90,6 +90,22 @@ fn a_tile_made_by_hand_and_the_edits_of_a_known_one_stay() {
     assert_eq!(apps.row(row("nes", "/nowhere", "")), row("nes", "/nowhere", ""));
 }
 
+#[test]
+fn the_tile_of_an_emulator_becomes_the_one_of_the_ports() {
+    let ports = json!({"portsOnly": true, "launch": null, "roms": {"extensions": []}});
+    let pc = Pc::linux(vec![console("shadps4", ports)]);
+    let old = json!({"id": "shadps4", "label": "My PS4", "path": "flatpak",
+        "args": "run net.shadps4.shadPS4 -g", "romsPath": "emu/shadps4/", "scanDirs": true,
+        "extensions": [], "mine": 1});
+    let merged = pc.merge(&[old]);
+    let new = json!({"id": "shadps4", "label": "My PS4", "path": "", "args": "", "romsPath": "emu/shadps4/",
+        "extensions": [], "mine": 1, "portsOnly": true});
+    assert_eq!(merged.rows[0], new);
+    let said = &merged.notes[0];
+    assert!(said.contains("net.shadps4.shadPS4") && said.contains("stay on the disk"), "{said}");
+    assert!(!pc.merge(&[new]).is_changed);
+}
+
 // spec 07 R14
 #[test]
 fn a_launcher_is_repaired_only_when_it_starts_nothing() {

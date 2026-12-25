@@ -1,0 +1,142 @@
+{
+  "id": "dolphin",
+  "kind": "emulator",
+  "label": "GameCube / Wii",
+  "emulatorName": "Dolphin",
+  "platform": "GameCube/Wii",
+  "family": "Nintendo",
+  "color": "#ff8c00",
+  "sharesEmulator": "gamecube",
+  "supersededBy": [
+    "gamecube",
+    "wii"
+  ],
+  "order": 2,
+  "launch": {
+    "ready": {
+      "timeoutSec": 30,
+      "handOver": "painted"
+    }
+  },
+  "roms": {
+    "dir": "emu/dolphin",
+    "extensions": [
+      "*.iso",
+      "*.gcm",
+      "*.rvz",
+      "*.wbfs",
+      "*.wad",
+      "*.zip"
+    ],
+    "consoles": [
+      {
+        "id": "gamecube",
+        "label": "GameCube",
+        "extensions": [
+          "*.gcm"
+        ]
+      },
+      {
+        "id": "wii",
+        "label": "Wii",
+        "extensions": [
+          "*.wbfs",
+          "*.wad"
+        ]
+      }
+    ]
+  },
+  "localMedia": {
+    "format": "gcwii",
+    "discTag": "wii"
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo GameCube",
+      "Nintendo Wii"
+    ],
+    "tgdbId": 2,
+    "screenscraper": [
+      13,
+      16
+    ],
+    "libretro": [
+      "Nintendo - GameCube",
+      "Nintendo - Wii"
+    ],
+    "mediaAlias": [
+      "gamecube",
+      "wii"
+    ]
+  },
+  "perGame": {
+    "supported": true,
+    "format": "ini",
+    "key": "gcwii",
+    "merge": "own-keys"
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "org.DolphinEmu.dolphin-emu"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@ -b",
+      "ready": {
+        "wmClass": [
+          "dolphin-emu",
+          "org.DolphinEmu.dolphin-emu"
+        ]
+      }
+    },
+    "usb": [
+      {
+        "vidPid": "057e:0337",
+        "class": "adapter",
+        "label": "GameCube controller adapter",
+        "udevRule": "SUBSYSTEM==\"usb\", ENV{DEVTYPE}==\"usb_device\", ATTRS{idVendor}==\"057e\", ATTRS{idProduct}==\"0337\", MODE=\"0666\"",
+        "note": "Dolphin drives this adapter over raw libusb, so it never appears as a controller anywhere else on the box — not in the player slots, not in any other emulator. Check the cable, and that the switch on the adapter is on Wii U rather than PC."
+      }
+    ],
+    "perGame": {
+      "path": "@FLATPAK_DATA@/dolphin-emu/GameSettings/@GAMEID@.ini",
+      "settingsArgs": "run @APPID@"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "url",
+      "url": "https://dl.dolphin-emu.org/releases/2609b/dolphin-2609b-x64.7z",
+      "version": "2609b",
+      "sha256": "926eb7594d885b4fba8fd9807058d90618efab4b3d75d1ef297022ba14925133",
+      "dir": "dolphin",
+      "entry": "Dolphin.exe",
+      "portable": "portable.txt",
+      "runtimes": [
+        "vcredist-x64"
+      ]
+    },
+    "launch": {
+      "path": "@EMULATORS@/dolphin/Dolphin.exe",
+      "args": "-b",
+      "ready": {
+        "title": "^Dolphin .* \\| "
+      }
+    },
+    "usb": [
+      {
+        "vidPid": "057e:0337",
+        "class": "adapter",
+        "label": "GameCube controller adapter",
+        "note": "Dolphin drives this adapter over raw libusb, so it never appears as a controller anywhere else on the box — not in the player slots, not in any other emulator. Check the cable, and that the switch on the adapter is on Wii U rather than PC."
+      }
+    ],
+    "perGame": {
+      "path": "@EMULATORS@/dolphin/User/GameSettings/@GAMEID@.ini",
+      "settingsArgs": ""
+    }
+  }
+}

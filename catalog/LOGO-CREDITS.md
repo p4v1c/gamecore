@@ -10,6 +10,6 @@ Rendered at 512x512 from the vector sources in
 atomiswave, dreamcast, fds, gamegear, mame, mastersystem, megacd, megadrive, naomi, naomigd, nes, pcengine,
 pcenginecd, saturn, sega32x, sg1000, supergrafx.
 
-The logo of `ppsspp` came with the first edition of GameCore, which did not write down its source.
+The logos of `azahar`, `melonds` and `ppsspp` came with the first edition of GameCore, which did not write down their source.
 
 Console names and logos are trademarks of their owners.

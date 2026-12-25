@@ -13,13 +13,18 @@ use crate::{App, foundation::paths::Paths};
 
 /// One field per module that keeps something.
 pub struct State {
+    pub audio: audio::State,
     pub display: display::State,
     pub portal: portal::State,
 }
 
 impl State {
     pub fn new(paths: &Paths) -> Self {
-        Self { display: display::State::new(paths), portal: portal::State::new(paths) }
+        Self {
+            audio: audio::State::default(),
+            display: display::State::new(paths),
+            portal: portal::State::new(paths),
+        }
     }
 }
 

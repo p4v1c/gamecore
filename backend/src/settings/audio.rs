@@ -1,7 +1,9 @@
-//! The sound page: the volume, and the output the TV or the speakers are on. Spec 08 §1.9, §2.4.
+//! The sound page: the volume, the output the TV or the speakers are on, and the level of each program that
+//! plays. Spec 08 §1.9, §2.4.
 //!
 //! The example of `CONTRIBUTING.md`: every feature is made like this one.
 
+mod programs;
 mod routes;
 #[cfg(test)]
 mod tests;
@@ -15,6 +17,7 @@ use crate::{
     foundation::{Event, errors::Result},
 };
 
+pub use programs::State;
 pub use routes::routes;
 
 /// More than the system's own limit, which gives a better reason.

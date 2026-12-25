@@ -1,7 +1,8 @@
 //! The routes, on a temporary folder and a fake PC.
 
 use axum::http::StatusCode;
-use serde_json::json;
+use platform::Os;
+use serde_json::{Value, json};
 
 use super::clamp_percent;
 use crate::server::testing::TestServer;
@@ -59,4 +60,105 @@ async fn a_body_of_another_shape_is_a_422_with_a_sentence() {
 #[test]
 fn a_volume_stays_between_0_and_100() {
     assert_eq!([-5, 0, 45, 1000].map(clamp_percent), [0, 0, 45, 100]);
+}
+
+/// `name` plays. `whose`: `sound_id`, or on Windows `process`.
+fn plays(server: &TestServer, name: &str, whose: Value) {
+    let mut body = json!({"name": name});
+    body.as_object_mut().unwrap().extend(whose.as_object().unwrap().clone());
+    server.pc().happen("plays", &body).unwrap();
+}
+
+async fn programs(server: &TestServer) -> Vec<Value> {
+    server.get("/api/settings/audio/apps").await.json().as_array().unwrap().clone()
+}
+
+/// With a game of a console, started.
+async fn over_a_game(system: Os) -> TestServer {
+    let server = TestServer::on(system);
+    let config = server.app.paths.config();
+    let grid = json!([{"id": "snes", "type": "emulator", "label": "SNES", "path": "/bin/emu", "args": "",
+        "romsPath": "emu/snes/"}]);
+    let apps = json!([{"id": "web", "kind": "app", "label": "Browser", "path": "/bin/web"}]);
+    std::fs::write(config.join("systems.json"), grid.to_string()).unwrap();
+    std::fs::write(config.join("apps.json"), apps.to_string()).unwrap();
+    let rom = server.app.paths.roots().data.join("emu/snes/Meadow Quest (USA).sfc");
+    std::fs::create_dir_all(rom.parent().unwrap()).unwrap();
+    std::fs::write(&rom, "rom").unwrap();
+    let started = server.post("/api/games/launch", json!({"system_id": "snes", "rom_path": rom})).await;
+    assert_eq!(started.status, StatusCode::OK, "{}", started.json());
+    server
+}
+
+#[tokio::test]
+async fn one_row_per_program_under_the_name_a_person_knows() {
+    let server = over_a_game(Os::Linux).await;
+    plays(&server, "Some player <b>", json!({}));
+    for (name, id) in [("b", "web"), ("c", "discord"), ("d", "interface"), ("s1", "snes"), ("s2", "snes")] {
+        plays(&server, name, json!({"sound_id": id}));
+    }
+    let row = |id: &str, name: &str, kind: &str| json!({"id": id, "name": name, "kind": kind, "volume": 100, "muted": false, "paused": false});
+    let wanted = [
+        row("snes", "Meadow Quest", "game"),
+        row("web", "Browser", "app"),
+        row("discord", "Discord", "app"),
+        row("other:Some player <b>", "Some player <b>", "other"),
+    ];
+    assert_eq!(programs(&server).await, wanted);
+    server.post("/api/games/background", json!(null)).await;
+    assert_eq!(programs(&server).await[0]["paused"], true);
+}
+
+#[tokio::test]
+async fn windows_knows_a_game_by_its_process() {
+    let server = over_a_game(Os::Windows).await;
+    // The first program of the fake PC.
+    plays(&server, "retroarch", json!({"process": 1001}));
+    // The browser and Discord are the program of the interface: whose process it is comes first.
+    plays(&server, "GameCore", json!({"process": 1002, "sound_id": "interface"}));
+    let ids: Vec<_> = programs(&server).await.iter().map(|row| row["id"].clone()).collect();
+    assert_eq!(ids, ["snes"]);
+}
+
+#[tokio::test]
+async fn a_level_goes_to_every_stream_of_that_program_and_to_no_other() {
+    let server = TestServer::start();
+    for (name, id) in [("s1", "snes"), ("c", "discord"), ("s2", "snes")] {
+        plays(&server, name, json!({"sound_id": id}));
+    }
+    let set = async |body: Value| server.post("/api/settings/audio/app", body).await;
+    assert_eq!(set(json!({"app": "snes", "volume": 35})).await.json(), json!({"ok": true}));
+    set(json!({"app": "discord", "muted": true})).await;
+    // Zero is no wish to hear it again, and the mute alone leaves the level.
+    set(json!({"app": "discord", "volume": -5})).await;
+    set(json!({"app": "discord", "volume": 400})).await;
+    let wanted = [
+        "audio: s1: Some(35) Some(false)",
+        "audio: s2: Some(35) Some(false)",
+        "audio: c: None Some(true)",
+        "audio: c: Some(0) None",
+        "audio: c: Some(100) Some(false)",
+    ];
+    assert_eq!(server.pc().calls(), wanted);
+}
+
+#[tokio::test]
+async fn what_is_not_listed_cannot_be_changed() {
+    let server = TestServer::start();
+    plays(&server, "GameCore", json!({"sound_id": "interface"}));
+    for id in ["--help", "interface", "gone", "", "GameCore"] {
+        let refused = server.post("/api/settings/audio/app", json!({"app": id, "volume": 10})).await;
+        assert_eq!(refused.status, StatusCode::NOT_FOUND, "{id}");
+    }
+    assert!(server.pc().calls().is_empty());
+}
+
+#[tokio::test]
+async fn a_pc_that_does_not_say_who_plays_is_not_a_silent_one() {
+    let server = TestServer::start();
+    assert!(programs(&server).await.is_empty());
+    server.pc().refuse("audio", true);
+    let answer = server.get("/api/settings/audio/apps").await;
+    assert_eq!(answer.status, StatusCode::SERVICE_UNAVAILABLE);
+    assert_eq!(answer.json(), json!({"detail": "Could not read which applications are playing"}));
 }

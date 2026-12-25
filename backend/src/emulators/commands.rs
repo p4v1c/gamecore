@@ -9,7 +9,7 @@ use std::{fs, sync::Arc};
 use serde::Serialize;
 
 use super::{
-    ProgramState,
+    ProgramState, privileged,
     programs::{self, Program},
     store::Store,
 };
@@ -200,11 +200,16 @@ fn install_one(run: &mut Run<'_>, store: &Store, pack: &Arc<Pack>) {
         // A tile that starts nothing helps nobody.
         Err(error) => return run.fail(id, error.words()),
     }
-    for step in not_applied(&program) {
-        run.detail(&format!("{step}: this version of GameCore does not apply it"));
+    if let Err(error) = privileged::apply(app, &program, &mut |line| run.detail(line)) {
+        run.fail(id, error.words());
     }
     if let Err(error) = keep.and_then(|keep| packs::write_seed(app, id, &keep)) {
         run.fail(id, format!("its settings could not be written ({})", error.words()));
+    }
+    let last =
+        packs::hooks(app, pack).map(|hooks| hooks.after_install(app, pack, &mut |line| run.detail(line)));
+    if let Some(Err(error)) = last {
+        return run.fail(id, error.words());
     }
     let why = match packs::add_tiles(app, std::slice::from_ref(id)) {
         Err(error) => error.words(),
@@ -215,21 +220,6 @@ fn install_one(run: &mut Run<'_>, store: &Store, pack: &Arc<Pack>) {
         }
     };
     run.fail(id, format!("its tile could not be added ({why})"));
-}
-
-/// Steps the packs of the Python editions may name, and that no code answers to yet.
-fn not_applied(pack: &Pack) -> Vec<&'static str> {
-    [
-        ("postInstall", !pack.post_install.is_empty()),
-        ("services", !pack.services.is_empty()),
-        ("sources", !pack.sources.is_empty()),
-        ("files", !pack.files.is_empty()),
-        ("packages", pack.packages.is_some()),
-        ("hostAccess", pack.host_access.is_some()),
-    ]
-    .into_iter()
-    .filter_map(|(name, is_there)| is_there.then_some(name))
-    .collect()
 }
 
 /// Takes the tiles off. The games and the saves stay, and so does the program unless `with_files`.
@@ -251,6 +241,12 @@ pub fn remove(run: &mut Run<'_>, asked: &[Arc<Pack>], with_files: bool) -> Resul
     let staying: Vec<&Pack> = staying.iter().map(|pack| &**pack).collect();
     for pack in asked {
         let program = with_program_of(app, pack);
+        let first =
+            packs::hooks(app, pack).map(|hooks| hooks.before_remove(app, pack, &mut |line| run.detail(line)));
+        if let Some(Err(error)) = first {
+            run.fail(&pack.id, error.words());
+            continue;
+        }
         match programs::remove(app, &store, &program, &staying, &mut |line| run.detail(line)) {
             Ok(done) => run.detail(&format!("OK {}", done.message)),
             Err(error) => run.fail(&pack.id, error.words()),

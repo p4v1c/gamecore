@@ -1,0 +1,139 @@
+//! What the emulator's own SDL says of the pads. Two libraries, or two drivers of one, number the same pad
+//! otherwise: the answer of another one is never given instead.
+
+use std::{
+    cell::{Cell, OnceCell, RefCell},
+    path::PathBuf,
+    rc::Rc,
+    time::Duration,
+};
+
+use platform::{Launcher, SdlPad, SdlQuestion, SdlVersion};
+
+use super::super::{LaunchPlan, Pack, launcher_here, merge::app_ids, places};
+use crate::{
+    App,
+    controllers::{
+        self, ConnectedPad,
+        inputs::{PadInputs, inputs_of},
+    },
+    foundation::{Error, errors::Result},
+};
+
+type Lists = Vec<(SdlVersion, Rc<Vec<SdlPad>>)>;
+
+/// The SDL of one emulator. An answer is kept, so that asking twice costs once.
+struct OwnSdl<'a> {
+    app: &'a App,
+    launcher: Option<Launcher>,
+    limit: Duration,
+    lists: RefCell<Lists>,
+    /// It was asked, and the emulator is not on this PC.
+    is_absent: Cell<bool>,
+}
+
+impl<'a> OwnSdl<'a> {
+    fn new(app: &'a App, launcher: Option<Launcher>, limit: Duration) -> Self {
+        Self { app, launcher, limit, lists: RefCell::default(), is_absent: Cell::new(false) }
+    }
+
+    fn library(&self, version: SdlVersion) -> Result<PathBuf> {
+        let Some(launcher) = &self.launcher else {
+            self.is_absent.set(true);
+            return Err(Error::conflict("the emulator is not installed"));
+        };
+        let library = self.app.machine.programs.sdl_library(launcher, version)?;
+        library.ok_or_else(|| Error::conflict(format!("the emulator has no {}", version.name())))
+    }
+
+    /// Every pad, in the order of that SDL, by what it knows itself: no mapping of the owner's in it.
+    fn list(&self, version: SdlVersion) -> Result<Rc<Vec<SdlPad>>> {
+        if let Some((_, pads)) = self.lists.borrow().iter().find(|(known, _)| *known == version) {
+            return Ok(pads.clone());
+        }
+        let library = Some(self.library(version)?);
+        let question = SdlQuestion { version, library, mappings: None, hidapi: None, limit: self.limit };
+        let pads = Rc::new(self.app.machine.pad_reader.ask_sdl(&question)?);
+        self.lists.borrow_mut().push((version, pads.clone()));
+        Ok(pads)
+    }
+}
+
+/// A player's pad, for the emulator it is set up in. An error of the questions is not an answer: it goes back
+/// with `?`, and the pad is tried again.
+pub struct Pad<'a> {
+    pub player: u8,
+    /// Its `sdl_name` is SDL3's, `None` when nobody knows it, and `twin` its place among those of that name.
+    pub pad: &'a ConnectedPad,
+    sdl: OwnSdl<'a>,
+    inputs: OnceCell<Option<PadInputs>>,
+    has_mapping: OnceCell<bool>,
+}
+
+#[cfg_attr(not(test), allow(dead_code, reason = "until the first pack that asks for it"))]
+impl<'a> Pad<'a> {
+    pub(super) fn new(app: &'a App, pack: &Pack, player: u8, pad: &'a ConnectedPad) -> Self {
+        let (path, args) = launcher_here(app, pack);
+        let launcher = app.machine.programs.launcher(&path, &args, &places(app, app_ids(pack))).ok();
+        let sdl = OwnSdl::new(app, launcher, controllers::ASK);
+        Self { player, pad, sdl, inputs: OnceCell::new(), has_mapping: OnceCell::new() }
+    }
+
+    pub(super) fn is_for_nobody(&self) -> bool {
+        self.sdl.is_absent.get()
+    }
+
+    /// Whether SDL has a mapping for it. For the emulators that take SDL's names of the buttons.
+    pub fn has_mapping(&self) -> Result<bool> {
+        if let Some(known) = self.has_mapping.get() {
+            return Ok(*known);
+        }
+        let has_mapping = controllers::has_mapping(self.sdl.app, self.pad)?;
+        Ok(*self.has_mapping.get_or_init(|| has_mapping))
+    }
+
+    /// The numbers of its buttons, and its GUID, by the emulator's own SDL2. `None`: nobody knows them, and
+    /// nothing may be written.
+    pub fn inputs(&self) -> Result<Option<&PadInputs>> {
+        if let Some(known) = self.inputs.get() {
+            return Ok(known.as_ref());
+        }
+        let library = self.sdl.library(SdlVersion::Sdl2)?;
+        let inputs = inputs_of(self.sdl.app, self.pad, Some(&library), self.sdl.limit)?;
+        Ok(self.inputs.get_or_init(|| inputs).as_ref())
+    }
+
+    /// Every pad, in the order of the emulator's own SDL.
+    pub fn list(&self, version: SdlVersion) -> Result<Rc<Vec<SdlPad>>> {
+        self.sdl.list(version)
+    }
+
+    /// This pad in that list: GUID, name, path, address, number of axes. `None`: that SDL does not see it.
+    pub fn seen_by(&self, version: SdlVersion) -> Result<Option<SdlPad>> {
+        Ok(controllers::same_pad(&self.list(version)?, &self.pad.device))
+    }
+}
+
+/// A game about to start, for the numbers of the pads.
+pub struct Launch<'a> {
+    pub plan: &'a LaunchPlan,
+    pub pads: &'a [ConnectedPad],
+    sdl: OwnSdl<'a>,
+}
+
+impl<'a> Launch<'a> {
+    pub(super) fn new(app: &'a App, plan: &'a LaunchPlan, pads: &'a [ConnectedPad], limit: Duration) -> Self {
+        let args = plan.args.iter().map(|word| word.to_string_lossy().into_owned()).collect();
+        let launcher = Launcher { program: plan.program.clone(), args };
+        Self { plan, pads, sdl: OwnSdl::new(app, Some(launcher), limit) }
+    }
+
+    /// Every pad, in the order of the emulator's own SDL. `None`: it could not be asked, which is in the log.
+    pub fn list(&self, version: SdlVersion) -> Option<Rc<Vec<SdlPad>>> {
+        let pads = self.sdl.list(version);
+        pads.inspect_err(|error| {
+            log::warn!("{} did not list the pads: {}", self.plan.program.display(), error.words());
+        })
+        .ok()
+    }
+}

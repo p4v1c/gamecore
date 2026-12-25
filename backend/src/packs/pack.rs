@@ -1,6 +1,6 @@
 //! `catalog/<id>/pack.json`, every field. Spec 07 §1.3, §1.15.
 //!
-//! A pack is data. What differs between the systems is in its `linux` and `windows` blocks, laid over the
+//! A pack is data, beside code that is compiled in. What differs between the systems is in its `linux` and `windows` blocks, laid over the
 //! rest before it is read: a `Pack` is always the one of the running system. An unknown key or an unknown
 //! behaviour refuses the pack when it is loaded, never at a launch.
 
@@ -22,7 +22,7 @@ pub use install::*;
 pub use settings::*;
 pub use start::*;
 
-pub(super) use places::is_run_by_the_system;
+pub(super) use places::{is_inside, is_run_by_the_system};
 
 /// DuckStation's pack of the Windows edition in Python: sector 63 is written at every start and holds no save.
 /// These patterns may not look ahead, so the numbers are spelled out.
@@ -66,6 +66,9 @@ pub struct Pack {
     pub per_game: Option<PerGame>,
     pub scraper: Option<Scraper>,
     pub overlay: Option<Overlay>,
+    /// It has a `hooks.rs`, which `packs::hooks` runs.
+    #[serde(default)]
+    pub hooks: bool,
 
     // Only in a pack that came with the release: `packs` refuses them anywhere else.
     pub sandbox: Option<Sandbox>,

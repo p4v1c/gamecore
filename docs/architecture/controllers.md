@@ -48,7 +48,7 @@ Events: `gp:connected`, `gp:disconnected`, `gp:guide`, `gp:controllers`, `gp:bat
 | `DATA/config/gamecontrollerdb_user.txt` | the owner's. Also read in `~/.local/share/gamecore/`, where the older editions kept it |
 | `DATA/config/gamecontrollerdb.txt` | both joined: `SDL_GAMECONTROLLERCONFIG_FILE` of every game. Made again when needed |
 | `DATA/config/controller-autoconfig.json` | the switch. A file that cannot be read counts as on |
-| `DATA/config/controller-snapshots/<pack>/<vendor>_<product>.snap` | mappings made by hand, only read |
+| `DATA/config/controller-snapshots/<pack>/<vendor>_<product>.snap` | mappings made by hand, only read; also under the name of a pack this one replaced |
 
 ## What is surprising
 

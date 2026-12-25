@@ -4,7 +4,8 @@ use platform::Os;
 use regex::Regex;
 
 use super::{
-    Install, Instances, LaunchKind, Pack, PackKind, PadBehaviour, ProfileSaves, Roms,
+    super::code,
+    Install, LaunchKind, Pack, PackKind, PadBehaviour, ProfileSaves, Roms,
     places::{beside, is_inside, is_place},
 };
 
@@ -22,7 +23,7 @@ impl Pack {
         self.check_places(system, &mut faults);
         self.check_pads(&mut faults);
         self.check_game_settings(&mut faults);
-        self.check_behaviours(&mut faults);
+        self.check_code(&mut faults);
         faults.0
     }
 
@@ -209,24 +210,26 @@ impl Pack {
             .check(pads.target.iter().all(|file| is_inside(file)), "controllers.target: outside config.dest");
         faults
             .check(pads.target.is_empty() || self.config.is_some(), "controllers.target: needs config.dest");
-        faults.check(pads.multitap.is_none(), "controllers.multitap: not in this version");
+        let is_reached = |player: u8| (2..=pads.max_players).contains(&player);
+        faults.check(
+            pads.multitap.as_ref().is_none_or(|tap| is_reached(tap.from_player)),
+            "controllers.multitap: fromPlayer is not one of its players",
+        );
     }
 
-    /// Names the format has a place for, and no code yet: said when the pack is loaded, never at a launch.
-    fn check_behaviours(&self, faults: &mut Faults) {
-        let strategy = self.controllers.as_ref().map(|pads| pads.strategy);
-        let is_written = matches!(strategy, None | Some(PadBehaviour::None | PadBehaviour::Retroarch));
-        faults.check(is_written, "controllers.strategy: not in this version");
-        if let Some(launch) = &self.launch {
-            faults.check(launch.prepare.is_empty(), "launch.prepare: not in this version");
-            faults.check(launch.requires.is_empty(), "launch.requires: not in this version");
-            faults.check(launch.session.is_none(), "launch.session: not in this version");
-            faults.check(launch.instances == Instances::One, "launch.instances: not in this version");
-        }
-        let library = self.roms.as_ref().and_then(|roms| roms.source);
-        faults.check(library.is_none(), "roms.source: not in this version");
-        let firmware = self.bios.as_ref().and_then(|bios| bios.firmware.as_ref()).and_then(|it| it.kind);
-        faults.check(firmware.is_none(), "bios.firmware.kind: not in this version");
+    /// Code this program does not have is said when the pack is loaded, never at a launch.
+    fn check_code(&self, faults: &mut Faults) {
+        let id = self.id.as_str();
+        let is_own = self.controllers.as_ref().is_some_and(|pads| pads.strategy == PadBehaviour::Own);
+        faults.check(
+            !is_own || code::pads(id).is_some(),
+            "controllers.strategy: this version has no pads.rs for it",
+        );
+        faults.check(!self.hooks || code::hooks(id).is_some(), "hooks: this version has no hooks.rs for it");
+        // A pack that shares an emulator has the hooks of its owner, which `check-packs` compares.
+        let has_hooks = self.hooks || self.shares_emulator.is_some();
+        let is_watched = self.launch.as_ref().is_some_and(|launch| launch.session);
+        faults.check(!is_watched || has_hooks, "launch.session: needs hooks");
     }
 
     fn check_game_settings(&self, faults: &mut Faults) {
@@ -360,21 +363,16 @@ mod tests {
                 json!({"maxPlayers": 1, "strategy": "none", "target": "../x"}),
                 "outside config.dest",
             ),
-            ("controllers", json!({"maxPlayers": 1, "strategy": "dolphin"}), "not in this version"),
+            ("controllers", json!({"maxPlayers": 1, "strategy": "own"}), "no pads.rs"),
+            ("hooks", json!(true), "no hooks.rs"),
             (
                 "controllers",
-                json!({"maxPlayers": 4, "strategy": "none", "multitap": {"section": "Pad", "key": "Multitap",
+                json!({"maxPlayers": 2, "strategy": "none", "multitap": {"section": "Pad", "key": "Multitap",
                     "value": "1", "offValue": "0", "fromPlayer": 3}}),
-                "multitap: not in this version",
+                "not one of its players",
             ),
             ("perGame", json!({"supported": true, "path": "@HOME@/x/all.ini"}), "@GAMEID@"),
-            (
-                "launch",
-                json!({"path": "x", "requires": [{"check": "firmware", "message": "x"}]}),
-                "not in this version",
-            ),
-            ("launch", json!({"path": "x", "session": "steam"}), "not in this version"),
-            ("roms", json!({"source": "lutris"}), "not in this version"),
+            ("launch", json!({"path": "x", "session": true}), "needs hooks"),
             ("usb", json!([{"vidPid": "054C:0268", "class": "adapter", "note": "x"}]), "usb.vidPid"),
             ("install", json!({"provider": "flatpak", "appIds": ["--user"]}), "install.appIds"),
             (

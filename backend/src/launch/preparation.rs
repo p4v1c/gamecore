@@ -52,7 +52,8 @@ pub async fn check(app: &App, plan: &LaunchPlan) -> Result<()> {
 fn refusal(app: &App, plan: &LaunchPlan) -> Option<String> {
     // A port runs without the emulator.
     if let (Some(pack), false) = (&plan.pack, plan.kind == PlanKind::Port) {
-        let unmet = packs::unmet_requirement(app, plan).or_else(|| bios::launch_blocker(app, &pack.id));
+        let refused = packs::hooks(app, pack).and_then(|hooks| hooks.refusal(app, plan));
+        let unmet = refused.or_else(|| bios::launch_blocker(app, &pack.id));
         if unmet.is_some() {
             return unmet;
         }
@@ -80,23 +81,38 @@ pub async fn prepare(app: &App, claim: &Claim, mut plan: LaunchPlan) -> Result<(
         }
     }
     let placement = place_saves(app, claim, &plan).await?;
-    if !is_port && plan.pack.is_some() {
+    if let (Some(pack), false) = (plan.pack.clone(), is_port) {
         if plan.rom.is_some() {
             in_time(app, "the settings of this game", SHORT, &plan, profiles::apply_game_settings).await;
-            let remark = in_time(app, "the pack's own preparation", HOOK, &plan, packs::prepare).await;
+            let prepare = {
+                let pack = pack.clone();
+                move |app: &App, plan: &LaunchPlan, deadline: &Deadline| match packs::hooks(app, &pack) {
+                    Some(hooks) => hooks.prepare(app, plan, deadline),
+                    None => Ok(None),
+                }
+            };
+            let remark = in_time(app, "the pack's own preparation", HOOK, &plan, prepare).await;
             if let Some(detail) = remark.flatten() {
                 notice(app, &plan, detail);
             }
         }
         let pads = controllers::pads(app);
-        let renumbered = in_time(app, "the numbers of the pads", HOOK, &plan, move |app, plan, deadline| {
+        let (of_command, of_pack) = (pads.clone(), pack.clone());
+        let changed = in_time(app, "the command of the pack", HOOK, &plan, move |app, plan, _| {
             let mut plan = plan.clone();
-            let Some(pack) = plan.pack.clone() else { return Ok(plan) };
-            let renumber = || packs::pads::renumber(app, &mut plan, &pads, deadline);
-            controllers::if_ours(app, &pack.id, renumber)?.transpose()?;
+            if let Some(hooks) = packs::hooks(app, &of_pack) {
+                hooks.command(app, &mut plan, &of_command)?;
+            }
             Ok(plan)
         });
-        plan = renumbered.await.unwrap_or(plan);
+        plan = changed.await.unwrap_or(plan);
+        in_time(app, "the numbers of the pads", HOOK, &plan, move |app, plan, deadline| {
+            let Some(owner) = packs::owner(app, &pack.id) else { return Ok(()) };
+            let renumber = || packs::pads::renumber(app, plan, &pads, deadline);
+            controllers::if_ours(app, &owner.id, renumber)?.unwrap_or(Ok(()))
+        })
+        .await;
+        packs::through_session(app, &mut plan);
     }
     Ok((plan, placement))
 }

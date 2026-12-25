@@ -20,6 +20,7 @@ use crate::{
     server::Task,
 };
 
+pub use place::Outcome;
 pub use routes::routes;
 
 #[derive(Default)]

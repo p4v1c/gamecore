@@ -1,6 +1,6 @@
 # Packs
 
-A pack is one folder that describes an emulator, a console or an application. It is **data only**: what a pack needs done is a name the program knows. Code: `backend/src/packs/`, `catalog/`, `platform/src/*/programs.rs`.
+A pack is one folder that describes an emulator, a console or an application. Most are data only. One that needs code brings it in the same folder, in Rust, compiled into the server. Code: `backend/src/packs/`, `catalog/`, `platform/src/*/programs.rs`.
 
 ## A pack
 
@@ -12,6 +12,8 @@ A pack is one folder that describes an emulator, a console or an application. It
 | `bezel.png` | the frame around its games, copied once to the player's `assets/overlays/<overlay.asset>` |
 | `seed/` | the emulator's first settings; what differs is in `seed/linux/`, `seed/windows/` |
 | `tests/fixtures/<system>/<scenario>/` | the settings expected after pads came and went |
+| `pads.rs` | how the pads are written in the emulator's settings |
+| `hooks.rs` | what else the pack does: around a launch, in the background, after its install |
 
 `"linux": {}` and `"windows": {}` are laid over the other fields before anything is read, so a `Pack` is always the one of the running system. Without a block for a system, the pack does not exist there. A file of the Python editions has no blocks: its fields are those of the running system, whatever PC it was written on, and an update makes no tile for an install the system does not know.
 
@@ -36,19 +38,107 @@ Every folder a pack may write in is checked when it is read (`pack/places.rs`, `
 | the grid after an update | `merge.rs`, pure: rows and packs in, rows and notes out | what the owner changed stays; only a launcher that points at nothing is repaired. A line of the former RetroArch script is written anew with the owner's own core, settings and options, also for a console that has no pack here: it starts, without what a pack adds (pads, saves, bezel) |
 | the tile | `tile.rs` | one builder, for an install and an update |
 | the first settings | `seed.rs` | the player's file is copied once to `.bak-preinstall`; ours is never |
-| pads | `pads.rs`, `pads/retroarch.rs` | below |
+| pads | `pads.rs`, `pads/` | below |
+| the code of the packs | `code.rs`, `hooks.rs`, `backend/build.rs` | below |
 | starting | `plan.rs` | made from the **tile**, which the owner may have changed; the pack adds what it knows |
 | corrections without a release | `ota.rs` | off: no address, no key |
 
+## Add an emulator
+
+### Without code
+
+1. A folder `catalog/<id>/` with `pack.json`, a logo, and `seed/` for the first settings. The nearest pack is the best start: `ppsspp` for a program of its own, `nes` for a console of RetroArch.
+2. `"controllers"`: `"strategy": "none"` when the emulator finds the pads by itself, `"retroarch"` for RetroArch.
+3. `gamecore check-packs catalog`, then `npm run check`.
+
+Nothing in `backend/` names a pack, so nothing there changes.
+
+### With code
+
+Two files, each only when the pack needs it. `backend/build.rs` finds them by their name and makes the list; a new folder is enough.
+
+| File | Holds | Asked for in `pack.json` by |
+|---|---|---|
+| `pads.rs` | `pub struct Pads;` with `impl PadCode for Pads` (`backend/src/packs/pads.rs`) | `"controllers": {"strategy": "own"}` |
+| `hooks.rs` | `pub struct Hooks;` with `impl PackHooks for Hooks` (`backend/src/packs/hooks.rs`) | `"hooks": true` |
+
+Either may have more files beside it: `mod layout;` in `hooks.rs` is `catalog/<id>/layout.rs`, and `super::pads` is the other one. It is code of the server like any other: same lints, same rules of the tree, no code for one system (ask `settings.system()`; what only a system can do goes in `platform/`). `cargo fmt` does not see it: `node scripts/format-packs.mjs` does. It is not in the release: the program holds it.
+
+A pack that shares an emulator (`sharesEmulator`) has the code of the one it shares.
+
+```rust
+//! The pads of Example: one line a player, `Pad1 = <GUID>`.
+
+use crate::{
+    foundation::errors::Result,
+    packs::{
+        ini,
+        pads::{Answer, Pad, PadCode, Settings},
+    },
+};
+
+pub struct Pads;
+
+impl PadCode for Pads {
+    fn set_up(&self, settings: &mut Settings<'_>, pad: &Pad<'_>) -> Result<Answer> {
+        let Some(inputs) = pad.inputs()? else {
+            return Ok(Answer::Skipped(format!("nobody knows the buttons of {}", pad.pad.label)));
+        };
+        let key = format!("Pad{}", pad.player);
+        settings.change(&settings.target()?, |text| {
+            Ok(ini::set_keys(text, "Input", &[(key.as_str(), inputs.guid.as_str())])
+                .unwrap_or_else(|| text.to_owned()))
+        })?;
+        Ok(Answer::Done)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_recorded_scenarios() {
+        crate::packs::pads::scenarios::replay("example");
+    }
+}
+```
+
+`replay` plays every scenario that has a folder in `tests/fixtures/<system>/` and compares every file there, by its path under `config.dest`. A scenario that starts from a damaged file has it in `tests/before/<system>/<scenario>/`. Keep the scenarios that differ from one another.
+
+What `hooks.rs` may say, each doing nothing until it is written:
+
+| Function | When | Limit |
+|---|---|---|
+| `refusal` | before a launch: why it cannot start | 10 s |
+| `prepare` | before a game: the files it must find. Writes through the `Deadline`; gives a remark | 3 s |
+| `command` | the last change of the command, by the pads that are there. Also while the automatic setup of the pads is off | 3 s |
+| `session` | with `"launch": {"session": true}`: `gamecore session <id> <program> ...` runs in the place of the program, in a process of its own, and ends when it does | none |
+| `sync_library` | before the games of its tile are listed | none: cheap when nothing changed |
+| `install_firmware` | the player dropped one in `bios/` | |
+| `background` | as long as the server runs | |
+| `after_install`, `before_remove` | with the program | |
+
+### A pack that replaces a shipped one
+
+A pack of the owner's folder or of the signed channel is data, whatever files are in it: only `catalog/` is compiled. When it has the id of a shipped pack and asks for the code (`"strategy": "own"`, `"hooks": true`), it gets the code of that id. That is safe: the code is ours; it writes the pads in `config.dest` alone, which `is_place` has bounded for every pack and `check_place` looks at again; and the privileged fields are gone before the code sees the pack. One that asks for code this version does not have is refused as it is loaded, and the shipped one stays.
+
+### Why no description of the pads in `pack.json`
+
+Of the eleven emulators with pads to write and are not RetroArch, only PCSX2 and DuckStation are written alike: a section for each player, copied from the first with another number. Even those want the numbers of the emulator's own SDL before a start on Windows, and a multitap that depends on who is there. The others keep a GUID, a name, raw numbers, JSON, XML or YAML. A description for one family would be a second language to learn beside Rust, so there is none: the two share code in `backend/src/packs/pads/`.
+
 ## Pads
 
-A behaviour changes text into text. The engine reads the file, asks it, checks the place and the deadline, keeps `.bak-ctrlmodel` once, and writes. So a behaviour cannot write elsewhere, or after the game has started.
+`PadCode` changes texts and nothing else. The engine (`pads.rs`) reads, asks, checks the place and the time, keeps `.bak-ctrlmodel` once, and writes. So the code of a pack cannot write elsewhere, or after the game has started.
+
+- `Settings` has the files under `config.dest`, by their name. One that is not there is `None`, and `write` makes it. All that changed are written together at the end, or none.
+- `Pad` answers what an emulator may want of a pad: `inputs()` for GUID and raw numbers by **its own** SDL2, `seen_by(version)` and `list(version)` for the rest, `pad.sdl_name` and `pad.twin` for those that go by name. Never the answer of another library: they number the same pad otherwise. An error is passed on with `?`: "could not be asked" is not "unknown", and the pad is tried again.
+- The code runs twice for one pad, first without the lock, then with it on the texts of that moment. SDL is asked in the first and its answers are kept, so a slow one makes no other pad wait.
+- `restore` gets the mapping the owner once made by hand (`config/controller-snapshots/<id>/`, also under the names of the packs this one replaced). It wins over `set_up`, unless the code answers `None`: of no use.
+- `release` takes the player's lines away and leaves the rest: it does not go back to the seed. With it, `can_release` says `true`.
+- `renumber` runs just before a start, by the numbers of the emulator's own SDL.
 
 Whoever changes an emulator's settings file holds `packs::settings_alone` from the reading to the writing: two pads that come at once would else undo each other. Putting the settings back at the end of a game is `launch`'s.
 
-`release` takes the player's lines away and leaves the rest: it does not go back to the seed. `renumber` runs just before a start on Windows only, where RetroArch's SDL lists the pads in an order of its own.
-
-A new family is a file in `pads/`, a name in `PadBehaviour` that `rules.rs` no longer refuses, and its recorded scenarios. With the second one, `pads.rs` gets its `match`.
+`packs/ini.rs` edits sections and keys and leaves every other byte; one option of any file, YAML too, is `profiles/settings_text.rs`.
 
 ## RetroArch
 
@@ -76,7 +166,7 @@ reads the packs as the server does, for both systems, then looks for what only a
 | the channel read the whole answer, then looked at its size | it stops at 2 MiB |
 | Linux: "run `gamecore-emu install`" when no Flatpak is there | the sentence of Windows: there is a pad, no keyboard |
 | Linux: a new application got its tile whether or not its program was there | one with an `install` waits for it, as an emulator does |
-| `seedMustNotContain` and other patterns may look ahead | they may not: a pattern must not be able to hang a launch. The one of DuckStation's old pack is understood |
+| `seedMustNotContain` and other patterns may look ahead | they may not: a pattern must not be able to hang a launch. `{"pattern": ..., "unlessFollowedBy": [...]}` says what is right after it. The one of DuckStation's old pack is understood |
 | `@EMULATORS@` on Windows only | on both: an AppImage of GitHub is there too |
 | the channel took an unreadable `applied.json` for version 0 | it refuses the bundle: an older one is signed too |
 

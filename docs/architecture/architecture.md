@@ -147,7 +147,7 @@ Decisions are pure functions taking facts and returning a value; reading and wri
 | how Linux or Windows does it | `platform/src/<system>/<concern>.rs` |
 | a path of the player's folder | `backend/src/foundation/paths.rs`, the only module that joins a path to a root |
 | an emulator | `catalog/<id>/pack.json` |
-| how pads are written for an emulator family | `backend/src/packs/pads/<name>.rs` |
+| the code of an emulator | `catalog/<id>/pads.rs`, `hooks.rs` |
 | a screen; the look; a window or the HUD | `frontend/src/`; `themes/<name>/`; `electron/` |
 | an install step | `setup/src/<system>/<step>.rs` |
 
@@ -360,12 +360,12 @@ Not promised, and never to be written in a manual: a save still in an emulator's
 
 | Field | Names written now | Later, with their packs |
 |---|---|---|
-| `controllers.behaviour` | `retroarch`, `none` | ten (spec 07 §1.15) |
+| `controllers.strategy` | `retroarch`, `none`, `own`: the `pads.rs` of the pack | - |
 | `install.provider` | `github`, `url`, `retroarch`, `flatpak`, `pacman` | `stremio` |
 | `launch.kind` | `program`, `retroarch` | - |
-| `launch.prepare`, `launch.requires`, `bios.firmware.kind`, `roms.source` | none: any name is refused as unknown | with the first pack that asks |
+| `hooks` | `true`: the `hooks.rs` of the pack ([packs.md](packs.md#add-an-emulator)) | - |
 
-Pad behaviours are functions from text to text: `generate, release, capture, restore`. The engine reads, checks the deadline and writes, so a behaviour cannot write elsewhere or late. With one real behaviour it is an `enum` and a `match`; the trait comes with the second.
+Pad behaviours are functions from text to text: `generate, release, capture, restore`. The engine reads, checks the deadline and writes, so a behaviour cannot write elsewhere or late. The trait is `PadCode`; the code of an emulator is in the folder of its pack.
 
 **Rights.** One list of privileged fields (`postInstall, services, packages, hostAccess, files, secrets, udevRule`), refused in every pack that did not come with the release. `install.dest`, `config.dest`, `bios.dir` and `perGame.path` are checked after resolving links, at the moment of writing. A size limit on every download and archive.
 

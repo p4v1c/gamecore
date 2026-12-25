@@ -35,8 +35,7 @@ curl -X POST http://127.0.0.1:18765/api/dev/refuse -d '{"concern": "audio", "ref
 | what the invented PC answers | `platform/src/fake/<concern>.rs` |
 | a path of the player's folder | `backend/src/foundation/paths.rs`, the only module that joins a path to a root |
 | an event of `/ws` | `backend/src/foundation/events.rs` |
-| an emulator | `catalog/<id>/pack.json` |
-| how pads are written for an emulator family | `backend/src/packs/pads/<name>.rs` |
+| an emulator | `catalog/<id>/`: `pack.json`, and `pads.rs`, `hooks.rs` when it needs code: [packs.md](docs/architecture/packs.md#add-an-emulator) |
 | a screen; the look; a window or the HUD | `frontend/src/`; `themes/<name>/`; `electron/` |
 | an install step | `setup/src/<system>/<step>.rs` |
 

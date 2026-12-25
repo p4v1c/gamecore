@@ -21,7 +21,6 @@ pub struct Roms {
     pub extensions: Vec<String>,
     #[serde(default)]
     pub consoles: Vec<PackConsole>,
-    pub source: Option<RomSource>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -31,14 +30,6 @@ pub struct PackConsole {
     pub label: String,
     pub ratio: Option<String>,
     pub extensions: Vec<String>,
-}
-
-/// Games that come from another program's library.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum RomSource {
-    Lutris,
-    PcStores,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -79,14 +70,6 @@ pub struct Firmware {
     pub dir: String,
     pub required: bool,
     pub note: String,
-    pub kind: Option<FirmwareKind>,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum FirmwareKind {
-    Ps3Pup,
-    SwitchNca,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]

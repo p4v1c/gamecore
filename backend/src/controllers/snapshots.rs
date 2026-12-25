@@ -17,7 +17,6 @@ const FORMER_FOLDER: &str = ".local/share/gamecore";
 /// What an emulator writes for a player without a pad: it names no other one.
 const NO_DEVICE: [&str; 2] = ["", "None"];
 
-/// What was kept for this emulator and this model. Blocks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Snapshot {
     Kept(String),
@@ -25,12 +24,19 @@ pub enum Snapshot {
     OfAnotherPad(String),
 }
 
-pub fn find(app: &App, pack: &PackId, vendor: u16, product: u16) -> Result<Option<Snapshot>> {
+/// What was kept for this model under the first of these ids that has something. Blocks.
+pub fn find<'a>(
+    app: &App,
+    packs: impl IntoIterator<Item = &'a PackId>,
+    vendor: u16,
+    product: u16,
+) -> Result<Option<Snapshot>> {
     let name = format!("{}_{}.snap", hex(vendor), hex(product));
     let folders: [PathBuf; 2] =
         [app.paths.config_file(FOLDER), app.paths.roots().home.join(FORMER_FOLDER).join(FOLDER)];
-    for folder in folders {
-        let block = match files::read_shared(&folder.join(pack.as_str()).join(&name)) {
+    let places = packs.into_iter().flat_map(|pack| folders.iter().map(|it| it.join(pack.as_str())));
+    for folder in places {
+        let block = match files::read_shared(&folder.join(&name)) {
             Ok(bytes) => String::from_utf8_lossy(&bytes).into_owned(),
             Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
             Err(error) => return Err(error.into()),
@@ -86,14 +92,21 @@ mod tests {
     fn both_places_are_read() {
         let server = TestServer::start();
         let (app, melonds) = (&server.app, PackId::parse("melonds").unwrap());
+        let other = PackId::parse("other").unwrap();
         let write = |folder: PathBuf, text: &str| {
             std::fs::create_dir_all(folder.join("melonds")).unwrap();
             std::fs::write(folder.join("melonds/054c_0ce6.snap"), text).unwrap();
         };
-        assert_eq!(find(app, &melonds, 0x054c, 0x0ce6).unwrap(), None);
+        assert_eq!(find(app, [&other, &melonds], 0x054c, 0x0ce6).unwrap(), None);
         write(app.paths.roots().home.join(FORMER_FOLDER).join(FOLDER), "old");
-        assert_eq!(find(app, &melonds, 0x054c, 0x0ce6).unwrap(), Some(Snapshot::Kept("old".into())));
+        assert_eq!(
+            find(app, [&other, &melonds], 0x054c, 0x0ce6).unwrap(),
+            Some(Snapshot::Kept("old".into()))
+        );
         write(app.paths.config_file(FOLDER), "new");
-        assert_eq!(find(app, &melonds, 0x054c, 0x0ce6).unwrap(), Some(Snapshot::Kept("new".into())));
+        assert_eq!(
+            find(app, [&other, &melonds], 0x054c, 0x0ce6).unwrap(),
+            Some(Snapshot::Kept("new".into()))
+        );
     }
 }

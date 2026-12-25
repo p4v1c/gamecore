@@ -77,7 +77,7 @@ impl Programs for FakePrograms {
         name.replace(['/', '\\', ':'], "_")
     }
 
-    fn sdl_library(&self, _launcher: &Launcher, _version: SdlVersion) -> Result<Option<PathBuf>> {
-        Ok(None)
+    fn sdl_library(&self, _launcher: &Launcher, version: SdlVersion) -> Result<Option<PathBuf>> {
+        Ok(Some(PathBuf::from("/fake/emulator").join(version.name())))
     }
 }

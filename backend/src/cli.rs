@@ -16,6 +16,7 @@ const HELP: &str = "usage: gamecore [command]
   build-media-index     build the index of pictures
   auth-reset            a new password for the home network
   release-power         give the desktop its screen timers back
+  session <...>         watch the program of a pack, for GameCore itself
   probe-sdl <...>       ask an SDL library, for GameCore itself
   share-sound <...>     the sound of the PC without one program, for GameCore itself";
 
@@ -29,6 +30,7 @@ pub fn run(args: Vec<String>) -> ExitCode {
         "import-data" => library::import_data_command(rest),
         "check-packs" => packs::check_command(rest),
         "build-media-index" => media::build_index_command(rest),
+        "session" => packs::session_command(rest),
         "auth-reset" => auth::reset_command(rest),
         "release-power" => power::release_command(rest),
         "probe-sdl" => controllers::probe_sdl_command(rest),

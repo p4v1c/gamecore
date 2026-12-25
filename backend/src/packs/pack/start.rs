@@ -23,11 +23,8 @@ pub struct PackLaunch {
     pub gamepad_trigger: bool,
     pub as_user: bool,
     pub ready: Option<Ready>,
-    pub instances: Instances,
-    pub prepare: Vec<Preparation>,
-    pub requires: Vec<Requirement>,
-    /// A program that is more than one command: its behaviour by name.
-    pub session: Option<AppSession>,
+    /// The program is watched by `session` of the pack's `hooks.rs`, in a process of GameCore.
+    pub session: bool,
 }
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
@@ -36,24 +33,6 @@ pub enum LaunchKind {
     #[default]
     Program,
     Retroarch,
-}
-
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Instances {
-    #[default]
-    One,
-    PerPlayer,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum AppSession {
-    Melonds,
-    Steam,
-    Pc,
-    Stremio,
-    Browser,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
@@ -101,41 +80,4 @@ pub struct Ready {
 pub enum HandOver {
     Black,
     Painted,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(tag = "do", rename_all = "kebab-case", deny_unknown_fields)]
-pub enum Preparation {
-    /// Writes the name of a file that exists where the emulator names one that does not.
-    PickExistingFile {
-        file: String,
-        section: String,
-        key: String,
-        folder: String,
-        size: Option<u64>,
-    },
-    MelondsDsFiles {},
-    Rpcs3Recommended {},
-    SwitchContent {},
-    RegistryFlag {
-        key: String,
-        value: String,
-        bit: u8,
-    },
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Requirement {
-    pub check: Check,
-    /// What the player reads when it is not met.
-    pub message: String,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Check {
-    StoreClient,
-    ProgramPresent,
-    Firmware,
 }

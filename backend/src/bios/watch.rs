@@ -177,10 +177,7 @@ impl Default for Watcher {
         Self {
             table: Table::shipped(),
             limits: Limits::default(),
-            // `packs` refuses a pack that names how, until this version has one.
-            install: Box::new(|_, _, _, _| {
-                Ok((Outcome::Failed, "This console's pack cannot install a firmware.".into()))
-            }),
+            install: Box::new(packs::install_firmware),
             is_game_on: Box::new(|app| {
                 launch::screen_taken(app) || !launch::session(app).background.is_empty()
             }),

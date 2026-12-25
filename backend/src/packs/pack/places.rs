@@ -47,7 +47,7 @@ const RUN_BY_THE_SESSION: [&str; 17] = [
 
 /// Relative, and never above its folder, by the rules of both systems. Windows drops a dot or a space at the
 /// end of a name, and `~` is in the short ones: another spelling of a folder that is refused.
-pub(super) fn is_inside(name: &str) -> bool {
+pub(in crate::packs) fn is_inside(name: &str) -> bool {
     !name.is_empty()
         && !name.contains(['\\', ':', '~'])
         && !name.split('/').any(|part| part.is_empty() || part.ends_with(['.', ' ']))

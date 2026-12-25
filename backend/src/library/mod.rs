@@ -99,7 +99,7 @@ pub fn icon(app: &App, tile: &Tile, rom: &Path) -> Option<Vec<u8>> {
     ids::formats::icon(pack_of(app, tile)?.local_media.as_ref()?.format, rom)
 }
 
-fn pack_of(app: &App, tile: &Tile) -> Option<std::sync::Arc<Pack>> {
+pub fn pack_of(app: &App, tile: &Tile) -> Option<std::sync::Arc<Pack>> {
     packs::pack(app, &PackId::parse(&tile.id.as_str().to_lowercase())?)
 }
 

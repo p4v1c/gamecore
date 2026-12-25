@@ -4,6 +4,8 @@
 mod backup;
 mod catalogue;
 mod check;
+mod code;
+mod hooks;
 #[cfg_attr(not(test), allow(dead_code, reason = "until the first pack with an INI file"))]
 mod ini;
 mod loader;
@@ -25,7 +27,7 @@ use platform::Places;
 
 use crate::{
     App,
-    foundation::{PackId, errors::Result, json_store::JsonStore, paths::Paths, worker::Deadline},
+    foundation::{PackId, json_store::JsonStore, paths::Paths},
 };
 
 pub use catalogue::{
@@ -33,6 +35,7 @@ pub use catalogue::{
 };
 use catalogue::{Rows, launcher_here};
 pub use check::check_command;
+pub use hooks::{background, hooks, install_firmware, session_command, sync_library, through_session};
 pub use pack::*;
 pub use plan::{LaunchPlan, PlanKind, PortScript, launch_plan};
 pub use routes::routes;
@@ -94,20 +97,6 @@ pub fn owner(app: &App, id: &PackId) -> Option<Arc<Pack>> {
         Some(owner) => pack(app, owner),
         None => Some(found),
     }
-}
-
-/// Why this game cannot start: a check of `launch.requires` failed. Blocks.
-///
-/// No pack of this version has one: they are refused as they are loaded.
-pub fn unmet_requirement(_app: &App, _plan: &LaunchPlan) -> Option<String> {
-    None
-}
-
-/// Runs `launch.prepare`. Gives a remark for the player. Blocks.
-///
-/// No pack of this version has any: they are refused as they are loaded.
-pub fn prepare(_app: &App, _plan: &LaunchPlan, _deadline: &Deadline) -> Result<Option<String>> {
-    Ok(None)
 }
 
 #[cfg(test)]

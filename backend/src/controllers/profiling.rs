@@ -39,8 +39,7 @@ impl PadPack {
 
     /// `false`: nothing takes its pads out. Settings for a pad that is not there drive nothing.
     pub fn can_release(&self) -> bool {
-        use PadBehaviour::{Azahar, Cemu, Melonds, Mgba, None};
-        !matches!(self.behaviour(), Azahar | Cemu | Melonds | Mgba | None)
+        packs::pads::can_release(&self.pack)
     }
 
     fn behaviour(&self) -> PadBehaviour {
@@ -100,7 +99,7 @@ pub fn set_up(app: &App, pad: &ConnectedPad, deadline: &Deadline) -> Result<SetU
     let packs = pad_packs(app)?;
     let switch = app.controllers.autoconfig.read();
     Ok(set_up_in(&packs, &switch, pad, |chosen, player| {
-        let write = || set_up_one(app, &chosen.pack, player, pad, deadline);
+        let write = || set_up_one(app, chosen, player, pad, deadline);
         if_still_ours(app, chosen, write).unwrap_or(Ok(PadOutcome::Nothing))
     }))
 }
@@ -160,16 +159,19 @@ fn set_up_in(
 /// What the owner once made by hand wins over anything GameCore would write.
 fn set_up_one(
     app: &App,
-    pack: &Pack,
+    chosen: &PadPack,
     player: u8,
     pad: &ConnectedPad,
     deadline: &Deadline,
 ) -> Result<PadOutcome> {
-    match snapshots::find(app, &pack.id, pad.device.vendor, pad.device.product)? {
-        None => packs::pads::generate(app, pack, player, pad, deadline),
+    let pack = &*chosen.pack;
+    let set_up = || packs::pads::generate(app, pack, player, pad, deadline);
+    // An old version kept them under the name the pack had then: mgba for gba.
+    let ids = [&pack.id].into_iter().chain(&chosen.former_ids);
+    match snapshots::find(app, ids, pad.device.vendor, pad.device.product)? {
+        None => set_up(),
         Some(Snapshot::Kept(block)) => {
-            packs::pads::restore(app, pack, player, &block, deadline)?;
-            Ok(PadOutcome::Written(format!("{}: saved mapping given back", pack.id)))
+            packs::pads::restore(app, pack, player, pad, &block, deadline)?.map_or_else(set_up, Ok)
         }
         // Not a failure to try again: only a person can put that file right.
         Some(Snapshot::OfAnotherPad(other)) => {
@@ -295,8 +297,8 @@ mod tests {
             listed(&json!({"id": "zeta"})),
             listed(&json!({"id": "nes", "controllers": pads(2, 20.into(), "retroarch")})),
             listed(&json!({"id": "psp", "controllers": pads(1, 1.into(), "none")})),
-            listed(&json!({"id": "gba", "controllers": pads(1, 10.into(), "mgba")})),
-            listed(&json!({"id": "gamecube", "controllers": pads(4, 5.into(), "dolphin")})),
+            listed(&json!({"id": "gba", "controllers": pads(1, 10.into(), "own")})),
+            listed(&json!({"id": "gamecube", "controllers": pads(4, 5.into(), "own")})),
             listed(
                 &json!({"id": "dolphin", "supersededBy": ["gamecube", "wii"], "sharesEmulator": "gamecube"}),
             ),

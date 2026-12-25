@@ -5,8 +5,8 @@ use std::{pin::Pin, sync::Arc, time::Duration};
 use tokio::task::JoinSet;
 
 use crate::{
-    App, bezels, bios, controllers, discord, foundation::log_files, launch, library, media, power, settings,
-    update,
+    App, bezels, bios, controllers, discord, foundation::log_files, launch, library, media, packs, power,
+    settings, update,
 };
 
 type Run = Arc<dyn Fn(App) -> Pin<Box<dyn Future<Output = ()> + Send>> + Send + Sync>;
@@ -39,6 +39,7 @@ fn every_task() -> Vec<Task> {
         launch::background,
         library::background,
         media::background,
+        packs::background,
         power::background,
         settings::background,
         update::background,

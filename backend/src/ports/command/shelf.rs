@@ -11,7 +11,8 @@ use super::{Desk, questions::plain, refused};
 use crate::{
     App,
     foundation::errors::Result,
-    packs::Tile,
+    library,
+    packs::{self, Tile},
     ports::{
         header::normal,
         permission::{Script, allowed_files, is_allowed, key},
@@ -47,6 +48,11 @@ pub fn consoles(app: &App, tiles: &[Tile]) -> Result<Vec<Console>> {
         Some(Console { tile: tile.clone(), folder: normal(&folder) })
     };
     let found: Vec<Console> = tiles.iter().filter(|tile| !tile.is_app()).filter_map(with_folder).collect();
+    for console in &found {
+        if let Some(pack) = library::pack_of(app, &console.tile) {
+            packs::sync_library(app, &pack, &console.folder);
+        }
+    }
     if found.is_empty() {
         let file = app.paths.config_file("systems.json");
         let file = file.display();

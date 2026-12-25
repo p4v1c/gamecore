@@ -41,6 +41,7 @@ use crate::{
 
 pub use profiling::if_ours;
 pub use routes::routes;
+pub use sdl_answers::{ASK, same_pad};
 
 pub struct State {
     roster: Mutex<roster::Roster>,
@@ -111,7 +112,7 @@ pub struct ConnectedPad {
 }
 
 impl ConnectedPad {
-    fn new(device: platform::PadInfo) -> Self {
+    pub fn new(device: platform::PadInfo) -> Self {
         let model = || format!("{}:{}", names::hex(device.vendor), names::hex(device.product));
         let key = device.address.clone().unwrap_or_else(model);
         Self { key, label: device.name.clone(), device, player: None, sdl_name: None, twin: 0 }

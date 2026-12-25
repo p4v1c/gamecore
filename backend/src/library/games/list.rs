@@ -21,7 +21,7 @@ use crate::{
         ids::{self, formats, names},
     },
     media,
-    packs::{LocalFormat, Tile},
+    packs::{self, LocalFormat, Tile},
     ports,
 };
 
@@ -33,6 +33,9 @@ const MAME_COMMAND: &str = ".cmd";
 pub fn list(app: &App, tile: &Tile) -> Arc<[Game]> {
     let Some((folder, rules)) = place(app, tile) else { return Arc::default() };
     let pack = library::pack_of(app, tile);
+    if let Some(pack) = &pack {
+        packs::sync_library(app, pack, &folder);
+    }
     let shows_extension =
         pack.as_ref().and_then(|pack| pack.roms.as_ref()).is_none_or(|roms| roms.show_extension);
     let format = pack.and_then(|pack| pack.local_media.as_ref().map(|media| media.format));

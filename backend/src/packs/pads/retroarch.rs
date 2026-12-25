@@ -7,10 +7,52 @@
 
 use std::collections::BTreeMap;
 
-use platform::{PadInfo, SdlPad};
+use platform::{Os, PadInfo, SdlPad, SdlVersion};
 use regex::Regex;
 
+use super::{Answer, Launch, Pad, PadCode, Settings};
 use crate::{controllers::ConnectedPad, foundation::errors::Result};
+
+/// `"strategy": "retroarch"`: the file of `controllers.target` is what a console adds to `retroarch.cfg`.
+pub struct RetroArch;
+
+impl PadCode for RetroArch {
+    fn set_up(&self, settings: &mut Settings<'_>, pad: &Pad<'_>) -> Result<Answer> {
+        // The lines are those of a mapped pad; any other would get buttons that do something else.
+        if !pad.has_mapping()? {
+            return Ok(Answer::Skipped(format!("nobody knows the buttons of {}", pad.pad.label)));
+        }
+        settings.change(&settings.target()?, |text| set_up(text, pad.player))?;
+        Ok(Answer::Done)
+    }
+
+    fn restore(&self, settings: &mut Settings<'_>, pad: &Pad<'_>, block: &str) -> Result<Option<Answer>> {
+        settings.change(&settings.target()?, |text| with_block(text, pad.player, block))?;
+        Ok(Some(Answer::Done))
+    }
+
+    fn can_release(&self) -> bool {
+        true
+    }
+
+    fn release(&self, settings: &mut Settings<'_>, player: u8, _occupied: &[u8]) -> Result<()> {
+        settings.change(&settings.target()?, |text| without(text, player)).map(drop)
+    }
+
+    fn renumber(&self, settings: &mut Settings<'_>, launch: &Launch<'_>) -> Result<()> {
+        // On Linux every SDL gives them in the order they came, which is the one of the players.
+        if settings.system() != Os::Windows {
+            return Ok(());
+        }
+        // The order only matters between two, and asking makes a press wait.
+        let listed = if launch.pads.len() > 1 { launch.list(SdlVersion::Sdl2) } else { None };
+        let order = match listed.filter(|pads| !pads.is_empty()) {
+            Some(pads) => pads.iter().map(Numbered::of).collect(),
+            None => usual_order(launch.pads),
+        };
+        settings.change(&settings.target()?, |text| renumber(text, &numbers(launch.pads, &order))).map(drop)
+    }
+}
 
 /// RetroArch's name of a control, what it is, and its number as an SDL GameController. The A of one is the B
 /// of the other.

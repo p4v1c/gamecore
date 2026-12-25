@@ -7,6 +7,7 @@ mod commands;
 mod emu;
 mod glob;
 mod parts;
+mod privileged;
 mod programs;
 mod queue;
 mod routes;

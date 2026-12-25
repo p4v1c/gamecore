@@ -14,7 +14,7 @@ use regex::Regex;
 use serde_json::Value;
 
 use super::{
-    Bios, Install, LaunchKind, Pack, PackOrigin,
+    Bios, Install, LaunchKind, Pack, PackOrigin, SeedPattern,
     loader::{Fault, Found, read_pack},
     merge::app_ids,
     seed::{BINARY, files_of},
@@ -333,9 +333,9 @@ fn check_seed(found: &Found, system: Os, problems: &mut Problems) -> anyhow::Res
     let files = files_of(&found.folder, system).map_err(|error| anyhow::anyhow!(error.words()))?;
     problems.check(files.is_empty() || pack.config.is_some(), pack, "seed: without config.dest");
     let mut refused = Vec::new();
-    for pattern in pack.controllers.iter().flat_map(|pads| &pads.seed_must_not_contain) {
-        match Regex::new(&format!("(?m){pattern}")) {
-            Ok(pattern) => refused.push(pattern),
+    for wanted in pack.controllers.iter().flat_map(|pads| &pads.seed_must_not_contain) {
+        match Regex::new(&format!("(?m){}", wanted.pattern())) {
+            Ok(pattern) => refused.push((pattern, wanted)),
             Err(error) => problems.add(&pack.id, format!("controllers.seedMustNotContain: {error}")),
         }
     }
@@ -355,7 +355,14 @@ fn check_seed(found: &Found, system: Os, problems: &mut Problems) -> anyhow::Res
         if let Some(home) = found_in(&HOME_FOLDER, &text) {
             problems.add(&pack.id, format!("seed/{name}: {home} is somebody's folder: write @HOME@"));
         }
-        if let Some(line) = refused.iter().find_map(|pattern| pattern.find(&text)) {
+        let is_refused = |found: &regex::Match<'_>, wanted: &SeedPattern| {
+            let after = text.get(found.end()..).unwrap_or_default();
+            !wanted.exceptions().iter().any(|right| after.starts_with(right))
+        };
+        let refused = refused
+            .iter()
+            .find_map(|(pattern, wanted)| pattern.find_iter(&text).find(|found| is_refused(found, wanted)));
+        if let Some(line) = refused {
             problems.add(&pack.id, format!("seed/{name}: {:?} matches seedMustNotContain", line.as_str()));
         }
         if let Some(thing) = found_in(&NOT_ON_WINDOWS, &text).filter(|_| system == Os::Windows) {

@@ -1,50 +1,19 @@
-use std::{fs, sync::Arc};
+use std::{fs, path::PathBuf, sync::Arc};
 
-use platform::{DeviceId, PadInfo};
+use platform::{DeviceId, Os, PadInfo, SdlVersion, files};
 use serde_json::json;
 
 use super::{
     super::{
-        Tile, launch_plan, launcher_here, pack,
+        Tile, backup, config_folder, launch_plan, launcher_here, pack,
         testing::{catalog, id, shipped},
         write_seed,
     },
+    scenarios::LONG,
+    settings::BACKUP,
     *,
 };
 use crate::{emulators::testing::pretend_installed, server::testing::TestServer};
-
-const LONG: std::time::Duration = std::time::Duration::from_secs(60);
-
-enum Step {
-    Set(u8),
-    Free(u8),
-}
-use Step::{Free, Set};
-
-/// What each recorded scenario asks. The settings are those of the pack before the first step.
-const SCENARIOS: [(&str, &[Step]); 20] = [
-    ("one-ds4", &[Set(1)]),
-    ("one-xbox", &[Set(1)]),
-    ("one-dualsense", &[Set(1)]),
-    ("ds4-in-slot-2", &[Set(2)]),
-    ("two-ds4", &[Set(1), Set(2)]),
-    ("two-mixed", &[Set(1), Set(2)]),
-    ("three-mixed", &[Set(1), Set(2), Set(3)]),
-    ("four-ds4", &[Set(1), Set(2), Set(3), Set(4)]),
-    ("four-mixed", &[Set(1), Set(2), Set(3), Set(4)]),
-    ("slot-3-only", &[Set(3)]),
-    ("slot-4-only", &[Set(4)]),
-    ("unplug-player-2", &[Set(1), Set(2), Free(2)]),
-    ("unplug-then-replug", &[Set(1), Set(2), Free(2), Set(2)]),
-    ("idempotence-ds4", &[Set(1), Set(1)]),
-    ("four-then-one-ds4", &[Set(1), Set(2), Set(3), Set(4), Free(4), Free(3), Free(2)]),
-    ("rpcs3-player-2-null", &[Set(2)]),
-    ("unknown-pad", &[Set(1)]),
-    // The switch is the caller's: with it off, nothing is asked here.
-    ("autoconfig-off", &[]),
-    ("autoconfig-off-dolphin-only", &[Set(1)]),
-    ("autoconfig-turned-off-after", &[Set(1), Set(2), Free(4), Free(3), Free(2), Free(1)]),
-];
 
 fn pad(server: &TestServer, player: u8) -> ConnectedPad {
     let device = server.app.machine.pad_reader.pads().remove(0);
@@ -74,7 +43,7 @@ impl Nes {
         let server = shipped(system);
         write_seed(&server.app, &id(console), &[]).unwrap();
         let pack = pack(&server.app, &id(console)).unwrap();
-        let file = target(&server.app, &pack).unwrap();
+        let file = config_folder(&server.app, &pack).unwrap().join(format!("{console}.cfg"));
         let nes = Self { server, pack, file };
         nes.sdl_lists(&json!([seen(DUALSENSE, "a:b0,")]));
         nes
@@ -128,22 +97,11 @@ const RECORDED: [&str; 3] = ["pcengine", "nes", "dreamcast"];
 #[test]
 fn the_twenty_scenarios_give_the_bytes_of_the_present_editions() {
     for console in RECORDED {
-        for (system, folder) in [(Os::Linux, "linux"), (Os::Windows, "windows")] {
+        for folder in ["linux", "windows"] {
             let fixtures = catalog().join(console).join("tests/fixtures").join(folder);
-            assert_eq!(fs::read_dir(&fixtures).unwrap().count(), SCENARIOS.len());
-            for (name, steps) in &SCENARIOS {
-                let pc = Nes::or(console, system);
-                for step in *steps {
-                    match step {
-                        Set(player) => drop(pc.set(*player)),
-                        Free(player) => drop(pc.free(*player)),
-                    }
-                }
-                let expected =
-                    fs::read_to_string(fixtures.join(name).join(format!("{console}.cfg"))).unwrap();
-                assert_eq!(pc.text(), expected, "{console}/{folder}/{name}");
-            }
+            assert_eq!(fs::read_dir(&fixtures).unwrap().count(), 20);
         }
+        scenarios::replay(console);
     }
 }
 
@@ -178,10 +136,8 @@ fn a_late_one_writes_nothing() {
     assert!(!backup::beside(&nes.file, BACKUP).exists());
 }
 
-fn capture(app: &App, pack: &Pack, player: u8) -> Result<Option<String>> {
-    let Some(settings) = Settings::of(app, pack, player)? else { return Ok(None) };
-    let block = retroarch::block_of(&settings.text, player)?;
-    Ok((!block.is_empty()).then_some(block))
+fn block_of(nes: &Nes, player: u8) -> String {
+    retroarch::block_of(&nes.text(), player).unwrap()
 }
 
 // spec 07 R51
@@ -190,22 +146,23 @@ fn a_captured_block_is_given_back_as_it_was_and_to_another_player() {
     for system in [Os::Linux, Os::Windows] {
         let nes = Nes::on(system);
         let (app, late) = (&nes.server.app, Deadline::after(LONG));
-        assert_eq!(capture(app, &nes.pack, 1).unwrap().is_some(), nes.text().contains("input_player1_"));
+        assert_eq!(!block_of(&nes, 1).is_empty(), nes.text().contains("input_player1_"));
         nes.set(1);
         let written = nes.text().replace("input_player1_b_btn = \"0\"", "input_player1_b_btn = \"9\"");
         fs::write(&nes.file, &written).unwrap();
-        let block = capture(app, &nes.pack, 1).unwrap().unwrap();
-        restore(app, &nes.pack, 1, &block, &late).unwrap();
+        let block = block_of(&nes, 1);
+        restore(app, &nes.pack, 1, &pad(&nes.server, 1), &block, &late).unwrap();
         assert_eq!(nes.text(), written);
 
-        restore(app, &nes.pack, 2, &format!("{block}video_driver = \"x\"\n"), &late).unwrap();
+        restore(app, &nes.pack, 2, &pad(&nes.server, 2), &format!("{block}video_driver = \"x\"\n"), &late)
+            .unwrap();
         let text = nes.text();
         assert!(
             text.contains("input_player2_joypad_index = \"1\"")
                 && text.contains("input_player2_b_btn = \"9\"")
         );
         assert!(!text.contains("video_driver = \"x\""), "only the lines of a pad");
-        assert_eq!(capture(app, &nes.pack, 2).unwrap().unwrap(), block);
+        assert_eq!(block_of(&nes, 2), block);
     }
 }
 
@@ -305,7 +262,7 @@ fn the_numbers_are_written_on_windows_only() {
         nes.set(2);
         nes.server.pc().refuse("sdl", true);
         let pads = [connected(1, XBOX, None, Some(0)), connected(2, DUALSENSE, None, None)];
-        renumber(&nes.server.app, &mut plan(&nes), &pads, &Deadline::after(LONG)).unwrap();
+        renumber(&nes.server.app, &plan(&nes), &pads, &Deadline::after(LONG)).unwrap();
         assert!(nes.text().contains(&format!("input_player1_joypad_index = {expected}\n")));
     }
 }
@@ -317,7 +274,7 @@ fn the_numbers_are_those_the_emulator_s_own_sdl_gives() {
     nes.set(2);
     let pads = [connected(1, XBOX, None, Some(0)), connected(2, DUALSENSE, None, None)];
     let number = || {
-        renumber(&nes.server.app, &mut plan(&nes), &pads, &Deadline::after(LONG)).unwrap();
+        renumber(&nes.server.app, &plan(&nes), &pads, &Deadline::after(LONG)).unwrap();
         nes.text().contains("input_player1_joypad_index = \"0\"\n")
     };
     nes.sdl_lists(&json!([seen(XBOX, ""), seen(DUALSENSE, "")]));
@@ -345,4 +302,79 @@ fn two_pads_that_come_at_once_both_get_their_lines() {
         let text = nes.text();
         assert!(text.contains("input_player1_") && text.contains("input_player2_"));
     }
+}
+
+// ---- the engine, by the code of an invented emulator
+
+/// It has a file for each player, which may not exist yet, and one for all of them.
+struct Invented;
+
+impl PadCode for Invented {
+    fn set_up(&self, settings: &mut Settings<'_>, pad: &Pad<'_>) -> Result<Answer> {
+        let player = pad.player;
+        let Some(inputs) = pad.inputs()? else { return Ok(Answer::Skipped("unknown".into())) };
+        let seen = pad.seen_by(SdlVersion::Sdl2)?.map(|seen| seen.axes);
+        let text = format!("{} {seen:?} {:?}\n", inputs.guid, inputs.button("a"));
+        settings.write(&format!("profiles/{player}.ini"), text)?;
+        settings.change("nes.cfg", |text| Ok(format!("{text}# {player}\n")))?;
+        assert!(!settings.change("absent.ini", |_| panic!("it is not there"))?);
+        Ok(Answer::Done)
+    }
+}
+
+fn set_up_by_invented(nes: &Nes, deadline: &Deadline) -> Result<Option<PadOutcome>> {
+    let pad = pad(&nes.server, 1);
+    let pad = Pad::new(&nes.server.app, &nes.pack, 1, &pad);
+    let work = |settings: &mut Settings<'_>| Invented.set_up(settings, &pad).map(Some);
+    set_up(&nes.server.app, &nes.pack, &pad, deadline, "done".into(), work)
+}
+
+#[test]
+fn several_files_are_written_together_and_a_new_one_is_made() {
+    let nes = Nes::on(Os::Linux);
+    pretend_installed(&nes.server.app, &nes.pack.id);
+    let before = nes.text();
+    let new = nes.file.with_file_name("profiles").join("1.ini");
+
+    let late = Deadline::after(LONG);
+    late.close();
+    assert!(matches!(set_up_by_invented(&nes, &late).unwrap(), Some(PadOutcome::Skipped(_))));
+    assert!(!new.exists() && nes.text() == before, "all of them or none");
+
+    let written = set_up_by_invented(&nes, &Deadline::after(LONG)).unwrap();
+    assert_eq!(written, Some(PadOutcome::Written("done".into())));
+    assert!(fs::read_to_string(&new).unwrap().ends_with(" Some(6) Some(0)\n"));
+    assert_eq!(nes.text(), format!("{before}# 1\n"), "changed once, though it was computed twice");
+    assert!(!backup::beside(&new, BACKUP).exists(), "there was nothing to keep");
+    assert_eq!(fs::read_to_string(backup::beside(&nes.file, BACKUP)).unwrap(), before);
+}
+
+#[test]
+fn an_sdl_that_cannot_be_asked_changes_nothing_and_is_an_error() {
+    let nes = Nes::on(Os::Linux);
+    pretend_installed(&nes.server.app, &nes.pack.id);
+    let before = nes.text();
+    nes.server.pc().refuse("sdl", true);
+    assert!(set_up_by_invented(&nes, &Deadline::after(LONG)).is_err());
+    assert_eq!(nes.text(), before);
+}
+
+#[test]
+fn a_removed_emulator_that_left_its_settings_is_not_a_failure() {
+    let nes = Nes::on(Os::Windows);
+    let before = nes.text();
+    assert_eq!(set_up_by_invented(&nes, &Deadline::after(LONG)).unwrap(), Some(PadOutcome::Nothing));
+    assert_eq!(nes.text(), before);
+}
+
+#[test]
+fn a_file_outside_the_settings_folder_is_refused() {
+    let nes = Nes::on(Os::Linux);
+    let mut settings = Settings::of(&nes.server.app, &nes.pack).unwrap();
+    assert_eq!(settings.read("nes.cfg").unwrap(), Some(nes.text().as_str()));
+    for name in ["../x.ini", "/etc/x", "a/../../x"] {
+        assert!(settings.write(name, String::new()).is_err(), "{name}");
+    }
+    assert!(settings.seed("nes.cfg").unwrap().is_some_and(|seed| seed == nes.text()));
+    assert_eq!(settings.seed("other.cfg").unwrap(), None);
 }

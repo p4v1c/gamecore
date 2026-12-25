@@ -55,6 +55,27 @@ fn change(below: &mut Value, above: Value) {
     }
 }
 
+// The two seeds of the present editions whose pattern looked ahead: RPCS3's and Azahar's on Windows.
+#[test]
+fn a_pattern_may_say_what_is_right_after_it() {
+    let problems = |pattern: Value, seed: &str| {
+        let packs = Packs::new();
+        let pads = json!({"maxPlayers": 1, "strategy": "none", "seedMustNotContain": [pattern]});
+        packs.add("x", json!({"controllers": pads}), &[("seed/a.ini", seed)]);
+        packs.problems()
+    };
+    let rpcs3 = json!({"pattern": r"^\s*Device:\s*", "unlessFollowedBy": ["\"\"", "\"Null\""]});
+    let right = "Player 1:\n  Device: \"\"\nPlayer 2:\n  Device: \"Null\"\n";
+    assert_eq!(problems(rpcs3.clone(), right), Vec::<String>::new());
+    let wrong = problems(rpcs3, &format!("{right}Player 3:\n  Device: PS4 Controller 1\n"));
+    assert!(wrong[0].contains("matches seedMustNotContain"), "one after two that are right: {wrong:?}");
+
+    let azahar = json!({"pattern": "engine[:$]0?sdl", "unlessFollowedBy": [",maptype:all"]});
+    assert_eq!(problems(azahar.clone(), "a=\"engine:sdl,maptype:all\""), Vec::<String>::new());
+    assert!(!problems(azahar, "a=\"engine:sdl,port:0\"").is_empty());
+    assert!(!problems(json!({"pattern": "a"}), "").is_empty(), "a pattern alone is a text");
+}
+
 // spec 07 R7, R11
 #[test]
 fn the_packs_of_this_repository_are_right() {

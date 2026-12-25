@@ -28,24 +28,49 @@ pub struct Controllers {
     pub multitap: Option<Multitap>,
     pub pad_type: Option<String>,
     #[serde(default)]
-    pub seed_must_not_contain: Vec<String>,
+    pub seed_must_not_contain: Vec<SeedPattern>,
 }
 
-/// The code that writes pads for one family of emulators: `packs/pads/<name>.rs`.
+/// What the seed of an emulator may not hold, for `gamecore check-packs`: a pad of the PC it was taken from.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(untagged)]
+pub enum SeedPattern {
+    /// `^` and `$` are those of a line.
+    Always(String),
+    Unless(SeedException),
+}
+
+/// A pattern may not look ahead: here is what may follow it, as it is written in the file.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct SeedException {
+    pub pattern: String,
+    pub unless_followed_by: Vec<String>,
+}
+
+impl SeedPattern {
+    pub fn pattern(&self) -> &str {
+        match self {
+            Self::Always(pattern) | Self::Unless(SeedException { pattern, .. }) => pattern,
+        }
+    }
+
+    pub fn exceptions(&self) -> &[String] {
+        match self {
+            Self::Always(_) => &[],
+            Self::Unless(found) => &found.unless_followed_by,
+        }
+    }
+}
+
+/// The code that writes the pads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum PadBehaviour {
+    /// `packs/pads/retroarch.rs`, for every console of RetroArch.
     Retroarch,
-    DuckstationPcsx2,
-    Dolphin,
-    Rpcs3,
-    Ryujinx,
-    Cemu,
-    Azahar,
-    Mgba,
-    Rmg,
-    Snes9x,
-    Melonds,
+    /// The pack's own, `catalog/<id>/pads.rs`.
+    Own,
     /// Older packs of the owner named a family here, and could not set pads up.
     #[serde(
         alias = "guid-rebind",

@@ -111,6 +111,15 @@ fn seeded(app: &App, pack: &PackId) -> Result<Option<(Found, PathBuf)>> {
     Ok(config_folder(app, &owner).map(|folder| (found, folder)))
 }
 
+/// One file of the seed, as an install writes it. `None`: the pack has no such file.
+pub(super) fn seed_text(app: &App, pack: &Pack, name: &Path) -> Result<Option<String>> {
+    let Some((found, _)) = seeded(app, &pack.id)? else { return Ok(None) };
+    let files = files_of(&found.folder, app.machine.capabilities.system)?;
+    let Some(file) = files.into_iter().find(|file| file.name == name) else { return Ok(None) };
+    let bytes = fill(app, &found.pack, &file.source, files::read_shared(&file.source)?)?;
+    Ok(Some(String::from_utf8(bytes).map_err(|_| anyhow::anyhow!("{}: not text", file.source.display()))?))
+}
+
 pub(super) struct SeedFile {
     /// Relative to the settings folder.
     pub name: PathBuf,

@@ -26,6 +26,9 @@ use crate::{
 pub use routes::routes;
 pub use share_sound::command as share_sound_command;
 
+/// Its name for the sound system, as a game has the id of its console.
+pub const SOUND_ID: &str = "discord";
+
 pub struct State {
     switches: switches::Switches,
     screen: screen::Screen,
@@ -50,6 +53,11 @@ pub fn state(app: &App) -> Value {
 /// Whether it has the screen and the pad, or is about to. Does not block.
 pub fn is_open(app: &App) -> bool {
     app.discord.screen.is_open()
+}
+
+/// Whether this process is one of its program. Blocks for some system calls. "No" while it opens or closes.
+pub fn is_its_process(app: &App, pid: u32) -> bool {
+    app.discord.screen.is_its_process(pid)
 }
 
 /// Opens it over the game, or closes it and gives the game back. Switched off in Settings: nothing.

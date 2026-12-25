@@ -77,8 +77,12 @@ const FOLDERS: [(&str, &[&str]); 4] = [
     ("/etc/systemd/system/graphical.target.wants", &["gamecore-rearm-console.service"]),
     ("/etc/sudoers.d", &[]),
 ];
-const FILES: [&str; 2] =
-    ["/etc/sddm.conf.d/zz-gamecore-display.conf", "/etc/udev/rules.d/99-ds4-controllers.rules"];
+const FILES: [&str; 3] = [
+    "/etc/sddm.conf.d/zz-gamecore-display.conf",
+    "/etc/udev/rules.d/99-ds4-controllers.rules",
+    // In our own unit now, and it would win over it.
+    "/etc/systemd/system/gamecore-backend.service.d/sound.conf",
+];
 
 /// Units in the player's folder: they would win over ours. The bridge made a keyboard of the pad, which the
 /// server does now.
@@ -324,13 +328,14 @@ mod tests {
             "/usr/local/bin/other",
             "/etc/systemd/system/gamecore-ui.service",
             "/etc/systemd/system/gamecore-backend.service.d/override.conf",
+            "/etc/systemd/system/gamecore-backend.service.d/sound.conf",
             "/etc/sudoers.d/gamecore-power",
         ] {
             put(&pc, path, "x");
         }
         let (step, mut record) = (Former(pc.clone()), Record::open(folder.path()).unwrap());
         let settings = settings(folder.path());
-        assert_eq!(step.plan(&settings, &record).unwrap().len(), 4);
+        assert_eq!(step.plan(&settings, &record).unwrap().len(), 5);
         step.apply(&settings, &mut record, &quiet).unwrap();
         assert!(step.plan(&settings, &record).unwrap().is_empty());
         for kept in ["/usr/local/bin/gamecore-addon", "/usr/local/bin/other"] {

@@ -6,6 +6,7 @@
  *
  * Electron is handed in, so that the tests can load this without it.
  */
+const { execFile } = require('child_process')
 const net = require('net')
 const path = require('path')
 const readline = require('readline')
@@ -14,6 +15,9 @@ const recorded = require('./recorded-sound.js')
 
 // Discord sends a box that is not signed in from here to its login page.
 const START = 'https://discord.com/app'
+// What Chromium asks for its own audio threads.
+const SOUND_PRIORITY = '8'
+const SOUND_CHECK_MS = 2000
 
 function isDiscord(url) {
   try {
@@ -90,6 +94,23 @@ function confine(guest, { tell, refused, crashed }) {
   guest.on('render-process-gone', crashed)
 }
 
+/**
+ * Linux: Chromium asks for real time for the thread that decodes the call, not for the one
+ * that hands it to PulseAudio, and the voices broke up behind a busy game. Its later threads
+ * inherit it. Without the right (platform/src/linux/processes.rs), chrt fails and nothing changes.
+ */
+function soundFirst(app, { platform = process.platform, run = execFile } = {}) {
+  if (platform !== 'linux') return
+  let raised = 0
+  setInterval(() => {
+    // It starts with the first sound, and again after a crash.
+    const pid = app.getAppMetrics().find((p) => p.serviceName === 'audio.mojom.AudioService')?.pid
+    if (!pid || pid === raised) return
+    raised = pid
+    run('chrt', ['--rr', '--all-tasks', '--pid', SOUND_PRIORITY, String(pid)], () => {})
+  }, SOUND_CHECK_MS)
+}
+
 /** How the sound of a share is made here; page-sound.js, in the page, makes the same choice. */
 function soundOfThisPc({ platform = process.platform, MessageChannelMain }) {
   if (platform !== 'linux') return recorded.shareSound({ command: process.env.GAMECORE_DISCORD_SOUND, MessageChannelMain })
@@ -113,4 +134,4 @@ function shareScreen(session, { win, screen, desktopCapturer, MessageChannelMain
   })
 }
 
-module.exports = { START, isDiscord, account, connect, drive, confine, shareScreen }
+module.exports = { START, isDiscord, account, connect, drive, confine, shareScreen, soundFirst }

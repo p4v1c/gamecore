@@ -63,6 +63,7 @@ function open() {
   const say = (text) => host.executeJavaScript(`toast(${JSON.stringify(text)}, 3000)`).catch(() => { /* closing */ })
   dialogs.forWindow({ dialog, web, window: host, say })
   const tell = discord?.drive({ app, win, save })
+  discord?.soundFirst(app)
   discord?.shareScreen(web, { win, screen, desktopCapturer, MessageChannelMain })
 
   host.on('will-attach-webview', (_e, prefs, params) => {

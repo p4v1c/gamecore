@@ -61,6 +61,12 @@ impl Screen {
     pub fn is_open(&self) -> bool {
         self.is_open.load(Ordering::SeqCst)
     }
+
+    /// Who opens or closes it holds the stage, for seconds: not waited for.
+    pub fn is_its_process(&self, pid: u32) -> bool {
+        let window = self.stage.try_lock().ok().and_then(|stage| stage.window.clone());
+        window.is_some_and(|window| window.tree.process_ids().contains(&pid))
+    }
 }
 
 pub fn state(app: &App) -> Value {

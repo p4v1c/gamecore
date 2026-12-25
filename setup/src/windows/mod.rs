@@ -181,6 +181,8 @@ impl SystemSetup for Windows {
             log: None,
             as_user: true,
             held_script: None,
+            sound_id: None,
+            is_call: false,
         };
         let machine = platform::real();
         let window = machine.processes.spawn(launch);

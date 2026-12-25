@@ -202,6 +202,8 @@ fn launch(app: &App, program: PathBuf, port: u16, token: String, session: &str) 
         // Pages of the internet do not get the rights of the server.
         as_user: true,
         held_script: None,
+        sound_id: Some(super::SOUND_ID.to_owned()),
+        is_call: true,
     }
 }
 

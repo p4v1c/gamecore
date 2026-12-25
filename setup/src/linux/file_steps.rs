@@ -41,7 +41,8 @@ fn units_changed(pc: &Pc, _is_there: bool) -> Result<()> {
     pc.must("systemctl", &["daemon-reload"]).map(drop)
 }
 
-/// The server, which the player's account runs, and the units of the interface, which no home folder holds.
+/// The server, which the player's account runs, the units of the interface, which no home folder holds, and the
+/// right of the sound to go before the games.
 pub fn server(pc: &Pc) -> FileStep {
     FileStep {
         pc: pc.clone(),
@@ -54,6 +55,7 @@ pub fn server(pc: &Pc) -> FileStep {
     }
 }
 
+const LIMITS: &str = "/etc/security/limits.d/90-gamecore.conf";
 const KEYS: &str = "/etc/systemd/system/gamecore-backend.service.d/override.conf";
 
 fn server_files(pc: &Pc, settings: &Settings) -> Result<Vec<Wanted>> {
@@ -62,6 +64,7 @@ fn server_files(pc: &Pc, settings: &Settings) -> Result<Vec<Wanted>> {
         unit("/etc/systemd/system/gamecore-backend.service", text!("gamecore-backend.service"))?,
         unit("/etc/systemd/user/gamecore-session.target", text!("gamecore-session.target"))?,
         unit("/etc/systemd/user/gamecore-ui.service", text!("gamecore-ui.service"))?,
+        unit(LIMITS, text!("limits.conf"))?,
     ];
     let keys = keys(&pc.text(KEYS)?.unwrap_or_default(), settings)?;
     if !keys.is_empty() {
@@ -335,6 +338,23 @@ mod tests {
         }
         assert!(!unit.contains('@'));
         assert!(fake.asked().contains(&"/usr/bin/systemctl daemon-reload".to_owned()));
+    }
+
+    // The voices of a call broke up behind a game busy on every core.
+    #[test]
+    fn sound_may_go_before_the_games_until_the_uninstall() {
+        for mode in ["0", "1"] {
+            let (folder, pc, _) = pc();
+            let mut record = Record::open(folder.path()).unwrap();
+            let step = server(&pc);
+            install(&step, &settings_with(folder.path(), &[("CONSOLE_MODE", mode)]), &mut record);
+            let limits = pc.text(LIMITS).unwrap().unwrap();
+            assert!(limits.contains("\nplayer - rtprio 88\nplayer - nice -11\n"), "{limits}");
+            let unit = pc.text("/etc/systemd/system/gamecore-backend.service").unwrap().unwrap();
+            assert!(unit.contains("\nLimitRTPRIO=0:20\n"), "a game must not start with it");
+            step.undo(&record, &quiet).unwrap();
+            assert!(!pc.file(LIMITS).exists());
+        }
     }
 
     // spec 11 R66

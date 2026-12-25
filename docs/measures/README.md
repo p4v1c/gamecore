@@ -9,7 +9,7 @@ The same script and steps for the four editions: Python and Rust, Linux and Wind
 - The two editions take turns, run by run (A B, B A, A B...), each from the same snapshot of the VM, and the load of the PC is noted at each run (`--note`). `--turn` allows one run a file; `join` makes the table of an edition from its files and refuses fewer than 5 runs.
 - A VM needs a sound output, even a null one: without it RetroArch stays on its first picture.
 - On Windows, in the signed-in session: over SSH no game can start. End the installed console first; a VM draws its interface with the processor.
-- Same sandbox (`contract/make-sandbox.mjs`), small and large (2000 more games).
+- Same sandbox (`contract/make-sandbox.mjs`), small and large (2000 more games), at least 3 s old: a younger folder is read again at each request.
 - At least 5 runs. The table gives the median, the lowest and the highest; the JSON file keeps every run.
 - A file of results is never written over. A VM is not a real PC: compare editions, not absolute values.
 

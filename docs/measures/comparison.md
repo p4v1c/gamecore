@@ -93,7 +93,7 @@ With one console (`nes`, RetroArch and its core) and the media index, the instal
 
 ## Where Rust is slower, or no better
 
-- `GET /systems` with 2000 games. Rust counts the games of each tile at every request and sends the number (`gameCount`); Python does not send it. The home screen asks for it once, so 5 ms are not seen.
+- `GET /systems` with 2000 games, in this table only. The folder of games had been made less than two seconds before, and a folder that young is read again at each request (`docs/architecture/library.md`, Lists). `measure.mjs` now waits 3 s. The same server on the PC, 5 turns each with the invented PC, the PC busy: 5.2 ms (2.2 to 7.1) on a new folder, 0.74 ms (0.63 to 8.3) on one 3 s old, 0.75 ms with the small library. The other rows of the large library may be slower here for the same reason. The Python edition was not measured again.
 - An update takes twice as long: its archive holds the whole shell and is 20 times larger, and the new version is unpacked and tried before the old one stops. The time without an answer is shorter.
 - A build takes far longer, and so do the tests of the server, which are compiled first.
 - With a real game the time to `game:started` is mostly the emulator's, and the runs overlap. So do those of the memory behind a game.

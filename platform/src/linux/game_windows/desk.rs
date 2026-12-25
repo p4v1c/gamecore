@@ -36,7 +36,7 @@ const LONGEST: u32 = 4096;
 
 pub struct Desk {
     pub connection: RustConnection,
-    root: Window,
+    pub root: Window,
     pub screen: Place,
     atoms: Atoms,
 }
@@ -115,7 +115,6 @@ impl Desk {
         })
     }
 
-    #[cfg(test)]
     pub fn active(&self) -> Option<Window> {
         self.numbers(self.root, self.atoms._NET_ACTIVE_WINDOW)?.first().copied()
     }
@@ -133,7 +132,7 @@ impl Desk {
 
     /// Always through the window manager, which works on a frozen program too. Writing the property instead
     /// would make the two disagree for ever.
-    fn tell(&self, window: Window, what: Atom, data: [u32; 5]) -> Result<()> {
+    pub fn tell(&self, window: Window, what: Atom, data: [u32; 5]) -> Result<()> {
         let message = ClientMessageEvent::new(32, window, what, data);
         let listeners = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
         self.connection.send_event(false, self.root, listeners, message).map_err(Error::other)?;

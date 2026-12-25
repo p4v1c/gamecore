@@ -19,8 +19,10 @@ mod programs;
 mod screen;
 mod sleep;
 mod sound_capture;
+mod stylus;
 mod usb;
 mod wifi;
+mod window_driver;
 
 pub use audio::*;
 pub use bezel_window::*;
@@ -38,5 +40,7 @@ pub use programs::*;
 pub use screen::*;
 pub use sleep::*;
 pub use sound_capture::*;
+pub use stylus::*;
 pub use usb::*;
 pub use wifi::*;
+pub use window_driver::*;

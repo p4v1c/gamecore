@@ -3,9 +3,9 @@
 //! There is no window manager to ask: the server moves the windows itself. The calls that send a message wait
 //! for as long as the window's program hangs, so they are never made on a frozen one.
 
-mod front;
+pub(super) mod front;
 mod picture;
-mod window;
+pub(super) mod window;
 
 use std::{
     thread,

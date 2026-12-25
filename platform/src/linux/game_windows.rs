@@ -2,7 +2,7 @@
 //!
 //! It is the window manager that works, never the game: a frozen program cannot answer.
 
-mod desk;
+pub(super) mod desk;
 mod picture;
 #[cfg(test)]
 mod tests;

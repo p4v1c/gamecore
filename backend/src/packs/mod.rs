@@ -4,6 +4,8 @@
 mod backup;
 mod catalogue;
 mod check;
+#[cfg_attr(not(test), allow(dead_code, reason = "until the first pack with an INI file"))]
+mod ini;
 mod loader;
 mod merge;
 mod ota;

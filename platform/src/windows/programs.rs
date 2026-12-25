@@ -3,13 +3,20 @@
 use std::{
     env,
     fs::OpenOptions,
-    os::windows::fs::OpenOptionsExt,
+    os::windows::{fs::OpenOptionsExt, process::CommandExt},
     path::{Path, PathBuf},
+    process::Command,
+    time::Duration,
 };
 
-use windows::Win32::{Foundation::ERROR_SHARING_VIOLATION, Storage::FileSystem::FILE_SHARE_READ};
+use windows::Win32::{
+    Foundation::ERROR_SHARING_VIOLATION, Storage::FileSystem::FILE_SHARE_READ,
+    System::Threading::CREATE_NO_WINDOW,
+};
 
-use crate::{Error, Launcher, LauncherError, Places, Programs, Result, SdlVersion, split_words};
+use crate::{
+    Answer, Error, Launcher, LauncherError, Places, Programs, Result, SdlVersion, command, split_words,
+};
 
 #[derive(Default)]
 pub struct WindowsPrograms;
@@ -76,6 +83,19 @@ impl Programs for WindowsPrograms {
             SdlVersion::Sdl3 => "SDL3.dll",
         };
         Ok(Some(launcher.program.with_file_name(name)).filter(|path| path.is_file()))
+    }
+
+    fn run_unseen(&self, launcher: &Launcher, limit: Duration) -> Result<Answer> {
+        let mut command = Command::new(&launcher.program);
+        command.args(&launcher.args).creation_flags(CREATE_NO_WINDOW.0);
+        if let Some(folder) = launcher.program.parent() {
+            command.current_dir(folder);
+        }
+        command::ask(&mut command, limit)
+    }
+
+    fn running_apps(&self) -> Result<Vec<String>> {
+        Err(Error::Unavailable)
     }
 }
 

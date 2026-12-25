@@ -11,13 +11,17 @@ use std::{
 
 use super::session;
 use crate::{
-    Error, Launcher, LauncherError, Places, Programs, Result, SdlVersion, command, flatpak_app, split_words,
+    Answer, Error, Launcher, LauncherError, Places, Programs, Result, SdlVersion, command, flatpak_app,
+    split_words,
 };
 
 const APP_ID: &str = "@APPID@";
 /// A launch waits for this answer.
 const LIST_LIMIT: Duration = Duration::from_secs(2);
 const INFO_LIMIT: Duration = Duration::from_secs(8);
+/// It ends with us, and sees no screen.
+const NO_SCREEN: [&str; 4] =
+    ["--die-with-parent", "--nosocket=x11", "--nosocket=fallback-x11", "--nosocket=wayland"];
 /// Where a runtime keeps its libraries.
 const RUNTIME_FOLDERS: [&str; 2] = ["files/lib/x86_64-linux-gnu", "files/lib"];
 
@@ -156,6 +160,29 @@ impl Programs for LinuxPrograms {
         }
         Ok(found)
     }
+
+    fn run_unseen(&self, launcher: &Launcher, limit: Duration) -> Result<Answer> {
+        let mut args = launcher.args.clone();
+        let mut command = if launcher.program.file_name().is_some_and(|name| name == "flatpak") {
+            // Its rights are written in the application: without these it would find the screen again.
+            let at = args.iter().position(|word| word == "run").map_or(0, |at| at + 1);
+            args.splice(at..at, NO_SCREEN.map(str::to_owned));
+            (self.flatpak)()
+        } else {
+            let mut command = session::command(&launcher.program.to_string_lossy());
+            command.current_dir(launcher.program.parent().unwrap_or(Path::new("/")));
+            command
+        };
+        command::ask(command.args(args).env_remove("DISPLAY").env_remove("WAYLAND_DISPLAY"), limit)
+    }
+
+    fn running_apps(&self) -> Result<Vec<String>> {
+        let answer = command::ask((self.flatpak)().args(["ps", "--columns=application"]), LIST_LIMIT)?;
+        if !answer.is_success() {
+            return Err(Error::other(answer.complaint()));
+        }
+        Ok(answer.stdout.split_whitespace().map(str::to_owned).collect())
+    }
 }
 
 impl LinuxPrograms {
@@ -292,6 +319,30 @@ mod tests {
         let programs = programs(cannot_tell);
         assert!(["/bin/sh", "sh", "flatpak"].iter().all(|path| programs.is_launcher_there(path)));
         assert!(["/no/such", "no-such-program", ""].iter().all(|path| !programs.is_launcher_there(path)));
+    }
+
+    #[test]
+    fn a_job_without_a_window_is_given_no_screen() {
+        let flatpak = programs(|| answers("flatpak"));
+        let args = ["run", "org.a.A", "--installfw", "/a b.pup"].map(str::to_owned).to_vec();
+        let launcher = Launcher { program: "/usr/bin/flatpak".into(), args };
+        let said = flatpak.run_unseen(&launcher, LIST_LIMIT).unwrap().stdout;
+        let wanted = "flatpak run --die-with-parent --nosocket=x11 --nosocket=fallback-x11 --nosocket=wayland \
+                      org.a.A --installfw /a b.pup";
+        assert_eq!(said.trim(), wanted);
+
+        let script = "echo \"[$DISPLAY$WAYLAND_DISPLAY]\"; pwd; exit 3";
+        let own = Launcher { program: "/bin/sh".into(), args: vec!["-c".to_owned(), script.to_owned()] };
+        let said = flatpak.run_unseen(&own, LIST_LIMIT).unwrap();
+        assert_eq!((said.code, said.stdout.starts_with("[]\n")), (Some(3), true));
+        let slow = Launcher { program: "/bin/sleep".into(), args: vec!["9".to_owned()] };
+        assert_eq!(flatpak.run_unseen(&slow, Duration::from_millis(50)), Err(Error::TimedOut));
+    }
+
+    #[test]
+    fn what_runs_is_told_or_it_is_an_error() {
+        assert_eq!(programs(second_is_there).running_apps().unwrap()[..2], ["org.b.B", "org.c.C"]);
+        assert!(programs(cannot_tell).running_apps().is_err());
     }
 
     #[test]

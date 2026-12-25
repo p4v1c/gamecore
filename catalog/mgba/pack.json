@@ -1,0 +1,125 @@
+{
+  "id": "mgba",
+  "kind": "emulator",
+  "label": "Game Boy Advance",
+  "emulatorName": "mGBA",
+  "platform": "GBA",
+  "family": "Nintendo",
+  "color": "#96c800",
+  "sharesEmulator": "gba",
+  "supersededBy": [
+    "gba",
+    "gbc",
+    "gb"
+  ],
+  "order": 10,
+  "roms": {
+    "dir": "emu/mgba",
+    "extensions": [
+      "*.gba",
+      "*.gbc",
+      "*.gb",
+      "*.zip"
+    ],
+    "consoles": [
+      {
+        "id": "gba",
+        "label": "Game Boy Advance",
+        "ratio": "3:2",
+        "extensions": [
+          "*.gba"
+        ]
+      },
+      {
+        "id": "gbc",
+        "label": "Game Boy Color",
+        "ratio": "10:9",
+        "extensions": [
+          "*.gbc"
+        ]
+      },
+      {
+        "id": "gb",
+        "label": "Game Boy",
+        "ratio": "10:9",
+        "extensions": [
+          "*.gb"
+        ]
+      }
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo Game Boy Advance",
+      "Nintendo Game Boy Color",
+      "Nintendo Game Boy"
+    ],
+    "tgdbId": 5,
+    "screenscraper": [
+      12,
+      10,
+      9
+    ],
+    "libretro": [
+      "Nintendo - Game Boy Advance",
+      "Nintendo - Game Boy Color",
+      "Nintendo - Game Boy"
+    ],
+    "mediaAlias": [
+      "gba",
+      "gbc",
+      "gb"
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "mGBA stores its per-game overrides inside its own single config file, keyed by game code, rather than in a file per game. Writing that safely means editing a file mGBA rewrites wholesale, which is a different mechanism from this one."
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "io.mgba.mGBA"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@ --fullscreen",
+      "preferIfPresent": {
+        "path": "/usr/bin/mgba-qt",
+        "args": "--fullscreen"
+      }
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "mgba-qt",
+          "mgba",
+          "mGBA",
+          "io.mgba.mGBA"
+        ]
+      },
+      "asset": "mgba.png"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "github",
+      "dir": "mgba",
+      "entry": "mGBA.exe",
+      "repo": "mgba-emu/mgba",
+      "asset": "mGBA-*-win64.7z",
+      "version": "0.10.5",
+      "sha256": "b497a57c7d9093834dadc64f33a90f7c411439c21fdb8a0143255a45ea37563a",
+      "portable": "portable.ini"
+    },
+    "launch": {
+      "path": "@EMULATORS@/mgba/mGBA.exe",
+      "args": "--fullscreen",
+      "ready": {
+        "title": "^mGBA - .+ - ",
+        "timeoutSec": 20
+      }
+    }
+  }
+}

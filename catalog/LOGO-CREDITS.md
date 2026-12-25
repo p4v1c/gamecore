@@ -7,9 +7,13 @@ Rendered at 512x512 from the vector sources in
 [baxysquare/baxy-retroarch-themes](https://github.com/baxysquare/baxy-retroarch-themes)
 (`Systematic/src/pdf`); no other change.
 
-atomiswave, dreamcast, fds, gamegear, mame, mastersystem, megacd, megadrive, naomi, naomigd, nes, pcengine,
-pcenginecd, saturn, sega32x, sg1000, supergrafx.
+atomiswave, dreamcast, fds, gamegear, gb, gba, gbc, mame, mastersystem, megacd, megadrive, naomi, naomigd, nes,
+pcengine, pcenginecd, saturn, sega32x, sg1000, snes9x, supergrafx.
 
-The logo of `ppsspp` came with the first edition of GameCore, which did not write down its source.
+`mgba` keeps the logo it had before the split into one pack per system; it is shown only on a PC that has not run
+`gamecore split-systems` yet.
+
+The logos of `cemu`, `gopher64` and `ppsspp` came with the first edition of GameCore, which did not write down
+their source.
 
 Console names and logos are trademarks of their owners.

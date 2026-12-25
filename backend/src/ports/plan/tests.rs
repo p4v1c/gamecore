@@ -50,6 +50,22 @@ fn a_port_runs_without_the_emulator() {
     assert_eq!(port.saves, [shelf.data().join("ports/U/saves")]);
 }
 
+/// The packs as they are shipped: `gb` has the emulator of `gba`, and nothing is installed here.
+#[test]
+fn a_console_that_shares_an_emulator_starts_its_ports_without_it() {
+    for (system, name) in [(Os::Linux, "Meadow.sh"), (Os::Windows, "Meadow.cmd")] {
+        let shelf = Shelf { server: packs::testing::shipped(system) };
+        for console in ["gb", "gbc", "gba"] {
+            assert!(packs::pack(&shelf.server.app, &packs::testing::id(console)).is_some());
+            let tile = tile(console, console, &["*.gb"]);
+            let script = shelf.file(&format!("{console}/{name}"), ALLOWED);
+            shelf.allow(&script);
+            let plan = judged(&shelf, &tile, &script).unwrap().unwrap();
+            assert!(plan.kind == PlanKind::Port && plan.pack.is_none(), "{console}");
+        }
+    }
+}
+
 // spec 02 R55
 // spec 05 R61
 #[test]

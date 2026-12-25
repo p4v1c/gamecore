@@ -1,0 +1,128 @@
+{
+  "id": "cemu",
+  "kind": "emulator",
+  "label": "Wii U",
+  "emulatorName": "Cemu",
+  "platform": "Wii U",
+  "family": "Nintendo",
+  "color": "#00b48c",
+  "order": 1,
+  "roms": {
+    "dir": "emu/cemu",
+    "extensions": [
+      "*.wux",
+      "*.rpx",
+      "*.iso",
+      "*.zip"
+    ]
+  },
+  "bios": {
+    "files": [
+      {
+        "file": "keys.txt",
+        "required": false,
+        "note": "Wii U title keys, needed to read an encrypted retail dump. A decrypted game runs without it."
+      }
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 1,
+    "order": 3,
+    "strategy": "own",
+    "target": "controllerProfiles/controller0.xml",
+    "seedMustNotContain": [
+      "<uuid>[^<]",
+      "<display_name>[^<]"
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo Wii U"
+    ],
+    "tgdbId": 38,
+    "screenscraper": [
+      18
+    ],
+    "libretro": [
+      "Nintendo - Wii U"
+    ],
+    "mediaAlias": [
+      "wiiu"
+    ]
+  },
+  "perGame": {
+    "supported": true,
+    "format": "ini",
+    "key": "wiiu",
+    "merge": "own-keys"
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "info.cemu.Cemu"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@ -f -g"
+    },
+    "config": {
+      "dest": "@FLATPAK_CONFIG@/Cemu"
+    },
+    "bios": {
+      "dir": "@FLATPAK_DATA@/Cemu"
+    },
+    "profileSaves": {
+      "dirs": [
+        {
+          "path": "@FLATPAK_DATA@/Cemu/mlc01/usr/save/00050000",
+          "as": "save"
+        }
+      ]
+    },
+    "perGame": {
+      "path": "@FLATPAK_CONFIG@/Cemu/gameProfiles/@GAMEID@.ini",
+      "settingsArgs": "run @APPID@"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "github",
+      "repo": "cemu-project/Cemu",
+      "asset": "cemu-2.6-windows-x64.zip",
+      "version": "v2.6",
+      "sha256": "a6bcc2bc42a362d10213819948f3152fae7d47f70067f25939b51d3ddcfb0896",
+      "dir": "cemu",
+      "entry": "Cemu.exe",
+      "portable": "portable/mlc01/usr/save/"
+    },
+    "launch": {
+      "path": "@EMULATORS@/cemu/Cemu.exe",
+      "args": "-f -g",
+      "ready": {
+        "title": " - FPS: ",
+        "timeoutSec": 120,
+        "handOver": "painted"
+      }
+    },
+    "config": {
+      "dest": "@EMULATORS@/cemu/portable"
+    },
+    "bios": {
+      "dir": "@EMULATORS@/cemu/portable"
+    },
+    "profileSaves": {
+      "dirs": [
+        {
+          "path": "@EMULATORS@/cemu/portable/mlc01/usr/save/00050000",
+          "as": "save"
+        }
+      ]
+    },
+    "perGame": {
+      "path": "@EMULATORS@/cemu/portable/gameProfiles/@GAMEID@.ini",
+      "settingsArgs": ""
+    }
+  }
+}

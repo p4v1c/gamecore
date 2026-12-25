@@ -130,11 +130,11 @@ Of the eleven emulators with pads to write and are not RetroArch, only PCSX2 and
 `PadCode` changes texts and nothing else. The engine (`pads.rs`) reads, asks, checks the place and the time, keeps `.bak-ctrlmodel` once, and writes. So the code of a pack cannot write elsewhere, or after the game has started.
 
 - `Settings` has the files under `config.dest`, by their name. One that is not there is `None`, and `write` makes it. All that changed are written together at the end, or none.
-- `Pad` answers what an emulator may want of a pad: `inputs()` for GUID and raw numbers by **its own** SDL2, `seen_by(version)` and `list(version)` for the rest, `pad.sdl_name` and `pad.twin` for those that go by name. Never the answer of another library: they number the same pad otherwise. An error is passed on with `?`: "could not be asked" is not "unknown", and the pad is tried again.
+- `Pad` answers what an emulator may want of a pad: `inputs()` for GUID and raw numbers by **its own** SDL2, `seen_by(version)` and `list(version)` for the rest, `pad.sdl_name` and `pad.twin` for those that go by name. Never the answer of another library: they number the same pad otherwise. Two exceptions, for emulators with no library to ask: `seen_by_gamecore()` for one with SDL inside its program (Cemu on Windows), and `plain_inputs()` for one that uses no SDL (Snes9x on Windows). An error is passed on with `?`: "could not be asked" is not "unknown", and the pad is tried again.
 - The code runs twice for one pad, first without the lock, then with it on the texts of that moment. SDL is asked in the first and its answers are kept, so a slow one makes no other pad wait.
 - `restore` gets the mapping the owner once made by hand (`config/controller-snapshots/<id>/`, also under the names of the packs this one replaced). It wins over `set_up`, unless the code answers `None`: of no use.
 - `release` takes the player's lines away and leaves the rest: it does not go back to the seed. With it, `can_release` says `true`.
-- `renumber` runs just before a start, by the numbers of the emulator's own SDL.
+- `renumber` runs just before a start, by the numbers of the emulator's own SDL, or by those of Windows (`Launch::joysticks`).
 
 Whoever changes an emulator's settings file holds `packs::settings_alone` from the reading to the writing: two pads that come at once would else undo each other. Putting the settings back at the end of a game is `launch`'s.
 
@@ -167,6 +167,8 @@ reads the packs as the server does, for both systems, then looks for what only a
 | Linux: "run `gamecore-emu install`" when no Flatpak is there | the sentence of Windows: there is a pad, no keyboard |
 | Linux: a new application got its tile whether or not its program was there | one with an `install` waits for it, as an emulator does |
 | `seedMustNotContain` and other patterns may look ahead | they may not: a pattern must not be able to hang a launch. `{"pattern": ..., "unlessFollowedBy": [...]}` says what is right after it. The one of DuckStation's old pack is understood |
+| Linux: Cemu's pad was written only from a mapping made by hand | its GUID is written in GameCore's own table. A table made by hand stays as it is, and the first one the Linux edition gave, which was wrong (A was the left of the cross), is replaced |
+| Linux: RMG had no first settings, so no pad until it had run once | it has some, as on Windows |
 | `@EMULATORS@` on Windows only | on both: an AppImage of GitHub is there too |
 | the channel took an unreadable `applied.json` for version 0 | it refuses the bundle: an older one is signed too |
 
@@ -174,4 +176,7 @@ reads the packs as the server does, for both systems, then looks for what only a
 
 - `platform/src/windows/programs.rs` is compiled, not run.
 - `renumber` asks the SDL2 beside the emulator for its order and falls back on a guess. The real `SDL2.dll` of RetroArch was never asked.
-- `catalog/ppsspp/logo.png` comes from the Python editions; where it was taken from is not recorded.
+- Cemu on Linux: the GUID is the one of the SDL2 of its Flatpak runtime (2.6). A later Cemu has SDL3, and would need its own answer. A DualShock 4 there was once seen with the GUID of the kernel's driver, where SDL's own driver gives another: with such a one the pad must be mapped once in Cemu, and that is kept.
+- Snes9x on Windows: DirectInput is asked for the numbers by code that is compiled, not run. `every_joystick_has_a_number_and_a_path` asks the real one, on a Windows PC.
+- RMG on Linux: the serial SDL3 gives is written as it is. Compared with RMG's sources, not with a pad.
+- The logos of `cemu`, `gopher64` and `ppsspp` come from the Python editions; where they were taken from is not recorded.

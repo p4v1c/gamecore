@@ -40,7 +40,7 @@ pub fn console(id: &str, more: Value) -> Value {
     pack
 }
 
-pub fn found(pack: Value, system: Os) -> Found {
+pub(super) fn found(pack: Value, system: Os) -> Found {
     let pack = Pack::read(pack, system).unwrap().unwrap();
     assert_eq!(pack.faults(system), Vec::<String>::new());
     Found { pack: pack.into(), origin: PackOrigin::Shipped, folder: PathBuf::new(), restricted: Vec::new() }

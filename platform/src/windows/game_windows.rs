@@ -21,7 +21,7 @@ use crate::{
 use window::{RealPixels, Window};
 
 /// The interface: the program of a release, and that of a checkout.
-const INTERFACE: [&str; 2] = ["gamecore.exe", "electron.exe"];
+pub(super) const INTERFACE: [&str; 2] = ["gamecore.exe", "electron.exe"];
 /// The browser, Discord and the TV applications are the same program, started with one of these.
 const NOT_THE_INTERFACE: &str = "--gamecore-";
 

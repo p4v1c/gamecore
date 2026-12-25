@@ -21,6 +21,8 @@ ExecStart=@ROOT@/bin/gamecore serve
 Restart=always
 RestartSec=1
 TimeoutStopSec=20
+# Soft 0: nothing it starts has it. The server gives it to Discord alone, whose voices break up otherwise.
+LimitRTPRIO=0:20
 # A game outlives the server, which finds it again.
 KillMode=process
 

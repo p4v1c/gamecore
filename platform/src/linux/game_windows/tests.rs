@@ -45,6 +45,8 @@ fn start(class: &str) -> Program {
         log: None,
         as_user: false,
         held_script: None,
+        sound_id: None,
+        is_call: false,
     };
     Program(LinuxProcesses.spawn(launch).unwrap())
 }

@@ -4,6 +4,7 @@
 //! freezing and ending reach the whole tree. The job has no "kill on close": a server that restarts closes its
 //! handles, and its games go on.
 
+mod call;
 mod command;
 mod inspect;
 mod job;
@@ -31,7 +32,7 @@ use windows::Win32::{
     System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX},
 };
 
-pub(super) use inspect::{command_line, every_process, image_name, own_session};
+pub(super) use inspect::{command_line, every_process, image_name, image_path, own_session};
 
 use super::game_windows;
 use crate::{CloseHint, Error, Launch, Processes, Result, SESSION_VARIABLE, SavedTree, SpawnError, Tree};
@@ -52,6 +53,11 @@ impl Processes for WindowsProcesses {
         };
         let job = Job::create(&name).map_err(refused)?;
         let leader = start::start(&launch, &job, script.as_ref())?;
+        if launch.is_call
+            && let Some(job) = Job::open(&name)
+        {
+            call::keep_ahead(job);
+        }
         Ok(Box::new(WindowsTree::new(job, name, leader)))
     }
 

@@ -16,13 +16,17 @@ use std::{
 
 use rustix::{
     io::Errno,
-    process::{Signal, getpgrp, kill_process_group, setsid, test_kill_process_group},
+    process::{
+        Resource, Rlimit, Signal, getpgrp, getrlimit, kill_process_group, setrlimit, setsid,
+        test_kill_process_group,
+    },
 };
 
-use super::{game_windows, session};
+use super::{audio, game_windows, session};
 use crate::{
     CloseHint, EnvChange, Launch, Processes, Result, SESSION_VARIABLE, SavedTree, SpawnError, Tree, ask,
 };
+pub(super) use table::is_stopped;
 use table::{Row, boot_id, every_row, family, has_variable, row, signalled};
 
 /// Each pass catches what was started during the one before.
@@ -40,10 +44,11 @@ impl Processes for LinuxProcesses {
             io::ErrorKind::PermissionDenied => SpawnError::NotExecutable,
             _ => SpawnError::Other(error.to_string()),
         };
-        let Launch { program, args, env, folder, log, .. } = launch;
+        let Launch { program, args, env, folder, log, sound_id, is_call, .. } = launch;
         let mut command = Command::new(&program);
         command.args(&args).stdin(Stdio::null());
         change_environment(&mut command, &env);
+        command.envs(sound_id.iter().flat_map(|id| audio::name_for_sound(id)));
         if let Some(folder) = folder {
             command.current_dir(folder);
         }
@@ -51,8 +56,13 @@ impl Processes for LinuxProcesses {
             Some(log) => command.stdout(log.try_clone().map_err(refused)?).stderr(log),
             None => command.stdout(Stdio::null()).stderr(Stdio::null()),
         };
-        // SAFETY: between fork and exec only one system call is made, which takes no lock and no memory.
-        unsafe { command.pre_exec(|| setsid().map(drop).map_err(io::Error::from)) };
+        let before_it_runs = move || {
+            setsid()?;
+            allow_real_time(is_call);
+            Ok(())
+        };
+        // SAFETY: between fork and exec only system calls are made, which take no lock and no memory.
+        unsafe { command.pre_exec(before_it_runs) };
         let mut child = command.spawn().map_err(refused)?;
 
         let group = i32::try_from(child.id()).map_err(|error| SpawnError::Other(error.to_string()))?;
@@ -101,6 +111,15 @@ fn change_environment(command: &mut Command, env: &EnvChange) {
         command.env_remove(name);
     }
     command.envs(env.set.iter().map(|(name, value)| (name, value)));
+}
+
+/// The unit of the server holds the right without using it (`LimitRTPRIO=0:20`). Only a call gets it: behind a
+/// game busy on every core its threads would wait, and the voices break up. The game loses it for good.
+fn allow_real_time(is_call: bool) {
+    let most = getrlimit(Resource::Rtprio).maximum;
+    let given = if is_call { most } else { Some(0) };
+    // Lowering is never refused, and raising to the most neither.
+    let _ = setrlimit(Resource::Rtprio, Rlimit { current: given, maximum: given });
 }
 
 /// Empty when there is no such process.

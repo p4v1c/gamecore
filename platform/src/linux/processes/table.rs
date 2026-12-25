@@ -31,6 +31,12 @@ pub fn row(pid: i32) -> Option<Row> {
     parse(pid, &String::from_utf8_lossy(&stat))
 }
 
+/// Frozen, as `Tree::suspend` leaves it.
+pub fn is_stopped(pid: i32) -> bool {
+    let stat = fs::read(format!("/proc/{pid}/stat")).unwrap_or_default();
+    String::from_utf8_lossy(&stat).rsplit_once(')').is_some_and(|(_, fields)| fields.starts_with(" T "))
+}
+
 /// The name, between brackets, may itself hold spaces and brackets: the fields are counted after the last one.
 fn parse(pid: i32, stat: &str) -> Option<Row> {
     let mut fields = stat.rsplit_once(')')?.1.split_ascii_whitespace();

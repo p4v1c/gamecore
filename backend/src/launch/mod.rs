@@ -22,7 +22,7 @@ mod window;
 
 use crate::{
     App,
-    foundation::{RunId, errors::Result, paths::Paths},
+    foundation::{RunId, SystemId, errors::Result, paths::Paths},
     packs::LaunchPlan,
     server::Task,
 };
@@ -62,6 +62,13 @@ pub enum Why {
 /// What is on the screen and what is suspended. A snapshot: does not block.
 pub fn session(app: &App) -> SessionView {
     app.launch.sessions.view()
+}
+
+/// Whose session this process belongs to. Blocks for some system calls.
+pub fn owner_of(app: &App, pid: u32) -> Option<SystemId> {
+    let sessions = app.launch.sessions.all();
+    let owner = sessions.into_iter().find(|session| session.tree.process_ids().contains(&pid))?;
+    Some(owner.plan.game.system_id.clone())
 }
 
 /// Whether a game has the screen, or is about to. Background work stops then.

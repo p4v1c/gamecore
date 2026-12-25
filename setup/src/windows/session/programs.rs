@@ -84,6 +84,8 @@ fn interface(environment: &Environment) -> Result<Box<dyn Program>> {
         log: Some(logs::open(&environment.logs().join("interface-console.log"))?),
         as_user: true,
         held_script: None,
+        sound_id: None,
+        is_call: false,
     };
     let tree = platform::real().processes.spawn(launch).map_err(|error| anyhow::anyhow!("{error:?}"))?;
     started(tree.saved().pid.context("it ended at once")?)

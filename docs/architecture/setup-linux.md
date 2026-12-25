@@ -25,6 +25,7 @@ Arch Linux, Manjaro and what is made from them. The order of events, the record 
 | `/usr/lib/gamecore` | root | copies of the three programs root runs, and of every `pack.json` |
 | `/var/cache/gamecore` | player | the download of an update |
 | `/usr/local/bin/gamecore-*` | root | the commands people type |
+| `/etc/security/limits.d/90-gamecore.conf` | root | the right of the sound to go before the games: [discord.md](discord.md) |
 | `/etc/systemd/user` | root | `gamecore-session.target`, `gamecore-ui.service` |
 | `/run/gamecore/at-work` | root | the number of the process that replaces GameCore, for as long as it lives |
 | `<XDG_RUNTIME_DIR>/gamecore` | player | `session.env` (which screen is GameCore's) and the notes between session, interface and server |

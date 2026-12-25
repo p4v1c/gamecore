@@ -19,6 +19,8 @@ fn shell(script: &str, name: &str) -> Launch {
         log: None,
         as_user: false,
         held_script: None,
+        sound_id: None,
+        is_call: false,
     }
 }
 
@@ -215,4 +217,33 @@ fn a_helper_that_refuses_does_not_keep_the_game_from_ending() {
     assert_eq!((ended, asked), (Ok(()), vec![20, 30, 40, 10]));
     assert_eq!(done, BTreeSet::from([10, 40]));
     assert_eq!(signal_groups(&inner, 10, &mut BTreeSet::new(), |_| Err(Errno::PERM)), Err(Errno::PERM));
+}
+
+/// The soft and the hard limit of a program for real time.
+fn real_time(tree: &dyn Tree) -> Vec<String> {
+    let pid = tree.process_ids()[0];
+    let limits = fs::read_to_string(format!("/proc/{pid}/limits")).unwrap();
+    let line = limits.lines().find_map(|line| line.strip_prefix("Max realtime priority")).unwrap();
+    line.split_whitespace().take(2).map(str::to_owned).collect()
+}
+
+// The voices of a call broke up behind a game busy on every core.
+#[test]
+fn a_call_may_ask_for_real_time_and_a_game_may_not() {
+    assert_eq!(real_time(&*start("sleep 60", "game").0), ["0", "0"]);
+    let call = Game(LinuxProcesses.spawn(Launch { is_call: true, ..shell("sleep 60", "call") }).unwrap());
+    // Nothing on most PCs, where the unit of the server gives it.
+    let most = getrlimit(Resource::Rtprio).maximum.map_or("unlimited".to_owned(), |most| most.to_string());
+    assert_eq!(real_time(&*call.0), [most.clone(), most]);
+}
+
+#[test]
+fn a_program_is_named_to_the_sound_system() {
+    let folder = tempfile::tempdir().unwrap();
+    let said = folder.path().join("said");
+    let script = format!("echo \"$PULSE_PROP\" > {0}.new; mv {0}.new {0}", said.display());
+    let _game =
+        Game(LinuxProcesses.spawn(Launch { sound_id: Some("nes".into()), ..shell(&script, "s") }).unwrap());
+    wait_until("it says its name", || said.exists());
+    assert_eq!(fs::read_to_string(said).unwrap(), "application.id=gamecore.nes\n");
 }

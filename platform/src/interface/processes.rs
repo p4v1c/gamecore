@@ -34,6 +34,11 @@ pub struct Launch {
     pub as_user: bool,
     /// Windows: SHA-256 of the script, checked again once it is held open by its own first process.
     pub held_script: Option<[u8; 32]>,
+    /// Who plays, for `Audio::streams`: letters, digits and `._-`.
+    pub sound_id: Option<String>,
+    /// Its threads that carry a call go before the games. On Linux it may ask for real time, and any other
+    /// program may not: a game that did would silence the call.
+    pub is_call: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

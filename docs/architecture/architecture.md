@@ -212,7 +212,7 @@ The contract of a trait is the comments of its file in `platform/src/interface/`
 | `screen.rs` | `Screen` | screen, activity, saving, idle timers, `wait_until_lit` | DPMS, screen saver | power plan, execution state |
 | `sleep.rs` | `Sleep` | suspend, whether it is announced (`announces_suspend`), model, events, wake rights and reason, `disconnect_pads`; a `WakePad` says if it `is_wired` | logind | S3 and Modern Standby |
 | `power.rs` | `Power` | shut down, restart; whether the desktop is another session (`is_desktop_apart`) | helper, `systemctl` | `shutdown.exe`, session supervisor |
-| `audio.rs` | `Audio` | outputs and volume | `wpctl` | Core Audio |
+| `audio.rs` | `Audio` | outputs, volume, the programs that play and their levels | `wpctl`, `pw-dump` | Core Audio |
 | `display_modes.rs` | `DisplayModes` | resolutions and rates | `xrandr`, `kscreen-doctor` | `ChangeDisplaySettingsEx` |
 | `bluetooth.rs` | `Bluetooth` | search, pair, connect, forget | BlueZ by D-Bus | Bluetooth API |
 | `wifi.rs` | `Wifi` | networks, join, radio, adapters, home network | `nmcli` kept | native Wi-Fi |

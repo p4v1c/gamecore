@@ -89,6 +89,22 @@ declare module '*/settings/system' {
   ): (props: { active: boolean; onLeave: () => void }) => import('react').ReactNode
 }
 
+declare module '*/settings/appVolumes' {
+  type AppVolume = import('../api').AppVolume
+  type Playing = {
+    apps: AppVolume[] | null
+    failed: boolean
+    setVolume: (id: string, volume: number) => void
+    toggleMute: (id: string) => void
+  }
+  export function createUseAppVolumes(
+    hooks: Pick<typeof import('react'), 'useState' | 'useEffect' | 'useRef'>,
+    audio: Pick<typeof import('../api').api.audio, 'apps' | 'setApp'>,
+  ): () => Playing
+  export function appsNote(playing: Playing): [string, string] | null
+  export function appNote(app: AppVolume): string
+}
+
 declare module '*/settings/discord' {
   export function createDiscordPage(
     sdk: unknown,

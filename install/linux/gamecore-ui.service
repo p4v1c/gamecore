@@ -10,6 +10,8 @@ Environment=GAMECORE_PATH=@ROOT@
 Environment=GAMECORE_DATA=@DATA@
 Environment=GAMECORE_BACKEND_PORT=@PORT@
 Environment=GAMECORE_CONSOLE_MODE=@CONSOLE_MODE@
+# Its own sounds are not in the list of the programs that play.
+Environment=PULSE_PROP=application.id=gamecore.interface
 WorkingDirectory=@ROOT@
 # First, or no window comes.
 ExecStart=@ROOT@/shell/GameCore --ozone-platform=x11

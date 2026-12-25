@@ -120,6 +120,8 @@ fn command(app: &App, plan: &LaunchPlan, placement: Placement, name: String) -> 
         log: log_files::open_launch(&logs, system, &plan.game.game_key, &line),
         as_user: plan.as_user,
         held_script: plan.port.as_ref().and_then(|port| port.sha256),
+        sound_id: Some(system.to_owned()),
+        is_call: false,
     }
 }
 

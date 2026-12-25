@@ -1,16 +1,22 @@
-//! Linux: PipeWire, asked through `wpctl`.
+//! Linux: PipeWire, asked through `wpctl` and `pw-dump`.
+
+mod streams;
 
 use std::time::Duration;
 
 use super::session;
-use crate::{Audio, AudioLevel, AudioOutput, Error, Result, ask};
+use crate::{Audio, AudioLevel, AudioOutput, Error, LevelChange, Result, SoundStream, ask};
+
+pub use streams::name_for_sound;
 
 /// `wpctl` answers in some milliseconds, or never when PipeWire is stuck.
 const LIMIT: Duration = Duration::from_secs(5);
 const DEFAULT: &str = "@DEFAULT_AUDIO_SINK@";
 
 #[derive(Default)]
-pub struct LinuxAudio;
+pub struct LinuxAudio {
+    asked: streams::Asked,
+}
 
 impl Audio for LinuxAudio {
     fn level(&self) -> Result<AudioLevel> {
@@ -37,10 +43,26 @@ impl Audio for LinuxAudio {
         }
         wpctl(&["set-default", id]).map(|_| ())
     }
+
+    fn keeps_levels(&self) -> bool {
+        true
+    }
+
+    fn streams(&self) -> Result<Vec<SoundStream>> {
+        self.asked.streams()
+    }
+
+    fn set_stream(&self, id: &str, change: LevelChange) -> Result<()> {
+        self.asked.set(id, change)
+    }
 }
 
 fn wpctl(args: &[&str]) -> Result<String> {
-    let answer = ask(session::command("wpctl").args(args), LIMIT)?;
+    run("wpctl", args, LIMIT)
+}
+
+fn run(program: &str, args: &[&str], limit: Duration) -> Result<String> {
+    let answer = ask(session::command(program).args(args), limit)?;
     if answer.is_success() { Ok(answer.stdout) } else { Err(Error::other(answer.complaint())) }
 }
 
@@ -129,7 +151,7 @@ Video
 
     #[test]
     fn an_output_that_is_an_option_is_never_passed_on() {
-        assert!(LinuxAudio.choose_output("--help").is_err());
-        assert!(LinuxAudio.choose_output("").is_err());
+        assert!(LinuxAudio::default().choose_output("--help").is_err());
+        assert!(LinuxAudio::default().choose_output("").is_err());
     }
 }

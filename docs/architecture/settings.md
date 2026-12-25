@@ -18,7 +18,7 @@ Every call to the PC runs on `app.workers`, in the family of its concern: a Blue
 | Route | |
 |---|---|
 | `GET /api/settings/audio/apps` | one row per program: `id`, `name`, `kind` (`game`, `app`, `other`), `volume`, `muted`, `paused`. 503 when the system does not say: an empty list means that nothing plays |
-| `POST /api/settings/audio/app` | `{app, volume?, muted?}`, `app` being an `id` of that list. A volume above 0 ends a mute. 404 when it plays no more |
+| `POST /api/settings/audio/app` | `{app, volume?, muted?}`, `app` being an `id` of that list. A volume above 0 ends a mute. 404 when it plays no more. Presses that wait for a frozen program become one change |
 
 There is no event: the page asks again every 1.5 s while it is open. `audio/programs.rs` makes the rows, `audio/kept.rs` the levels that come back. The name of a `game` is the one of the library; the interface still arranges it.
 

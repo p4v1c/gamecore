@@ -143,6 +143,30 @@ async fn a_level_goes_to_every_stream_of_that_program_and_to_no_other() {
     assert_eq!(server.pc().calls(), wanted);
 }
 
+// A frozen game takes half a second to obey.
+#[tokio::test]
+async fn presses_that_wait_become_one_change() {
+    let server = TestServer::start();
+    plays(&server, "s1", json!({"sound_id": "snes"}));
+    plays(&server, "c", json!({"sound_id": "discord"}));
+    let busy = server.app.settings.audio.changes.lock().await;
+    let set = |body: Value| server.post("/api/settings/audio/app", body);
+    let (first, second, third, other, ()) = tokio::join!(
+        set(json!({"app": "snes", "volume": 40})),
+        set(json!({"app": "snes", "volume": 35})),
+        set(json!({"app": "snes", "muted": true})),
+        set(json!({"app": "discord", "volume": 10})),
+        async {
+            tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+            drop(busy);
+        }
+    );
+    for answer in [first, second, third, other] {
+        assert_eq!(answer.json(), json!({"ok": true}));
+    }
+    assert_eq!(server.pc().calls(), ["audio: s1: Some(35) Some(true)", "audio: c: Some(10) Some(false)"]);
+}
+
 #[tokio::test]
 async fn what_is_not_listed_cannot_be_changed() {
     let server = TestServer::start();

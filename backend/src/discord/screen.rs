@@ -2,13 +2,13 @@
 
 use std::{
     sync::{
-        Arc,
+        Arc, Mutex as BlockingMutex, PoisonError,
         atomic::{AtomicBool, Ordering},
     },
     time::Duration,
 };
 
-use platform::Fullscreen;
+use platform::{Fullscreen, Tree};
 use serde_json::{Value, json};
 use tokio::{
     sync::{Mutex, oneshot},
@@ -38,6 +38,9 @@ const RAISE: Duration = Duration::from_secs(10);
 pub struct Screen {
     is_open: AtomicBool,
     stage: Mutex<Stage>,
+    /// Its program, from its start to its end. Beside the stage, which is held for seconds while it opens or
+    /// hides: taken for the interface meanwhile, a muted Discord would be heard at full level.
+    program: BlockingMutex<Option<Arc<dyn Tree>>>,
 }
 
 #[derive(Default)]
@@ -62,10 +65,13 @@ impl Screen {
         self.is_open.load(Ordering::SeqCst)
     }
 
-    /// Who opens or closes it holds the stage, for seconds: not waited for.
     pub fn is_its_process(&self, pid: u32) -> bool {
-        let window = self.stage.try_lock().ok().and_then(|stage| stage.window.clone());
-        window.is_some_and(|window| window.tree.process_ids().contains(&pid))
+        let program = self.program.lock().unwrap_or_else(PoisonError::into_inner).clone();
+        program.is_some_and(|tree| tree.process_ids().contains(&pid))
+    }
+
+    fn set_program(&self, tree: Option<Arc<dyn Tree>>) {
+        *self.program.lock().unwrap_or_else(PoisonError::into_inner) = tree;
     }
 }
 
@@ -133,7 +139,11 @@ async fn open(app: &App, stage: &mut Stage) -> Result<()> {
     stage.under = under::suspend(app).await?;
     let window = match &stage.window {
         Some(window) if window.is_alive(app).await => window.clone(),
-        _ => stage.window.insert(Window::start(app).await?).clone(),
+        _ => {
+            let window = Window::start(app).await?;
+            app.discord.screen.set_program(Some(window.tree.clone()));
+            stage.window.insert(window).clone()
+        }
     };
     window.show().await;
     Ok(())
@@ -174,6 +184,7 @@ fn settle(stage: &mut Stage) {
 async fn end(app: &App, stage: &mut Stage, patience: Duration) {
     if let Some(window) = stage.window.take() {
         window.end(app, patience).await;
+        app.discord.screen.set_program(None);
     }
 }
 

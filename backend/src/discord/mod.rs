@@ -55,7 +55,7 @@ pub fn is_open(app: &App) -> bool {
     app.discord.screen.is_open()
 }
 
-/// Whether this process is one of its program. Blocks for some system calls. "No" while it opens or closes.
+/// Whether this process is one of its program. Blocks for some system calls.
 pub fn is_its_process(app: &App, pid: u32) -> bool {
     app.discord.screen.is_its_process(pid)
 }

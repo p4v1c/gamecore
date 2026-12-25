@@ -199,7 +199,8 @@ export const createHomeView = (sdk) => {
             ${app
               ? html`<div class="cz-st-bigic"><${AppMark} src=${logoOf(focused)} /></div>`
               : photoOf(focused)
-                ? html`<img src=${photoOf(focused)} alt="" draggable="false" />`
+                ? html`<img src=${photoOf(focused)} alt="" draggable="false"
+                            onError=${(e) => { e.target.style.visibility = 'hidden' }} />`
                 : null}
           </div>` : null}
 

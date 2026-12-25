@@ -96,6 +96,7 @@ progress { display: block; width: 100%; height: .7rem; margin: 1rem 0 .6rem; app
 progress:indeterminate { animation: waits 1.2s ease-in-out infinite alternate; }
 @keyframes waits { to { opacity: .35; } }
 progress::-webkit-progress-bar { background: var(--line); border-radius: 1rem; }
+progress:indeterminate::-webkit-progress-bar { background: var(--ember-soft); }
 progress::-webkit-progress-value { background: var(--ember-soft); border-radius: 1rem; }
 pre {
   max-width: none; height: 15rem; margin: 0; padding: .8rem; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;

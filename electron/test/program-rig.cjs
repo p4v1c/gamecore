@@ -44,7 +44,7 @@ async function opened(file, args, { platform = 'linux', fetch } = {}) {
     screen: Object.assign(new EventEmitter(), { getPrimaryDisplay: () => ({ bounds: {} }) }) }
   /** What `discord/main.js` gives: docs/architecture/shell.md. */
   const discord = { START: 'https://discord.com/app', isDiscord: (url) => new URL(url).host === 'discord.com',
-    drive: () => () => {}, shareScreen() {}, confine: (guest) => confined.push(guest) }
+    drive: () => () => {}, shareScreen() {}, soundFirst() {}, confine: (guest) => confined.push(guest) }
   const folder = path.join(SHELL, path.dirname(file))
   const replaced = { electron, '../discord/main.js': discord,
     '../fullscreen.js': { keepFullscreen: ({ win }) => kept.push(win) },

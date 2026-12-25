@@ -150,12 +150,30 @@ pub fn inputs_of(
     library: Option<&Path>,
     limit: Duration,
 ) -> Result<Option<PadInputs>> {
-    let ask = |hidapi| -> Result<Option<SdlPad>> {
-        let library = library.map(Path::to_owned);
-        let question = SdlQuestion { version: SdlVersion::Sdl2, library, mappings: None, hidapi, limit };
-        Ok(same_pad(&app.machine.pad_reader.ask_sdl(&question)?, &pad.device))
-    };
-    let Some(seen) = ask(None)? else { return Ok(None) };
+    let seen = ask(app, pad, library, None, limit)?;
+    seen.map_or(Ok(None), |seen| inputs_seen(app, pad, library, limit, &seen))
+}
+
+fn ask(
+    app: &App,
+    pad: &ConnectedPad,
+    library: Option<&Path>,
+    hidapi: Option<bool>,
+    limit: Duration,
+) -> Result<Option<SdlPad>> {
+    let library = library.map(Path::to_owned);
+    let question = SdlQuestion { version: SdlVersion::Sdl2, library, mappings: None, hidapi, limit };
+    Ok(same_pad(&app.machine.pad_reader.ask_sdl(&question)?, &pad.device))
+}
+
+/// `inputs_of`, when that SDL has said already how it sees the pad.
+pub fn inputs_seen(
+    app: &App,
+    pad: &ConnectedPad,
+    library: Option<&Path>,
+    limit: Duration,
+    seen: &SdlPad,
+) -> Result<Option<PadInputs>> {
     let guid = without_checksum(&seen.guid);
     let captures = app.controllers.mappings.captures()?;
     let capture = captures.iter().find_map(|capture| {
@@ -163,7 +181,8 @@ pub fn inputs_of(
     });
     if let Some(line) = capture {
         // The two GUIDs differ when SDL has a driver of its own for this pad, with another order of buttons.
-        let (with, without) = (ask(Some(true))?, ask(Some(false))?);
+        let ask = |hidapi| ask(app, pad, library, Some(hidapi), limit);
+        let (with, without) = (ask(true)?, ask(false)?);
         let is_same = matches!((&with, &without), (Some(with), Some(without)) if with.guid == without.guid);
         if is_same {
             return Ok(PadInputs::read(&seen.guid, InputSource::Owner, &line));

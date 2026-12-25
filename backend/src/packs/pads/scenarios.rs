@@ -15,7 +15,10 @@ use super::{
     },
     generate, release,
 };
-use crate::{controllers::ConnectedPad, foundation::worker::Deadline, server::testing::TestServer};
+use crate::{
+    controllers::ConnectedPad, emulators::testing::pretend_installed, foundation::worker::Deadline,
+    server::testing::TestServer,
+};
 
 pub const LONG: Duration = Duration::from_secs(60);
 
@@ -210,6 +213,8 @@ pub fn replay(name: &str) {
             let steps = NAMES.iter().find(|(known, _)| *known == scenario);
             let (_, steps) = steps.unwrap_or_else(|| panic!("no scenario is named {scenario}"));
             let mut pc = Played::on(name, system);
+            // An emulator with an SDL of its own is asked through it.
+            pretend_installed(&pc.server.app, &pc.pack.id);
             pc.lay(&tests.join("before").join(folder).join(&scenario));
             let said: Vec<_> = steps.iter().flat_map(|step| pc.step(step)).collect();
             let recorded = files_in(&expected);

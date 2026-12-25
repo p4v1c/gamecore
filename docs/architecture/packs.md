@@ -131,6 +131,8 @@ Of the eleven emulators with pads to write and are not RetroArch, only PCSX2 and
 
 - `Settings` has the files under `config.dest`, by their name. One that is not there is `None`, and `write` makes it. All that changed are written together at the end, or none.
 - `Pad` answers what an emulator may want of a pad: `inputs()` for GUID and raw numbers by **its own** SDL2, `seen_by(version)` and `list(version)` for the rest, `pad.sdl_name` and `pad.twin` for those that go by name. Never the answer of another library: they number the same pad otherwise. An error is passed on with `?`: "could not be asked" is not "unknown", and the pad is tried again.
+- `Launch`, for `renumber`, gives the same for every pad at once: `list(version)`, `inputs(pad)`, and `kept(pad)`, the mapping the owner once made by hand.
+- `pads::edit` does the same for other settings, from the `prepare` of a `hooks.rs`.
 - The code runs twice for one pad, first without the lock, then with it on the texts of that moment. SDL is asked in the first and its answers are kept, so a slow one makes no other pad wait.
 - `restore` gets the mapping the owner once made by hand (`config/controller-snapshots/<id>/`, also under the names of the packs this one replaced). It wins over `set_up`, unless the code answers `None`: of no use.
 - `release` takes the player's lines away and leaves the rest: it does not go back to the seed. With it, `can_release` says `true`.

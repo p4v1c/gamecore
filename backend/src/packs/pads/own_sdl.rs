@@ -15,7 +15,7 @@ use crate::{
     App,
     controllers::{
         self, ConnectedPad,
-        inputs::{PadInputs, inputs_of},
+        inputs::{PadInputs, inputs_of, inputs_seen},
     },
     foundation::{Error, errors::Result},
 };
@@ -135,5 +135,21 @@ impl<'a> Launch<'a> {
             log::warn!("{} did not list the pads: {}", self.plan.program.display(), error.words());
         })
         .ok()
+    }
+
+    /// The numbers of the buttons of one pad, as `Pad::inputs`. Every pad is found in the one list: a question
+    /// for each would not fit in the time of a launch.
+    pub fn inputs(&self, pad: &ConnectedPad) -> Result<Option<PadInputs>> {
+        let library = self.sdl.library(SdlVersion::Sdl2)?;
+        let Some(seen) = controllers::same_pad(&self.sdl.list(SdlVersion::Sdl2)?, &pad.device) else {
+            return Ok(None);
+        };
+        inputs_seen(self.sdl.app, pad, Some(&library), self.sdl.limit, &seen)
+    }
+
+    /// The mapping the owner once made by hand for that model, as `PadCode::restore` gets it.
+    pub fn kept(&self, pad: &ConnectedPad) -> Result<Option<String>> {
+        let id = self.plan.pack.as_ref().map(|pack| &pack.id);
+        controllers::kept_mapping(self.sdl.app, id, pad)
     }
 }

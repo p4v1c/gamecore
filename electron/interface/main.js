@@ -36,9 +36,11 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 // Wi-Fi: 2 min 14 of black screen at a start.
 app.commandLine.appendSwitch('no-proxy-server')
 
-/** Windows: a page that is loaded has not drawn yet. Files seen for the first time took it 10 s, and the
- *  window, shown before, was grey meanwhile. */
-const FIRST_PICTURE_MS = 10_000
+/** Windows: a page that is loaded has not drawn yet, and a window shown before is grey. With files seen for
+ *  the first time the picture came 6 s after the page in a VM: this is only for one that never comes. */
+const FIRST_PICTURE_MS = 60_000
+/** Windows: from `ready-to-show` to the picture on the screen. Without it the TV was grey for 0.2 s. */
+const ON_SCREEN_MS = 500
 /** A page replaced by the next one, not a failure. */
 const ERR_ABORTED = -3
 
@@ -85,7 +87,7 @@ function createWindow() {
     if (IS_WINDOWS) win.setOpacity(1)
     else if (!sessionOwnsScreen) win.show()
   }
-  win.once('ready-to-show', reveal)
+  win.once('ready-to-show', () => { if (IS_WINDOWS) setTimeout(reveal, ON_SCREEN_MS); else reveal() })
   // Never a window that is there and cannot be seen.
   if (IS_WINDOWS) win.webContents.once('did-finish-load', () => setTimeout(() => {
     if (win.isDestroyed() || win.getOpacity() > 0) return

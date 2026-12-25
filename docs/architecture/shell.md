@@ -45,7 +45,7 @@ It uses no npm module but Electron, and nothing outside its folder: to ship it, 
 
 `STARTING → WAITING_BACKEND → LOADING_UI → PRESENTABLE → RUNNING`. The boot page covers the TV first, from disk. `GET /api/ready` is asked for as long as it takes: after 20 s the log says `RECOVERING` and it is asked less often. Then the interface replaces the boot page in the same window, and `bootReady` from the page ends the start.
 
-Windows shows the window from the first picture on (`ready-to-show`), and 10 s after the page is loaded whatever happens: loaded is not drawn, and the TV was grey at the first start of new files. Electron promises that event for a hidden window only. A film of an update on Windows shows that it comes for this one too; when it does not, the log says `no first picture`.
+Windows shows the window half a second after its first picture is made (`ready-to-show`), and 60 s after the page is loaded whatever happens: loaded is not drawn, and the TV was grey at the first start of new files, for 7 s when the limit was 10 s. Electron promises that event for a hidden window only. A film of an update on Windows shows that it comes for this one too; when it does not, the log says `no first picture`.
 
 A page that dies, a page that does not load and a window that is gone start this again, three times in ten seconds; the next one ends the shell with code 1. A window made again while a game has the screen stays hidden.
 

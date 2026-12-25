@@ -25,7 +25,7 @@ The grid, the games of a console, pictures and logos, external disks, what a gam
 
 A folder that changed less than two seconds ago is read again: FAT keeps its dates to two seconds. When the names differ from the last list, `media::fetch_ahead` is told. A folder that is not there is an empty list: an unplugged disk is no error. Neither that nor a folder that could not be read is kept, or told to `media`.
 
-`gameCount` is in `GET /systems` only. The counts run apart and are waited for two seconds: a disk that sleeps costs the number, never the grid. Lists of games run in the family of workers `games`, the grid and its pictures in `library`: three folders that hang leave the grid and its logos. The lists of the other consoles then answer 503 too. `GET /games?systems=all` gives the games of every console with their `system_id`, so that a search asks one question.
+`gameCount` is in `GET /systems` only. The counts run apart and are waited for two seconds: a disk that sleeps costs the number, never the grid. The counts are those of the lists above, never the ones of the last scan as they were: a game sent from a phone would be missing from the home. Lists of games run in the family of workers `games`, the grid and its pictures in `library`: three folders that hang leave the grid and its logos. The lists of the other consoles then answer 503 too. `GET /games?systems=all` gives the games of every console with their `system_id`, so that a search asks one question.
 
 Budgets, warm: `GET /systems` 5 ms, every game of 2000 in 20 ms. `games/list.rs` tests with three times the margin the second, and of the first only the counting of the lists: its pictures and the route itself are not timed.
 

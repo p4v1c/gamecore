@@ -28,7 +28,7 @@ const ELSEWHERE: Rect = Rect { x: 50, y: 60, w: 800, h: 600 };
 /// One game whose windows and focus follow the time that was waited.
 struct InventedDesk {
     /// How many windows there are after this many milliseconds.
-    windows: fn(u64) -> usize,
+    windows: Box<dyn Fn(u64) -> usize>,
     is_active: fn(u64) -> bool,
     now: Cell<u64>,
     place: Cell<Rect>,
@@ -36,9 +36,15 @@ struct InventedDesk {
 }
 
 impl InventedDesk {
-    fn new(windows: fn(u64) -> usize) -> Self {
+    fn new(windows: impl Fn(u64) -> usize + 'static) -> Self {
         let place = Cell::new(ELSEWHERE);
-        Self { windows, is_active: |_| true, now: Cell::default(), place, asked: RefCell::default() }
+        Self {
+            windows: Box::new(windows),
+            is_active: |_| true,
+            now: Cell::default(),
+            place,
+            asked: RefCell::default(),
+        }
     }
 
     fn note(&self, what: impl Into<String>) {
@@ -170,12 +176,22 @@ fn a_game_with_several_windows_is_never_moved() {
     assert!(desk.asked.borrow().is_empty());
 }
 
+// spec 05 R72: RetroArch opens a second window for 150 to 450 ms at its start, and the bezel was lost for good.
+#[test]
+fn a_second_window_that_only_passes_takes_no_bezel_away() {
+    for opens in (0..4000).step_by(50) {
+        let is_open = move |now| (opens..opens + 450).contains(&now);
+        let desk = InventedDesk::new(move |now| if now < 8000 { 1 + usize::from(is_open(now)) } else { 0 });
+        assert_eq!(run(&desk, &watch()), (BezelEnd::WindowGone, vec![BezelEvent::Ready]), "at {opens}");
+    }
+}
+
 // spec 05 R72
 #[test]
 fn the_bezel_steps_aside_when_the_game_opens_another_window() {
     let desk = InventedDesk::new(|now| if now < 4000 { 1 } else { 2 });
     assert_eq!(run(&desk, &watch()), (BezelEnd::SeveralWindows, vec![BezelEvent::Ready]));
-    assert!(desk.now.get() < 5000 + 100);
+    assert!(desk.now.get() < 6000 + 200);
 }
 
 fn on_a_desktop(is_active: fn(u64) -> bool, is_console: bool) -> (Vec<BezelEvent>, Vec<String>) {

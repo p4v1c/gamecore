@@ -36,8 +36,9 @@ const HELP: &str = "usage: gamecore-setup <command>
   mode <console|application>  how GameCore starts, on a PC that has it
   wizard                      the same questions on the screen, with a pad
   addon <install|remove|update|list|auth-reset> [name] [--json]
-  move-data --to <folder> [--from <folder>] [--copy]
-                              copy the games of an old install out of the program folder
+  move-data --to <folder> [--from <folder>] [--copy] [USER_NAME=<account>]
+                              copy the games of an old install out of the program folder.
+                              USER_NAME: for root, on a PC that has no GameCore any more
   update [--force]            fetch the newest release and install it
   rollback                    go back to the version before
   check-password              0 when the password in GAMECORE_LOGON_PASSWORD opens the session, 2 when not
@@ -114,9 +115,9 @@ fn dispatch(system: &Arc<dyn SystemSetup>, name: &str, rest: &[String]) -> Resul
                 .option("--from")?
                 .map_or_else(|| fetch::installed(&**system).map(|s| s.root), |from| Ok(from.into()))?;
             let is_real = rest.flag("--copy");
-            rest.end()?;
+            let given = key_values(&mut rest)?;
             let record = crate::record::Record::open(&system.state_dir())?;
-            let settings = Settings::resolve(&conf::Values::new(), &record, &system.facts())?.0;
+            let settings = Settings::resolve(&given, &record, &system.facts())?.0;
             // Run by the player, what is copied is the player's already.
             let give = |folder: &Path| {
                 if system.is_administrator() { system.give_to_player(&settings, folder) } else { Ok(()) }
@@ -188,15 +189,7 @@ fn install_request(rest: &mut Arguments) -> Result<Request> {
     };
     let only = rest.option("--only")?.map(|names| names.split(',').map(str::to_owned).collect());
     let is_dry_run = rest.flag("--dry-run");
-    for argument in std::mem::take(&mut rest.0) {
-        let Some((key, value)) = argument.split_once('=') else { bail!("'{argument}' is not KEY=value") };
-        if SECRETS.contains(&key) {
-            bail!(
-                "{key} on a command line is seen by every account of this PC: write it in a file for --conf"
-            );
-        }
-        given.insert(key.to_owned(), value.to_owned());
-    }
+    given.extend(key_values(rest)?);
     Ok(Request {
         given,
         web_password: secret(WEB_PASSWORD),
@@ -206,6 +199,21 @@ fn install_request(rest: &mut Arguments) -> Result<Request> {
         is_dry_run,
         starts_later: None,
     })
+}
+
+/// What is left on the command line: settings, as in the file of `--conf`.
+fn key_values(rest: &mut Arguments) -> Result<conf::Values> {
+    let mut given = conf::Values::new();
+    for argument in std::mem::take(&mut rest.0) {
+        let Some((key, value)) = argument.split_once('=') else { bail!("'{argument}' is not KEY=value") };
+        if SECRETS.contains(&key) {
+            bail!(
+                "{key} on a command line is seen by every account of this PC: write it in a file for --conf"
+            );
+        }
+        given.insert(key.to_owned(), value.to_owned());
+    }
+    Ok(given)
 }
 
 /// Absent is not empty: an account may have no password.
@@ -348,6 +356,14 @@ mod tests {
             let refused = install_request(&mut arguments(&format!("{key}=x"))).unwrap_err();
             assert!(refused.to_string().contains("--conf"), "{key}");
         }
+    }
+
+    /// Root on a PC that has no GameCore any more: nothing else says who plays.
+    #[test]
+    fn move_data_takes_the_account_and_no_word_nobody_expects() {
+        let given = key_values(&mut arguments("USER_NAME=sam")).unwrap();
+        assert_eq!(given["USER_NAME"], "sam");
+        assert!(key_values(&mut arguments("--cpoy")).is_err());
     }
 
     // spec 11 R18

@@ -137,6 +137,7 @@ fn a_hook_has_the_rights_of_the_player_unless_it_brings_a_system_service() {
 
 // The hooks run as the player: a repository root had fetched refused them, and every addon was lost.
 #[test]
+#[cfg_attr(windows, ignore = "`/bin/bash` is a full path on Linux only")]
 fn what_root_fetches_is_the_player_s_before_a_hook_runs() {
     let pc = pc(Os::Linux);
     pc.addon("rom-manager", GOOD);

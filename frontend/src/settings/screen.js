@@ -207,9 +207,11 @@ export const createSettings = (sdk, ownPages = {}, parts = {}) => {
         })
         .catch(() => {})
       api.sysinfo().then((si) => put('system', versionLabel(si.version))).catch(() => {})
-      api.profiles.list()
+      const player = () => api.profiles.list()
         .then((s) => { const p = s.profiles.find((x) => x.id === s.active); put('profiles', p && p.name) })
         .catch(() => {})
+      player()
+      const offProfiles = sdk.system.onWsEvent('profiles:changed', player)
       const discord = (d) => {
         keep('discord', d)
         put('discord', !d.enabled ? 'Off' : d.signed_in ? 'Connected' : 'Not connected')
@@ -239,7 +241,7 @@ export const createSettings = (sdk, ownPages = {}, parts = {}) => {
         .then((a) => { if (!a.enabled) { isAutoOff = true; put('controllers', 'Auto setup off') } })
         .catch(() => {})
 
-      return () => { alive = false; offDiscord(); offCatalog(); offPads.forEach((off) => off()) }
+      return () => { alive = false; offProfiles(); offDiscord(); offCatalog(); offPads.forEach((off) => off()) }
     }, [])
 
     const list = CATS

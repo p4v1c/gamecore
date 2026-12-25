@@ -62,7 +62,8 @@ async fn the_first_read_makes_one_unnamed_profile_and_keeps_it() {
 fn the_first_reads_of_a_new_box_may_come_at_once() {
     for _ in 0..20 {
         let server = TestServer::start();
-        assert!(!server.app.paths.profiles().exists());
+        // The server makes it at its start; whoever deletes it is served all the same.
+        fs::remove_dir(server.app.paths.profiles()).unwrap();
         let gate = std::sync::Barrier::new(8);
         let read = || {
             gate.wait();

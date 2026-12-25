@@ -151,7 +151,8 @@ impl Part {
         let is_there = |file: &String| {
             if *file == self.entry { self.is_present(root) } else { folder.join(file).is_file() }
         };
-        Ok(files.into_iter().filter(|file| !is_there(file)).map(|file| folder.join(file)).collect())
+        let is_gone = |file: &&String| **file != builds::RETROARCH_DELETES && !is_there(file);
+        Ok(files.into_iter().filter(is_gone).map(|file| folder.join(file)).collect())
     }
 
     /// Downloads, unpacks and puts in place. Gives the build that is there now.

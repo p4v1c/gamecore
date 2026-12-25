@@ -63,7 +63,7 @@ Never a bezel for an application, nor for the settings window of an emulator, wh
 ## The window
 
 - **Full screen, not moved.** Placed on the whole screen as an ordinary window, KWin keeps it off its panel: 1280x756 on 800 lines, and the panel shows through the hole. A `window_rect` that does not start at 0,0 is a place of the player's own, and the window is then put there without decorations.
-- **Several windows: hands off**, before the first move and once a second after. A Wii U game with its second screen is a layout made by the pack.
+- **Several windows: hands off**, before the first move and once a second after, once they have lasted a second: RetroArch opens a second one for half a second at its start. A Wii U game with its second screen is a layout made by the pack.
 - **Dialogs do not count, nor the windows of a suspended game.** Two consoles may be played by one emulator.
 - **On a desktop** (`GAMECORE_CONSOLE_MODE=0`) the bezel leaves with the focus, after 300 ms. A console does not look: while a Wayland window is active, KWin names a helper without a class.
 - **Read under the bezel.** The window is redirected by the Composite extension while samples are taken, or the picture would show the bezel.

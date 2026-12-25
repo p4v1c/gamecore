@@ -22,6 +22,8 @@ const TAP = [
   node(2, { 'node.name': 'gamecore-share', 'media.class': 'Audio/Source' }), port(21, 2, 'output', 'FL'),
 ]
 const DISCORD = new Set([500, 501])
+/** The false tools are shell scripts, and /proc says whether one lives: elsewhere the wait would never end. */
+const WITH_TOOLS = { timeout: 20000, skip: process.platform !== 'linux' }
 
 // spec 09 R80
 test('every program that plays is heard, except Discord itself', () => {
@@ -94,7 +96,7 @@ function fakeTools(t) {
 const until = async (what) => { while (!what()) await new Promise((done) => setTimeout(done, 5)) }
 
 // spec 09 R81
-test('sharing again just before the input goes keeps it', { timeout: 20000 }, async (t) => {
+test('sharing again just before the input goes keeps it', WITH_TOOLS, async (t) => {
   const { PATH, looks, asked, alive } = fakeTools(t)
   const before = process.env.PATH
   process.env.PATH = PATH
@@ -110,7 +112,7 @@ test('sharing again just before the input goes keeps it', { timeout: 20000 }, as
 })
 
 // spec 09 R81
-test('the input does not outlive a Discord that was killed', { timeout: 20000 }, async (t) => {
+test('the input does not outlive a Discord that was killed', WITH_TOOLS, async (t) => {
   const { PATH, alive } = fakeTools(t)
   const code = `require(${JSON.stringify(path.join(__dirname, '../pipewire-sound.js'))}).shareSound(() => [])()`
   const discord = spawn(process.execPath, ['-e', code], { env: { ...process.env, PATH }, stdio: 'ignore' })

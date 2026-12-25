@@ -1,0 +1,186 @@
+{
+  "id": "naomi",
+  "kind": "emulator",
+  "label": "Sega Naomi",
+  "emulatorName": "RetroArch / flycast",
+  "platform": "Naomi",
+  "family": "Sega",
+  "color": "#00838f",
+  "order": 30,
+  "launch": {
+    "kind": "retroarch",
+    "config": "naomi.cfg",
+    "savesOnClose": true
+  },
+  "roms": {
+    "dir": "emu/naomi",
+    "extensions": [
+      "*.zip",
+      "*.7z"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 2,
+    "order": 30,
+    "strategy": "retroarch",
+    "target": "naomi.cfg",
+    "seedMustNotContain": [
+      "^input_player[1-4]_.*(?:_btn|_axis|joypad_index)\\s*="
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Sega Naomi",
+      "Sega Naomi 2",
+      "Arcade"
+    ],
+    "libretro": [
+      "Sega - Naomi"
+    ],
+    "mediaAlias": [
+      "naomi"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "naomi.cfg",
+        "key": "savefile_directory",
+        "value": "@SAVES@/saves",
+        "quote": true
+      },
+      {
+        "config": "naomi.cfg",
+        "key": "savestate_directory",
+        "value": "@SAVES@/states",
+        "quote": true
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner."
+  },
+  "linux": {
+    "install": {
+      "provider": "pacman",
+      "packages": [
+        "retroarch",
+        "libretro-flycast"
+      ]
+    },
+    "launch": {
+      "core": "/usr/lib/libretro/flycast_libretro.so",
+      "formerArgs": [
+        "'@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py' --config '@HOME@/.config/gamecore-retroarch/naomi.cfg' --core /usr/lib/libretro/flycast_libretro.so --"
+      ]
+    },
+    "config": {
+      "dest": "@HOME@/.config/gamecore-retroarch"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "retroarch",
+          "RetroArch"
+        ]
+      },
+      "asset": "naomi.png"
+    },
+    "bios": {
+      "dir": "@HOME@/.config/gamecore-retroarch/system",
+      "files": [
+        {
+          "file": "dc/naomi.zip",
+          "required": false,
+          "note": "External NAOMI BIOS archive for split/merged sets; non-merged game archives may embed the required BIOS, so GameCore must not block launch when this file is absent."
+        },
+        {
+          "file": "dc/hod2bios.zip",
+          "required": false,
+          "note": "Per-title NAOMI BIOS used by The House of the Dead 2 variants when the required BIOS ROM is not embedded in the game archive."
+        },
+        {
+          "file": "dc/f355dlx.zip",
+          "required": false,
+          "note": "Per-title NAOMI BIOS used by Ferrari F355 Challenge Deluxe variants when the required BIOS ROM is not embedded in the game archive."
+        },
+        {
+          "file": "dc/f355bios.zip",
+          "required": false,
+          "note": "Per-title NAOMI BIOS used by Ferrari F355 Challenge twin/deluxe variants when the required BIOS ROM is not embedded in the game archive."
+        },
+        {
+          "file": "dc/airlbios.zip",
+          "required": false,
+          "note": "Per-title NAOMI BIOS used by Airline Pilots Deluxe variants when the required BIOS ROM is not embedded in the game archive."
+        },
+        {
+          "file": "dc/naomi2.zip",
+          "required": false,
+          "note": "NAOMI 2 BIOS archive, for NAOMI 2 games whose own archive does not hold it."
+        },
+        {
+          "file": "dc/segasp.zip",
+          "required": false,
+          "note": "Sega System SP BIOS archive, for System SP games whose own archive does not hold it."
+        }
+      ]
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "retroarch",
+      "core": "flycast"
+    },
+    "launch": {
+      "core": "@EMULATORS@/retroarch/cores/flycast_libretro.dll",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" --config \"@EMULATORS@/retroarch/gamecore/naomi.cfg\" --core \"@EMULATORS@/retroarch/cores/flycast_libretro.dll\" --"
+      ]
+    },
+    "config": {
+      "dest": "@EMULATORS@/retroarch/gamecore"
+    },
+    "bios": {
+      "dir": "@EMULATORS@/retroarch/system",
+      "files": [
+        {
+          "file": "dc/naomi.zip",
+          "required": false,
+          "note": "NAOMI BIOS set. Needed unless the game's own archive holds it."
+        },
+        {
+          "file": "dc/hod2bios.zip",
+          "required": false,
+          "note": "BIOS of The House of the Dead 2. Needed unless the game's own archive holds it."
+        },
+        {
+          "file": "dc/f355dlx.zip",
+          "required": false,
+          "note": "BIOS of Ferrari F355 Challenge Deluxe. Needed unless the game's own archive holds it."
+        },
+        {
+          "file": "dc/f355bios.zip",
+          "required": false,
+          "note": "BIOS of Ferrari F355 Challenge, twin and deluxe. Needed unless the game's own archive holds it."
+        },
+        {
+          "file": "dc/airlbios.zip",
+          "required": false,
+          "note": "BIOS of Airline Pilots Deluxe. Needed unless the game's own archive holds it."
+        },
+        {
+          "file": "dc/naomi2.zip",
+          "required": false,
+          "note": "NAOMI 2 BIOS archive, for NAOMI 2 games whose own archive does not hold it."
+        },
+        {
+          "file": "dc/segasp.zip",
+          "required": false,
+          "note": "Sega System SP BIOS archive, for System SP games whose own archive does not hold it."
+        }
+      ]
+    }
+  }
+}

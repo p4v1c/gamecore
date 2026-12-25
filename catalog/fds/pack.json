@@ -1,0 +1,120 @@
+{
+  "id": "fds",
+  "kind": "emulator",
+  "label": "Family Computer Disk System",
+  "emulatorName": "RetroArch / mesen",
+  "platform": "FDS",
+  "family": "Nintendo",
+  "color": "#c62828",
+  "order": 21,
+  "launch": {
+    "kind": "retroarch",
+    "config": "fds.cfg",
+    "savesOnClose": true
+  },
+  "roms": {
+    "dir": "emu/fds",
+    "extensions": [
+      "*.fds"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 2,
+    "order": 21,
+    "strategy": "retroarch",
+    "target": "fds.cfg",
+    "seedMustNotContain": [
+      "^input_player[1-4]_.*(?:_btn|_axis|joypad_index)\\s*="
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo Famicom Disk System",
+      "Nintendo Entertainment System"
+    ],
+    "libretro": [
+      "Nintendo - Family Computer Disk System"
+    ],
+    "mediaAlias": [
+      "fds"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "fds.cfg",
+        "key": "savefile_directory",
+        "value": "@SAVES@/saves",
+        "quote": true
+      },
+      {
+        "config": "fds.cfg",
+        "key": "savestate_directory",
+        "value": "@SAVES@/states",
+        "quote": true
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner."
+  },
+  "bios": {
+    "files": [
+      {
+        "file": "disksys.rom",
+        "required": true,
+        "note": "Family Computer Disk System BIOS required by the Mesen core.",
+        "md5": "ca30b50f880eb660a320674ed365ef7a"
+      }
+    ]
+  },
+  "linux": {
+    "install": {
+      "provider": "pacman",
+      "packages": [
+        "retroarch",
+        "libretro-mesen"
+      ]
+    },
+    "launch": {
+      "core": "/usr/lib/libretro/mesen_libretro.so",
+      "formerArgs": [
+        "'@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py' --config '@HOME@/.config/gamecore-retroarch/fds.cfg' --core /usr/lib/libretro/mesen_libretro.so --"
+      ]
+    },
+    "config": {
+      "dest": "@HOME@/.config/gamecore-retroarch"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "retroarch",
+          "RetroArch"
+        ]
+      },
+      "asset": "fds.png"
+    },
+    "bios": {
+      "dir": "@HOME@/.config/gamecore-retroarch/system"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "retroarch",
+      "core": "mesen"
+    },
+    "launch": {
+      "core": "@EMULATORS@/retroarch/cores/mesen_libretro.dll",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" --config \"@EMULATORS@/retroarch/gamecore/fds.cfg\" --core \"@EMULATORS@/retroarch/cores/mesen_libretro.dll\" --"
+      ]
+    },
+    "config": {
+      "dest": "@EMULATORS@/retroarch/gamecore"
+    },
+    "bios": {
+      "dir": "@EMULATORS@/retroarch/system"
+    }
+  }
+}

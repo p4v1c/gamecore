@@ -1,0 +1,138 @@
+{
+  "id": "megacd",
+  "kind": "emulator",
+  "label": "Sega Mega-CD / Sega CD",
+  "emulatorName": "RetroArch / genesis-plus-gx",
+  "platform": "Mega-CD",
+  "family": "Sega",
+  "color": "#455a64",
+  "order": 26,
+  "launch": {
+    "kind": "retroarch",
+    "config": "megacd.cfg",
+    "savesOnClose": true
+  },
+  "roms": {
+    "dir": "emu/megacd",
+    "extensions": [
+      "*.cue",
+      "*.iso",
+      "*.chd",
+      "*.m3u"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 2,
+    "order": 26,
+    "strategy": "retroarch",
+    "target": "megacd.cfg",
+    "seedMustNotContain": [
+      "^input_player[1-4]_.*(?:_btn|_axis|joypad_index)\\s*="
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Sega CD"
+    ],
+    "libretro": [
+      "Sega - Mega-CD - Sega CD"
+    ],
+    "mediaAlias": [
+      "mega-cd",
+      "sega cd"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "megacd.cfg",
+        "key": "savefile_directory",
+        "value": "@SAVES@/saves",
+        "quote": true
+      },
+      {
+        "config": "megacd.cfg",
+        "key": "savestate_directory",
+        "value": "@SAVES@/states",
+        "quote": true
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner."
+  },
+  "bios": {
+    "files": [
+      {
+        "file": "bios_CD_E.bin",
+        "md5": "e66fa1dc5820d254611fdcdba0662372",
+        "required": false,
+        "note": "Mega-CD Europe BIOS; needed for European Mega-CD content."
+      },
+      {
+        "file": "bios_CD_U.bin",
+        "md5": [
+          "2efd74e3232ff260e371b99f84024f7f",
+          "854b9150240a198070150e4566ae1290"
+        ],
+        "required": false,
+        "note": "Sega CD USA BIOS; needed for North-American Sega CD content."
+      },
+      {
+        "file": "bios_CD_J.bin",
+        "md5": "278a9397d192149e84e820ac621a8edd",
+        "required": false,
+        "note": "Mega-CD Japan BIOS; needed for Japanese Mega-CD content."
+      }
+    ]
+  },
+  "linux": {
+    "install": {
+      "provider": "pacman",
+      "packages": [
+        "retroarch",
+        "libretro-genesis-plus-gx"
+      ]
+    },
+    "launch": {
+      "core": "/usr/lib/libretro/genesis_plus_gx_libretro.so",
+      "formerArgs": [
+        "'@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py' --config '@HOME@/.config/gamecore-retroarch/megacd.cfg' --core /usr/lib/libretro/genesis_plus_gx_libretro.so --"
+      ]
+    },
+    "config": {
+      "dest": "@HOME@/.config/gamecore-retroarch"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "retroarch",
+          "RetroArch"
+        ]
+      },
+      "asset": "megacd.png"
+    },
+    "bios": {
+      "dir": "@HOME@/.config/gamecore-retroarch/system"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "retroarch",
+      "core": "genesis_plus_gx"
+    },
+    "launch": {
+      "core": "@EMULATORS@/retroarch/cores/genesis_plus_gx_libretro.dll",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" --config \"@EMULATORS@/retroarch/gamecore/megacd.cfg\" --core \"@EMULATORS@/retroarch/cores/genesis_plus_gx_libretro.dll\" --"
+      ]
+    },
+    "config": {
+      "dest": "@EMULATORS@/retroarch/gamecore"
+    },
+    "bios": {
+      "dir": "@EMULATORS@/retroarch/system"
+    }
+  }
+}

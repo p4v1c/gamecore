@@ -66,9 +66,14 @@ struct Nes {
 
 impl Nes {
     fn on(system: Os) -> Self {
+        Self::or("nes", system)
+    }
+
+    /// Another console of RetroArch.
+    fn or(console: &str, system: Os) -> Self {
         let server = shipped(system);
-        write_seed(&server.app, &id("nes"), &[]).unwrap();
-        let pack = pack(&server.app, &id("nes")).unwrap();
+        write_seed(&server.app, &id(console), &[]).unwrap();
+        let pack = pack(&server.app, &id(console)).unwrap();
         let file = target(&server.app, &pack).unwrap();
         let nes = Self { server, pack, file };
         nes.sdl_lists(&json!([seen(DUALSENSE, "a:b0,")]));
@@ -116,22 +121,28 @@ fn a_pad_whose_buttons_nobody_knows_is_not_guessed() {
     drop(asked);
 }
 
+/// One console for each number of players: the lines of the others differ in nothing else.
+const RECORDED: [&str; 3] = ["pcengine", "nes", "dreamcast"];
+
 // spec 07 R53
 #[test]
 fn the_twenty_scenarios_give_the_bytes_of_the_present_editions() {
-    for (system, folder) in [(Os::Linux, "linux"), (Os::Windows, "windows")] {
-        let fixtures = catalog().join("nes/tests/fixtures").join(folder);
-        assert_eq!(fs::read_dir(&fixtures).unwrap().count(), SCENARIOS.len());
-        for (name, steps) in &SCENARIOS {
-            let nes = Nes::on(system);
-            for step in *steps {
-                match step {
-                    Set(player) => drop(nes.set(*player)),
-                    Free(player) => drop(nes.free(*player)),
+    for console in RECORDED {
+        for (system, folder) in [(Os::Linux, "linux"), (Os::Windows, "windows")] {
+            let fixtures = catalog().join(console).join("tests/fixtures").join(folder);
+            assert_eq!(fs::read_dir(&fixtures).unwrap().count(), SCENARIOS.len());
+            for (name, steps) in &SCENARIOS {
+                let pc = Nes::or(console, system);
+                for step in *steps {
+                    match step {
+                        Set(player) => drop(pc.set(*player)),
+                        Free(player) => drop(pc.free(*player)),
+                    }
                 }
+                let expected =
+                    fs::read_to_string(fixtures.join(name).join(format!("{console}.cfg"))).unwrap();
+                assert_eq!(pc.text(), expected, "{console}/{folder}/{name}");
             }
-            let expected = fs::read_to_string(fixtures.join(name).join("nes.cfg")).unwrap();
-            assert_eq!(nes.text(), expected, "{folder}/{name}");
         }
     }
 }

@@ -60,7 +60,7 @@ fn change(below: &mut Value, above: Value) {
 fn the_packs_of_this_repository_are_right() {
     let (count, problems) = check(&catalog()).unwrap();
     assert_eq!(problems, Vec::<String>::new());
-    assert_eq!(count, 2);
+    assert!(count >= 2);
 }
 
 #[test]

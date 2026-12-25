@@ -1,0 +1,104 @@
+{
+  "id": "mastersystem",
+  "kind": "emulator",
+  "label": "Sega Master System",
+  "emulatorName": "RetroArch / genesis-plus-gx",
+  "platform": "Master System",
+  "family": "Sega",
+  "color": "#1565c0",
+  "order": 22,
+  "launch": {
+    "kind": "retroarch",
+    "config": "mastersystem.cfg",
+    "savesOnClose": true
+  },
+  "roms": {
+    "dir": "emu/mastersystem",
+    "extensions": [
+      "*.sms",
+      "*.bms"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 2,
+    "order": 22,
+    "strategy": "retroarch",
+    "target": "mastersystem.cfg",
+    "seedMustNotContain": [
+      "^input_player[1-4]_.*(?:_btn|_axis|joypad_index)\\s*="
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Sega Master System"
+    ],
+    "libretro": [
+      "Sega - Master System - Mark III"
+    ],
+    "mediaAlias": [
+      "master system"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "mastersystem.cfg",
+        "key": "savefile_directory",
+        "value": "@SAVES@/saves",
+        "quote": true
+      },
+      {
+        "config": "mastersystem.cfg",
+        "key": "savestate_directory",
+        "value": "@SAVES@/states",
+        "quote": true
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner."
+  },
+  "linux": {
+    "install": {
+      "provider": "pacman",
+      "packages": [
+        "retroarch",
+        "libretro-genesis-plus-gx"
+      ]
+    },
+    "launch": {
+      "core": "/usr/lib/libretro/genesis_plus_gx_libretro.so",
+      "formerArgs": [
+        "'@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py' --config '@HOME@/.config/gamecore-retroarch/mastersystem.cfg' --core /usr/lib/libretro/genesis_plus_gx_libretro.so --"
+      ]
+    },
+    "config": {
+      "dest": "@HOME@/.config/gamecore-retroarch"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "retroarch",
+          "RetroArch"
+        ]
+      },
+      "asset": "mastersystem.png"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "retroarch",
+      "core": "genesis_plus_gx"
+    },
+    "launch": {
+      "core": "@EMULATORS@/retroarch/cores/genesis_plus_gx_libretro.dll",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" --config \"@EMULATORS@/retroarch/gamecore/mastersystem.cfg\" --core \"@EMULATORS@/retroarch/cores/genesis_plus_gx_libretro.dll\" --"
+      ]
+    },
+    "config": {
+      "dest": "@EMULATORS@/retroarch/gamecore"
+    }
+  }
+}

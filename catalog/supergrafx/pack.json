@@ -1,0 +1,104 @@
+{
+  "id": "supergrafx",
+  "kind": "emulator",
+  "label": "NEC PC Engine SuperGrafx",
+  "emulatorName": "RetroArch / beetle-pce",
+  "platform": "SuperGrafx",
+  "family": "NEC",
+  "color": "#6d4c41",
+  "order": 35,
+  "launch": {
+    "kind": "retroarch",
+    "config": "supergrafx.cfg",
+    "savesOnClose": true
+  },
+  "roms": {
+    "dir": "emu/supergrafx",
+    "extensions": [
+      "*.sgx"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 1,
+    "order": 35,
+    "strategy": "retroarch",
+    "target": "supergrafx.cfg",
+    "seedMustNotContain": [
+      "^input_player[1-4]_.*(?:_btn|_axis|joypad_index)\\s*="
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "PC Engine SuperGrafx",
+      "NEC TurboGrafx-16"
+    ],
+    "libretro": [
+      "NEC - PC Engine SuperGrafx"
+    ],
+    "mediaAlias": [
+      "supergrafx"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "supergrafx.cfg",
+        "key": "savefile_directory",
+        "value": "@SAVES@/saves",
+        "quote": true
+      },
+      {
+        "config": "supergrafx.cfg",
+        "key": "savestate_directory",
+        "value": "@SAVES@/states",
+        "quote": true
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner."
+  },
+  "linux": {
+    "install": {
+      "provider": "pacman",
+      "packages": [
+        "retroarch",
+        "libretro-beetle-pce"
+      ]
+    },
+    "launch": {
+      "core": "/usr/lib/libretro/mednafen_pce_libretro.so",
+      "formerArgs": [
+        "'@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py' --config '@HOME@/.config/gamecore-retroarch/supergrafx.cfg' --core /usr/lib/libretro/mednafen_pce_libretro.so --"
+      ]
+    },
+    "config": {
+      "dest": "@HOME@/.config/gamecore-retroarch"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "retroarch",
+          "RetroArch"
+        ]
+      },
+      "asset": "supergrafx.png"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "retroarch",
+      "core": "mednafen_pce"
+    },
+    "launch": {
+      "core": "@EMULATORS@/retroarch/cores/mednafen_pce_libretro.dll",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" --config \"@EMULATORS@/retroarch/gamecore/supergrafx.cfg\" --core \"@EMULATORS@/retroarch/cores/mednafen_pce_libretro.dll\" --"
+      ]
+    },
+    "config": {
+      "dest": "@EMULATORS@/retroarch/gamecore"
+    }
+  }
+}

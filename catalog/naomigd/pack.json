@@ -1,0 +1,126 @@
+{
+  "id": "naomigd",
+  "kind": "emulator",
+  "label": "Sega Naomi GD-ROM",
+  "emulatorName": "RetroArch / flycast",
+  "platform": "Naomi GD-ROM",
+  "family": "Sega",
+  "color": "#00695c",
+  "order": 31,
+  "launch": {
+    "kind": "retroarch",
+    "config": "naomigd.cfg",
+    "savesOnClose": true
+  },
+  "roms": {
+    "dir": "emu/naomigd",
+    "extensions": [
+      "*.zip",
+      "*.7z"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 2,
+    "order": 31,
+    "strategy": "retroarch",
+    "target": "naomigd.cfg",
+    "seedMustNotContain": [
+      "^input_player[1-4]_.*(?:_btn|_axis|joypad_index)\\s*="
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Sega Naomi",
+      "Sega Naomi 2",
+      "Arcade"
+    ],
+    "libretro": [
+      "Sega - Naomi"
+    ],
+    "mediaAlias": [
+      "naomi gd-rom"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "naomigd.cfg",
+        "key": "savefile_directory",
+        "value": "@SAVES@/saves",
+        "quote": true
+      },
+      {
+        "config": "naomigd.cfg",
+        "key": "savestate_directory",
+        "value": "@SAVES@/states",
+        "quote": true
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner."
+  },
+  "linux": {
+    "install": {
+      "provider": "pacman",
+      "packages": [
+        "retroarch",
+        "libretro-flycast"
+      ]
+    },
+    "launch": {
+      "core": "/usr/lib/libretro/flycast_libretro.so",
+      "formerArgs": [
+        "'@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py' --config '@HOME@/.config/gamecore-retroarch/naomigd.cfg' --core /usr/lib/libretro/flycast_libretro.so --"
+      ]
+    },
+    "config": {
+      "dest": "@HOME@/.config/gamecore-retroarch"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "retroarch",
+          "RetroArch"
+        ]
+      },
+      "asset": "naomigd.png"
+    },
+    "bios": {
+      "dir": "@HOME@/.config/gamecore-retroarch/system",
+      "files": [
+        {
+          "file": "dc/naomigd.zip",
+          "required": false,
+          "note": "External NAOMI GD-ROM BIOS archive; Flycast can also load the required BIOS ROM from a non-merged game or parent archive, so absence must not hard-block launch."
+        }
+      ]
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "retroarch",
+      "core": "flycast"
+    },
+    "launch": {
+      "core": "@EMULATORS@/retroarch/cores/flycast_libretro.dll",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" --config \"@EMULATORS@/retroarch/gamecore/naomigd.cfg\" --core \"@EMULATORS@/retroarch/cores/flycast_libretro.dll\" --"
+      ]
+    },
+    "config": {
+      "dest": "@EMULATORS@/retroarch/gamecore"
+    },
+    "bios": {
+      "dir": "@EMULATORS@/retroarch/system",
+      "files": [
+        {
+          "file": "dc/naomigd.zip",
+          "required": false,
+          "note": "NAOMI GD-ROM BIOS set. Needed unless the game's own archive holds it."
+        }
+      ]
+    }
+  }
+}

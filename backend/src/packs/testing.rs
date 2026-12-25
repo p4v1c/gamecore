@@ -12,7 +12,7 @@ pub fn catalog() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../catalog").canonicalize().unwrap()
 }
 
-/// `nes` and `ppsspp`, as they are shipped.
+/// Every pack, as it is shipped.
 pub fn shipped(system: Os) -> TestServer {
     let server = TestServer::on(system);
     platform::files::link_dir(&server.app.paths.shipped_packs(), &catalog()).unwrap();

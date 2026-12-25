@@ -1,0 +1,109 @@
+{
+  "id": "megadrive",
+  "kind": "emulator",
+  "label": "Sega Mega Drive / Genesis",
+  "emulatorName": "RetroArch / genesis-plus-gx",
+  "platform": "Mega Drive",
+  "family": "Sega",
+  "color": "#212121",
+  "order": 25,
+  "launch": {
+    "kind": "retroarch",
+    "config": "megadrive.cfg",
+    "savesOnClose": true
+  },
+  "roms": {
+    "dir": "emu/megadrive",
+    "extensions": [
+      "*.md",
+      "*.mdx",
+      "*.smd",
+      "*.gen",
+      "*.68k",
+      "*.bin"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 2,
+    "order": 25,
+    "strategy": "retroarch",
+    "target": "megadrive.cfg",
+    "seedMustNotContain": [
+      "^input_player[1-4]_.*(?:_btn|_axis|joypad_index)\\s*="
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Sega Genesis"
+    ],
+    "libretro": [
+      "Sega - Mega Drive - Genesis"
+    ],
+    "mediaAlias": [
+      "megadrive",
+      "genesis"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "megadrive.cfg",
+        "key": "savefile_directory",
+        "value": "@SAVES@/saves",
+        "quote": true
+      },
+      {
+        "config": "megadrive.cfg",
+        "key": "savestate_directory",
+        "value": "@SAVES@/states",
+        "quote": true
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner."
+  },
+  "linux": {
+    "install": {
+      "provider": "pacman",
+      "packages": [
+        "retroarch",
+        "libretro-genesis-plus-gx"
+      ]
+    },
+    "launch": {
+      "core": "/usr/lib/libretro/genesis_plus_gx_libretro.so",
+      "formerArgs": [
+        "'@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py' --config '@HOME@/.config/gamecore-retroarch/megadrive.cfg' --core /usr/lib/libretro/genesis_plus_gx_libretro.so --"
+      ]
+    },
+    "config": {
+      "dest": "@HOME@/.config/gamecore-retroarch"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "retroarch",
+          "RetroArch"
+        ]
+      },
+      "asset": "megadrive.png"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "retroarch",
+      "core": "genesis_plus_gx"
+    },
+    "launch": {
+      "core": "@EMULATORS@/retroarch/cores/genesis_plus_gx_libretro.dll",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" --config \"@EMULATORS@/retroarch/gamecore/megadrive.cfg\" --core \"@EMULATORS@/retroarch/cores/genesis_plus_gx_libretro.dll\" --"
+      ]
+    },
+    "config": {
+      "dest": "@EMULATORS@/retroarch/gamecore"
+    }
+  }
+}

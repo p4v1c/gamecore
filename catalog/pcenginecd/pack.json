@@ -1,0 +1,123 @@
+{
+  "id": "pcenginecd",
+  "kind": "emulator",
+  "label": "NEC PC Engine CD / TurboGrafx-CD",
+  "emulatorName": "RetroArch / beetle-pce",
+  "platform": "PC Engine CD",
+  "family": "NEC",
+  "color": "#b71c1c",
+  "order": 34,
+  "launch": {
+    "kind": "retroarch",
+    "config": "pcenginecd.cfg",
+    "savesOnClose": true
+  },
+  "roms": {
+    "dir": "emu/pcenginecd",
+    "extensions": [
+      "*.cue",
+      "*.ccd",
+      "*.chd",
+      "*.toc",
+      "*.m3u"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 1,
+    "order": 34,
+    "strategy": "retroarch",
+    "target": "pcenginecd.cfg",
+    "seedMustNotContain": [
+      "^input_player[1-4]_.*(?:_btn|_axis|joypad_index)\\s*="
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "NEC TurboGrafx-CD"
+    ],
+    "libretro": [
+      "NEC - PC Engine CD - TurboGrafx-CD"
+    ],
+    "mediaAlias": [
+      "pc engine cd"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "pcenginecd.cfg",
+        "key": "savefile_directory",
+        "value": "@SAVES@/saves",
+        "quote": true
+      },
+      {
+        "config": "pcenginecd.cfg",
+        "key": "savestate_directory",
+        "value": "@SAVES@/states",
+        "quote": true
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner."
+  },
+  "bios": {
+    "files": [
+      {
+        "file": "syscard3.pce",
+        "required": true,
+        "note": "Super CD-ROM² System Card v3 required for PC Engine CD titles.",
+        "md5": "38179df8f4ac870017db21ebcbf53114"
+      }
+    ]
+  },
+  "linux": {
+    "install": {
+      "provider": "pacman",
+      "packages": [
+        "retroarch",
+        "libretro-beetle-pce"
+      ]
+    },
+    "launch": {
+      "core": "/usr/lib/libretro/mednafen_pce_libretro.so",
+      "formerArgs": [
+        "'@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py' --config '@HOME@/.config/gamecore-retroarch/pcenginecd.cfg' --core /usr/lib/libretro/mednafen_pce_libretro.so --"
+      ]
+    },
+    "config": {
+      "dest": "@HOME@/.config/gamecore-retroarch"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "retroarch",
+          "RetroArch"
+        ]
+      },
+      "asset": "pcenginecd.png"
+    },
+    "bios": {
+      "dir": "@HOME@/.config/gamecore-retroarch/system"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "retroarch",
+      "core": "mednafen_pce"
+    },
+    "launch": {
+      "core": "@EMULATORS@/retroarch/cores/mednafen_pce_libretro.dll",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" --config \"@EMULATORS@/retroarch/gamecore/pcenginecd.cfg\" --core \"@EMULATORS@/retroarch/cores/mednafen_pce_libretro.dll\" --"
+      ]
+    },
+    "config": {
+      "dest": "@EMULATORS@/retroarch/gamecore"
+    },
+    "bios": {
+      "dir": "@EMULATORS@/retroarch/system"
+    }
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "id": "sg1000",
+  "kind": "emulator",
+  "label": "Sega SG-1000",
+  "emulatorName": "RetroArch / genesis-plus-gx",
+  "platform": "SG-1000",
+  "family": "Sega",
+  "color": "#0277bd",
+  "order": 24,
+  "launch": {
+    "kind": "retroarch",
+    "config": "sg1000.cfg",
+    "savesOnClose": true
+  },
+  "roms": {
+    "dir": "emu/sg1000",
+    "extensions": [
+      "*.sg",
+      "*.sgd"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 2,
+    "order": 24,
+    "strategy": "retroarch",
+    "target": "sg1000.cfg",
+    "seedMustNotContain": [
+      "^input_player[1-4]_.*(?:_btn|_axis|joypad_index)\\s*="
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Sega SG-1000"
+    ],
+    "libretro": [
+      "Sega - SG-1000"
+    ],
+    "mediaAlias": [
+      "sg-1000"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "sg1000.cfg",
+        "key": "savefile_directory",
+        "value": "@SAVES@/saves",
+        "quote": true
+      },
+      {
+        "config": "sg1000.cfg",
+        "key": "savestate_directory",
+        "value": "@SAVES@/states",
+        "quote": true
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner."
+  },
+  "linux": {
+    "install": {
+      "provider": "pacman",
+      "packages": [
+        "retroarch",
+        "libretro-genesis-plus-gx"
+      ]
+    },
+    "launch": {
+      "core": "/usr/lib/libretro/genesis_plus_gx_libretro.so",
+      "formerArgs": [
+        "'@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py' --config '@HOME@/.config/gamecore-retroarch/sg1000.cfg' --core /usr/lib/libretro/genesis_plus_gx_libretro.so --"
+      ]
+    },
+    "config": {
+      "dest": "@HOME@/.config/gamecore-retroarch"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "retroarch",
+          "RetroArch"
+        ]
+      },
+      "asset": "sg1000.png"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "retroarch",
+      "core": "genesis_plus_gx"
+    },
+    "launch": {
+      "core": "@EMULATORS@/retroarch/cores/genesis_plus_gx_libretro.dll",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" --config \"@EMULATORS@/retroarch/gamecore/sg1000.cfg\" --core \"@EMULATORS@/retroarch/cores/genesis_plus_gx_libretro.dll\" --"
+      ]
+    },
+    "config": {
+      "dest": "@EMULATORS@/retroarch/gamecore"
+    }
+  }
+}

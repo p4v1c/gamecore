@@ -1,0 +1,145 @@
+{
+  "id": "dreamcast",
+  "kind": "emulator",
+  "label": "Sega Dreamcast",
+  "emulatorName": "RetroArch / flycast",
+  "platform": "Dreamcast",
+  "family": "Sega",
+  "color": "#f57c00",
+  "order": 29,
+  "launch": {
+    "kind": "retroarch",
+    "config": "dreamcast.cfg",
+    "savesOnClose": true
+  },
+  "roms": {
+    "dir": "emu/dreamcast",
+    "extensions": [
+      "*.chd",
+      "*.cdi",
+      "*.cue",
+      "*.gdi",
+      "*.m3u"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 4,
+    "order": 29,
+    "strategy": "retroarch",
+    "target": "dreamcast.cfg",
+    "seedMustNotContain": [
+      "^input_player[1-4]_.*(?:_btn|_axis|joypad_index)\\s*="
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Sega Dreamcast"
+    ],
+    "libretro": [
+      "Sega - Dreamcast"
+    ],
+    "mediaAlias": [
+      "dreamcast"
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner."
+  },
+  "bios": {
+    "files": [
+      {
+        "file": "dc/dc_boot.bin",
+        "required": false,
+        "note": "Optional Dreamcast BIOS; Flycast can run many titles without it.",
+        "md5": "e10c53c2f8b90bab96ead2d368858623"
+      }
+    ]
+  },
+  "linux": {
+    "install": {
+      "provider": "pacman",
+      "packages": [
+        "retroarch",
+        "libretro-flycast"
+      ]
+    },
+    "launch": {
+      "core": "/usr/lib/libretro/flycast_libretro.so",
+      "formerArgs": [
+        "'@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py' --config '@HOME@/.config/gamecore-retroarch/dreamcast.cfg' --core /usr/lib/libretro/flycast_libretro.so --"
+      ]
+    },
+    "config": {
+      "dest": "@HOME@/.config/gamecore-retroarch"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "retroarch",
+          "RetroArch"
+        ]
+      },
+      "asset": "dreamcast.png"
+    },
+    "profileSaves": {
+      "keys": [
+        {
+          "config": "dreamcast.cfg",
+          "key": "savefile_directory",
+          "value": "@SAVES@/saves",
+          "quote": true
+        },
+        {
+          "config": "dreamcast.cfg",
+          "key": "savestate_directory",
+          "value": "@SAVES@/states",
+          "quote": true
+        }
+      ]
+    },
+    "bios": {
+      "dir": "@HOME@/.config/gamecore-retroarch/system"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "retroarch",
+      "core": "flycast"
+    },
+    "launch": {
+      "core": "@EMULATORS@/retroarch/cores/flycast_libretro.dll",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" --config \"@EMULATORS@/retroarch/gamecore/dreamcast.cfg\" --core \"@EMULATORS@/retroarch/cores/flycast_libretro.dll\" --"
+      ]
+    },
+    "config": {
+      "dest": "@EMULATORS@/retroarch/gamecore"
+    },
+    "profileSaves": {
+      "keys": [
+        {
+          "config": "dreamcast.cfg",
+          "key": "savefile_directory",
+          "value": "@SAVES@/saves",
+          "quote": true
+        },
+        {
+          "config": "dreamcast.cfg",
+          "key": "savestate_directory",
+          "value": "@SAVES@/states",
+          "quote": true
+        },
+        {
+          "config": "../config/Flycast/Flycast.opt",
+          "key": "reicast_per_content_vmus",
+          "value": "All VMUs",
+          "quote": true
+        }
+      ]
+    },
+    "bios": {
+      "dir": "@EMULATORS@/retroarch/system"
+    }
+  }
+}

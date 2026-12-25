@@ -154,9 +154,10 @@ fn the_logo_a_tile_names_is_the_one_of_its_pack() {
     write_local(&server, "bare", &console("bare", json!({})));
     let vector = write_local(&server, "vector", &console("vector", json!({})));
     fs::write(vector.join("logo.svg"), "").unwrap();
-    let logos: Vec<_> = every_pack(&server.app).unwrap().into_iter().map(|listed| listed.logo).collect();
-    let logo = |id: &str| Some(format!("assets/logos/{id}.png"));
-    assert_eq!(logos, [logo("ppsspp"), logo("nes"), None, logo("vector")]);
+    for listed in every_pack(&server.app).unwrap() {
+        let id = listed.pack.id.as_str();
+        assert_eq!(listed.logo, (id != "bare").then(|| format!("assets/logos/{id}.png")), "{id}");
+    }
 }
 
 /// The rows both Python editions ship, with the launcher of each.
@@ -198,7 +199,12 @@ fn the_grid_of_the_present_editions_changes_only_by_how_retroarch_starts() {
         let mut expected = old_grid(system);
         fs::write(config(&server, "systems.json"), expected.to_string()).unwrap();
         let notes = merge_grid(&server.app).unwrap();
-        assert!(notes.len() == 1 && notes[0].starts_with("nes: launcher updated"), "{notes:?}");
+        let (updated, others): (Vec<_>, Vec<_>) = notes.iter().partition(|note| note.starts_with("nes: "));
+        assert!(updated.len() == 1 && updated[0].starts_with("nes: launcher updated"), "{notes:?}");
+        assert!(
+            others.iter().all(|note| note.ends_with("not added — its emulator is not installed")),
+            "{notes:?}"
+        );
         let written = read(&server, "systems.json");
         let nes = &written[1];
         assert!(Path::new(nes["path"].as_str().unwrap()).file_stem().is_some_and(|name| name == "retroarch"));

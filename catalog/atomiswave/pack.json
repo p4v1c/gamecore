@@ -1,0 +1,125 @@
+{
+  "id": "atomiswave",
+  "kind": "emulator",
+  "label": "Sammy Atomiswave",
+  "emulatorName": "RetroArch / flycast",
+  "platform": "Atomiswave",
+  "family": "Sega",
+  "color": "#ad1457",
+  "order": 32,
+  "launch": {
+    "kind": "retroarch",
+    "config": "atomiswave.cfg",
+    "savesOnClose": true
+  },
+  "roms": {
+    "dir": "emu/atomiswave",
+    "extensions": [
+      "*.zip",
+      "*.7z"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 2,
+    "order": 32,
+    "strategy": "retroarch",
+    "target": "atomiswave.cfg",
+    "seedMustNotContain": [
+      "^input_player[1-4]_.*(?:_btn|_axis|joypad_index)\\s*="
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Sammy Atomiswave",
+      "Arcade"
+    ],
+    "libretro": [
+      "Atomiswave"
+    ],
+    "mediaAlias": [
+      "atomiswave"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "atomiswave.cfg",
+        "key": "savefile_directory",
+        "value": "@SAVES@/saves",
+        "quote": true
+      },
+      {
+        "config": "atomiswave.cfg",
+        "key": "savestate_directory",
+        "value": "@SAVES@/states",
+        "quote": true
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "GameCore owns the per-system RetroArch controller lines only; core options and per-game remaps are deliberately left to RetroArch/the owner."
+  },
+  "linux": {
+    "install": {
+      "provider": "pacman",
+      "packages": [
+        "retroarch",
+        "libretro-flycast"
+      ]
+    },
+    "launch": {
+      "core": "/usr/lib/libretro/flycast_libretro.so",
+      "formerArgs": [
+        "'@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py' --config '@HOME@/.config/gamecore-retroarch/atomiswave.cfg' --core /usr/lib/libretro/flycast_libretro.so --"
+      ]
+    },
+    "config": {
+      "dest": "@HOME@/.config/gamecore-retroarch"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "retroarch",
+          "RetroArch"
+        ]
+      },
+      "asset": "atomiswave.png"
+    },
+    "bios": {
+      "dir": "@HOME@/.config/gamecore-retroarch/system",
+      "files": [
+        {
+          "file": "dc/awbios.zip",
+          "required": false,
+          "note": "External Atomiswave BIOS archive; a non-merged game archive may embed the BIOS ROM, so absence must not hard-block launch."
+        }
+      ]
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "retroarch",
+      "core": "flycast"
+    },
+    "launch": {
+      "core": "@EMULATORS@/retroarch/cores/flycast_libretro.dll",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py\" --config \"@EMULATORS@/retroarch/gamecore/atomiswave.cfg\" --core \"@EMULATORS@/retroarch/cores/flycast_libretro.dll\" --"
+      ]
+    },
+    "config": {
+      "dest": "@EMULATORS@/retroarch/gamecore"
+    },
+    "bios": {
+      "dir": "@EMULATORS@/retroarch/system",
+      "files": [
+        {
+          "file": "dc/awbios.zip",
+          "required": false,
+          "note": "Atomiswave BIOS set. Needed unless the game's own archive holds it."
+        }
+      ]
+    }
+  }
+}

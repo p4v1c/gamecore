@@ -54,6 +54,13 @@ A new family is a file in `pads/`, a name in `PadBehaviour` that `rules.rs` no l
 
 `"launch": {"kind": "retroarch", "core": ..., "config": ...}`. The program is started by itself; the script of the Python editions is gone, and both the tiles and the copied packs that name it are understood. On Windows a folder with an accent is given by its short name, and the ROM keeps its own: saves are called after it.
 
+**A pad that comes back during a game may take the place of another one.** The fault is RetroArch's (`sdl_joypad.c`, 1.22.2): SDL gives a place in its list when a pad comes and a number of its own when one leaves, and RetroArch takes both for the player's place. Closing the game and starting it again puts it right. Another `input_joypad_driver` was refused:
+
+| Driver | Why not |
+|---|---|
+| `xinput` (Windows) | tried with two Xbox pads, good; but it hears XInput pads, and PlayStation pads are not |
+| `udev` (Linux) | it gives a pad its place back, but numbers the buttons by the codes of each pad. The lines GameCore writes hold SDL's names, the same for every pad: each model would need numbers of its own, and a real pad to prove them |
+
 ## Write one
 
     gamecore check-packs [folder]

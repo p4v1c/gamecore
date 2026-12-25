@@ -5,8 +5,7 @@ Measured on 2026-12-25 in virtual machines. A VM is not a real PC: read the colu
 | Column | What it is |
 |---|---|
 | Python on Manjaro | the published 1.3.70, Electron 31.7.7 |
-| Python on Windows | the published 0.1.12, Electron 31 |
-| Rust on Manjaro, on Windows | commit 7cd1326 packed by `npm run package` as v2.0.0, Electron 45.8.2 |
+| Rust on Manjaro | commit 7cd1326 packed by `npm run package` as v2.0.0, Electron 45.8.2 |
 
 Each cell: median (lowest to highest, number of runs). "The runs overlap" means that the runs do not tell the two apart, whatever the medians.
 
@@ -65,17 +64,17 @@ Each cell: median (lowest to highest, number of runs). "The runs overlap" means 
 | `/covers/...` median, 2000 games | ms | 1.31 (1.18 to 1.51, 5) | 0.31 (0.28 to 0.34, 5) | 4.2 times less |
 | `/covers/...` p95, 2000 games | ms | 1.66 (1.38 to 2.75, 5) | 0.40 (0.38 to 0.44, 5) | 4.2 times less |
 | **Install and update** | | | | |
-| Install, console alone | s | 114 (110 to 123, 6) | 33.0 (23.2 to 38.5, 6) | 3.5 times less |
-| ... received from the internet | MiB | 549 (549 to 549, 6) | 20.0 (20.0 to 20.0, 6) | 27.5 times less |
-| ... disk used | MiB | 1,336 (1,317 to 1,348, 6) | 342 (316 to 344, 6) | 3.9 times less |
-| ... folder of GameCore | MiB | 631 (631 to 631, 6) | 324 (324 to 324, 6) | 1.9 times less |
-| Update: order to the new server | s | 9.55 (9.00 to 9.90, 4) | 20.5 (18.7 to 20.7, 5) | **2.1 times more** |
-| ... of it, no answer | s | 2.65 (2.30 to 3.00, 4) | 0.50 (0.40 to 0.50, 5) | 5.3 times less |
-| Update: order to home on screen | s | 13.6 (13.4 to 25.6, 4) | 25.6 (23.1 to 25.9, 5) | the runs overlap |
+| Install, console alone | s | 112 (110 to 123, 7) | 33.0 (23.2 to 38.5, 6) | 3.4 times less |
+| ... received from the internet | MiB | 549 (549 to 549, 7) | 20.0 (20.0 to 20.0, 6) | 27.5 times less |
+| ... disk used | MiB | 1,337 (1,317 to 1,348, 7) | 342 (316 to 344, 6) | 3.9 times less |
+| ... folder of GameCore | MiB | 631 (631 to 631, 7) | 324 (324 to 324, 6) | 1.9 times less |
+| Update: order to the new server | s | 9.70 (9.00 to 10.0, 5) | 20.5 (18.7 to 20.7, 5) | **2.1 times more** |
+| ... of it, no answer | s | 2.60 (2.30 to 3.00, 5) | 0.50 (0.40 to 0.50, 5) | 5.2 times less |
+| Update: order to home on screen | s | 13.7 (13.4 to 25.6, 5) | 25.6 (23.1 to 25.9, 5) | the runs overlap |
 | **Build and tests** | | | | |
-| Build of a release | s | 35.9 (35.9 to 35.9, 1) | 340 (340 to 340, 1) | **9.5 times more** |
-| Tests of the server | s | **not measured** | 438 (438 to 438, 1) |  |
-| Tests of the interface and the shell | s | 39.1 (39.1 to 39.1, 1) | 39.3 (39.3 to 39.3, 1) | **1 % more** |
+| Build of a release | s | 44.9 (35.9 to 45.6, 5) | 333 (332 to 340, 5) | **7.4 times more** |
+| Tests of the server | s | 315 (311 to 318, 5) | 441 (438 to 441, 5) | **1.4 times more** |
+| Tests of the interface and the shell | s | 39.2 (38.7 to 39.8, 5) | 37.6 (37.5 to 39.3, 5) | the runs overlap |
 <!-- end -->
 
 With one console (`nes`, RetroArch and its core) and the media index, the install was timed once each: Python 219 s, 667 MiB received, 1,636 MiB of disk; Rust 53 s, 138 MiB received, 538 MiB of disk.
@@ -84,83 +83,6 @@ With one console (`nes`, RetroArch and its core) and the media index, the instal
 |---|---|---|
 | Installer | 74.9, and 18.2 for the archive it fetches | 137.9, all in it |
 | Update | 6.5 | 137.9 |
-
-## Windows
-
-<!-- windows -->
-| Row | Unit | Python 0.1.12 | Rust | Rust against Python |
-|---|---|---|---|---|
-<!-- end -->
-
-## Rust on Manjaro against Rust on Windows
-
-Memory is not compared: PSS on Linux, private working set on Windows.
-
-<!-- systems -->
-| Row | Unit | Rust on Manjaro | Rust on Windows | Windows against Linux |
-|---|---|---|---|---|
-| **The installed console** | | | | |
-| Sign-in to home on screen | s | 5.70 (5.55 to 6.40, 7) | **not measured** |  |
-| Start of the system to home on screen | s | 13.8 (13.6 to 14.4, 7) | **not measured** |  |
-| Memory at rest: server | MiB | 23.6 (23.4 to 23.7, 7) | **not measured** |  |
-| Memory at rest: interface | MiB | 372 (370 to 374, 7) | **not measured** |  |
-| Memory at rest: together | MiB | 396 (394 to 397, 7) | **not measured** |  |
-| Processor at rest: server | % of one core | 0.10 (0.067 to 0.12, 7) | **not measured** |  |
-| Processor at rest: together | % of one core | 5.91 (4.04 to 6.96, 7) | **not measured** |  |
-| Launch request to game started | ms | 246 (213 to 334, 7) | **not measured** |  |
-| Memory behind a game: server | MiB | 70.9 (63.3 to 102, 7) | **not measured** |  |
-| Memory behind a game: together | MiB | 524 (501 to 562, 7) | **not measured** |  |
-| Processor behind a game: together | % of one core | 2.65 (2.60 to 2.68, 7) | **not measured** |  |
-| **The server alone** | | | | |
-| Start to first answer, file cache empty | ms | 62.2 (57.8 to 75.4, 5) | **not measured** |  |
-| Start to first answer | ms | 17.6 (16.0 to 26.6, 5) | **not measured** |  |
-| Start to first answer, 2000 games | ms | 10.0 (9.09 to 10.8, 5) | **not measured** |  |
-| First list of 2000 games, folder read | ms | 9.32 (6.44 to 9.72, 5) | **not measured** |  |
-| Launch request to game started, empty game | ms | 25.4 (21.8 to 27.7, 5) | **not measured** |  |
-| Memory at rest | MiB | 25.9 (25.3 to 26.1, 5) | **not measured** |  |
-| Memory at rest, 2000 games | MiB | 35.8 (35.5 to 37.9, 5) | **not measured** |  |
-| Processor at rest | % of one core | 0.13 (0.12 to 0.15, 5) | **not measured** |  |
-| `/ready` median | ms | 0.17 (0.13 to 0.17, 5) | **not measured** |  |
-| `/ready` p95 | ms | 0.37 (0.34 to 0.40, 5) | **not measured** |  |
-| `/systems` median | ms | 0.63 (0.57 to 0.65, 5) | **not measured** |  |
-| `/systems` p95 | ms | 1.00 (0.87 to 1.04, 5) | **not measured** |  |
-| `/systems/nes/games` median | ms | 0.28 (0.27 to 0.29, 5) | **not measured** |  |
-| `/systems/nes/games` p95 | ms | 0.49 (0.45 to 0.54, 5) | **not measured** |  |
-| `/playtime` median | ms | 0.21 (0.19 to 0.23, 5) | **not measured** |  |
-| `/playtime` p95 | ms | 0.41 (0.34 to 0.50, 5) | **not measured** |  |
-| `/profiles` median | ms | 0.22 (0.22 to 0.24, 5) | **not measured** |  |
-| `/profiles` p95 | ms | 0.36 (0.28 to 0.41, 5) | **not measured** |  |
-| `/themes` median | ms | 0.44 (0.44 to 0.49, 5) | **not measured** |  |
-| `/themes` p95 | ms | 0.67 (0.57 to 0.78, 5) | **not measured** |  |
-| `/covers/...` median | ms | 0.39 (0.38 to 0.46, 5) | **not measured** |  |
-| `/covers/...` p95 | ms | 0.64 (0.51 to 0.74, 5) | **not measured** |  |
-| `/ready` median, 2000 games | ms | 0.15 (0.15 to 0.16, 5) | **not measured** |  |
-| `/ready` p95, 2000 games | ms | 0.34 (0.24 to 0.43, 5) | **not measured** |  |
-| `/systems` median, 2000 games | ms | 4.71 (4.59 to 4.91, 5) | **not measured** |  |
-| `/systems` p95, 2000 games | ms | 6.66 (5.96 to 7.16, 5) | **not measured** |  |
-| `/systems/nes/games` median, 2000 games | ms | 1.28 (1.17 to 1.40, 5) | **not measured** |  |
-| `/systems/nes/games` p95, 2000 games | ms | 5.49 (5.21 to 5.88, 5) | **not measured** |  |
-| `/playtime` median, 2000 games | ms | 0.17 (0.17 to 0.18, 5) | **not measured** |  |
-| `/playtime` p95, 2000 games | ms | 0.31 (0.29 to 0.33, 5) | **not measured** |  |
-| `/profiles` median, 2000 games | ms | 0.19 (0.18 to 0.21, 5) | **not measured** |  |
-| `/profiles` p95, 2000 games | ms | 0.27 (0.23 to 0.32, 5) | **not measured** |  |
-| `/themes` median, 2000 games | ms | 0.44 (0.44 to 0.45, 5) | **not measured** |  |
-| `/themes` p95, 2000 games | ms | 0.62 (0.60 to 0.65, 5) | **not measured** |  |
-| `/covers/...` median, 2000 games | ms | 0.31 (0.28 to 0.34, 5) | **not measured** |  |
-| `/covers/...` p95, 2000 games | ms | 0.40 (0.38 to 0.44, 5) | **not measured** |  |
-| **Install and update** | | | | |
-| Install, console alone | s | 33.0 (23.2 to 38.5, 6) | **not measured** |  |
-| ... received from the internet | MiB | 20.0 (20.0 to 20.0, 6) | **not measured** |  |
-| ... disk used | MiB | 342 (316 to 344, 6) | **not measured** |  |
-| ... folder of GameCore | MiB | 324 (324 to 324, 6) | **not measured** |  |
-| Update: order to the new server | s | 20.5 (18.7 to 20.7, 5) | **not measured** |  |
-| ... of it, no answer | s | 0.50 (0.40 to 0.50, 5) | **not measured** |  |
-| Update: order to home on screen | s | 25.6 (23.1 to 25.9, 5) | **not measured** |  |
-| **Build and tests** | | | | |
-| Build of a release | s | 340 (340 to 340, 1) | **not measured** |  |
-| Tests of the server | s | 438 (438 to 438, 1) | **not measured** |  |
-| Tests of the interface and the shell | s | 39.3 (39.3 to 39.3, 1) | **not measured** |  |
-<!-- end -->
 
 ## What is not to the credit of Rust
 
@@ -194,5 +116,6 @@ Memory is not compared: PSS on Linux, private working set on Windows.
 
 ## Not measured
 
+- Windows: the comparison was stopped before it.
 - A real PC: no pad, no sound card, no graphics card were there. Nothing here says how a game runs.
 - The start of a console without the time of the machine's own firmware is given; from the power button on a real PC it is not.

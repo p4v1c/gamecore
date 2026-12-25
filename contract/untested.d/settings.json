@@ -1,0 +1,6 @@
+{
+  "routes": {
+    "GET /settings/audio/apps": "newer than the recordings (Linux 1.3.72): backend/src/settings/audio/tests.rs asks for the same answers as its tests, and platform/src/linux/audio/pw-dump.json is the same real answer of PipeWire",
+    "POST /settings/audio/app": "newer than the recordings (Linux 1.3.72): backend/src/settings/audio/tests.rs"
+  }
+}

@@ -57,6 +57,16 @@ Chromium records everything or nothing, and with everything friends hear themsel
 
 Without sound, for any reason, the screen is shared all the same. Microsoft documents process loopback from build 20348 on; it is there since Windows 10 2004, and refuses on an older one.
 
+## The call goes before the game
+
+Without real time, the threads that carry sound wait their turn behind a game busy on every core, longer while the screen is shared, and the voices break up. On Linux, where no rtkit may be there to grant it:
+
+- `/etc/security/limits.d/90-gamecore.conf` lets the player's PipeWire have it, from the next restart of the PC. It asks by itself. Every sound gains, the games' own included.
+- `LimitRTPRIO=0:20` in `gamecore-backend.service` lets the server hand it on. `platform/src/linux/processes.rs` gives it to a `Launch` that `is_call`, which is Discord alone, and takes it for good from every other: a game must not go before the call.
+- Chromium then asks for the thread that decodes the call, not for the one that hands it to PulseAudio. `soundFirst` in `electron/discord/main.js` does, with `chrt`.
+
+Both files are written by the step `server` of the installer, so an update brings them and an uninstall takes them back.
+
 ## Surprises
 
 - A share needs a press on the page in the last 5 seconds, and one press is worth one share (`browser/permissions.js`).

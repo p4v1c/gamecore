@@ -3,6 +3,7 @@
 //!
 //! The example of `CONTRIBUTING.md`: every feature is made like this one.
 
+mod kept;
 mod programs;
 mod routes;
 #[cfg(test)]
@@ -17,6 +18,7 @@ use crate::{
     foundation::{Event, errors::Result},
 };
 
+pub use kept::bring_back;
 pub use programs::State;
 pub use routes::routes;
 

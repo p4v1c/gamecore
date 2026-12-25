@@ -44,6 +44,10 @@ impl Audio for LinuxAudio {
         wpctl(&["set-default", id]).map(|_| ())
     }
 
+    fn keeps_levels(&self) -> bool {
+        true
+    }
+
     fn streams(&self) -> Result<Vec<SoundStream>> {
         self.asked.streams()
     }

@@ -38,7 +38,11 @@ impl FakeAudio {
                     sound_id: text("sound_id"),
                     process: body["process"].as_u64().and_then(|pid| u32::try_from(pid).ok()),
                     name,
-                    level: AudioLevel { percent: 100, muted: false },
+                    is_playing: body["is_silent"] != true,
+                    level: AudioLevel {
+                        percent: body["percent"].as_u64().map_or(100, |percent| percent.min(100) as u8),
+                        muted: body["muted"] == true,
+                    },
                 });
             }
             Ok(())
@@ -82,6 +86,10 @@ impl Audio for FakeAudio {
         }
         lock(&self.state).chosen = id.to_owned();
         Ok(())
+    }
+
+    fn keeps_levels(&self) -> bool {
+        self.controls.system == Os::Linux
     }
 
     fn streams(&self) -> Result<Vec<SoundStream>> {

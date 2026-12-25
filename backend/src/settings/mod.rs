@@ -9,7 +9,7 @@ pub mod wifi;
 
 use axum::Router;
 
-use crate::{App, foundation::paths::Paths};
+use crate::{App, foundation::paths::Paths, server::Task};
 
 /// One field per module that keeps something.
 pub struct State {
@@ -21,11 +21,16 @@ pub struct State {
 impl State {
     pub fn new(paths: &Paths) -> Self {
         Self {
-            audio: audio::State::default(),
+            audio: audio::State::new(paths),
             display: display::State::new(paths),
             portal: portal::State::new(paths),
         }
     }
+}
+
+/// What runs beside the server for as long as it lives.
+pub fn background() -> Vec<Task> {
+    vec![Task::new("levels of the programs", audio::bring_back)]
 }
 
 pub fn routes() -> Router<App> {

@@ -110,14 +110,11 @@ fn read_stream(node: &Value) -> Option<SoundStream> {
     let name = Some(prop("application.name")).filter(|name| !name.is_empty()).unwrap_or(prop("node.name"));
     let name = name.replace(char::is_control, " ").split_whitespace().collect::<Vec<_>>().join(" ");
     let name: String = name.chars().take(LONGEST_NAME).collect();
-    // Desktops keep silent streams open. One of ours that is silent for a moment stays in the list.
-    if sound_id.is_none() && (info.get("state")? != "running" || name.is_empty()) {
-        return None;
-    }
+    let is_playing = info.get("state")? == "running" && !name.is_empty();
     // Numbers of nodes are given again; the serial is not.
     let id = format!("{}:{}", node["id"].as_u64()?, props.get("object.serial")?.as_u64()?);
     let level = read_level(info.pointer("/params/Props/0").unwrap_or(&Value::Null));
-    Some(SoundStream { id, sound_id, process: None, name, level })
+    Some(SoundStream { id, sound_id, process: None, name, is_playing, level })
 }
 
 /// The loudest channel, on the scale of `wpctl`, which is the cube root.
@@ -180,12 +177,15 @@ mod tests {
         let found = read(&dump.to_string(), |pid| pid == 4242).unwrap();
         let found: Vec<_> = found
             .iter()
-            .map(|(it, frozen)| (it.id.as_str(), it.name.as_str(), it.level.percent, it.level.muted, *frozen))
+            .map(|(it, frozen)| {
+                (it.id.as_str(), it.name.as_str(), it.level.percent, it.level.muted, it.is_playing, *frozen)
+            })
             .collect();
         let wanted = [
-            ("60:1060", "snes9x", 50, false, true),
-            ("62:1062", "", 100, true, false),
-            ("65:1065", "Some player <b>", 100, false, true),
+            ("60:1060", "snes9x", 50, false, true, true),
+            ("62:1062", "", 100, true, false, false),
+            ("65:1065", "Some player <b>", 100, false, true, true),
+            ("66:1066", "speech-dispatcher-dummy", 100, false, false, true),
         ];
         assert_eq!(found, wanted);
     }

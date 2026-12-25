@@ -4,7 +4,7 @@ use axum::http::StatusCode;
 use platform::Os;
 use serde_json::{Value, json};
 
-use super::clamp_percent;
+use super::{clamp_percent, kept::settle};
 use crate::server::testing::TestServer;
 
 #[tokio::test]
@@ -94,8 +94,9 @@ async fn over_a_game(system: Os) -> TestServer {
 async fn one_row_per_program_under_the_name_a_person_knows() {
     let server = over_a_game(Os::Linux).await;
     plays(&server, "Some player <b>", json!({}));
+    plays(&server, "speech-dispatcher-dummy", json!({"is_silent": true}));
     for (name, id) in [("b", "web"), ("c", "discord"), ("d", "interface"), ("s1", "snes"), ("s2", "snes")] {
-        plays(&server, name, json!({"sound_id": id}));
+        plays(&server, name, json!({"sound_id": id, "is_silent": id == "discord"}));
     }
     let row = |id: &str, name: &str, kind: &str| json!({"id": id, "name": name, "kind": kind, "volume": 100, "muted": false, "paused": false});
     let wanted = [
@@ -161,4 +162,47 @@ async fn a_pc_that_does_not_say_who_plays_is_not_a_silent_one() {
     let answer = server.get("/api/settings/audio/apps").await;
     assert_eq!(answer.status, StatusCode::SERVICE_UNAVAILABLE);
     assert_eq!(answer.json(), json!({"detail": "Could not read which applications are playing"}));
+}
+
+// Windows gives a program the level its file had last, and one file is the interface, the browser and Discord.
+#[tokio::test]
+async fn a_level_comes_back_to_the_program_it_was_given_to_and_to_no_other() {
+    let server = over_a_game(Os::Windows).await;
+    let shell = |name: &str| plays(&server, name, json!({"process": 1002, "sound_id": "interface"}));
+    let calls =
+        || server.pc().calls().into_iter().filter(|call| call.starts_with("audio")).collect::<Vec<_>>();
+    plays(&server, "first", json!({"process": 1001}));
+    shell("interface");
+    settle(&server.app).unwrap();
+    assert!(calls().is_empty(), "nothing was ever asked: what Windows remembers stays");
+    server.post("/api/settings/audio/app", json!({"app": "snes", "volume": 30})).await;
+    server.post("/api/settings/audio/app", json!({"app": "snes", "muted": true})).await;
+    let file = std::fs::read_to_string(server.app.paths.config_file("app-volumes.json")).unwrap();
+    assert_eq!(serde_json::from_str::<Value>(&file).unwrap(), json!({"snes": {"volume": 30, "muted": true}}));
+
+    let before = calls().len();
+    plays(&server, "second", json!({"process": 1001}));
+    plays(&server, "Firefox", json!({"process": 7}));
+    for _ in 0..2 {
+        settle(&server.app).unwrap();
+    }
+    assert_eq!(
+        calls().split_off(before),
+        ["audio: second: Some(30) Some(true)"],
+        "once, and Firefox is not ours"
+    );
+    // The next interface starts with the level of Discord, muted.
+    let body =
+        json!({"name": "again", "process": 1002, "sound_id": "interface", "percent": 5, "muted": true});
+    server.pc().happen("plays", &body).unwrap();
+    settle(&server.app).unwrap();
+    assert_eq!(calls().last().unwrap(), "audio: again: Some(100) Some(false)");
+}
+
+#[tokio::test]
+async fn linux_keeps_the_levels_by_itself() {
+    let server = TestServer::start();
+    plays(&server, "s1", json!({"sound_id": "snes"}));
+    server.post("/api/settings/audio/app", json!({"app": "snes", "volume": 30})).await;
+    assert!(!server.app.paths.config_file("app-volumes.json").exists());
 }

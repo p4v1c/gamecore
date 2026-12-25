@@ -1,6 +1,8 @@
 //! Windows: Core Audio, and the undocumented interface the Sound settings page itself uses to choose an
 //! output.
 
+mod streams;
+
 use std::ffi::c_void;
 
 use windows::{
@@ -18,10 +20,12 @@ use windows::{
 use windows_core::interface;
 
 use super::com;
-use crate::{Audio, AudioLevel, AudioOutput, Error, Result};
+use crate::{Audio, AudioLevel, AudioOutput, Error, LevelChange, Result, SoundStream};
 
 #[derive(Default)]
-pub struct WindowsAudio;
+pub struct WindowsAudio {
+    names: streams::Names,
+}
 
 impl Audio for WindowsAudio {
     fn level(&self) -> Result<AudioLevel> {
@@ -79,6 +83,19 @@ impl Audio for WindowsAudio {
             unsafe { policy.set_default_endpoint(PCWSTR(id.as_ptr()), role) }.ok().map_err(refused)?;
         }
         Ok(())
+    }
+
+    fn keeps_levels(&self) -> bool {
+        false
+    }
+
+    fn streams(&self) -> Result<Vec<SoundStream>> {
+        streams::streams(&self.names)
+    }
+
+    /// Windows obeys for a frozen program too: the level is not applied by the program.
+    fn set_stream(&self, id: &str, change: LevelChange) -> Result<()> {
+        streams::set(id, change)
     }
 }
 

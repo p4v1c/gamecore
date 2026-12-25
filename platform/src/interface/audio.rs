@@ -31,6 +31,8 @@ pub struct SoundStream {
     pub process: Option<u32>,
     /// What the program calls itself.
     pub name: String,
+    /// Not so, it is silent for now: desktops keep such streams open.
+    pub is_playing: bool,
     pub level: AudioLevel,
 }
 
@@ -49,7 +51,10 @@ pub trait Audio: Send + Sync {
     /// Sets the default output's volume. Above zero it also ends a mute: nothing else on the TV could.
     fn set_volume(&self, percent: u8) -> Result<()>;
     fn choose_output(&self, id: &str) -> Result<()>;
-    /// The programs that play. Not those that record, nor what only carries the sound of others.
+    /// Whether the system remembers a level by `sound_id`. Windows files it under the program's file, and the
+    /// interface, the browser and Discord are one: Discord muted would start the next interface mute.
+    fn keeps_levels(&self) -> bool;
+    /// The programs with a sound. Not those that record, nor what only carries the sound of others.
     fn streams(&self) -> Result<Vec<SoundStream>>;
     /// A frozen program may obey only once it runs again. Until then `streams` gives what was asked of it.
     fn set_stream(&self, id: &str, change: LevelChange) -> Result<()>;

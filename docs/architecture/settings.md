@@ -13,6 +13,29 @@
 
 Every call to the PC runs on `app.workers`, in the family of its concern: a Bluetooth radio that hangs takes three threads and no page but its own.
 
+## Sound: the programs that play
+
+| Route | |
+|---|---|
+| `GET /api/settings/audio/apps` | one row per program: `id`, `name`, `kind` (`game`, `app`, `other`), `volume`, `muted`, `paused`. 503 when the system does not say: an empty list means that nothing plays |
+| `POST /api/settings/audio/app` | `{app, volume?, muted?}`, `app` being an `id` of that list. A volume above 0 ends a mute. 404 when it plays no more |
+
+There is no event: the page asks again every 1.5 s while it is open. `audio/programs.rs` makes the rows, `audio/kept.rs` the levels that come back. The name of a `game` is the one of the library; the interface still arranges it.
+
+Discord, the browser, the TV pages and the interface are one program file, and all the consoles of RetroArch another. Whose sound it is comes from what GameCore started:
+
+| | Linux | Windows |
+|---|---|---|
+| Who plays | `Launch::sound_id` goes to PipeWire with the environment of the program (`application.id=gamecore.<id>`), by PulseAudio or not | the process of the sound session: in the job of a game, or of Discord |
+| The interface, which has no row | `PULSE_PROP` in `gamecore-ui.service` | `GameCore.exe` in none of these jobs |
+| Who remembers the level | WirePlumber, by that id | GameCore, in `config/app-volumes.json` |
+
+- Windows files a level under the program's **file**: Discord muted would start the next interface mute. So a look every second gives each new session of ours the level of its program, and the interface 100. Until a level is set once, what Windows remembers is left alone.
+- A program GameCore did not start is listed under its own name, only while it plays, and the system keeps its level.
+- Linux: `media.role` is set too. WirePlumber files a level by role first, and SDL gives every game the same one.
+- Linux: a frozen program that speaks to PipeWire itself obeys only once it runs again, and `wpctl` would wait for it. It gets half a second, its silence is no error, and the page shows the level that was asked.
+- Linux: loopbacks and the inputs of a shared screen are left out. A shared screen carries a game at the level set here: muted, friends hear nothing of it. Discord's own level changes nothing for them.
+
 ## Display: the way back
 
 A mode the TV refuses is a black screen, and the page is what disappears behind it. So the server goes back, not the page.
@@ -71,4 +94,4 @@ The address of the page comes from a stranger. Only `http` and `https` are opene
 
 ## The fake PC
 
-It answers with the facts of `contract/fake-pc.json`. `POST /api/dev/<event>`: `screen-gone`, `bluetooth-pin`, `bluetooth-awake`, `internet {"status": 302, "location": "http://192.0.2.1/login"}`.
+It answers with the facts of `contract/fake-pc.json`. `POST /api/dev/<event>`: `plays {"name": "a", "sound_id": "nes"}`, `screen-gone`, `bluetooth-pin`, `bluetooth-awake`, `internet {"status": 302, "location": "http://192.0.2.1/login"}`.

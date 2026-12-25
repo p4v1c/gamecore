@@ -97,6 +97,11 @@ pub fn every_process() -> Vec<(u32, String)> {
 
 /// The program of a process, in lower case: `steam.exe`. Empty when it is gone.
 pub fn image_name(pid: u32) -> String {
+    image_path(pid).to_lowercase().rsplit('\\').next().unwrap_or_default().to_owned()
+}
+
+/// Its whole path. Empty when it is gone.
+pub fn image_path(pid: u32) -> String {
     let Ok(process) = open(pid, PROCESS_QUERY_LIMITED_INFORMATION) else { return String::new() };
     let mut path = [0u16; LONGEST_PATH];
     let mut length = path.len() as u32;
@@ -112,8 +117,7 @@ pub fn image_name(pid: u32) -> String {
     if asked.is_err() {
         return String::new();
     }
-    let path = text(&path).to_lowercase();
-    path.rsplit('\\').next().unwrap_or_default().to_owned()
+    text(&path)
 }
 
 /// `None`: it is gone, or will not say.

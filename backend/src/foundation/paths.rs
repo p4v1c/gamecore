@@ -101,7 +101,9 @@ impl Paths {
     /// Only under a player's folder that exists: an unplugged disk must not be made anew on the system's.
     pub fn create_folders(&self) -> std::io::Result<()> {
         std::fs::metadata(&self.0.data)?;
-        for folder in [self.config(), self.themes(), self.covers(), self.overlays(), self.logs()] {
+        for folder in
+            [self.config(), self.profiles(), self.themes(), self.covers(), self.overlays(), self.logs()]
+        {
             std::fs::create_dir_all(folder)?;
         }
         Ok(())
@@ -180,5 +182,7 @@ mod tests {
         assert!(!unplugged.exists());
         paths(folder.path()).create_folders().unwrap();
         assert!(folder.path().join("config/themes").is_dir());
+        // A file is written in it without its parents: without this folder the first start warned.
+        assert!(folder.path().join("config/profiles").is_dir());
     }
 }

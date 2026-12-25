@@ -10,6 +10,8 @@ const SLEEP_MINS = [10, 16, 20, 30, 60, 0]           // 0 = never
 // After a wake from Rest mode: black this long once the TV link is back, while
 // the TV finds the signal. Every TV differs; the backend clamps to 0-8 s.
 const WAKE_SECS = [0, 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8]
+/** A disk pulled after its eject left once already: nothing is said again, and the page looks by itself. */
+const LOOK_AT_DISKS_MS = 5000
 const secs = (s) => (s === 0 ? 'None' : `${s} s`)
 const label = (m) => (m === 0 ? 'Never' : m >= 60 ? `${m / 60} h` : `${m} min`)
 const megabytes = (b) => `${(b / 1048576).toFixed(b < 10485760 ? 1 : 0)} MB`
@@ -54,11 +56,12 @@ export const createSystemPage = (sdk, Rows) => {
       // thing the updater said. A success restarts the interface, unless the
       // new version is refused just before.
       let last = '', watch = null
+      const disks = setInterval(loadVolumes, LOOK_AT_DISKS_MS)
       const offs = [
         ...['storage:mounted', 'storage:removed'].map((name) => sdk.system.onWsEvent(name, loadVolumes)),
         // Shown as it comes: it may be waiting for somebody to close a game.
         sdk.system.onWsEvent('update:log', (d) => {
-          last = String((d && d.line) || last).replace(/^\[\w+\]\s*/, '')
+          last = String((d && d.line) || last).replace(/^\[\w+\]\s*(ERROR:\s*)?/, '')
           setMsg(last)
         }),
         sdk.system.onWsEvent('update:done', (d) => {
@@ -66,7 +69,7 @@ export const createSystemPage = (sdk, Rows) => {
           setBusy(''); setMsg(`Not updated, nothing has changed. ${last}`.trim())
         }),
       ]
-      return () => { clearInterval(watch); offs.forEach((off) => off()) }
+      return () => { clearInterval(watch); clearInterval(disks); offs.forEach((off) => off()) }
     }, [])
 
     const saverIdx = standby ? nearest(SAVER_MINS, standby.screensaver_mins) : 2

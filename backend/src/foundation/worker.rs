@@ -341,6 +341,11 @@ mod tests {
         drop(release);
         assert_eq!(runtime.block_on(workers.run("files", LONG, fine)).unwrap(), 7);
         assert_eq!(has_run.load(Ordering::SeqCst), 0, "its caller was told that it failed");
-        assert_eq!(count(&workers.hung, "files", 0), 0);
+        // Its thread counts it out on its own time, maybe after the answer above.
+        let end = Instant::now() + LONG;
+        while count(&workers.hung, "files", 0) > 0 {
+            assert!(Instant::now() < end, "it still counts as hung");
+            thread::sleep(Duration::from_millis(1));
+        }
     }
 }

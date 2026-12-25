@@ -155,6 +155,28 @@ fn a_tile_that_starts_retroarch_by_the_former_script_starts_it_directly() {
     }
 }
 
+// The Python editions had more consoles than there are packs here, and the install takes their script away.
+#[test]
+fn a_console_without_a_pack_is_freed_of_the_former_script_too() {
+    let config = r#"--config "@EMULATORS@/retroarch/gamecore/mastersystem.cfg""#;
+    let script = r#""@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py""#;
+    let core = r#""@EMULATORS@/retroarch/cores/genesis_plus_gx_libretro.dll""#;
+    let python = "@GAMECORE_PATH@/python/tools/python.exe";
+    for (system, program) in
+        [(Os::Linux, "/usr/bin/retroarch"), (Os::Windows, "@EMULATORS@/retroarch/retroarch.exe")]
+    {
+        let pc = Pc::on(system, Vec::new());
+        let merged = pc.merge(&[row("mastersystem", python, &format!("{script} {config} --core {core} --"))]);
+        let own = format!("{config} --libretro {core} --fullscreen");
+        assert_eq!(merged.rows, [row("mastersystem", program, &own)]);
+        assert!(merged.is_changed && merged.notes[0].starts_with("mastersystem: launcher updated"));
+        assert_eq!(pc.merge(&merged.rows), Merged { rows: merged.rows.clone(), ..Merged::default() });
+        // Without a core it never started anything, and nobody here knows which.
+        let broken = row("mastersystem", python, &format!("{script} {config}"));
+        assert_eq!(pc.row(broken.clone()), broken);
+    }
+}
+
 // spec 07 R24
 #[test]
 fn a_flatpak_tile_follows_the_applications_of_the_packs() {

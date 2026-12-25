@@ -183,15 +183,18 @@ impl Pack {
         if launch.kind == LaunchKind::Program {
             return (launch.path.clone().unwrap_or_default(), launch.args.clone());
         }
-        let retroarch = match system {
-            Os::Linux => "/usr/bin/retroarch",
-            Os::Windows => "@EMULATORS@/retroarch/retroarch.exe",
-        };
         let folder = self.config.as_ref().map_or("", |config| &config.dest);
         let settings = launch.config.as_deref().unwrap_or_default();
         let core = launch.core.as_deref().unwrap_or_default();
         let args = format!("--config \"{folder}/{settings}\" --libretro \"{core}\" --fullscreen");
-        (retroarch.to_owned(), args)
+        (retroarch(system).to_owned(), args)
+    }
+}
+
+pub(super) fn retroarch(system: Os) -> &'static str {
+    match system {
+        Os::Linux => "/usr/bin/retroarch",
+        Os::Windows => "@EMULATORS@/retroarch/retroarch.exe",
     }
 }
 

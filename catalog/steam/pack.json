@@ -1,0 +1,43 @@
+{
+  "id": "steam",
+  "kind": "app",
+  "label": "Steam",
+  "emulatorName": "Steam",
+  "platform": "Steam",
+  "color": "#1f6fb3",
+  "order": 0,
+  "linux": {
+    "description": "PC games (Flatpak, Big Picture)",
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "com.valvesoftware.Steam"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@ -gamepadui"
+    }
+  },
+  "windows": {
+    "description": "PC games, in Big Picture",
+    "launch": {
+      "path": "@GAMECORE_PATH@/bin/gamecore.exe",
+      "args": "session steam -gamepadui",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/catalog/steam/files/steam_session.py\" -gamepadui",
+        "'@GAMECORE_PATH@/catalog/steam/files/steam_session.py' -gamepadui"
+      ],
+      "fullscreen": {
+        "wmClass": [
+          "steam"
+        ],
+        "ignore": [
+          "steam.exe"
+        ],
+        "timeoutSec": 120
+      }
+    }
+  },
+  "hooks": true
+}

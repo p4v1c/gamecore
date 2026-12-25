@@ -117,6 +117,19 @@ What `hooks.rs` may say, each doing nothing until it is written:
 | `background` | as long as the server runs | |
 | `after_install`, `before_remove` | with the program | |
 
+**A session** stands in the place of a program that cannot be followed: one that hands over to another process, or that already runs. What it asks of the system is in `platform/src/interface/session_tools.rs`. It has no server and no `App`: only its arguments and the PC.
+
+| Pack | Why it has one |
+|---|---|
+| `steam`, Windows | a Steam that already runs is brought into the game GameCore follows, in Big Picture; when it cannot be, it is closed and started again |
+| `lutris`, Linux | Lutris stays after its game, or hands over to one that already runs: the game is followed by its `lutris-wrapper`. The pads are copied as Xbox ones through `uinput` for as long as it runs, and the real ones hidden. `GAMECORE_XBOX_PAD=0` in the environment of a game, in Lutris, turns that off |
+| `lutris`, Windows | the shop that starts the game leaves before it: the game is followed by the folder it is in |
+| `stremio` | its window opens on a relay at `127.0.0.1:8098`, which adds a keyboard for the pad to the official web interface. **Never change that port**: the account is stored under it |
+
+`browser`, `youtube` and `twitch` have no code: they start the shell ([shell.md](shell.md)). Twitch signs in with a code typed on a phone, on its own television page: no key of ours is involved.
+
+A program that only its maker's installer puts there (Steam, Stremio on Windows) is installed by `after_install`, through `platform/src/interface/installers.rs`. Its pack has no `install` block on that system, and the tile says "not installed" when the program is not there: Steam, whose tile starts `gamecore` itself, from `refusal`.
+
 ### A pack that replaces a shipped one
 
 A pack of the owner's folder or of the signed channel is data, whatever files are in it: only `catalog/` is compiled. When it has the id of a shipped pack and asks for the code (`"strategy": "own"`, `"hooks": true`), it gets the code of that id. That is safe: the code is ours; it writes the pads in `config.dest` alone, which `is_place` has bounded for every pack and `check_place` looks at again; and the privileged fields are gone before the code sees the pack. One that asks for code this version does not have is refused as it is loaded, and the shipped one stays.

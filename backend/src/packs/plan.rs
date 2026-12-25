@@ -110,7 +110,8 @@ fn check_installed(app: &App, tile: &Tile, pack: &Pack) -> Result<()> {
 /// Whether the tile starts what the pack installs. Nothing is said of a program the owner put there.
 fn is_of_pack(app: &App, tile: &Tile, pack: &Pack) -> bool {
     let place = |path: &str| app.machine.programs.expand(path, &places(app, app_ids(pack)));
-    pack.install.is_some()
+    // The code of a pack may be what installs it.
+    (pack.install.is_some() || pack.hooks)
         && files::path_identity(Path::new(&place(&tile.path)))
             == files::path_identity(Path::new(&place(&launcher_here(app, pack).0)))
 }

@@ -206,11 +206,14 @@ fn the_grid_of_the_present_editions_changes_only_by_how_retroarch_starts() {
         server.pc().refuse("programs", false);
         let (updated, others): (Vec<_>, Vec<_>) = notes.iter().partition(|note| note.starts_with("nes: "));
         assert!(updated.len() == 1 && updated[0].starts_with("nes: launcher updated"), "{notes:?}");
-        assert!(
-            others.iter().all(|note| note.ends_with("not added — its emulator is not installed")),
-            "{notes:?}"
-        );
-        let written = read(&server, "systems.json");
+        // Those that need no program are new to this grid.
+        let is_known = |note: &String| {
+            note.ends_with("not added — its emulator is not installed")
+                || ["youtube: added", "twitch: added", "browser: added"].contains(&note.as_str())
+        };
+        assert!(others.iter().all(|note| is_known(note)), "{notes:?}");
+        let mut written = read(&server, "systems.json");
+        written.as_array_mut().unwrap().truncate(2);
         let nes = &written[1];
         assert!(Path::new(nes["path"].as_str().unwrap()).file_stem().is_some_and(|name| name == "retroarch"));
         assert!(nes["args"].as_str().unwrap().contains("mesen_libretro."));

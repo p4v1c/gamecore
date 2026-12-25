@@ -14,7 +14,7 @@ mod routes;
 mod save_folders;
 mod save_options;
 mod settings_panel;
-mod settings_text;
+pub mod settings_text;
 #[cfg(test)]
 mod testing;
 

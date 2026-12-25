@@ -32,12 +32,15 @@ use windows::Win32::{
     System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX},
 };
 
-pub(super) use inspect::{command_line, every_process, image_name, image_path, own_session};
+pub(super) use inspect::{
+    command_line, created, every_entry, every_process, image_name, image_path, open as open_process,
+    own_session,
+};
+pub(super) use job::Job;
 
 use super::game_windows;
 use crate::{CloseHint, Error, Launch, Processes, Result, SESSION_VARIABLE, SavedTree, SpawnError, Tree};
 use inspect::{boot_id, start_time};
-use job::Job;
 
 #[derive(Default)]
 pub struct WindowsProcesses;
@@ -194,7 +197,7 @@ impl Tree for WindowsTree {
 }
 
 /// The handle the system's calls take. It lives as long as `owned`.
-fn raw(owned: &OwnedHandle) -> HANDLE {
+pub(super) fn raw(owned: &OwnedHandle) -> HANDLE {
     HANDLE(owned.as_raw_handle())
 }
 

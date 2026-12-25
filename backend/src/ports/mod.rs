@@ -12,5 +12,10 @@ pub use command::port_command;
 pub use header::save_folder_name;
 pub use plan::{hold, plan, ready};
 
+/// Whether the owner once allowed a file of this name in this folder, whatever it holds now.
+pub fn is_known(app: &crate::App, path: &std::path::Path) -> bool {
+    permission::allowed_files(&app.paths).contains_key(&permission::key(path))
+}
+
 #[cfg(test)]
 mod tests;

@@ -26,8 +26,8 @@ use super::{audio, game_windows, session};
 use crate::{
     CloseHint, EnvChange, Launch, Processes, Result, SESSION_VARIABLE, SavedTree, SpawnError, Tree, ask,
 };
-pub(super) use table::is_stopped;
-use table::{Row, boot_id, every_row, family, has_variable, row, signalled};
+use table::{Row, boot_id, family, has_variable, row};
+pub(super) use table::{every_row, is_stopped, signalled};
 
 /// Each pass catches what was started during the one before.
 const PASSES: usize = 4;

@@ -364,7 +364,7 @@ Not promised, and never to be written in a manual: a save still in an emulator's
 | Field | Names written now | Later, with their packs |
 |---|---|---|
 | `controllers.strategy` | `retroarch`, `none`, `own`: the `pads.rs` of the pack | - |
-| `install.provider` | `github`, `url`, `retroarch`, `flatpak`, `pacman` | `stremio` |
+| `install.provider` | `github`, `url`, `retroarch`, `flatpak`, `pacman`; `stremio`, that no pack uses: its `hooks.rs` installs it | - |
 | `launch.kind` | `program`, `retroarch` | - |
 | `hooks` | `true`: the `hooks.rs` of the pack ([packs.md](packs.md#add-an-emulator)) | - |
 

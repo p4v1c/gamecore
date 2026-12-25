@@ -29,4 +29,8 @@ their source.
 `switch2` is `catalog/switch/logo.png` recoloured: charcoal body, the two dots in the cyan and red of the
 Switch 2 stick rings. Same shapes, no new drawing.
 
+So did those of `browser`, `steam`, `stremio`, `twitch` and `youtube`.
+
+`lutris` (PC) is the monitor icon approved for the PC case work; it is not the Lutris logo.
+
 Console names and logos are trademarks of their owners.

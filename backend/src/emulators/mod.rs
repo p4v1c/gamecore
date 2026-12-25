@@ -1,8 +1,8 @@
 //! Installing, updating and removing the programs of the packs, one at a time, with what is needed to undo
 //! an interrupted one. Spec 07 §1.6, §1.12.
 
-mod archive;
-mod builds;
+pub mod archive;
+pub mod builds;
 mod commands;
 mod emu;
 mod glob;
@@ -12,7 +12,7 @@ mod programs;
 mod queue;
 mod routes;
 mod store;
-mod web;
+pub mod web;
 
 use std::process::ExitCode;
 
@@ -30,7 +30,7 @@ pub use web::page;
 pub struct State {
     queue: queue::Queue,
     #[cfg(any(test, feature = "fake"))]
-    web: web::Pretended,
+    pub web: web::Pretended,
 }
 
 impl State {

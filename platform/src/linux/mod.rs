@@ -8,6 +8,7 @@ mod disks;
 mod display_modes;
 pub mod files;
 mod game_windows;
+mod installers;
 mod packages;
 mod pads;
 mod ports;
@@ -16,6 +17,7 @@ mod processes;
 mod programs;
 mod screen;
 mod session;
+mod session_tools;
 mod sleep;
 mod sound_capture;
 mod stylus;
@@ -37,6 +39,7 @@ pub fn machine() -> Machine {
         disks: Arc::<disks::LinuxDisks>::default(),
         display_modes: Arc::<display_modes::LinuxDisplayModes>::default(),
         game_windows: Arc::<game_windows::LinuxGameWindows>::default(),
+        installers: Arc::<installers::LinuxInstallers>::default(),
         packages: Arc::<packages::LinuxPackages>::default(),
         pad_facts: Arc::<pads::LinuxPadFacts>::default(),
         ports: Arc::<ports::LinuxPorts>::default(),
@@ -44,6 +47,7 @@ pub fn machine() -> Machine {
         processes: Arc::<processes::LinuxProcesses>::default(),
         programs: Arc::<programs::LinuxPrograms>::default(),
         screen: Arc::<screen::LinuxScreen>::default(),
+        session_tools: Arc::<session_tools::LinuxSessionTools>::default(),
         sleep: Arc::<sleep::LinuxSleep>::default(),
         sound_capture: Arc::<sound_capture::LinuxSoundCapture>::default(),
         stylus: Arc::<stylus::LinuxStylus>::default(),

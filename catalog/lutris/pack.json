@@ -1,0 +1,149 @@
+{
+  "id": "lutris",
+  "kind": "emulator",
+  "label": "PC",
+  "platform": "PC",
+  "family": "PC",
+  "color": "#2f5bea",
+  "order": 37,
+  "launch": {
+    "fullscreen": {
+      "timeoutSec": 120
+    },
+    "ready": {
+      "timeoutSec": 120,
+      "handOver": "painted"
+    }
+  },
+  "roms": {
+    "dir": "emu/lutris",
+    "showExtension": false
+  },
+  "scraper": {
+    "launchbox": [
+      "Windows"
+    ],
+    "screenscraper": [
+      138
+    ],
+    "mediaAlias": [
+      "pc windows"
+    ],
+    "steamStore": true
+  },
+  "perGame": {
+    "supported": false
+  },
+  "profileSaves": {
+    "supported": false
+  },
+  "linux": {
+    "emulatorName": "Lutris",
+    "description": "Windows games you own (GOG, itch.io, Epic, discs), run by Lutris with GE-Proton and gamemode",
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "net.lutris.Lutris"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@",
+      "fullscreen": {
+        "wmClass": [
+          "gamescope-brokey",
+          "gamescope",
+          "steam_app_default",
+          "*.exe"
+        ]
+      },
+      "ready": {
+        "wmClass": [
+          "gamescope-brokey",
+          "gamescope",
+          "steam_app_default",
+          "*.exe"
+        ]
+      },
+      "formerArgs": [
+        "'@GAMECORE_PATH@/catalog/lutris/files/lutris_session.py' --app-id @APPID@"
+      ],
+      "session": true
+    },
+    "roms": {
+      "extensions": [
+        "*.lutris"
+      ]
+    },
+    "packages": {
+      "pacman": [
+        "gamemode"
+      ]
+    },
+    "hostAccess": {
+      "gamemode": true,
+      "uinput": true
+    },
+    "perGame": {
+      "why": "Lutris already keeps one config per game (games/<slug>-<id>.yml) and edits it in its own window; a second copy here would only drift from it."
+    },
+    "profileSaves": {
+      "why": "Each Windows game writes its saves wherever it likes inside its own Wine prefix (Documents, AppData, the game folder), so there is no one folder to give each profile."
+    }
+  },
+  "windows": {
+    "emulatorName": "PC games",
+    "description": "Games installed with Steam, Epic or GOG, and any shortcut you drop in the folder",
+    "launch": {
+      "path": "@GAMECORE_PATH@/bin/gamecore.exe",
+      "args": "session lutris",
+      "fullscreen": {
+        "wmClass": [
+          "*.exe"
+        ],
+        "ignore": [
+          "battle.net.exe",
+          "conhost.exe",
+          "crashpad_handler.exe",
+          "eabackgroundservice.exe",
+          "eadesktop.exe",
+          "eosoverlayrenderer-win64-shipping.exe",
+          "epicgameslauncher.exe",
+          "epicwebhelper.exe",
+          "galaxyclient helper.exe",
+          "galaxyclient.exe",
+          "gameoverlayui.exe",
+          "gameoverlayui64.exe",
+          "steam.exe",
+          "steamerrorreporter.exe",
+          "steamservice.exe",
+          "steamwebhelper.exe",
+          "ubisoftconnect.exe",
+          "upc.exe",
+          "uplaywebcore.exe"
+        ]
+      },
+      "ready": {
+        "wmClass": [
+          "*.exe"
+        ]
+      },
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/catalog/lutris/files/pc_session.py\""
+      ]
+    },
+    "roms": {
+      "extensions": [
+        "*.url",
+        "*.lnk"
+      ]
+    },
+    "perGame": {
+      "why": "A PC game keeps its settings itself, in its own menus."
+    },
+    "profileSaves": {
+      "why": "Each PC game writes its saves wherever it likes (Documents, AppData, its own folder, the cloud), so there is no one folder to give each profile."
+    }
+  },
+  "hooks": true
+}

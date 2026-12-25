@@ -120,8 +120,6 @@ export function describeLinux() {
   consoles.shadps4[5] = 'The current PlayStation generation. Runs in shadPS4; compatibility varies by game.'
   consoles.switch2[5] = 'The second Switch. Native ports first, Eglantine for the rest; needs keys.'
   consoles.lutris[5] = 'Your PC games, run through Lutris and Wine without leaving the couch.'
-  Object.assign(appStyles.twitch, {edition: 'EmberTV',
-    description: 'Twitch through EmberTV, the TV interface from the GameCore pack.'})
 }
 
 export const isApp = (s) => s?.kind === 'app' || s?.type === 'app' || s?.type === 'application'

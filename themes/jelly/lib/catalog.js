@@ -63,10 +63,6 @@ const APPS = {
   twitch: {color: '#7b45d6', category: 'Live', blurb: 'Twitch in its TV interface.'},
   stremio: {color: '#5b47c9', category: 'Films & series', blurb: 'Stremio in its TV interface.'},
 }
-/** Twitch is another program there. */
-export const describeLinux = () => {
-  APPS.twitch.blurb = 'Twitch through EmberTV, the TV interface in the GameCore pack.'
-}
 
 const DEFAULT_APP = {color: PURPLE, category: 'Application', blurb: 'An app from your GameCore catalogue.'}
 

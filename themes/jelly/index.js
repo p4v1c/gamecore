@@ -19,12 +19,10 @@ import {createController} from './views/controller.js'
 import {createStandby} from './views/standby/index.js'
 import {SOUNDS} from './lib/sounds.js'
 import {followProfiles} from './lib/favourites.js'
-import {describeLinux} from './lib/catalog.js'
 
 /** Every Jelly screen, built over one shared context. The theme and its tests
  * both start here, so they cannot wire it differently. */
 export function createParts(sdk) {
-  if (sdk.system.platform === 'linux') describeLinux()
   followProfiles(sdk)
   const tabs = createTabs(sdk)
   const collection = createCollection(sdk)

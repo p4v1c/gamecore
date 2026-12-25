@@ -66,19 +66,33 @@ pub fn boot_id() -> String {
 
 /// Seconds since 1970, to the millisecond, as the Python edition writes them. Empty: no such process.
 pub fn start_time(pid: u32) -> String {
-    let Ok(process) = open(pid, PROCESS_QUERY_LIMITED_INFORMATION) else { return String::new() };
+    let Some(since) = created(pid) else { return String::new() };
+    format!("{:.3}", since.saturating_sub(YEAR_1970) as f64 / 1e7)
+}
+
+/// On the clock of Windows.
+pub fn created(pid: u32) -> Option<u64> {
+    let process = open(pid, PROCESS_QUERY_LIMITED_INFORMATION).ok()?;
     let mut times = [FILETIME::default(); 4];
     let [created, ended, kernel, user] = &mut times;
     // SAFETY: the handle is open and the four places live through the call.
-    if unsafe { GetProcessTimes(raw(&process), created, ended, kernel, user) }.is_err() {
-        return String::new();
-    }
-    let since = u64::from(created.dwHighDateTime) << 32 | u64::from(created.dwLowDateTime);
-    format!("{:.3}", since.saturating_sub(YEAR_1970) as f64 / 1e7)
+    unsafe { GetProcessTimes(raw(&process), created, ended, kernel, user) }.ok()?;
+    Some(u64::from(created.dwHighDateTime) << 32 | u64::from(created.dwLowDateTime))
 }
 
 /// Every process: its number and the name of its program, in lower case.
 pub fn every_process() -> Vec<(u32, String)> {
+    every_entry().into_iter().map(|entry| (entry.pid, entry.name)).collect()
+}
+
+pub struct Entry {
+    pub pid: u32,
+    pub parent: u32,
+    /// In lower case.
+    pub name: String,
+}
+
+pub fn every_entry() -> Vec<Entry> {
     // SAFETY: a plain call.
     let Ok(list) = (unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }) else { return Vec::new() };
     // SAFETY: the handle was just opened, and nobody else closes it.
@@ -88,7 +102,11 @@ pub fn every_process() -> Vec<(u32, String)> {
     // SAFETY: the entry says its size.
     let mut next = unsafe { Process32FirstW(raw(&list), &raw mut entry) };
     while next.is_ok() {
-        found.push((entry.th32ProcessID, text(&entry.szExeFile).to_lowercase()));
+        found.push(Entry {
+            pid: entry.th32ProcessID,
+            parent: entry.th32ParentProcessID,
+            name: text(&entry.szExeFile).to_lowercase(),
+        });
         // SAFETY: as above.
         next = unsafe { Process32NextW(raw(&list), &raw mut entry) };
     }

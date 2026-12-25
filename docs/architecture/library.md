@@ -29,6 +29,23 @@ A folder that changed less than two seconds ago is read again: FAT keeps its dat
 
 Budgets, warm: `GET /systems` 5 ms, every game of 2000 in 20 ms. `games/list.rs` tests with three times the margin the second, and of the first only the counting of the lists: its pictures and the route itself are not timed.
 
+## The games of the PC
+
+The folder of the pack `lutris` holds a file for each installed game, made by its `sync_library` before each listing. A failure is logged, and the folder is listed as it is.
+
+| | Linux | Windows |
+|---|---|---|
+| From | the library of Lutris, read only | the installed games of Steam, Epic and GOG |
+| File | `Celeste.lutris`: its number in Lutris | `Celeste.url`, with the mark of GameCore; it also works from Explorer, but for GOG |
+
+- The hours, the covers and the settings of a game are filed under the name of its file. So a file keeps its name when the shop renames the game, and a game installed again finds its old one.
+- Only files of ours are changed or deleted. One of the player's with the wanted name stays, and the game gets its shop behind its name.
+- A shop that cannot be read changes nothing: every file stays. So does that of a game whose drive is not plugged in.
+- A shortcut the player brings to Windows is renamed once, when its name only says "Shortcut". One that he allowed to start is left alone: the permission goes by the name.
+- Native ports live in the same folder and are not touched ([ports.md](ports.md)).
+
+On Linux a task of the pack brings the newest GE-Proton once a day, not under a game, keeps two of them, and never deletes one that is named in the settings of a game. It writes the fast options of Lutris only where nobody chose.
+
 ## Hostile files
 
 A game comes from anywhere. Each reader has a limit, and past it the game has no name: it is still listed and still starts. `ids::open_file` opens regular files only: a pipe named `PARAM.SFO` would hold its reader for ever.

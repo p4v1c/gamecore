@@ -8,6 +8,7 @@ mod disks;
 mod display_modes;
 pub mod files;
 mod game_windows;
+mod installers;
 mod packages;
 mod pads;
 mod ports;
@@ -15,6 +16,7 @@ mod power;
 mod processes;
 mod programs;
 mod screen;
+mod session_tools;
 mod sleep;
 mod sound_capture;
 pub mod terminal;
@@ -34,6 +36,7 @@ pub fn machine() -> Machine {
         disks: Arc::<disks::WindowsDisks>::default(),
         display_modes: Arc::<display_modes::WindowsDisplayModes>::default(),
         game_windows: Arc::<game_windows::WindowsGameWindows>::default(),
+        installers: Arc::<installers::WindowsInstallers>::default(),
         packages: Arc::<packages::WindowsPackages>::default(),
         pad_facts: Arc::<pads::WindowsPadFacts>::default(),
         ports: Arc::<ports::WindowsPorts>::default(),
@@ -41,6 +44,7 @@ pub fn machine() -> Machine {
         processes: Arc::<processes::WindowsProcesses>::default(),
         programs: Arc::<programs::WindowsPrograms>::default(),
         screen: Arc::<screen::WindowsScreen>::default(),
+        session_tools: Arc::<session_tools::WindowsSessionTools>::default(),
         sleep: Arc::<sleep::WindowsSleep>::default(),
         sound_capture: Arc::<sound_capture::WindowsSoundCapture>::default(),
         usb: Arc::<usb::WindowsUsb>::default(),

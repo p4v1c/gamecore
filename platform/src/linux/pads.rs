@@ -15,7 +15,7 @@ use crate::{Battery, PadFacts, PadInfo, SdlVersion};
 
 const INPUT_DEVICES: &str = "/sys/class/input";
 /// The Xbox pads the PC pack makes from real ones during a game begin so. Counted, a copy took player 2.
-const VIRTUAL_PAD: &str = "gamecore-virtual-pad";
+pub(super) const VIRTUAL_PAD: &str = "gamecore-virtual-pad";
 /// Escape to S: the test of udev for a keyboard. One made by Sunshine declares every code, those of a pad
 /// too.
 const KEYBOARD_KEYS: std::ops::RangeInclusive<usize> = 1..=31;

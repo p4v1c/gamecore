@@ -11,6 +11,7 @@ mod desktop_access;
 mod disks;
 mod display_modes;
 mod game_windows;
+mod installers;
 mod packages;
 mod pads;
 mod ports;
@@ -18,6 +19,7 @@ mod power;
 mod processes;
 mod programs;
 mod screen;
+mod session_tools;
 mod sleep;
 mod sound_capture;
 mod usb;
@@ -41,6 +43,7 @@ pub fn machine(sandbox: &Path, system: Os) -> Machine {
         disks: Arc::new(disks::FakeDisks::new(&controls)),
         display_modes: Arc::new(display_modes::FakeDisplayModes::new(&controls)),
         game_windows: Arc::new(game_windows::FakeGameWindows::new(&controls)),
+        installers: Arc::new(installers::FakeInstallers::new(&controls)),
         packages: Arc::new(packages::FakePackages::new(&controls)),
         pad_facts: Arc::new(pads::FakePadFacts::new(&controls)),
         pad_reader: Arc::new(pads::FakePads::new(&controls)),
@@ -49,6 +52,7 @@ pub fn machine(sandbox: &Path, system: Os) -> Machine {
         processes: Arc::new(processes::FakeProcesses::new(&controls)),
         programs: Arc::new(programs::FakePrograms::new(&controls)),
         screen: Arc::new(screen::FakeScreen::new(&controls)),
+        session_tools: Arc::new(session_tools::FakeSessionTools::new(&controls)),
         sleep: Arc::new(sleep::FakeSleep::new(&controls)),
         sound_capture: Arc::new(sound_capture::FakeSoundCapture::new(&controls)),
         usb: Arc::new(usb::FakeUsb::new(&controls)),

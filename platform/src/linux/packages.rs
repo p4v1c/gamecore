@@ -14,7 +14,7 @@ use std::{
 use rustix::process::{Pid, Signal, kill_process_group};
 
 use super::session;
-use crate::{CppRuntime, Error, PackageSource, Packages, Result, ask};
+use crate::{CppRuntime, Error, PackRight, PackageSource, Packages, Result, ask};
 
 /// Flathub as a source of this account. The server is a service: the system refuses its other installs,
 /// which are for someone sitting at the screen.
@@ -190,15 +190,38 @@ impl Packages for LinuxPackages {
     fn remove(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()> {
         match source {
             PackageSource::Flatpak { app_ids, .. } => match self.installed_app(app_ids)? {
-                Some((app, _)) => self.run("flatpak", &["uninstall", "-y", "--noninteractive", &app], line),
+                Some((app, _)) => {
+                    self.run("flatpak", &["uninstall", "-y", "--noninteractive", &app], line)?;
+                    // Flatpak keeps what we opened of its sandbox. The application is gone either way.
+                    let reset = ask(
+                        (self.command)("flatpak").args(["override", "--user", "--reset", &app]),
+                        SHORT_LIMIT,
+                    );
+                    if let Err(error) = reset {
+                        log::warn!("{app}: its sandbox was not reset: {error}");
+                    }
+                    Ok(())
+                }
                 None => Ok(()),
             },
             PackageSource::Pacman { pack, .. } => self.helper("remove-packages", pack, line),
         }
     }
 
-    fn write_usb_rules(&self, pack: &str, line: &mut dyn FnMut(&str)) -> Result<()> {
-        self.helper("udev", pack, line)
+    fn set_right(
+        &self,
+        pack: &str,
+        right: PackRight,
+        is_given: bool,
+        line: &mut dyn FnMut(&str),
+    ) -> Result<()> {
+        let verb = match (right, is_given) {
+            (PackRight::Usb, true) => "udev",
+            (PackRight::Usb, false) => "remove-udev",
+            (PackRight::Host, true) => "host-access",
+            (PackRight::Host, false) => "remove-host-access",
+        };
+        self.helper(verb, pack, line)
     }
 
     fn cpp_runtime(&self) -> Option<CppRuntime> {

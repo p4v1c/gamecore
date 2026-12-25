@@ -11,7 +11,7 @@ use windows::{
     core::{PCWSTR, w},
 };
 
-use crate::{CppRuntime, Error, PackageSource, Packages, Result, ask};
+use crate::{CppRuntime, Error, PackRight, PackageSource, Packages, Result, ask};
 
 /// Microsoft documents the second one, its installer writes both.
 const RUNTIME_KEYS: [PCWSTR; 2] = [
@@ -48,7 +48,13 @@ impl Packages for WindowsPackages {
         Err(Error::Unavailable)
     }
 
-    fn write_usb_rules(&self, _pack: &str, _line: &mut dyn FnMut(&str)) -> Result<()> {
+    fn set_right(
+        &self,
+        _pack: &str,
+        _right: PackRight,
+        _is_given: bool,
+        _line: &mut dyn FnMut(&str),
+    ) -> Result<()> {
         Ok(())
     }
 

@@ -4,6 +4,8 @@
 //! path; what a pack may install is read in root's own copy of the catalogue; the environment is not read.
 
 #[cfg(target_os = "linux")]
+mod access;
+#[cfg(target_os = "linux")]
 mod packs;
 #[cfg(target_os = "linux")]
 mod root;
@@ -41,9 +43,9 @@ use linux::{USAGE, obey, request};
 mod linux {
     use std::time::Duration;
 
-    use crate::{packs::Packs, root::Root};
+    use crate::{access, packs::Packs, root::Root};
 
-    pub const USAGE: &str = "usage: gamecore-helper suspend | poweroff | reboot | <install-packages | remove-packages | udev> <pack>";
+    pub const USAGE: &str = "usage: gamecore-helper suspend | poweroff | reboot | <install-packages | remove-packages | udev | remove-udev | host-access | remove-host-access> <pack>";
 
     #[derive(Debug, PartialEq, Eq)]
     pub enum Request<'a> {
@@ -52,6 +54,9 @@ mod linux {
         InstallPackages(&'a str),
         RemovePackages(&'a str),
         Udev(&'a str),
+        RemoveUdev(&'a str),
+        HostAccess(&'a str),
+        RemoveHostAccess(&'a str),
     }
 
     /// `None`: not one of our words, one too many, or something that is not an id.
@@ -64,6 +69,9 @@ mod linux {
                 "install-packages" => Some(Request::InstallPackages(pack)),
                 "remove-packages" => Some(Request::RemovePackages(pack)),
                 "udev" => Some(Request::Udev(pack)),
+                "remove-udev" => Some(Request::RemoveUdev(pack)),
+                "host-access" => Some(Request::HostAccess(pack)),
+                "remove-host-access" => Some(Request::RemoveHostAccess(pack)),
                 _ => None,
             },
             _ => None,
@@ -88,6 +96,9 @@ mod linux {
             Request::InstallPackages(pack) => packs.install(pack),
             Request::RemovePackages(pack) => packs.remove(pack),
             Request::Udev(pack) => packs.write_rules(pack),
+            Request::RemoveUdev(pack) => packs.remove_rules(pack),
+            Request::HostAccess(pack) => access::give(&packs, pack),
+            Request::RemoveHostAccess(pack) => access::take_back(&packs, pack),
         }
     }
 
@@ -103,12 +114,15 @@ mod linux {
             assert_eq!(request(&["install-packages", "nes"]), Some(Request::InstallPackages("nes")));
             assert_eq!(request(&["remove-packages", "nes"]), Some(Request::RemovePackages("nes")));
             assert_eq!(request(&["udev", "sega32x"]), Some(Request::Udev("sega32x")));
+            assert_eq!(request(&["remove-udev", "nes"]), Some(Request::RemoveUdev("nes")));
+            assert_eq!(request(&["host-access", "nes"]), Some(Request::HostAccess("nes")));
+            assert_eq!(request(&["remove-host-access", "nes"]), Some(Request::RemoveHostAccess("nes")));
         }
 
         // spec 07 R47
         #[test]
         fn everything_else_is_refused() {
-            let refused: [&[&str]; 16] = [
+            let refused: [&[&str]; 17] = [
                 &[],
                 &[""],
                 &["halt"],
@@ -117,6 +131,7 @@ mod linux {
                 &["poweroff", "--force"],
                 &["udev"],
                 &["udev", ""],
+                &["host-access"],
                 &["udev", "nes", "snes"],
                 &["udev", "../nes"],
                 &["udev", ".."],

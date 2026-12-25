@@ -283,11 +283,6 @@ fn install_package(
     } else if !is_there {
         packages.install(source, say).map_err(refused)?;
     }
-    if pack.usb.iter().any(|device| device.udev_rule.is_some())
-        && let Err(error) = packages.write_usb_rules(pack.id.as_str(), say)
-    {
-        say(&format!("its USB accessories may not answer: {error}"));
-    }
     if is_there {
         return Ok(Done::already(format!("{} is already there", pack.id)));
     }
@@ -372,7 +367,7 @@ fn mark_portable(store: &Store, install: &Install) -> Result<()> {
     Ok(())
 }
 
-fn system_packages(pack: &Pack, packages: &[String]) -> PackageSource {
+pub(super) fn system_packages(pack: &Pack, packages: &[String]) -> PackageSource {
     PackageSource::Pacman { pack: pack.id.as_str().to_owned(), packages: packages.to_vec() }
 }
 

@@ -111,6 +111,7 @@ fn on(system: Os, folders: &[PathBuf]) -> Vec<String> {
         problems.check(found.logo().is_some(), pack, "no logo.png or logo.svg");
         check_consoles(pack, &mut problems);
         check_bios(pack, &mut problems);
+        check_rights(pack, &mut problems);
         check_links(pack, &packs, &mut problems);
         match strings_of(&found.folder, system) {
             Ok(strings) => {
@@ -149,6 +150,24 @@ fn check_consoles(pack: &Pack, problems: &mut Problems) {
 fn check_bios(pack: &Pack, problems: &mut Problems) {
     let Some(Bios { files, any_file, .. }) = &pack.bios else { return };
     problems.check(files.is_empty() == any_file.is_some(), pack, "bios: one of files and anyFile");
+}
+
+/// What the Python editions ran or copied for a pack is code of its `hooks.rs` here. Named and not done, a
+/// field would only look as if it were.
+fn check_rights(pack: &Pack, problems: &mut Problems) {
+    let has_ptrace = pack.host_access.as_ref().is_some_and(|access| access.ptrace);
+    for (field, is_there) in [
+        ("postInstall", !pack.post_install.is_empty()),
+        ("services", !pack.services.is_empty()),
+        ("sources", !pack.sources.is_empty()),
+        ("files", !pack.files.is_empty()),
+        ("secrets", !pack.secrets.is_empty()),
+        ("hostAccess.ptrace", has_ptrace),
+    ] {
+        if is_there {
+            problems.add(&pack.id, format!("{field}: nothing does it any more, write it in hooks.rs"));
+        }
+    }
 }
 
 /// `sharesEmulator` and `supersededBy` name the right packs. Only the owner writes the emulator's settings:

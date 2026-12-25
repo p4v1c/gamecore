@@ -31,11 +31,15 @@ fn verbs(pack: &Value) -> Vec<&'static str> {
     let mut verbs = Vec::new();
     if pack.pointer("/linux/install/provider").is_some_and(|name| name == "pacman")
         || has("/linux/packages/pacman")
+        || has("/linux/install/requires")
     {
         verbs.extend(["install-packages", "remove-packages"]);
     }
     if has("/usb") || has("/linux/usb") {
-        verbs.push("udev");
+        verbs.extend(["udev", "remove-udev"]);
+    }
+    if pack.pointer("/linux/hostAccess").is_some() {
+        verbs.extend(["host-access", "remove-host-access"]);
     }
     verbs
 }
@@ -121,6 +125,10 @@ mod tests {
         vec![
             ("nes".into(), json!({"linux": {"install": {"provider": "pacman", "packages": ["retroarch"]}}})),
             ("ppsspp".into(), json!({"linux": {"install": {"provider": "flatpak"}}, "usb": [{"note": "n"}]})),
+            (
+                "xenia".into(),
+                json!({"linux": {"install": {"requires": ["wine"]}, "hostAccess": {"uinput": true}}}),
+            ),
         ]
     }
 
@@ -158,6 +166,9 @@ mod tests {
         let lines = commands(&settings(folder.path()), &packs()).join("\n");
         assert!(lines.contains("gamecore-helper install-packages nes\n"));
         assert!(lines.contains("gamecore-helper udev ppsspp\n"));
+        for verb in ["install-packages", "remove-packages", "host-access", "remove-host-access"] {
+            assert!(lines.contains(&format!("gamecore-helper {verb} xenia\n")), "{verb}");
+        }
         assert!(!lines.contains("install-packages ppsspp") && !lines.contains("udev nes"));
     }
 

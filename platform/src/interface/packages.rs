@@ -13,6 +13,14 @@ pub enum PackageSource {
     Pacman { pack: String, packages: Vec<String> },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PackRight {
+    /// The rules of its USB devices.
+    Usb,
+    /// Its `hostAccess`.
+    Host,
+}
+
 pub trait Packages: Send + Sync {
     /// `None`: the system could not tell, which is not "absent".
     fn is_installed(&self, source: &PackageSource) -> Option<bool>;
@@ -23,8 +31,14 @@ pub trait Packages: Send + Sync {
     /// To the newest version the system offers. Nothing for a package: those go with the system.
     fn update(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()>;
     fn remove(&self, source: &PackageSource, line: &mut dyn FnMut(&str)) -> Result<()>;
-    /// The rules for the USB devices of a pack, which `gamecore-helper` reads in its own copy.
-    fn write_usb_rules(&self, pack: &str, line: &mut dyn FnMut(&str)) -> Result<()>;
+    /// Gives a pack a right of the PC, or takes it back. `gamecore-helper` reads in its own copy what it is.
+    fn set_right(
+        &self,
+        pack: &str,
+        right: PackRight,
+        is_given: bool,
+        line: &mut dyn FnMut(&str),
+    ) -> Result<()>;
     /// Microsoft's C++ runtime. `None`: this system needs none.
     fn cpp_runtime(&self) -> Option<CppRuntime>;
     /// Runs Microsoft's installer. True: the PC wants a restart.

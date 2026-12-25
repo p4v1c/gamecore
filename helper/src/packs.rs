@@ -4,19 +4,17 @@ use std::{collections::BTreeSet, fs, io, time::Duration};
 
 use serde_json::Value;
 
-use crate::root::Root;
+use crate::{access::tell_udev, root::Root};
 
-const CATALOGUE: &str = "usr/lib/gamecore/catalog";
+pub const CATALOGUE: &str = "usr/lib/gamecore/catalog";
 /// Those that were not there before us, one name a line. The uninstaller reads it.
 const BROUGHT: &str = "var/lib/gamecore/helper-packages";
 const PACMAN: &str = "/usr/bin/pacman";
-const UDEVADM: &str = "/usr/bin/udevadm";
 /// A driver and an emulator on a slow line.
 const LIMIT: Duration = Duration::from_secs(30 * 60);
-const SHORT_LIMIT: Duration = Duration::from_secs(30);
 
 pub struct Packs {
-    root: Root,
+    pub root: Root,
     /// What pacman answers to a question. Another one in a test.
     #[cfg(test)]
     installed: Option<BTreeSet<String>>,
@@ -80,18 +78,21 @@ impl Packs {
     /// One file for a pack, written whole: a second install does not make it longer.
     pub fn write_rules(&self, pack: &str) -> Result<(), String> {
         let rules = rules_of(&self.read(pack)?)?;
-        let file = format!("etc/udev/rules.d/99-gamecore-{pack}.rules");
+        let file = rules_file(pack);
         let present = fs::read_to_string(self.root.file(&file)).unwrap_or_default();
         if present == rules {
             return Ok(());
         }
         if rules.is_empty() {
-            fs::remove_file(self.root.file(&file)).map_err(|error| format!("{file}: {error}"))?;
+            self.root.remove(&file)?;
         } else {
             self.root.write(&file, &rules)?;
         }
-        self.root.run(UDEVADM, &["control", "--reload-rules"], SHORT_LIMIT)?;
-        self.root.run(UDEVADM, &["trigger"], SHORT_LIMIT)
+        tell_udev(&self.root)
+    }
+
+    pub fn remove_rules(&self, pack: &str) -> Result<(), String> {
+        if self.root.remove(&rules_file(pack))? { tell_udev(&self.root) } else { Ok(()) }
     }
 
     fn pacman(&self, order: &str, options: &[&str], names: &Names) -> Result<(), String> {
@@ -140,7 +141,7 @@ impl Packs {
         self.root.write(BROUGHT, &names.iter().map(|name| format!("{name}\n")).collect::<String>())
     }
 
-    fn read(&self, pack: &str) -> Result<Value, String> {
+    pub fn read(&self, pack: &str) -> Result<Value, String> {
         let file = self.root.file(CATALOGUE).join(pack).join("pack.json");
         let text = fs::read(&file).map_err(|_| format!("GameCore has no pack named {pack}"))?;
         serde_json::from_slice(&text).map_err(|error| format!("{}: {error}", file.display()))
@@ -153,6 +154,8 @@ impl Packs {
         let named = [
             install.filter(|_| is_of_pacman).and_then(|it| it.get("packages")),
             found.pointer("/linux/packages/pacman"),
+            // What a program from an archive runs on.
+            found.pointer("/linux/install/requires"),
         ];
         let words = named.into_iter().flatten().filter_map(Value::as_array).flatten();
         let names: Names = words.filter_map(|word| word.as_str().map(str::to_owned)).collect();
@@ -164,6 +167,10 @@ impl Packs {
             None => Ok(names),
         }
     }
+}
+
+fn rules_file(pack: &str) -> String {
+    format!("etc/udev/rules.d/99-gamecore-{pack}.rules")
 }
 
 fn is_package(name: &str) -> bool {
@@ -204,6 +211,11 @@ mod tests {
         pack("fds", retroarch("libretro-mesen"));
         pack("megadrive", retroarch("libretro-genesis"));
         pack("ppsspp", json!({"linux": {"install": {"provider": "flatpak", "appIds": ["x"]}}}));
+        pack(
+            "xenia",
+            json!({"linux": {"packages": {"pacman": ["fuse2"]},
+                "install": {"provider": "github-archive", "requires": ["wine"]}}}),
+        );
         pack("bad", retroarch("--root=/tmp"));
         let rule = r#"KERNEL=="hidraw*", MODE="0660""#;
         pack("gun", json!({"usb": [{"udevRule": rule}, {"udevRule": rule}, {"note": "none"}]}));
@@ -221,6 +233,7 @@ mod tests {
     fn only_the_packages_of_the_catalogue_are_asked_for() {
         let (_folder, packs) = pc(&[]);
         assert_eq!(packs.packages("nes").unwrap(), names(&["libretro-mesen", "retroarch"]));
+        assert_eq!(packs.packages("xenia").unwrap(), names(&["fuse2", "wine"]));
         for refused in ["ppsspp", "nothing", "bad"] {
             assert!(packs.packages(refused).is_err(), "{refused}");
         }
@@ -266,5 +279,9 @@ mod tests {
         packs.write_rules("gun").unwrap();
         assert!(packs.write_rules("evil").is_err());
         packs.write_rules("nes").unwrap();
+        for _ in 0..2 {
+            packs.remove_rules("gun").unwrap();
+            assert!(!packs.root.file("etc/udev/rules.d/99-gamecore-gun.rules").exists());
+        }
     }
 }

@@ -65,6 +65,8 @@ pub fn move_data(
             continue;
         }
         std::fs::create_dir_all(to.join(name)).with_context(|| to.display().to_string())?;
+        // Before the copy too: an account that does not exist is told now, not after an hour.
+        give(&to.join(name))?;
         let Copied { copied, kept, .. } = copy_missing(&folder, &to.join(name))?;
         give(&to.join(name))?;
         line(format!("{name}: {copied} files copied, {kept} already there and left alone"));
@@ -162,6 +164,14 @@ mod tests {
         assert_eq!(fs::read_to_string(from.join("emu/nes/a.nes")).unwrap(), "game");
         assert!(!to.join("emu/ps2").exists() && !to.join("backend").exists());
         assert!(said(&from, &to, true).unwrap().contains("emu: 0 files copied, 1 already there"));
+    }
+
+    #[test]
+    fn an_account_that_does_not_exist_is_told_before_anything_is_copied() {
+        let (_folder, from, to) = old_install();
+        let refused = move_data(&from, &to, true, &|_| bail!("no account named smo"), &|_| ());
+        assert!(refused.unwrap_err().to_string().contains("smo"));
+        assert!(!to.join("emu/nes").exists() && !to.join("config/apps.json").exists());
     }
 
     // spec 11 R117

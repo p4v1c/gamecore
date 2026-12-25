@@ -17,7 +17,8 @@ test('Linux: the console session is asked for the desktop, whatever the capitals
     r.tell('system:quit')
     await settle(20)
     assert.ok(Date.parse(fs.readFileSync(note(folder), 'utf8').trim()), JSON.stringify(names))
-    assert.equal(fs.statSync(path.dirname(note(folder))).mode & 0o777, 0o700)
+    // Windows keeps no such permissions.
+    if (process.platform !== 'win32') assert.equal(fs.statSync(path.dirname(note(folder))).mode & 0o777, 0o700)
     assert.deepEqual([r.quits.length, r.execs], [1, []])
   }
 })

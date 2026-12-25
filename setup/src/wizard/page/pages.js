@@ -140,7 +140,10 @@ async function checkLogon() {
       : 'Windows could not check this password.'
     const words = ['Type it again', 'Install without it']
     const chosen = await choose('Automatic sign-in', `${why} Without automatic sign-in, Windows asks for the password at each start, before GameCore.`, words)
-    if (chosen === words[0]) return false
+    if (chosen === words[0]) {
+      document.querySelector('#page input[type=password]').focus()
+      return false
+    }
     state.values.AUTOLOGON = '0'
   }
   checkedPassword = state.logonPassword
@@ -279,9 +282,15 @@ const keys = {
   ],
 }
 
-const listed = key => (value('MODE') === 'minimal' && key !== 'ADDONS' ? 'none'
-  : value(key) === 'all' ? 'all'
-    : names(key).map(id => state.pc.packs.find(pack => pack.id === id)?.label ?? id).join(', ') || 'none')
+/** What will be there. A pack that another version had and this one has not is not. */
+function listed(key, kind) {
+  if (value('MODE') === 'minimal') return 'none'
+  const { packs } = state.pc
+  if (!packs.length) return value(key)
+  const offered = packs.filter(pack => pack.kind === kind)
+  if (value(key) === 'all') return offered.length ? 'all' : 'none'
+  return offered.filter(({ id }) => names(key).includes(id)).map(({ label }) => label).join(', ') || 'none'
+}
 
 const summary = {
   name: 'Summary',
@@ -299,9 +308,9 @@ const summary = {
       ['Web password', state.webPassword ? 'the one you typed' : 'as before'],
       isWindows() && ['Home network', isOn('TRUST_NETWORK') ? 'yes' : 'no: phones may not reach GameCore'],
       isWindows() && isConsole() && ['Microsoft Defender', isOn('DEFENDER_OFF') ? 'off' : 'stays on'],
-      ['Emulators', listed('EMULATORS')],
-      ['Applications', listed('APPS')],
-      ['Addons', listed('ADDONS')],
+      ['Emulators', listed('EMULATORS', 'emulator')],
+      ['Applications', listed('APPS', 'app')],
+      ['Addons', value('ADDONS') === 'all' ? 'all' : names('ADDONS').join(', ') || 'none'],
       ['BIOS files', value('BIOS_SOURCE') || 'none'],
     ].filter(Boolean)
     return [
@@ -339,7 +348,10 @@ const install = {
   },
   follow(run) {
     const find = selector => document.querySelector(selector)
-    find('progress').value = run.outcome && run.outcome !== 'failed' ? 100 : run.percent
+    const bar = find('progress')
+    // The first step may upgrade the whole system. Without a value the bar moves by itself.
+    if (run.is_running && !run.percent) bar.removeAttribute('value')
+    else bar.value = run.outcome && run.outcome !== 'failed' ? 100 : run.percent
     find('#step').textContent = run.is_running ? run.step : ''
     const log = find('pre')
     // Somebody who scrolled up is reading.

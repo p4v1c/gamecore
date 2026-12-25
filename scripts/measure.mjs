@@ -27,6 +27,9 @@ import { makeSandbox } from '../contract/make-sandbox.mjs'
 const WINDOWS = process.platform === 'win32'
 const LEAST_RUNS = 5
 const START_LIMIT_MS = 120000
+// A folder that changed less than two seconds ago is read again at each question (docs/architecture/library.md): nobody's
+// library is that young, and a new sandbox is.
+const FOLDERS_AGE_MS = 3000
 const ROUTES = ['/ready', '/systems', '/systems/nes/games', '/playtime', '/profiles', '/themes', '/covers/nes/Meadow%20Quest%20(USA).nes']
 
 const { values: options, positionals: [subject, ...rest] } = parseArgs({
@@ -198,6 +201,7 @@ async function measureServer() {
   const add = (name, unit, value) => ((samples[name] ??= { unit, values: [] }).values.push(value))
   for (const library of ['small', 'large']) {
     const places = { ...makeSandbox(resolve(options.work, library), { large: library === 'large', game: { path: process.execPath, args: quote + gameFile + quote } }), code: resolve(options.code) }
+    await sleep(FOLDERS_AGE_MS)
     for (let run = 0; run < SAMPLE.runs; run++) {
       const { server, ms } = await startServer(places)
       try {

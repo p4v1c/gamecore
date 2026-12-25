@@ -39,6 +39,9 @@ pub const RETROARCH_UNUSED: &[&str] = &[
     "pixel",
 ];
 
+/// RetroArch deletes this one itself at its first start: it is no loss, and 200 MB came again for it.
+pub const RETROARCH_DELETES: &str = "info/core_info.refresh";
+
 /// One exact file.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Build {

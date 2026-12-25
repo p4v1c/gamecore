@@ -50,7 +50,8 @@ test('Linux: the window is shown when it has something to show', () => {
 })
 
 // spec 09 R4
-test('Windows: the window is shown fullscreen from its creation, never resized into it', () => {
+test('Windows: the window is shown fullscreen from its creation, never resized into it', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
   // A hidden one is resized when shown, and Windows paints it white for 100 ms.
   const r = rig({ platform: 'win32' })
   r.context.createWindow()
@@ -58,8 +59,20 @@ test('Windows: the window is shown fullscreen from its creation, never resized i
   assert.ok(options.show && options.fullscreen && options.kiosk)
   // Its ground is grey until the first picture: it is there, and not seen.
   assert.equal(options.opacity, 0)
+  // Loaded is not drawn: files seen for the first time took 10 s more, and the TV was grey.
+  r.windows[0].webContents.emit('did-finish-load')
+  assert.equal(r.windows[0].opacity, undefined)
   r.windows[0].emit('ready-to-show')
   assert.equal(r.windows[0].opacity, 1)
+  t.mock.timers.tick(10_000)
+  assert.deepEqual(r.warnings, [])
+  // Never a window that is there and cannot be seen.
+  const silent = rig({ platform: 'win32' })
+  silent.context.createWindow()
+  silent.windows[0].webContents.emit('did-finish-load')
+  t.mock.timers.tick(10_000)
+  assert.equal(silent.windows[0].opacity, 1)
+  assert.match(silent.warnings[0], /no first picture/)
 })
 
 // spec 09 R5

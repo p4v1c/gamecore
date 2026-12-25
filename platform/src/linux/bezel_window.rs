@@ -15,6 +15,8 @@ const SETTLES: Duration = Duration::from_millis(500);
 /// For the window manager to do what it was asked.
 const OBEYS: Duration = Duration::from_millis(200);
 const TURN: Duration = Duration::from_millis(100);
+/// RetroArch opens a second window for up to half a second at its start.
+const PASSES: Duration = Duration::from_secs(1);
 /// Counting the windows reads the whole list, and a window manager needs time to obey: once a second.
 const TURNS_A_SECOND: u32 = 10;
 /// Focus passes through other windows for a moment at a start or a resume.
@@ -68,7 +70,7 @@ fn follow(
     }
     desk.wait(SETTLES);
     // Asked again: the first one may have been a start screen that is gone already.
-    let window = match desk.windows_of(&watch.classes)?[..] {
+    let window = match lasting_windows(desk, watch, cancel)?[..] {
         [] => return Ok(BezelEnd::WindowGone),
         [window] => window,
         // Before the first move: several windows are a layout made by the game's launcher.
@@ -97,7 +99,7 @@ fn follow(
         }
         let Some(place) = desk.place(window)? else { return Ok(BezelEnd::WindowGone) };
         let is_second = turn.is_multiple_of(TURNS_A_SECOND);
-        if is_second && desk.windows_of(&watch.classes)?.len() > 1 {
+        if is_second && lasting_windows(desk, watch, cancel)?.len() > 1 {
             return Ok(BezelEnd::SeveralWindows);
         }
         if let Some(at) = kept_at {
@@ -128,6 +130,19 @@ fn follow(
         desk.wait(TURN);
     }
     Ok(BezelEnd::Cancelled)
+}
+
+/// Several windows only when they stay: a layout made by the game's launcher does.
+fn lasting_windows(desk: &dyn Desk, watch: &BezelWatch, cancel: &Cancel) -> Result<Vec<u32>> {
+    let mut waited = Duration::ZERO;
+    loop {
+        let windows = desk.windows_of(&watch.classes)?;
+        if windows.len() < 2 || waited >= PASSES || cancel.is_cancelled() {
+            return Ok(windows);
+        }
+        desk.wait(TURN);
+        waited += TURN;
+    }
 }
 
 /// Waits for a window of the game.

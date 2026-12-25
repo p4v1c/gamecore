@@ -23,7 +23,7 @@ A failure is one line, `[gamecore-emu] FAILED <id>: <reason>`, and the next pack
 | `flatpak` | `flatpak install --user` | `platform/src/linux/packages.rs` |
 | `pacman` | the root helper, by the name of the pack | the same |
 
-A `Part` is one download in one folder with one receipt. RetroArch is two: itself, and the core of the console. So the second console of RetroArch downloads its core only.
+A `Part` is one download in one folder with one receipt. RetroArch is two: itself, and the core of the console. So the second console of RetroArch downloads its core only. RetroArch deletes `info/core_info.refresh` at its first start: that file alone is not missed, or each install over would fetch 200 MB again.
 
 **Flatpak is installed for the player's account, not for the whole system.** The server is a system service without a session, and polkit refuses a system-wide install to it. Removing and updating find the application wherever it is. One that was installed for the system by a former edition cannot be updated by the server.
 

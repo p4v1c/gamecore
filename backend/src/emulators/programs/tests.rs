@@ -168,6 +168,19 @@ fn an_install_puts_back_what_an_antivirus_took() {
     assert_eq!((pc.text("emu/core.dll"), pc.text("emu/game.sav")), ("x".into(), "mine".into()));
 }
 
+// spec 07 R38
+#[test]
+fn a_file_retroarch_deletes_by_itself_is_no_loss() {
+    let mut pc = Pc::on(Os::Windows);
+    let emu = emu(json!({}));
+    pc.publish("1.0", &[("emu.exe", "1"), ("info/core_info.refresh", "x"), ("info/core.info", "x")]);
+    pc.install(&emu).unwrap();
+    fs::remove_file(pc.folder("emu/info/core_info.refresh")).unwrap();
+    assert_eq!(done(pc.install(&emu)), ("emu is already there".into(), false));
+    fs::remove_file(pc.folder("emu/info/core.info")).unwrap();
+    assert!(pc.install(&emu).unwrap().is_new);
+}
+
 // spec 07 R33
 #[test]
 fn an_update_brings_the_newer_build_and_keeps_the_save() {

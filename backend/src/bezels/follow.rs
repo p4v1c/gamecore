@@ -147,8 +147,14 @@ async fn follow(app: &App, run: RunId, stage: impl Fn() -> Stage) {
                 Ok(Some(plan)) => {
                     let end = followed.watch(window, &plan, &stage).await;
                     followed.hide();
-                    if let Err(error) = &end {
-                        log::warn!("the window of {} cannot be followed: {error}", row.game.system_id);
+                    match &end {
+                        Err(error) => {
+                            log::warn!("the window of {} cannot be followed: {error}", row.game.system_id);
+                        }
+                        Ok(BezelEnd::SeveralWindows) => {
+                            log::info!("{} has several windows: no bezel", row.game.system_id);
+                        }
+                        Ok(_) => {}
                     }
                     // A window that closes may be a start screen, and the game's own comes after it.
                     // Otherwise nothing more is to be found until the game leaves and comes back.

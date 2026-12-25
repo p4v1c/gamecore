@@ -54,6 +54,8 @@ fn the_settings_of_the_system_are_written_with_its_folders() {
             assert_eq!(read("a.ini"), b"linux");
             assert_eq!(names(&folder), ["a.ini", "latin.txt", "sub"]);
         } else {
+            // Emulators read a backslash as an escape.
+            let data = data.replace('\\', "/");
             assert_eq!(read("a.ini"), format!("dir = {data}/x\nmail = a@B.c @UNKNOWN@").as_bytes());
             assert_eq!(read("only.txt"), b"windows");
         }

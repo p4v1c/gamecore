@@ -30,7 +30,7 @@ afterEach(() => { cleanup(); listeners.clear(); vi.unstubAllGlobals() })
 it('a failed update frees the button and says why', async () => {
   const page = open(createSystemPage, (url) => (url.endsWith('/update/status') ? { running: true } : undefined))
   await waitFor(() => expect(page.textContent).toContain('Working…'))
-  await emit('update:log', { line: '[update] the download is not the published file' })
+  await emit('update:log', { line: '[update] ERROR: the download is not the published file' })
   await emit('update:done', { success: false, code: 1 })
   expect(page.textContent).not.toContain('Working…')
   expect(page.textContent).toContain('Not updated, nothing has changed. the download is not the published file')
@@ -70,6 +70,17 @@ it('a disk plugged while the page is open can be ejected from it', async () => {
   await waitFor(() => expect(page.textContent).not.toContain('Mes Jeux'))
 })
 
+it('a disk pulled after its eject leaves the page, although nothing says it', async () => {
+  let volumes: unknown[] = [{ device: 'F:', name: 'F:', label: 'Mes Jeux', size: '2.0G', mounted: false }]
+  vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  const page = open(createSystemPage, (url) => (url.endsWith('/storage/volumes') ? { volumes } : undefined))
+  await waitFor(() => expect(page.textContent).toContain('Mes Jeux'))
+  volumes = []
+  await act(async () => { await vi.advanceTimersByTimeAsync(5000) })
+  vi.useRealTimers()
+  await waitFor(() => expect(page.textContent).not.toContain('Mes Jeux'))
+})
+
 // spec 10 R67
 it('an output Windows refuses is not shown as chosen, and one it takes brings its own volume', async () => {
   let chosen = 'tv', refuse = true
@@ -97,6 +108,16 @@ it('the list on the left counts what was just installed', async () => {
   installed = true
   await emit('catalog:done', { id: 'nes', success: true })
   await waitFor(() => expect(page.textContent).toContain('1 installed'))
+})
+
+it('the list on the left names who plays after a switch', async () => {
+  let active = 'a'
+  const page = open(createSettings as unknown as typeof createSystemPage, (url) =>
+    (url.endsWith('/profiles') ? { active, profiles: [{ id: 'a', name: 'Max' }, { id: 'b', name: 'Sam' }] } : undefined))
+  await waitFor(() => expect(page.textContent).toContain('Max'))
+  active = 'b'
+  await emit('profiles:changed', {})
+  await waitFor(() => expect(page.textContent).toContain('Sam'))
 })
 
 it('the screen is named without its Windows device path', async () => {

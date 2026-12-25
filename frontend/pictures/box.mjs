@@ -76,6 +76,11 @@ const FIXED = {
   '/power/state': { resting: false, sleeping: false, resumes: 0 },
   '/update/status': { running: false }, '/update/check': { update_available: true, current: '1.2.3', latest: '1.3.0' },
   '/settings/audio': { volume: 64, muted: false }, '/settings/audio/sinks': [{ id: '49', name: 'Living Room TV (HDMI)', default: true }, { id: '52', name: 'Invented Headset', default: false }],
+  '/settings/audio/apps': [
+    { id: 'nes', name: 'Meadow Quest', kind: 'game', volume: 70, muted: false, paused: true },
+    { id: 'discord', name: 'Discord', kind: 'app', volume: 100, muted: false, paused: false },
+    { id: 'other:Invented Radio', name: 'Invented Radio', kind: 'other', volume: 40, muted: true, paused: false },
+  ],
   '/settings/display': { output: 'HDMI-1', modes: [[3840, 2160], [1920, 1080], [1280, 720]].map(([width, height]) => ({ width, height, rate: 60 })), current: { width: 1920, height: 1080, rate: 60 }, pending: false, revert_secs: 12 },
   '/settings/display/scale': { scale: 1, choices: [0.8, 0.9, 1, 1.1, 1.25] },
   '/settings/bluetooth/devices': [{ mac: PAD.id, name: PAD.name, connected: true, paired: true }, { mac: '02:00:00:00:00:02', name: 'Invented Headset', connected: false, paired: true }],

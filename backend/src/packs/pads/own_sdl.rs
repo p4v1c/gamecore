@@ -8,14 +8,14 @@ use std::{
     time::Duration,
 };
 
-use platform::{Launcher, SdlPad, SdlQuestion, SdlVersion};
+use platform::{Joystick, Launcher, SdlPad, SdlQuestion, SdlVersion};
 
 use super::super::{LaunchPlan, Pack, launcher_here, merge::app_ids, places};
 use crate::{
     App,
     controllers::{
         self, ConnectedPad,
-        inputs::{PadInputs, inputs_of},
+        inputs::{PadInputs, inputs_of, plain_inputs_of},
     },
     foundation::{Error, errors::Result},
 };
@@ -37,12 +37,15 @@ impl<'a> OwnSdl<'a> {
         Self { app, launcher, limit, lists: RefCell::default(), is_absent: Cell::new(false) }
     }
 
-    fn library(&self, version: SdlVersion) -> Result<PathBuf> {
-        let Some(launcher) = &self.launcher else {
+    fn launcher(&self) -> Result<&Launcher> {
+        self.launcher.as_ref().ok_or_else(|| {
             self.is_absent.set(true);
-            return Err(Error::conflict("the emulator is not installed"));
-        };
-        let library = self.app.machine.programs.sdl_library(launcher, version)?;
+            Error::conflict("the emulator is not installed")
+        })
+    }
+
+    fn library(&self, version: SdlVersion) -> Result<PathBuf> {
+        let library = self.app.machine.programs.sdl_library(self.launcher()?, version)?;
         library.ok_or_else(|| Error::conflict(format!("the emulator has no {}", version.name())))
     }
 
@@ -103,6 +106,18 @@ impl<'a> Pad<'a> {
         Ok(self.inputs.get_or_init(|| inputs).as_ref())
     }
 
+    /// The numbers of its buttons without any SDL, for an emulator that asks Windows itself.
+    pub fn plain_inputs(&self) -> Result<Option<PadInputs>> {
+        self.sdl.launcher()?;
+        plain_inputs_of(self.sdl.app, &self.pad.device)
+    }
+
+    /// This pad by GameCore's own SDL2, for an emulator that has SDL inside its program and no library to ask.
+    pub fn seen_by_gamecore(&self) -> Result<Option<SdlPad>> {
+        self.sdl.launcher()?;
+        self.sdl.app.controllers.sdl.find(self.sdl.app, SdlVersion::Sdl2, &self.pad.device)
+    }
+
     /// Every pad, in the order of the emulator's own SDL.
     pub fn list(&self, version: SdlVersion) -> Result<Rc<Vec<SdlPad>>> {
         self.sdl.list(version)
@@ -119,13 +134,14 @@ pub struct Launch<'a> {
     pub plan: &'a LaunchPlan,
     pub pads: &'a [ConnectedPad],
     sdl: OwnSdl<'a>,
+    joysticks: OnceCell<Vec<Joystick>>,
 }
 
 impl<'a> Launch<'a> {
     pub(super) fn new(app: &'a App, plan: &'a LaunchPlan, pads: &'a [ConnectedPad], limit: Duration) -> Self {
         let args = plan.args.iter().map(|word| word.to_string_lossy().into_owned()).collect();
         let launcher = Launcher { program: plan.program.clone(), args };
-        Self { plan, pads, sdl: OwnSdl::new(app, Some(launcher), limit) }
+        Self { plan, pads, sdl: OwnSdl::new(app, Some(launcher), limit), joysticks: OnceCell::new() }
     }
 
     /// Every pad, in the order of the emulator's own SDL. `None`: it could not be asked, which is in the log.
@@ -135,5 +151,21 @@ impl<'a> Launch<'a> {
             log::warn!("{} did not list the pads: {}", self.plan.program.display(), error.words());
         })
         .ok()
+    }
+
+    /// The pads as Windows numbers them for a program without SDL. Empty when it cannot be asked, which is in
+    /// the log.
+    pub fn joysticks(&self) -> &[Joystick] {
+        self.joysticks.get_or_init(|| {
+            let joysticks = self.sdl.app.machine.pad_facts.joysticks(self.sdl.limit);
+            joysticks
+                .inspect_err(|error| log::warn!("the joysticks could not be listed: {error}"))
+                .unwrap_or_default()
+        })
+    }
+
+    /// As `Pad::plain_inputs`.
+    pub fn plain_inputs(&self, pad: &ConnectedPad) -> Result<Option<PadInputs>> {
+        plain_inputs_of(self.sdl.app, &pad.device)
     }
 }

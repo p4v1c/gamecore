@@ -8,6 +8,7 @@ mod disks;
 mod display_modes;
 pub mod files;
 mod game_windows;
+pub mod joysticks;
 mod packages;
 mod pads;
 mod ports;

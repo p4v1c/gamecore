@@ -62,7 +62,8 @@ fn ask_sdl2(library: &Path) -> Result<Vec<SdlPad>> {
         };
         if let Some(joystick) = (sdl.open_joystick)(index) {
             pad.name = text((sdl.name)(joystick));
-            pad.address = normalize_address(&text((sdl.serial)(joystick)));
+            pad.serial = text((sdl.serial)(joystick));
+            pad.address = normalize_address(&pad.serial);
             pad.path = sdl.path(joystick);
             pad.axes = u8::try_from((sdl.axes)(joystick)).unwrap_or(0);
         }
@@ -88,13 +89,19 @@ fn ask_sdl3(library: &Path) -> Result<Vec<SdlPad>> {
     if !ids.is_null() {
         // SAFETY: SDL gives `count` numbers there.
         let listed = unsafe { std::slice::from_raw_parts(ids, usize::try_from(count).unwrap_or(0)) };
-        pads.extend(listed.iter().map(|&id| SdlPad {
-            vendor: (sdl.vendor_of)(id),
-            product: (sdl.product_of)(id),
-            guid: (sdl.guid_of)(id).to_hex(),
-            name: text((sdl.name_of)(id)),
-            path: text((sdl.path_of)(id)),
-            ..SdlPad::default()
+        pads.extend(listed.iter().map(|&id| {
+            // Only an open pad says it.
+            let serial = (sdl.open_gamepad)(id).map(|pad| text((sdl.serial)(pad))).unwrap_or_default();
+            SdlPad {
+                vendor: (sdl.vendor_of)(id),
+                product: (sdl.product_of)(id),
+                guid: (sdl.guid_of)(id).to_hex(),
+                name: text((sdl.name_of)(id)),
+                path: text((sdl.path_of)(id)),
+                address: normalize_address(&serial),
+                serial,
+                ..SdlPad::default()
+            }
         }));
         // SAFETY: given by SDL for this, and used no more.
         unsafe { (sdl.free)(ids.cast()) };

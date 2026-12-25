@@ -93,6 +93,14 @@ pub fn real() -> Machine {
     return windows::machine();
 }
 
+/// For `gamecore probe-joysticks`: Windows' joysticks, asked in this process, which must end afterwards.
+pub fn probe_joysticks() -> Result<Vec<Joystick>> {
+    #[cfg(windows)]
+    return windows::joysticks::probe();
+    #[cfg(not(windows))]
+    Ok(Vec::new())
+}
+
 /// A PC that answers like a real one and touches nothing outside `sandbox`.
 #[cfg(feature = "fake")]
 pub fn fake(sandbox: &std::path::Path, as_system: Os) -> Machine {

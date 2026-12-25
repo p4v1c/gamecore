@@ -47,7 +47,7 @@ pub struct State {
     roster: Mutex<roster::Roster>,
     autoconfig: JsonStore<autoconfig::Switch>,
     mappings: mapping_base::MappingBase,
-    sdl: sdl_answers::SdlAnswers,
+    pub sdl: sdl_answers::SdlAnswers,
     capture: capture::Capture,
     /// Cancelled when the first events of the pads can come. Never, when no pad can be read.
     reader_started: CancellationToken,
@@ -207,7 +207,16 @@ pub fn probe_sdl_command(args: &[String]) -> ExitCode {
         eprintln!("usage: gamecore probe-sdl <sdl2|sdl3> <library>");
         return ExitCode::from(2);
     };
-    let answer = platform::sdl::probe(version, Path::new(library)).map(|pads| serde_json::to_string(&pads));
+    say(platform::sdl::probe(version, Path::new(library)).map(|pads| serde_json::to_string(&pads)))
+}
+
+/// `gamecore probe-joysticks`: a process of its own, because Windows misses in an old one the pads plugged in
+/// since, and crashes on those taken away. JSON on stdout.
+pub fn probe_joysticks_command() -> ExitCode {
+    say(platform::probe_joysticks().map(|joysticks| serde_json::to_string(&joysticks)))
+}
+
+fn say(answer: platform::Result<serde_json::Result<String>>) -> ExitCode {
     match answer {
         Ok(Ok(json)) => {
             println!("{json}");

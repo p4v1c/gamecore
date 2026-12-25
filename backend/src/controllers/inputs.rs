@@ -6,11 +6,11 @@
 
 use std::{collections::BTreeMap, path::Path, time::Duration};
 
-use platform::{SdlPad, SdlQuestion, SdlVersion};
+use platform::{Os, PadInfo, SdlPad, SdlQuestion, SdlVersion, files};
 
 use super::{
     ConnectedPad,
-    mapping_line::{MappingLine, without_checksum},
+    mapping_line::{MappingLine, is_plain_driver, model_of, platform_name, without_checksum},
     sdl_answers::same_pad,
 };
 use crate::{App, foundation::errors::Result};
@@ -174,6 +174,27 @@ pub fn inputs_of(
         );
     }
     Ok(MappingLine::read(&seen.mapping).and_then(|line| PadInputs::read(&seen.guid, InputSource::Sdl, &line)))
+}
+
+/// The inputs of this pad as Windows' plain driver numbers them, for an emulator that reads its pads without
+/// any SDL. `None`: nobody has written them down. Blocks.
+pub fn plain_inputs_of(app: &App, pad: &PadInfo) -> Result<Option<PadInputs>> {
+    /// What Windows' Xbox driver shows to a program that does not use XInput, whoever made the pad.
+    const XBOX_PAD: (u16, u16) = (0x045e, 0x02ff);
+    let is_xbox = pad.xinput_slot.is_some() || pad.path.starts_with("XInput#");
+    let (vendor, product) = if is_xbox { XBOX_PAD } else { (pad.vendor, pad.product) };
+    let model = Some((format!("{vendor:04x}"), format!("{product:04x}")));
+    let Some(file) = app.controllers.mappings.served_file() else { return Ok(None) };
+    let known = String::from_utf8_lossy(&files::read_shared(&file)?).into_owned();
+    // The lines of SDL's own drivers number the buttons otherwise.
+    let is_ours = |line: &MappingLine| {
+        model_of(line.guid) == model
+            && is_plain_driver(line.guid)
+            && line.token("platform") == Some(platform_name(Os::Windows))
+    };
+    // The last one, as in SDL: the owner's own come after the shipped ones.
+    let line = known.lines().filter_map(MappingLine::read).rfind(is_ours);
+    Ok(line.and_then(|line| PadInputs::read(line.guid, InputSource::Sdl, &line)))
 }
 
 #[cfg(test)]

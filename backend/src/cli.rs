@@ -18,6 +18,7 @@ const HELP: &str = "usage: gamecore [command]
   release-power         give the desktop its screen timers back
   session <...>         watch the program of a pack, for GameCore itself
   probe-sdl <...>       ask an SDL library, for GameCore itself
+  probe-joysticks       ask Windows for the numbers of the pads, for GameCore itself
   share-sound <...>     the sound of the PC without one program, for GameCore itself";
 
 pub fn run(args: Vec<String>) -> ExitCode {
@@ -34,6 +35,7 @@ pub fn run(args: Vec<String>) -> ExitCode {
         "auth-reset" => auth::reset_command(rest),
         "release-power" => power::release_command(rest),
         "probe-sdl" => controllers::probe_sdl_command(rest),
+        "probe-joysticks" => controllers::probe_joysticks_command(),
         "share-sound" => discord::share_sound_command(rest),
         #[cfg(feature = "fake")]
         "fake-game" => crate::launch::fake_game_command(rest),

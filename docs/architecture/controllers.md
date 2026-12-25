@@ -55,7 +55,7 @@ Events: `gp:connected`, `gp:disconnected`, `gp:guide`, `gp:controllers`, `gp:bat
 - **SDL2 reads the pads on Manjaro, through `sdl2-compat`**, as on Windows. One reader for both systems, and it numbers buttons as the emulators do. Its HIDAPI drivers are off on Linux: they would write to the pad beside the game.
 - **The guide button is read as a plain button.** SDL holds its own guide event for 250 ms, and two quick presses came as one.
 - **A new mapping opens the pads again.** A pad that had another one gets its new guide button at once, without leaving.
-- **An SDL that is asked is always a new process**, `gamecore probe-sdl`. One that lives on misses pads that came later, and a crash in it would end the server.
+- **An SDL that is asked is always a new process**, `gamecore probe-sdl`; so is Windows' old joystick API, `gamecore probe-joysticks`, which only Snes9x needs. One that lives on misses pads that came later, and a crash in it would end the server.
 - **An SDL that hung is left alone for 10 s.** Else each pad would wait for it in its turn.
 - **A pad has two names.** The one for a person may come from the community's file. The one for an emulator comes from SDL3 or was measured; without it an emulator that finds pads by name is left alone, because a wrong name is a dead pad and no message.
 - **Some of the owner's mappings are kept but not told to SDL.** Those for a pad read by HIDAPI or XInput would break it in the emulators that number it by that driver.

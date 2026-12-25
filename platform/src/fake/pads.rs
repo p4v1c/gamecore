@@ -9,6 +9,7 @@ use std::{
         Arc, Mutex,
         mpsc::{Receiver, Sender, channel},
     },
+    time::Duration,
 };
 
 use serde::Deserialize;
@@ -16,8 +17,8 @@ use serde_json::{Value, json};
 
 use super::controls::{Controls, lock};
 use crate::{
-    Battery, Bus, Counts, DeviceId, Error, Os, PadAxis, PadButton, PadEvent, PadFacts, PadInfo, PadReader,
-    RawInput, Result, SdlPad, SdlQuestion, SdlVersion,
+    Battery, Bus, Counts, DeviceId, Error, Joystick, Os, PadAxis, PadButton, PadEvent, PadFacts, PadInfo,
+    PadReader, RawInput, Result, SdlPad, SdlQuestion, SdlVersion,
 };
 
 /// What `contract/python/invented_windows.py` gives every pad with a battery, in percent.
@@ -153,6 +154,7 @@ fn as_sdl2_sees(pad: &PadInfo, hidapi: Option<bool>) -> SdlPad {
         name: pad.name.clone(),
         path: pad.path.clone(),
         address: pad.address.clone(),
+        serial: pad.address.clone().unwrap_or_default(),
         axes: pad.counts.axes,
         mapping: String::new(),
     }
@@ -287,11 +289,19 @@ impl PadReader for FakePads {
 
 pub struct FakePadFacts {
     controls: Arc<Controls>,
+    joysticks: Arc<Mutex<Vec<Joystick>>>,
 }
 
 impl FakePadFacts {
     pub fn new(controls: &Arc<Controls>) -> Self {
-        Self { controls: controls.clone() }
+        let joysticks = Arc::<Mutex<Vec<Joystick>>>::default();
+        // As Windows numbers the pads.
+        let listed = joysticks.clone();
+        controls.on("joysticks", json!({"joysticks": []}), move |body| {
+            *lock(&listed) = read_event(&body["joysticks"])?;
+            Ok(())
+        });
+        Self { controls: controls.clone(), joysticks }
     }
 }
 
@@ -323,6 +333,11 @@ impl PadFacts for FakePadFacts {
     fn refused_devices(&self) -> Option<(usize, usize)> {
         // `refuse input-devices`: the account is not in the group that reads them.
         Some((usize::from(self.controls.check("input-devices").is_err()), 1))
+    }
+
+    fn joysticks(&self, _limit: Duration) -> Result<Vec<Joystick>> {
+        self.controls.check("joysticks")?;
+        Ok(lock(&self.joysticks).clone())
     }
 }
 

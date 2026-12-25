@@ -39,7 +39,7 @@ impl Programs for WindowsPrograms {
             )
         };
         if answer != ERROR_FILE_NOT_FOUND {
-            answer.ok()?;
+            answer.ok().map_err(Error::other)?;
             if value & flags == flags {
                 return Ok(());
             }
@@ -56,8 +56,8 @@ impl Programs for WindowsPrograms {
                 size_of::<u64>() as u32,
             )
         }
-        .ok()?;
-        Ok(())
+        .ok()
+        .map_err(Error::other)
     }
 
     fn expand(&self, text: &str, places: &Places) -> String {

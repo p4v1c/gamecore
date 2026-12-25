@@ -141,6 +141,8 @@ fn usual_numbers(pads: &[ConnectedPad]) -> Vec<Numbered> {
     pads.iter().filter_map(numbered).collect()
 }
 
+type IsSame<'a> = &'a dyn Fn(&ConnectedPad, &Numbered) -> bool;
+
 /// Each player with the number of his pad: the pad itself, then the one of that model in its XInput slot,
 /// then one of that model, then what is left.
 fn numbers(pads: &[ConnectedPad], mut free: Vec<Numbered>) -> Vec<(u8, usize)> {
@@ -150,7 +152,7 @@ fn numbers(pads: &[ConnectedPad], mut free: Vec<Numbered>) -> Vec<(u8, usize)> {
     free.sort_by_key(|pad| pad.number);
     let is_model =
         |pad: &ConnectedPad, other: &Numbered| (pad.device.vendor, pad.device.product) == other.model;
-    let ways: [&dyn Fn(&ConnectedPad, &Numbered) -> bool; 4] = [
+    let ways: [IsSame<'_>; 4] = [
         &|pad, other| {
             let is_address = pad.device.address.is_some() && pad.device.address == other.address;
             is_address || (!other.path.is_empty() && pad.device.path == other.path)

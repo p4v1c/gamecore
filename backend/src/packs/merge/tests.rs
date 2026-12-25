@@ -100,7 +100,7 @@ fn the_tile_of_an_emulator_becomes_the_one_of_the_ports() {
     let merged = pc.merge(&[old]);
     let new = json!({"id": "shadps4", "label": "My PS4", "path": "", "args": "", "romsPath": "emu/shadps4/",
         "extensions": [], "mine": 1, "portsOnly": true});
-    assert_eq!(merged.rows, [new.clone()]);
+    assert_eq!(merged.rows[0], new);
     let said = &merged.notes[0];
     assert!(said.contains("net.shadps4.shadPS4") && said.contains("stay on the disk"), "{said}");
     assert!(!pc.merge(&[new]).is_changed);

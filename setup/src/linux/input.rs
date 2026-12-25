@@ -122,11 +122,20 @@ mod tests {
                 fake.asked().iter().any(|line| line.ends_with("usermod -aG input player")),
                 is_taken_back
             );
+            // What the helper gave for a pack goes too, and only that.
+            if is_taken_back {
+                for (path, text) in [(UINPUT, "uinput\n"), (JOINED_GAMEMODE, "player\n")] {
+                    std::fs::create_dir_all(pc.file(path).parent().unwrap()).unwrap();
+                    std::fs::write(pc.file(path), text).unwrap();
+                }
+            }
             step.undo(&record, &quiet).unwrap();
-            assert_eq!(
-                fake.asked().iter().any(|line| line.ends_with("gpasswd -d player input")),
-                is_taken_back
-            );
+            assert!(!pc.file(UINPUT).exists() && !pc.file(JOINED_GAMEMODE).exists());
+            let asked = fake.asked();
+            for group in ["gamemode", "input"] {
+                let line = format!("gpasswd -d player {group}");
+                assert_eq!(asked.iter().any(|asked| asked.ends_with(&line)), is_taken_back, "{group}");
+            }
             assert!(!pc.file("/etc/udev/rules.d/99-gamecore-input.rules").exists());
         }
     }

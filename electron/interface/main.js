@@ -36,6 +36,9 @@ app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required')
 // Wi-Fi: 2 min 14 of black screen at a start.
 app.commandLine.appendSwitch('no-proxy-server')
 
+/** Windows: a page that is loaded has not drawn yet. Files seen for the first time took it 10 s, and the
+ *  window, shown before, was grey meanwhile. */
+const FIRST_PICTURE_MS = 10_000
 /** A page replaced by the next one, not a failure. */
 const ERR_ABORTED = -3
 
@@ -84,7 +87,7 @@ function createWindow() {
   }
   win.once('ready-to-show', reveal)
   // Never a window that is there and cannot be seen.
-  if (IS_WINDOWS) win.webContents.once('did-finish-load', reveal)
+  if (IS_WINDOWS) win.webContents.once('did-finish-load', () => setTimeout(reveal, FIRST_PICTURE_MS))
   if (!IS_DEV) keepFullscreen({ win, screen, platform })
 
   // A page that died leaves its last picture on the TV.

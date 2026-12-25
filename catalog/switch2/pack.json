@@ -1,0 +1,35 @@
+{
+  "id": "switch2",
+  "kind": "emulator",
+  "label": "Nintendo Switch 2",
+  "platform": "Switch 2",
+  "family": "Nintendo",
+  "color": "#2d2d2d",
+  "order": 3,
+  "roms": {
+    "dir": "emu/switch2",
+    "extensions": [],
+    "scanDirs": false
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo Switch 2",
+      "Nintendo Switch"
+    ],
+    "screenscraper": [
+      296
+    ],
+    "mediaAlias": [
+      "switch 2"
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "Native ports only: each game keeps its settings in its own menus, and there is no emulator to configure."
+  },
+  "emulatorName": "Native ports",
+  "description": "Switch 2 games recompiled for the PC (native ports)",
+  "portsOnly": true,
+  "linux": {},
+  "windows": {}
+}

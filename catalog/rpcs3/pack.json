@@ -1,0 +1,184 @@
+{
+  "id": "rpcs3",
+  "kind": "emulator",
+  "label": "PlayStation 3",
+  "emulatorName": "RPCS3",
+  "platform": "PS3",
+  "family": "Sony",
+  "description": "RPCS3's official settings of each game, applied by themselves even to a game set by hand and never over the player's own values, and its list of patches kept up to date for the player to tick.",
+  "color": "#00439c",
+  "order": 6,
+  "launch": {
+    "ready": {
+      "match": "Thread \\(main_thread\\) \\[",
+      "timeoutSec": 240,
+      "handOver": "black"
+    }
+  },
+  "hooks": true,
+  "roms": {
+    "dir": "emu/rpcs3",
+    "scanDirs": true,
+    "extensions": []
+  },
+  "controllers": {
+    "maxPlayers": 4,
+    "order": 6,
+    "strategy": "own",
+    "seedMustNotContain": [
+      {
+        "pattern": "^\\s*Device:\\s*",
+        "unlessFollowedBy": [
+          "\"\"",
+          "\"Null\""
+        ]
+      }
+    ]
+  },
+  "localMedia": {
+    "format": "ps3"
+  },
+  "scraper": {
+    "launchbox": [
+      "Sony Playstation 3"
+    ],
+    "tgdbId": 12,
+    "screenscraper": [
+      59
+    ],
+    "libretro": [
+      "Sony - PlayStation 3"
+    ],
+    "mediaAlias": [
+      "ps3"
+    ]
+  },
+  "profileSaves": {
+    "dirs": [
+      {
+        "config": "dev_hdd0/home/00000001/savedata"
+      },
+      {
+        "config": "dev_hdd0/home/00000001/trophy"
+      }
+    ]
+  },
+  "perGame": {
+    "supported": true,
+    "format": "yaml",
+    "key": "ps3",
+    "merge": "own-keys",
+    "profiles": [
+      {
+        "gameId": "BLES00932",
+        "label": "Demon's Souls",
+        "why": "Without Write Color Buffers the game renders without its fog and shadow passes — the picture is wrong from the first room, and nothing on screen says a setting is missing.",
+        "emulator": ">=0.0.30",
+        "settings": {
+          "Video": {
+            "Write Color Buffers": true
+          }
+        }
+      },
+      {
+        "gameId": "BLUS30443",
+        "label": "Demon's Souls",
+        "why": "Without Write Color Buffers the game renders without its fog and shadow passes — the picture is wrong from the first room, and nothing on screen says a setting is missing.",
+        "emulator": ">=0.0.30",
+        "settings": {
+          "Video": {
+            "Write Color Buffers": true
+          }
+        }
+      }
+    ]
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "net.rpcs3.RPCS3"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@ --fullscreen --no-gui",
+      "preferIfPresent": {
+        "path": "lib/rpcs3",
+        "args": "--fullscreen --no-gui"
+      },
+      "ready": {
+        "log": "@FLATPAK_CACHE@/rpcs3/RPCS3.log"
+      }
+    },
+    "config": {
+      "dest": "@FLATPAK_CONFIG@/rpcs3"
+    },
+    "bios": {
+      "dir": "@FLATPAK_CONFIG@/rpcs3/dev_flash/sys/external",
+      "files": [
+        {
+          "file": "liblv2.sprx",
+          "required": true,
+          "note": "PS3 firmware, installed from the PS3UPDAT.PUP you supply. This module says the install finished."
+        }
+      ]
+    },
+    "usb": [
+      {
+        "vidPid": "054c:0268",
+        "class": "gamepad",
+        "label": "DualShock 3",
+        "udevRule": "KERNEL==\"hidraw*\", ATTRS{idVendor}==\"054c\", ATTRS{idProduct}==\"0268\", MODE=\"0666\"",
+        "note": "RPCS3's native DS3 handler reads the pad over hidraw, which is what gives it motion and pressure-sensitive buttons a generic SDL pad cannot report. The pad also works as an ordinary SDL controller without this — only the PS3-specific inputs are lost."
+      }
+    ],
+    "controllers": {
+      "target": "input_configs/global/Default.yml"
+    },
+    "perGame": {
+      "path": "@FLATPAK_CONFIG@/rpcs3/custom_configs/config_@GAMEID@.yml",
+      "settingsArgs": "run @APPID@"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "github",
+      "repo": "RPCS3/rpcs3-binaries-win",
+      "asset": "rpcs3-v*_win64_msvc.7z",
+      "version": "latest",
+      "dir": "rpcs3",
+      "entry": "rpcs3.exe",
+      "runtimes": [
+        "vcredist-x64"
+      ]
+    },
+    "launch": {
+      "path": "@EMULATORS@/rpcs3/rpcs3.exe",
+      "args": "--fullscreen --no-gui --allow-any-location",
+      "ready": {
+        "log": "@EMULATORS@/rpcs3/log/RPCS3.log"
+      }
+    },
+    "config": {
+      "dest": "@EMULATORS@/rpcs3"
+    },
+    "bios": {
+      "dir": "@EMULATORS@/rpcs3",
+      "files": [
+        {
+          "file": "dev_flash/sys/external/liblv2.sprx",
+          "required": true,
+          "note": "PS3 firmware, installed from the PS3UPDAT.PUP you supply. This module says the install finished."
+        }
+      ]
+    },
+    "controllers": {
+      "target": "config/input_configs/global/Default.yml"
+    },
+    "perGame": {
+      "path": "@EMULATORS@/rpcs3/config/custom_configs/config_@GAMEID@.yml",
+      "settingsArgs": "--allow-any-location"
+    }
+  }
+}

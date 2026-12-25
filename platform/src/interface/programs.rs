@@ -1,8 +1,11 @@
 //! Where emulators are, and how they are started. Spec 07 §1.3, §1.5, §5; 06 §1.11.
 
-use std::path::{Path, PathBuf};
+use std::{
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
-use crate::Result;
+use crate::{Answer, Result};
 
 /// The folders the tokens of a pack stand for.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,6 +61,11 @@ pub trait Programs: Send + Sync {
     /// Windows: sets these bits of a number that a program keeps in the registry of the player's account, and
     /// leaves the others. `key` is under `HKEY_CURRENT_USER`. Linux: nothing.
     fn set_registry_flags(&self, key: &str, name: &str, flags: u64) -> Result<()>;
+    /// Runs an emulator to its end for a job without a window, in the folder of its program. It is given no
+    /// screen on Linux, and no console on Windows. `TimedOut`: it was ended.
+    fn run_unseen(&self, launcher: &Launcher, limit: Duration) -> Result<Answer>;
+    /// The Flatpak applications that run now, whoever started them. `Unavailable` on Windows.
+    fn running_apps(&self) -> Result<Vec<String>>;
 }
 
 /// Splits a line of arguments: quotes hold a word together and are taken away. `escapes`: a backslash makes

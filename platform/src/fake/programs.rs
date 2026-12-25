@@ -3,10 +3,11 @@
 use std::{
     path::{Path, PathBuf},
     sync::Arc,
+    time::Duration,
 };
 
 use super::controls::Controls;
-use crate::{Error, Launcher, LauncherError, Os, Places, Programs, Result, SdlVersion, split_words};
+use crate::{Answer, Error, Launcher, LauncherError, Os, Places, Programs, Result, SdlVersion, split_words};
 
 pub struct FakePrograms {
     controls: Arc<Controls>,
@@ -83,5 +84,16 @@ impl Programs for FakePrograms {
 
     fn sdl_library(&self, _launcher: &Launcher, version: SdlVersion) -> Result<Option<PathBuf>> {
         Ok(Some(PathBuf::from("/fake/emulator").join(version.name())))
+    }
+
+    /// It succeeds, and changes nothing on the disk.
+    fn run_unseen(&self, launcher: &Launcher, _limit: Duration) -> Result<Answer> {
+        self.controls
+            .act("programs", format!("{} {}", launcher.program.display(), launcher.args.join(" ")))?;
+        Ok(Answer { code: Some(0), stdout: String::new(), stderr: String::new() })
+    }
+
+    fn running_apps(&self) -> Result<Vec<String>> {
+        self.controls.check("programs").map(|()| Vec::new())
     }
 }

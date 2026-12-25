@@ -1,0 +1,157 @@
+{
+  "id": "switch",
+  "kind": "emulator",
+  "label": "Nintendo Switch",
+  "emulatorName": "Ryujinx",
+  "platform": "Switch",
+  "family": "Nintendo",
+  "color": "#e6001a",
+  "order": 3,
+  "launch": {
+    "ready": {
+      "timeoutSec": 180,
+      "handOver": "black"
+    }
+  },
+  "hooks": true,
+  "roms": {
+    "dir": "emu/switch",
+    "extensions": [
+      "*.xci",
+      "*.nsp"
+    ]
+  },
+  "bios": {
+    "firmware": {
+      "label": "Switch firmware",
+      "required": true,
+      "note": "The console's system software. Ryujinx starts no game without it."
+    }
+  },
+  "controllers": {
+    "maxPlayers": 4,
+    "order": 0,
+    "strategy": "own",
+    "target": "Config.json",
+    "seedMustNotContain": [
+      "\"id\":\\s*\"\\d+-[0-9a-f]{8}-"
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo Switch"
+    ],
+    "tgdbId": 4971,
+    "screenscraper": [
+      225
+    ],
+    "libretro": [
+      "Nintendo - Switch"
+    ],
+    "mediaAlias": [
+      "switch"
+    ]
+  },
+  "profileSaves": {
+    "dirs": [
+      {
+        "config": "bis/user/save",
+        "as": "user-save"
+      },
+      {
+        "config": "bis/system/save/8000000000000000",
+        "as": "save-index"
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "app.ryujinx.Ryujinx",
+        "io.github.ryubing.Ryujinx"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@",
+      "formerArgs": [
+        "run @APPID@ -f -g"
+      ],
+      "ready": {
+        "log": "@FLATPAK_CONFIG@/Ryujinx/Logs/Ryujinx_*.log",
+        "match": "SurfaceFlinger CreateLayerFromId"
+      }
+    },
+    "config": {
+      "dest": "@FLATPAK_CONFIG@/Ryujinx"
+    },
+    "bios": {
+      "dir": "@FLATPAK_CONFIG@/Ryujinx/system",
+      "files": [
+        {
+          "file": "prod.keys",
+          "required": true,
+          "note": "Switch console keys. Without them Ryujinx decrypts nothing and stops on a black window."
+        },
+        {
+          "file": "title.keys",
+          "required": false,
+          "note": "Per-title keys. Only some dumps need them, so a box without this file is a working box."
+        }
+      ],
+      "firmware": {
+        "dir": "@FLATPAK_CONFIG@/Ryujinx/bis/system/Contents/registered"
+      }
+    },
+    "perGame": {
+      "why": "Ryujinx has no per-title configuration file: its settings are global, and a title override is a fork feature that this pack's appIds do not point at."
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "url",
+      "dir": "ryujinx",
+      "entry": "Ryujinx.exe",
+      "url": "https://git.ryujinx.app/projects/Ryubing/releases/download/1.3.3/ryujinx-1.3.3-win_x64.zip",
+      "version": "1.3.3",
+      "sha256": "baa93f48b012eefeca339a78a39844599ccd194c109093f354a4b9d1e03a056e",
+      "portable": "portable/"
+    },
+    "launch": {
+      "path": "@EMULATORS@/ryujinx/Ryujinx.exe",
+      "args": "--hide-updates",
+      "ready": {
+        "log": "@EMULATORS@/ryujinx/portable/Logs/Ryujinx_*.log",
+        "match": "SurfaceFlinger CreateLayerFromId|Couldn't find any application in"
+      }
+    },
+    "config": {
+      "dest": "@EMULATORS@/ryujinx/portable"
+    },
+    "bios": {
+      "dir": "@EMULATORS@/ryujinx/portable/system",
+      "files": [
+        {
+          "file": "prod.keys",
+          "required": true,
+          "note": "Switch console keys. Without them Ryujinx decrypts nothing."
+        },
+        {
+          "file": "title.keys",
+          "required": false,
+          "note": "Per-title keys. Only some dumps need them."
+        }
+      ],
+      "firmware": {
+        "dir": "@EMULATORS@/ryujinx/portable/bis/system/Contents/registered"
+      }
+    },
+    "perGame": {
+      "why": "Ryujinx files a game's own settings under its title id, which a dump only gives once decrypted: GameCore cannot tell whose settings it would write."
+    }
+  }
+}

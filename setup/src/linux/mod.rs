@@ -236,6 +236,10 @@ impl SystemSetup for Linux {
         }
     }
 
+    fn check_account(&self, settings: &Settings) -> Result<()> {
+        account::of(&here(), settings).map(drop)
+    }
+
     fn give_to_player(&self, settings: &Settings, folder: &Path) -> Result<()> {
         let account = account::of(&here(), settings)?;
         let owner = format!("{}:{}", account.uid, account.gid);

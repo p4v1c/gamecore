@@ -28,7 +28,7 @@ use anyhow::{Context, Result, anyhow};
 use platform::{Cancel, EnvChange, Launch, Os, Present, SESSION_VARIABLE, roots::Roots};
 
 pub use self::unpack::run_from_the_installer;
-use self::win32::{shell, signals, token};
+use self::win32::{accounts, shell, signals, token};
 use crate::{
     record::Record,
     secret::Secret,
@@ -137,6 +137,10 @@ impl SystemSetup for Windows {
 
     fn account(&self, player: &str) -> String {
         windows_account::qualified(player)
+    }
+
+    fn check_account(&self, settings: &Settings) -> Result<()> {
+        accounts::sid_of(&windows_account::qualified(&settings.player)).map(drop)
     }
 
     fn give_to_player(&self, settings: &Settings, folder: &Path) -> Result<()> {

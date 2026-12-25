@@ -58,21 +58,22 @@ pub fn move_data(
     }
 
     need_room(above, total)?;
-    let is_made = !to.exists();
     for name in OF_THE_PLAYER {
         let folder = from.join(name);
         if files::is_link(&folder) || !folder.is_dir() {
             continue;
         }
+        if !to.exists() {
+            std::fs::create_dir_all(to).with_context(|| to.display().to_string())?;
+            // At once: after a cut nothing says any more that it was made here.
+            give(to)?;
+        }
         std::fs::create_dir_all(to.join(name)).with_context(|| to.display().to_string())?;
-        // Before the copy too: an account that does not exist is told now, not after an hour.
+        // Before the copy too: a disk that refuses is told now, not after an hour.
         give(&to.join(name))?;
         let Copied { copied, kept, .. } = copy_missing(&folder, &to.join(name))?;
         give(&to.join(name))?;
         line(format!("{name}: {copied} files copied, {kept} already there and left alone"));
-    }
-    if is_made && to.exists() {
-        give(to)?;
     }
     line(format!("Everything is still in {} too.", from.display()));
     line(format!(
@@ -172,6 +173,19 @@ mod tests {
         let refused = move_data(&from, &to, true, &|_| bail!("no account named smo"), &|_| ());
         assert!(refused.unwrap_err().to_string().contains("smo"));
         assert!(!to.join("emu/nes").exists() && !to.join("config/apps.json").exists());
+    }
+
+    /// The run after it finds the folder there, and would leave it to root.
+    #[test]
+    fn a_copy_that_was_cut_has_given_the_new_folder_already() {
+        let (_folder, from, to) = old_install();
+        let given = std::cell::RefCell::new(Vec::new());
+        let give = |folder: &Path| {
+            given.borrow_mut().push(folder.to_owned());
+            if folder == to { Ok(()) } else { bail!("cut") }
+        };
+        assert!(move_data(&from, &to, true, &give, &|_| ()).is_err());
+        assert_eq!(given.borrow().first(), Some(&to));
     }
 
     // spec 11 R117

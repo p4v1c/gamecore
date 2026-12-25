@@ -198,7 +198,12 @@ fn the_grid_of_the_present_editions_changes_only_by_how_retroarch_starts() {
         let server = shipped(system);
         let mut expected = old_grid(system);
         fs::write(config(&server, "systems.json"), expected.to_string()).unwrap();
+        // Native ports need no emulator: each update adds the tile, but to who took it off.
+        fs::write(config(&server, "catalog-removed.json"), r#"["shadps4", "switch2"]"#).unwrap();
+        // Else the invented PC has every program of `/usr/bin`, and with them the consoles that prefer one.
+        server.pc().refuse("programs", true);
         let notes = merge_grid(&server.app).unwrap();
+        server.pc().refuse("programs", false);
         let (updated, others): (Vec<_>, Vec<_>) = notes.iter().partition(|note| note.starts_with("nes: "));
         assert!(updated.len() == 1 && updated[0].starts_with("nes: launcher updated"), "{notes:?}");
         assert!(

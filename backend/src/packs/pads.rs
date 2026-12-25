@@ -5,6 +5,7 @@
 //! The caller asks for nothing here while the automatic setup is off.
 
 mod own_sdl;
+pub mod playstation;
 mod retroarch;
 #[cfg(test)]
 pub mod scenarios;
@@ -180,6 +181,18 @@ pub fn renumber(app: &App, plan: &LaunchPlan, pads: &[ConnectedPad], deadline: &
     let launch = Launch::new(app, plan, pads, ORDER);
     let work = |settings: &mut Settings<'_>| code.renumber(settings, &launch).map(|()| Some(Answer::Done));
     write(app, &pack, deadline, work).map(drop)
+}
+
+/// Other settings of an emulator, for the `prepare` of its `hooks.rs`: with the same care as a pad. `work` may
+/// run twice. `false`: nothing was written.
+pub fn edit(
+    app: &App,
+    pack: &Pack,
+    deadline: &Deadline,
+    work: impl Fn(&mut Settings<'_>) -> Result<()>,
+) -> Result<bool> {
+    let work = |settings: &mut Settings<'_>| work(settings).map(|()| Some(Answer::Done));
+    Ok(matches!(write(app, pack, deadline, work)?, Some((_, Write::Done))))
 }
 
 /// Runs `work` on the settings, then writes them. `None`: the emulator has none on this PC.

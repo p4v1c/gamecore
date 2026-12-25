@@ -1,0 +1,160 @@
+{
+  "id": "duckstation",
+  "kind": "emulator",
+  "label": "PlayStation",
+  "emulatorName": "DuckStation",
+  "platform": "PS1",
+  "family": "Sony",
+  "color": "#0046ff",
+  "order": 4,
+  "launch": {
+    "args": "-nogui -fullscreen"
+  },
+  "roms": {
+    "dir": "emu/duckstation",
+    "extensions": [
+      "*.bin",
+      "*.iso",
+      "*.img",
+      "*.cue",
+      "*.chd",
+      "*.pbp",
+      "*.zip"
+    ]
+  },
+  "bios": {
+    "anyFile": {
+      "required": true,
+      "minSize": 524288,
+      "note": "PlayStation boot ROM. DuckStation reads any image it recognises from this directory, so the name is yours to choose."
+    }
+  },
+  "controllers": {
+    "maxPlayers": 4,
+    "order": 8,
+    "strategy": "own",
+    "target": "settings.ini",
+    "padType": "AnalogController",
+    "multitap": {
+      "section": "ControllerPorts",
+      "key": "MultitapMode",
+      "value": "Port1Only",
+      "offValue": "Disabled",
+      "fromPlayer": 3
+    }
+  },
+  "localMedia": {
+    "format": "playstation",
+    "discTag": "psx"
+  },
+  "scraper": {
+    "launchbox": [
+      "Sony Playstation"
+    ],
+    "tgdbId": 10,
+    "screenscraper": [
+      57
+    ],
+    "libretro": [
+      "Sony - PlayStation"
+    ],
+    "mediaAlias": [
+      "psx"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "settings.ini",
+        "section": "MemoryCards",
+        "key": "Directory",
+        "value": "@SAVES@/memcards"
+      },
+      {
+        "config": "settings.ini",
+        "section": "Folders",
+        "key": "SaveStates",
+        "value": "@SAVES@/savestates"
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false
+  },
+  "linux": {
+    "packages": {
+      "pacman": [
+        "fuse2"
+      ]
+    },
+    "install": {
+      "provider": "github-asset",
+      "repo": "stenzek/duckstation",
+      "asset": "DuckStation-x64.AppImage",
+      "dest": "duckstation/duckstation.AppImage",
+      "magic": "ELF",
+      "mode": "755",
+      "version": "latest"
+    },
+    "launch": {
+      "path": "@EMULATORS@/duckstation/duckstation.AppImage",
+      "preferIfPresent": {
+        "path": "lib/duck",
+        "args": "-nogui -fullscreen"
+      }
+    },
+    "config": {
+      "dest": "@HOME@/.local/share/duckstation"
+    },
+    "bios": {
+      "dir": "@HOME@/.local/share/duckstation/bios"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "duck",
+          "duckstation-qt",
+          "duckstation",
+          "DuckStation",
+          "org.duckstation.DuckStation",
+          "AppRun.wrapped"
+        ]
+      },
+      "asset": "duckstation.png"
+    },
+    "perGame": {
+      "why": "The serial is readable — the pack already declares the playstation parser — but nobody has checked on a real install which directory DuckStation reads a per-game ini from, and a file written to the wrong one saves happily and changes nothing."
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "github",
+      "dir": "duckstation",
+      "entry": "duckstation-qt-x64-ReleaseLTCG.exe",
+      "repo": "stenzek/duckstation",
+      "asset": "duckstation-windows-x64-release.zip",
+      "version": "latest",
+      "portable": "portable.txt",
+      "runtimes": [
+        "vcredist-x64"
+      ]
+    },
+    "launch": {
+      "path": "@EMULATORS@/duckstation/duckstation-qt-x64-ReleaseLTCG.exe",
+      "lateSave": {
+        "log": "@EMULATORS@/duckstation/duckstation.log",
+        "held": "Writing memory card sector (?:[0-57-9]\\d*|6(?:[0-24-9]\\d*|3\\d+)?)\\b",
+        "written": "Saving memory card to"
+      }
+    },
+    "config": {
+      "dest": "@EMULATORS@/duckstation"
+    },
+    "bios": {
+      "dir": "@EMULATORS@/duckstation/bios"
+    },
+    "perGame": {
+      "why": "DuckStation keeps one ini per game, gamesettings/<serial>.ini, but writing one from GameCore has not been tried on a real game yet."
+    }
+  }
+}

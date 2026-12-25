@@ -100,4 +100,4 @@ pub fn owner(app: &App, id: &PackId) -> Option<Arc<Pack>> {
 }
 
 #[cfg(test)]
-mod testing;
+pub mod testing;

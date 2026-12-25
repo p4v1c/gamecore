@@ -166,6 +166,9 @@ pub struct SdlPad {
     pub axes: u8,
     /// The whole mapping line. Empty: this SDL has none.
     pub mapping: String,
+    /// The player number this SDL gives it: on Windows the XInput slot of an Xbox pad. SDL3 only.
+    #[serde(default)]
+    pub number: Option<u8>,
 }
 
 /// Reads the pads. One thread for the whole life of the server, the only one that calls SDL.

@@ -140,6 +140,7 @@ library! {
         vendor_of = b"SDL_GetGamepadVendorForID\0": extern "C" fn(u32) -> u16;
         product_of = b"SDL_GetGamepadProductForID\0": extern "C" fn(u32) -> u16;
         path_of = b"SDL_GetGamepadPathForID\0": extern "C" fn(u32) -> *const c_char;
+        number_of = b"SDL_GetGamepadPlayerIndexForID\0": extern "C" fn(u32) -> c_int;
         guid_of = b"SDL_GetGamepadGUIDForID\0": extern "C" fn(u32) -> Guid;
     }
 }

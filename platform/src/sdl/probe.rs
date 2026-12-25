@@ -94,6 +94,7 @@ fn ask_sdl3(library: &Path) -> Result<Vec<SdlPad>> {
             guid: (sdl.guid_of)(id).to_hex(),
             name: text((sdl.name_of)(id)),
             path: text((sdl.path_of)(id)),
+            number: u8::try_from((sdl.number_of)(id)).ok(),
             ..SdlPad::default()
         }));
         // SAFETY: given by SDL for this, and used no more.

@@ -1,0 +1,191 @@
+{
+  "id": "gamecube",
+  "kind": "emulator",
+  "label": "Nintendo GameCube",
+  "emulatorName": "Dolphin",
+  "platform": "GameCube",
+  "family": "Nintendo",
+  "color": "#ff8c00",
+  "order": 2,
+  "launch": {
+    "ready": {
+      "timeoutSec": 30,
+      "handOver": "painted"
+    }
+  },
+  "roms": {
+    "dir": "emu/gamecube",
+    "extensions": [
+      "*.iso",
+      "*.gcm",
+      "*.rvz",
+      "*.zip"
+    ]
+  },
+  "bios": {
+    "files": [
+      {
+        "file": "GC/EUR/IPL.bin",
+        "required": false,
+        "note": "European GameCube IPL: the boot animation and system font. Dolphin plays without it."
+      },
+      {
+        "file": "GC/USA/IPL.bin",
+        "required": false,
+        "note": "American GameCube IPL: the boot animation and system font. Dolphin plays without it."
+      },
+      {
+        "file": "GC/JAP/IPL.bin",
+        "required": false,
+        "note": "Japanese GameCube IPL: the boot animation and system font. Dolphin plays without it."
+      }
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 4,
+    "order": 5,
+    "strategy": "own",
+    "target": [
+      "GCPadNew.ini",
+      "WiimoteNew.ini"
+    ],
+    "seedMustNotContain": [
+      "^Device = (?:SDL|evdev)/"
+    ]
+  },
+  "localMedia": {
+    "format": "gcwii",
+    "discTag": "wii"
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo GameCube"
+    ],
+    "tgdbId": 2,
+    "screenscraper": [
+      13
+    ],
+    "libretro": [
+      "Nintendo - GameCube"
+    ],
+    "mediaAlias": [
+      "gamecube"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "Dolphin.ini",
+        "section": "Core",
+        "key": "MemcardAPath",
+        "value": "@SAVES@/GC/MemoryCardA.raw"
+      },
+      {
+        "config": "Dolphin.ini",
+        "section": "Core",
+        "key": "MemcardBPath",
+        "value": "@SAVES@/GC/MemoryCardB.raw"
+      },
+      {
+        "config": "Dolphin.ini",
+        "section": "Core",
+        "key": "GCIFolderAPath",
+        "value": "@SAVES@/GC/Card A"
+      },
+      {
+        "config": "Dolphin.ini",
+        "section": "Core",
+        "key": "GCIFolderBPath",
+        "value": "@SAVES@/GC/Card B"
+      },
+      {
+        "config": "Dolphin.ini",
+        "section": "General",
+        "key": "NANDRootPath",
+        "value": "@SAVES@/Wii"
+      }
+    ]
+  },
+  "perGame": {
+    "supported": true,
+    "format": "ini",
+    "key": "gcwii",
+    "merge": "own-keys"
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "org.DolphinEmu.dolphin-emu"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@ -b",
+      "ready": {
+        "wmClass": [
+          "dolphin-emu",
+          "org.DolphinEmu.dolphin-emu"
+        ]
+      }
+    },
+    "config": {
+      "dest": "@FLATPAK_CONFIG@/dolphin-emu"
+    },
+    "bios": {
+      "dir": "@FLATPAK_DATA@/dolphin-emu"
+    },
+    "usb": [
+      {
+        "vidPid": "057e:0337",
+        "class": "adapter",
+        "label": "GameCube controller adapter",
+        "udevRule": "SUBSYSTEM==\"usb\", ENV{DEVTYPE}==\"usb_device\", ATTRS{idVendor}==\"057e\", ATTRS{idProduct}==\"0337\", MODE=\"0666\"",
+        "note": "Dolphin drives this adapter over raw libusb, so it never appears as a controller anywhere else on the box — not in the player slots, not in any other emulator. Check the cable, and that the switch on the adapter is on Wii U rather than PC."
+      }
+    ],
+    "perGame": {
+      "path": "@FLATPAK_DATA@/dolphin-emu/GameSettings/@GAMEID@.ini",
+      "settingsArgs": "run @APPID@"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "url",
+      "url": "https://dl.dolphin-emu.org/releases/2609b/dolphin-2609b-x64.7z",
+      "version": "2609b",
+      "sha256": "926eb7594d885b4fba8fd9807058d90618efab4b3d75d1ef297022ba14925133",
+      "dir": "dolphin",
+      "entry": "Dolphin.exe",
+      "portable": "portable.txt",
+      "runtimes": [
+        "vcredist-x64"
+      ]
+    },
+    "launch": {
+      "path": "@EMULATORS@/dolphin/Dolphin.exe",
+      "args": "-b",
+      "ready": {
+        "title": "^Dolphin .* \\| "
+      }
+    },
+    "config": {
+      "dest": "@EMULATORS@/dolphin/User/Config"
+    },
+    "bios": {
+      "dir": "@EMULATORS@/dolphin/User"
+    },
+    "usb": [
+      {
+        "vidPid": "057e:0337",
+        "class": "adapter",
+        "label": "GameCube controller adapter",
+        "note": "Only for original GameCube controllers: every other pad plays without it. Its switch must be on Wii U rather than PC. On Windows it also needs the WinUSB driver, which GameCore does not install."
+      }
+    ],
+    "perGame": {
+      "path": "@EMULATORS@/dolphin/User/GameSettings/@GAMEID@.ini",
+      "settingsArgs": ""
+    }
+  }
+}

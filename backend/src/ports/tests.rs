@@ -85,6 +85,36 @@ fn a_port_is_listed_whatever_its_console_lists() {
     }
 }
 
+/// Also beside a launch hook, a BIOS that is required and an emulator that is shared or not there.
+#[test]
+fn no_pack_prevents_a_port() {
+    for (system, port) in [(Os::Linux, "Zelda.sh"), (Os::Windows, "Zelda.cmd")] {
+        let server = crate::packs::testing::shipped(system);
+        let shelf = Shelf { server };
+        let app = &shelf.server.app;
+        let packs = crate::packs::every_pack(app).unwrap().into_iter().map(|listed| listed.pack);
+        let consoles: Vec<_> = packs
+            .filter(|pack| pack.kind == crate::packs::PackKind::Emulator && pack.superseded_by.is_empty())
+            .map(|pack| pack.id.clone())
+            .collect();
+        crate::packs::add_tiles(app, &consoles).unwrap();
+        let tiles = crate::packs::tiles(app).unwrap();
+        for id in &consoles {
+            let tile =
+                tiles.iter().find(|tile| tile.id == SystemId::from(id)).unwrap_or_else(|| panic!("{id}"));
+            let folder = app.paths.resolve_data_path(tile.roms_path.as_ref().unwrap()).unwrap();
+            fs::create_dir_all(&folder).unwrap();
+            let script = folder.join(port);
+            fs::write(&script, "# allowed").unwrap();
+            shelf.allow(&script);
+            let games = library::list(app, &tile.id).unwrap();
+            assert!(games.iter().any(|game| game.filename == port), "{id}: not listed");
+            let plan = super::plan(app, tile, &script).unwrap().unwrap_or_else(|| panic!("{id}: no port"));
+            assert!(plan.pack.is_none() && plan.port.is_some(), "{id}: the emulator has its say");
+        }
+    }
+}
+
 // spec 02 R64
 // spec 05 R63, R64
 #[tokio::test]

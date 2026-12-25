@@ -1,0 +1,99 @@
+{
+  "id": "wii",
+  "kind": "emulator",
+  "label": "Nintendo Wii",
+  "emulatorName": "Dolphin",
+  "platform": "Wii",
+  "family": "Nintendo",
+  "color": "#1e88d0",
+  "sharesEmulator": "gamecube",
+  "order": 2,
+  "launch": {
+    "ready": {
+      "timeoutSec": 30,
+      "handOver": "painted"
+    }
+  },
+  "roms": {
+    "dir": "emu/wii",
+    "extensions": [
+      "*.iso",
+      "*.rvz",
+      "*.wbfs",
+      "*.wad",
+      "*.zip"
+    ]
+  },
+  "localMedia": {
+    "format": "gcwii",
+    "discTag": "wii"
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo Wii"
+    ],
+    "tgdbId": 9,
+    "screenscraper": [
+      16
+    ],
+    "libretro": [
+      "Nintendo - Wii"
+    ],
+    "mediaAlias": [
+      "wii"
+    ]
+  },
+  "perGame": {
+    "supported": true,
+    "format": "ini",
+    "key": "gcwii",
+    "merge": "own-keys"
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "org.DolphinEmu.dolphin-emu"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@ -b",
+      "ready": {
+        "wmClass": [
+          "dolphin-emu",
+          "org.DolphinEmu.dolphin-emu"
+        ]
+      }
+    },
+    "perGame": {
+      "path": "@FLATPAK_DATA@/dolphin-emu/GameSettings/@GAMEID@.ini",
+      "settingsArgs": "run @APPID@"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "url",
+      "url": "https://dl.dolphin-emu.org/releases/2609b/dolphin-2609b-x64.7z",
+      "version": "2609b",
+      "sha256": "926eb7594d885b4fba8fd9807058d90618efab4b3d75d1ef297022ba14925133",
+      "dir": "dolphin",
+      "entry": "Dolphin.exe",
+      "portable": "portable.txt",
+      "runtimes": [
+        "vcredist-x64"
+      ]
+    },
+    "launch": {
+      "path": "@EMULATORS@/dolphin/Dolphin.exe",
+      "args": "-b",
+      "ready": {
+        "title": "^Dolphin .* \\| "
+      }
+    },
+    "perGame": {
+      "path": "@EMULATORS@/dolphin/User/GameSettings/@GAMEID@.ini",
+      "settingsArgs": ""
+    }
+  }
+}

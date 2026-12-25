@@ -7,7 +7,14 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use windows::Win32::{Foundation::ERROR_SHARING_VIOLATION, Storage::FileSystem::FILE_SHARE_READ};
+use windows::{
+    Win32::{
+        Foundation::{ERROR_FILE_NOT_FOUND, ERROR_SHARING_VIOLATION},
+        Storage::FileSystem::FILE_SHARE_READ,
+        System::Registry::{HKEY_CURRENT_USER, REG_QWORD, RRF_RT_REG_QWORD, RegGetValueW, RegSetKeyValueW},
+    },
+    core::HSTRING,
+};
 
 use crate::{Error, Launcher, LauncherError, Places, Programs, Result, SdlVersion, split_words};
 
@@ -15,6 +22,44 @@ use crate::{Error, Launcher, LauncherError, Places, Programs, Result, SdlVersion
 pub struct WindowsPrograms;
 
 impl Programs for WindowsPrograms {
+    fn set_registry_flags(&self, key: &str, name: &str, flags: u64) -> Result<()> {
+        let (key, name) = (HSTRING::from(key), HSTRING::from(name));
+        let mut value = 0_u64;
+        let mut size = size_of::<u64>() as u32;
+        // SAFETY: the flag lets only a QWORD be written, and `value` and `size` live until the call returns.
+        let answer = unsafe {
+            RegGetValueW(
+                HKEY_CURRENT_USER,
+                &key,
+                &name,
+                RRF_RT_REG_QWORD,
+                None,
+                Some((&raw mut value).cast()),
+                Some(&raw mut size),
+            )
+        };
+        if answer != ERROR_FILE_NOT_FOUND {
+            answer.ok()?;
+            if value & flags == flags {
+                return Ok(());
+            }
+        }
+        let new = value | flags;
+        // SAFETY: `new` is a QWORD and lives until the call returns. The key is made when there is none.
+        unsafe {
+            RegSetKeyValueW(
+                HKEY_CURRENT_USER,
+                &key,
+                &name,
+                REG_QWORD.0,
+                Some((&raw const new).cast()),
+                size_of::<u64>() as u32,
+            )
+        }
+        .ok()?;
+        Ok(())
+    }
+
     fn expand(&self, text: &str, places: &Places) -> String {
         [
             ("@EMULATORS@", &places.data.join("emulators")),

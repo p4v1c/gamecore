@@ -46,13 +46,14 @@ const VALUES: [Own; 3] = [
 
 /// What our windows write there: browser profiles with their sign-ins, caches, logs. Then up to 2 GB of films
 /// that Stremio kept.
-const FOLDERS: [&str; 10] = [
+const FOLDERS: [&str; 11] = [
     r"AppData\Roaming\gamecore-electron",
     r"AppData\Roaming\gamecore-browser",
     r"AppData\Roaming\gamecore-portal",
     r"AppData\Roaming\gamecore-discord",
     r"AppData\Roaming\gamecore-youtube",
     r"AppData\Roaming\gamecore-twitch",
+    r"AppData\Roaming\gamecore-wizard",
     r"AppData\Roaming\gamecore-setup",
     r"AppData\Roaming\GameCore",
     r"AppData\Local\GameCore",

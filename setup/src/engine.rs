@@ -21,8 +21,9 @@ use crate::{
     system::{Also, Said, Say, Step, SystemSetup},
     update::{
         apply::{self, Pace},
-        guard,
+        guard, plan,
     },
+    wizard,
 };
 
 /// What a script that started the installer reads. The numbers are those of the Windows edition in Python.
@@ -295,6 +296,9 @@ pub fn uninstall(system: &Arc<dyn SystemSetup>, also: Also, is_dry_run: bool, sa
         return Ok(Outcome::Failed);
     }
     guard::forget(&**system, &state)?;
+    if let Err(error) = plan::remove(&state.join(wizard::FOLDER)) {
+        say(Said::Warning(format!("{error:#}")));
+    }
     record.delete().context("everything was undone, but not the record of it")?;
     say(Said::Progress { percent: 100, label: "GameCore is removed".to_owned() });
     Ok(Outcome::Complete)

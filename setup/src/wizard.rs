@@ -26,6 +26,8 @@ use crate::{
     update::{fetch, plan},
 };
 
+/// Its folder in that of the record. An uninstall takes it away.
+pub const FOLDER: &str = "wizard";
 /// A page asks every second, but a browser slows down one that is not in front.
 const SILENCE: Duration = Duration::from_secs(90);
 /// What a stopped install may still take to end by itself.
@@ -57,7 +59,7 @@ fn held<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 /// program, else the newest one is downloaded: once, and only into a folder nobody else may write.
 pub fn run(system: &Arc<dyn SystemSetup>, release: Option<PathBuf>) -> Result<()> {
     system.prepare_state_dir()?;
-    let work = system.state_dir().join("wizard");
+    let work = system.state_dir().join(FOLDER);
     std::fs::create_dir_all(&work)?;
     let _alone = Lock::take(&work)?;
     let installed = Settings::installed(&Record::open(&system.state_dir())?, &system.facts())?;

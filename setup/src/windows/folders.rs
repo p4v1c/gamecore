@@ -154,7 +154,8 @@ mod tests {
         let folder = place.path().join("data");
         let sid = token::own_sid().unwrap();
         give(&folder, &accounts::name_of(&sid).unwrap()).unwrap();
-        assert!(access::may_modify(&rights::access(&folder).unwrap(), &sid));
+        let list = rights::access(&folder).unwrap();
+        assert!(access::may_modify(&list, &sid), "{sid} in {list}");
     }
 
     #[test]

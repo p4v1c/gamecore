@@ -82,8 +82,13 @@ pub fn is_for_administrators(list: &str, owner: &str) -> bool {
 /// Whether this account may change the folder and all that comes in it.
 pub fn may_modify(list: &str, sid: &str) -> bool {
     entries(list).any(|entry| {
-        entry.lets && entry.is_inherited_below && entry.who == sid && entry.rights & MODIFY == MODIFY
+        entry.lets && entry.is_inherited_below && is_same(entry.who, sid) && entry.rights & MODIFY == MODIFY
     })
+}
+
+/// Windows writes the administrator it came with as `LA`, whatever the name of the account.
+fn is_same(who: &str, sid: &str) -> bool {
+    who == sid || (who == "LA" && sid.starts_with("S-1-5-21-") && sid.ends_with("-500"))
 }
 
 #[cfg(test)]
@@ -118,5 +123,13 @@ mod tests {
         assert!(may_modify(&format!("D:AI(A;OICI;0x1301bf;;;{PLAYER})"), PLAYER));
         assert!(!may_modify(&format!("D:AI(A;;FA;;;{PLAYER})"), PLAYER));
         assert!(!may_modify(AT_THE_ROOT, PLAYER));
+    }
+
+    #[test]
+    fn the_administrator_windows_came_with_is_known_by_its_short_name() {
+        let given = "D:AI(A;OICI;0x1301bf;;;LA)";
+        assert!(may_modify(given, "S-1-5-21-1-2-3-500"));
+        assert!(!may_modify(given, PLAYER));
+        assert!(!may_modify(given, "S-1-5-21-1-2-3-1500"));
     }
 }

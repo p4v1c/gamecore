@@ -86,6 +86,13 @@ impl Downloader {
         Self { agent: config.new_agent() }
     }
 
+    /// Every address is unreachable, by way of a port nobody listens on.
+    #[cfg(feature = "fake")]
+    pub fn to_nobody() -> Self {
+        let proxy = ureq::Proxy::new("http://127.0.0.1:9").ok();
+        Self { agent: Agent::config_builder().proxy(proxy).build().new_agent() }
+    }
+
     /// The body, in memory.
     pub fn bytes(&self, fetch: &Fetch<'_>) -> Result<Vec<u8>> {
         let mut bytes = Vec::new();

@@ -109,7 +109,8 @@ impl Server {
             Roots { root: place("code"), data: data.clone(), state: place("state"), home: place("home") };
         let version = fs::read_to_string(roots.root.join("VERSION")).unwrap_or_default();
         let port = |name: &str| (name == "GAMECORE_BACKEND_PORT").then(|| PORT.to_string());
-        let app = App::new(roots, Config::from(port, &version), platform::fake(&data, system));
+        let app =
+            App::new(roots, Config::from(port, &version), platform::fake(&data, system)).without_network();
         let pads = pads_of(contract, first);
         pc(&app).happen("pads-connected", &pads).unwrap();
         let mut files = read_files(&work);
@@ -384,7 +385,12 @@ fn make_sandbox(contract: &Path, work: &Path, system: Os) {
 /// brought to the grid, and the program that installs.
 fn install(work: &Path, group: &str) {
     let code = work.join("code");
-    copy_folder(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../catalog"), &code.join("catalog"));
+    let catalog = Path::new(env!("CARGO_MANIFEST_DIR")).join("../catalog");
+    // Those the recorded servers had.
+    for pack in ["nes", "ppsspp"] {
+        copy_folder(&catalog.join(pack), &code.join("catalog").join(pack));
+    }
+    fs::copy(catalog.join("CATALOG_VERSION"), code.join("catalog/CATALOG_VERSION")).unwrap();
     let version = fs::read_to_string(code.join("VERSION")).unwrap_or_default();
     let delivered = json!({"version": Config::from(|_| None, &version).version});
     let config = work.join("data/config");

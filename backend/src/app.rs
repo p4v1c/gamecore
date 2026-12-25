@@ -49,6 +49,15 @@ pub struct AppParts {
 }
 
 impl App {
+    /// For tests: what GitHub answers changes with every release. To be called before the app is shared.
+    #[cfg(feature = "fake")]
+    pub fn without_network(mut self) -> Self {
+        if let Some(parts) = Arc::get_mut(&mut self.0) {
+            parts.http = Downloader::to_nobody();
+        }
+        self
+    }
+
     /// Reads nothing and starts nothing: `boot` does.
     pub fn new(roots: Roots, config: Config, machine: Machine) -> Self {
         let paths = Paths::new(roots);

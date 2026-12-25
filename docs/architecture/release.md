@@ -76,7 +76,7 @@ Once, by the owner:
 2. Put the line it prints in `RELEASE_KEYS`, in `setup/src/signature.rs`.
 3. On GitHub, *Settings > Environments*: make `release`, allow it for the branch `main` only, and give it the secret `GAMECORE_RELEASE_KEY`, the text of the file.
 
-Until then the last job is red and nothing is published. To replace a key, first release a version that holds both.
+Without the secret the last job is red and nothing is published. To replace a key, first release a version that holds both.
 
 ## On Windows
 

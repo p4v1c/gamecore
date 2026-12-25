@@ -60,7 +60,7 @@ A release is signed with Ed25519. The signed text names the file, so that a true
 gamecore-release-v1\n<asset name>\n<sha256, 64 lowercase hexadecimal>\n
 ```
 
-`<asset>.sig` holds the 128 hexadecimal digits. `RELEASE_KEYS` in `signature.rs` is **empty until the owner makes a key**, and then no release is accepted. The development key is in the source; only the Cargo feature `development-key` accepts it, and `fake` implies it. That a release build refuses it is a test which runs only without features: `cargo test -p setup --lib signature::`.
+`<asset>.sig` holds the 128 hexadecimal digits. `RELEASE_KEYS` in `signature.rs` holds the public half of the owner's key: a release signed with another one is refused. The development key is in the source; only the Cargo feature `development-key` accepts it, and `fake` implies it. That a release build refuses it is a test which runs only without features: `cargo test -p setup --lib signature::`.
 
 The signature is checked twice, the second time on a copy the player cannot change. The `gamecore-setup` that finishes the update is taken from that copy too, and not from the program folder, which the player may write in old installs. A release older than the installed one is refused, although signed: it has the faults it had. One whose `VERSION` is not the tag it was published under is not handed over: it would be offered again for ever.
 

@@ -38,7 +38,7 @@ A theme is a folder: [write your own](docs/themes/README.md).
 
 ## Install
 
-> **The first release is in preparation.** Installers will be on the [Releases](https://github.com/p4v1c/gamecore/releases) page. It starts with two consoles, NES and PSP; the others follow. Until then, GameCore is tested in virtual machines, not yet with every controller and TV. To use GameCore today, take the edition for [Linux](https://github.com/p4v1c/GamecoreRenew) or for [Windows](https://github.com/p4v1c/GamecoreWindows).
+> **This is the first release.** Installers are on the [Releases](https://github.com/p4v1c/gamecore/releases) page. It starts with two consoles, NES and PSP; the others follow. GameCore was tested in virtual machines, not yet with every controller and TV. For all the other consoles today, take the edition for [Linux](https://github.com/p4v1c/GamecoreRenew) or for [Windows](https://github.com/p4v1c/GamecoreWindows).
 
 | System | Installer | |
 |---|---|---|

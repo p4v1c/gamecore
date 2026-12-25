@@ -8,9 +8,10 @@ use ed25519_dalek::{Signature, VerifyingKey};
 
 /// Of the owner, made and kept apart from the repository. Several, so that one can be replaced: an installed
 /// version must know the next key before it is used.
-///
-/// Empty until the owner makes it: without it no release is accepted.
-const RELEASE_KEYS: &[[u8; 32]] = &[];
+const RELEASE_KEYS: &[[u8; 32]] = &[[
+    0xa6, 0x97, 0xf6, 0x8b, 0xcf, 0xb1, 0x13, 0xa3, 0xc4, 0x90, 0x11, 0x8f, 0x02, 0xaf, 0xbe, 0xcc, 0x83,
+    0xf0, 0xc8, 0x06, 0x75, 0x0e, 0xeb, 0x43, 0xf5, 0xc3, 0x7e, 0x53, 0xec, 0xc1, 0x6f, 0x66,
+]];
 
 /// Its private half is in this source, for the trials: anybody can sign with it.
 #[cfg(any(test, feature = "development-key"))]
@@ -109,6 +110,13 @@ mod tests {
         let other = vec![SigningKey::from_bytes(&[7; 32]).verifying_key()];
         assert!(check_with(&other, "a", SUM, &signature).is_err());
         assert!(check_with(&[], "a", SUM, &signature).unwrap_err().to_string().contains("no release key"));
+    }
+
+    /// One that is not a key is left out without a word, and every PC would refuse the releases it signs.
+    #[test]
+    fn every_key_of_the_owner_is_one() {
+        assert!(!RELEASE_KEYS.is_empty());
+        assert!(RELEASE_KEYS.iter().all(|key| VerifyingKey::from_bytes(key).is_ok_and(|key| !key.is_weak())));
     }
 
     /// Run without features by `npm run check` of a release build, where the development key must be unknown.

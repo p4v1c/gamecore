@@ -34,7 +34,7 @@ function emitter() {
  * @param isFirst what Electron answers to the lock of a single instance
  */
 function rig({ platform = 'linux', answers = [true], env = {}, isFirst = true, appData = '/appdata' } = {}) {
-  const windows = [], switches = [], asked = [], posts = [], execs = [], quits = [], exits = [], coverCalls = [], paths = {}
+  const windows = [], switches = [], asked = [], posts = [], execs = [], quits = [], exits = [], coverCalls = [], warnings = [], paths = {}
   const app = emitter(), ipc = emitter(), signals = emitter(), power = emitter()
   const readies = []
   let locks = 0
@@ -52,6 +52,7 @@ function rig({ platform = 'linux', answers = [true], env = {}, isFirst = true, a
     getBounds() { return TV }
     setBounds() {} setIgnoreMouseEvents() {} setAlwaysOnTop() {}
     setOpacity(opacity) { this.opacity = opacity }
+    getOpacity() { return this.opacity ?? this.options.opacity ?? 1 }
     setFullScreen(on) { this.calls.push(['fullscreen', on]) }
     isFullScreen() { return true }
     isDestroyed() { return false }
@@ -107,12 +108,12 @@ function rig({ platform = 'linux', answers = [true], env = {}, isFirst = true, a
     },
     __dirname: FOLDER,
     process: { platform, env, argv: ['gamecore'], on: signals.on },
-    console: { log() {}, warn() {}, error() {} },
+    console: { log() {}, warn: (text) => warnings.push(text), error() {} },
     setTimeout, clearTimeout,
   })
   vm.runInContext(fs.readFileSync(MAIN, 'utf8'), context, { filename: MAIN })
   return {
-    context, windows, switches, asked, posts, execs, quits, exits, coverCalls, paths, app, power, signals,
+    context, windows, switches, asked, posts, execs, quits, exits, coverCalls, warnings, paths, app, power, signals,
     locks: () => locks,
     tell: (channel, data) => ipc.emit(channel, {}, data),
     hears: ipc.hears,

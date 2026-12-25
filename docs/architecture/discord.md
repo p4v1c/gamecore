@@ -59,13 +59,17 @@ Without sound, for any reason, the screen is shared all the same. Microsoft docu
 
 ## The call goes before the game
 
-Without real time, the threads that carry sound wait their turn behind a game busy on every core, longer while the screen is shared, and the voices break up. On Linux, where no rtkit may be there to grant it:
+Threads like any other wait their turn behind a game busy on every core, longer while the screen is shared, and the voices break up.
+
+On Linux no rtkit may be there to grant real time:
 
 - `/etc/security/limits.d/90-gamecore.conf` lets the player's PipeWire have it, from the next restart of the PC. It asks by itself. Every sound gains, the games' own included.
 - `LimitRTPRIO=0:20` in `gamecore-backend.service` lets the server hand it on. `platform/src/linux/processes.rs` gives it to a `Launch` that `is_call`, which is Discord alone, and takes it for good from every other: a game must not go before the call.
 - Chromium then asks for the thread that decodes the call, not for the one that hands it to PulseAudio. `soundFirst` in `electron/discord/main.js` does, with `chrt`.
 
 Both files are written by the step `server` of the installer, so an update brings them and an uninstall takes them back.
+
+Windows gives the threads that **play** a sound real time by itself, not those that receive, decode and send it. `platform/src/windows/processes/call.rs` raises these alone, by the names Chromium gives them, every 2 s for as long as Discord runs. Raising its whole processes was measured too: a shared screen then takes the processor from the game.
 
 ## Surprises
 

@@ -36,8 +36,8 @@ pub struct Launch {
     pub held_script: Option<[u8; 32]>,
     /// Who plays, for `Audio::streams`: letters, digits and `._-`.
     pub sound_id: Option<String>,
-    /// Linux: may ask for real time, for the threads that carry a call. Any other program may not: a game that
-    /// did would silence the call.
+    /// Its threads that carry a call go before the games. On Linux it may ask for real time, and any other
+    /// program may not: a game that did would silence the call.
     pub is_call: bool,
 }
 

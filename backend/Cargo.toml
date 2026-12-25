@@ -45,6 +45,7 @@ sha1.workspace = true
 sha2.workspace = true
 shlex.workspace = true
 subtle.workspace = true
+tar.workspace = true
 tokio.workspace = true
 tokio-util.workspace = true
 tower-http.workspace = true
@@ -57,7 +58,6 @@ zip.workspace = true
 [dev-dependencies]
 platform = { workspace = true, features = ["fake"] }
 futures-util.workspace = true
-tar.workspace = true
 tempfile.workspace = true
 tokio-tungstenite.workspace = true
 tower.workspace = true

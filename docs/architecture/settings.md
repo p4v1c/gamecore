@@ -31,6 +31,7 @@ Discord, the browser, the TV pages and the interface are one program file, and a
 | Who remembers the level | WirePlumber, by that id | GameCore, in `config/app-volumes.json` |
 
 - Windows files a level under the program's **file**: Discord muted would start the next interface mute. So a look every second gives each new session of ours the level of its program, and the interface 100. Until a level is set once, what Windows remembers is left alone.
+- Windows: the recorder of a shared screen is in the job of Discord too. It has no row and stays at 100, like the interface: Discord muted would silence the game for the friends.
 - A program GameCore did not start is listed under its own name, only while it plays, and the system keeps its level.
 - Linux: `media.role` is set too. WirePlumber files a level by role first, and SDL gives every game the same one.
 - Linux: a frozen program that speaks to PipeWire itself obeys only once it runs again, and `wpctl` would wait for it. It gets half a second, its silence is no error, and the page shows the level that was asked.

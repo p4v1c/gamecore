@@ -118,11 +118,15 @@ fn read(session: &IAudioSessionControl2, names: &Names) -> windows::core::Result
     let id = take_text(unsafe { session.GetSessionInstanceIdentifier() }?);
     // The browser, Discord and the TV pages are the same file: who asks knows them by their process.
     let is_shell = INTERFACE.contains(&image_name(process).as_str());
+    let path = image_path(process);
+    // The server's own program plays nothing: it records a shared screen, in the job of Discord. Its level is
+    // the one friends hear the game at, so it must not be Discord's (seen in a VM with the Python edition).
+    let is_recorder = path == image_path(std::process::id());
     Ok(Some(SoundStream {
         id,
-        sound_id: is_shell.then(|| INTERFACE_SOUND.to_owned()),
-        process: Some(process),
-        name: names.of(&image_path(process)),
+        sound_id: (is_shell || is_recorder).then(|| INTERFACE_SOUND.to_owned()),
+        process: (!is_recorder).then_some(process),
+        name: names.of(&path),
         is_playing: state == AudioSessionStateActive,
         level: AudioLevel { percent: (scalar * 100.0).round().clamp(0.0, 100.0) as u8, muted },
     }))

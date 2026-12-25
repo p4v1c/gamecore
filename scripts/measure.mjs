@@ -1,13 +1,19 @@
 // Measure one edition of GameCore, the present or the new one, with the same steps. docs/measures/README.md says how.
 //
 //   node scripts/measure.mjs server --work <new folder> --code <its code> --command "<starts the server>"
+//   node scripts/measure.mjs start (as server) [--before "<empties the file cache>"]      its start alone
 //   node scripts/measure.mjs rest --names python,electron      an installed console that is running, at rest
+//   node scripts/measure.mjs game --names ... --without <emulator> --port 8765 --game '<body of /games/launch>'
+//                              the same console: a launch, and what it uses behind the game
+//   node scripts/measure.mjs join <file>...                    the runs of two editions taken in turn, one file each run
 //   node scripts/measure.mjs time --command "<build, test or install>" [--before "<undo it>"]
 //   node scripts/measure.mjs size <file or folder>...
 //   node scripts/measure.mjs pictures --work <new folder> --command "<sign in>" --shot "<writes a picture to {file}>" [--seconds 60]
 //                              each file is named after the milliseconds since the command: the first that shows the home is the answer
 //
 // In a command, {port}, {data} and {code} are filled in. All: --edition <name>, --out <file.json>, --runs <n>.
+// `--turn`: fewer runs than a measure needs, as one turn of two editions that alternate; `join` counts them. `--note` says
+// what the PC did meanwhile.
 // `--try` takes few and short samples: it proves that a command line works and marks its result as no measure.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { closeSync, lstatSync, openSync, readdirSync, readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs'
@@ -19,7 +25,6 @@ import { parseArgs } from 'node:util'
 import { makeSandbox } from '../contract/make-sandbox.mjs'
 
 const WINDOWS = process.platform === 'win32'
-const PORT = 18798
 const LEAST_RUNS = 5
 const START_LIMIT_MS = 120000
 const ROUTES = ['/ready', '/systems', '/systems/nes/games', '/playtime', '/profiles', '/themes', '/covers/nes/Meadow%20Quest%20(USA).nes']
@@ -29,12 +34,15 @@ const { values: options, positionals: [subject, ...rest] } = parseArgs({
   options: {
     edition: { type: 'string', default: 'unnamed' }, out: { type: 'string' }, runs: { type: 'string', default: String(LEAST_RUNS) }, try: { type: 'boolean' },
     work: { type: 'string' }, code: { type: 'string' }, command: { type: 'string' }, before: { type: 'string' }, names: { type: 'string' },
+    turn: { type: 'boolean' }, note: { type: 'string' }, without: { type: 'string' }, port: { type: 'string' }, game: { type: 'string' },
     shot: { type: 'string' }, seconds: { type: 'string', default: '60' },
   },
 })
 const SAMPLE = options.try
   ? { runs: 2, requests: 20, settle_s: 5, rest_s: 5 }
   : { runs: Number(options.runs), requests: 300, settle_s: 60, rest_s: 60 }
+
+const PORT = Number(options.port ?? 18798)
 
 const round = (value) => Number(value.toPrecision(4))
 
@@ -71,27 +79,31 @@ function processes() {
   return JSON.parse(execFileSync('powershell', ['-NoProfile', '-Command', LIST_ON_WINDOWS], { encoding: 'utf8', maxBuffer: 1 << 26 }))
 }
 
-/** The processes that match and all they started. */
-function family(all, isRoot) {
-  const found = new Set(all.filter(isRoot).map(({ pid }) => pid))
+/** The processes that match and all they started, but for the branches that `isLeft` cuts. */
+function family(all, isRoot, isLeft = () => false) {
+  const left = new Set([process.pid, ...all.filter(isLeft).map(({ pid }) => pid)])
+  const found = new Set(all.filter((one) => isRoot(one) && !left.has(one.pid)).map(({ pid }) => pid))
   for (let before = -1; before !== found.size;) {
     before = found.size
-    for (const { pid, parent } of all) if (found.has(parent)) found.add(pid)
+    for (const { pid, parent } of all) if (found.has(parent) && !left.has(pid)) found.add(pid)
   }
-  return all.filter(({ pid }) => found.has(pid) && pid !== process.pid)
+  return all.filter(({ pid }) => found.has(pid))
 }
 
-/** Memory now and processor over some time: `% of one core`. */
-async function atRest(isRoot) {
-  const first = family(processes(), isRoot)
+/** Memory now and processor over some time, `% of one core`, of several families over the same time. */
+async function atRest(roots, isLeft) {
+  const firsts = processes()
   const start = performance.now()
   await sleep(SAMPLE.rest_s * 1000)
-  const last = family(processes(), isRoot)
+  const lasts = processes()
   const seconds = (performance.now() - start) / 1000
-  if (!last.length) throw new Error('no such process')
-  const before = new Map(first.map(({ pid, cpu_s }) => [pid, cpu_s]))
-  const used = last.reduce((sum, { pid, cpu_s }) => sum + cpu_s - (before.get(pid) ?? 0), 0)
-  return { memory_mib: last.reduce((sum, { bytes }) => sum + bytes, 0) / 2 ** 20, cpu_percent: (used / seconds) * 100, processes: last.length }
+  const before = new Map(firsts.map(({ pid, cpu_s }) => [pid, cpu_s]))
+  return roots.map((isRoot) => {
+    const last = family(lasts, isRoot, isLeft)
+    if (!last.length) throw new Error('no such process')
+    const used = last.reduce((sum, { pid, cpu_s }) => sum + cpu_s - (before.get(pid) ?? 0), 0)
+    return { memory_mib: last.reduce((sum, { bytes }) => sum + bytes, 0) / 2 ** 20, cpu_percent: (used / seconds) * 100 }
+  })
 }
 
 // ── the server alone ─────────────────────────────────────────────────────────
@@ -139,27 +151,45 @@ async function stopServer(server) {
   while (await send('/ready').then(() => true, () => false)) await sleep(100)
 }
 
-/** From the request to the event that says the game runs. */
-async function launchTime(places) {
+/** From the request to the event that says the game runs, then `during`, and the game is closed. */
+async function launchTime(game, during) {
   const socket = new WebSocket(`ws://127.0.0.1:${PORT}/ws`)
   await new Promise((done, fail) => { socket.onopen = done; socket.onerror = () => fail(new Error('/ws refused')) })
   const heard = (wanted) => new Promise((done) => socket.addEventListener('message', ({ data }) => { if (JSON.parse(data).event === wanted) done() }))
   const started = heard('game:started'), finished = heard('game:finished')
   const start = performance.now()
-  const game = 'Comet Run (USA).cue'
-  const { status } = await send('/games/launch', 'POST', { system_id: 'olddisc', rom_path: join(places.data, 'emu/olddisc', game), game_key: game })
+  const { status } = await send('/games/launch', 'POST', game)
   if (status !== 200) throw new Error(`the game was refused: ${status}`)
   await started
   const ms = performance.now() - start
-  await sleep(1000)
-  await send('/games/kill', 'POST')
+  await during()
+  await send('/games/kill', 'POST', {})
   await finished
   socket.close()
   return ms
 }
 
-async function measureServer() {
+const gameOf = ({ data }, name = 'Comet Run (USA).cue') => ({ system_id: 'olddisc', rom_path: join(data, 'emu/olddisc', name), game_key: name })
+
+function needServer() {
   if (!options.work || !options.code || !options.command) throw new Error('--work, --code and --command are needed')
+}
+
+async function measureStart() {
+  needServer()
+  const places = { ...makeSandbox(resolve(options.work, 'small'), {}), code: resolve(options.code) }
+  const values = []
+  for (let run = 0; run < SAMPLE.runs; run++) {
+    if (options.before) runCommand(options.before)
+    const { server, ms } = await startServer(places)
+    values.push(ms)
+    await stopServer(server)
+  }
+  return { 'start to ready': spread('ms', values) }
+}
+
+async function measureServer() {
+  needServer()
   mkdirSync(options.work, { recursive: true })
   const gameFile = resolve(options.work, 'game.mjs')
   writeFileSync(gameFile, 'setTimeout(() => {}, 600000)\n')
@@ -184,30 +214,66 @@ async function measureServer() {
           add(`${library}: ${route} p95`, 'ms', percentile(times, 0.95))
         }
         await sleep(SAMPLE.settle_s * 1000)
-        const { memory_mib, cpu_percent } = await atRest(({ pid }) => pid === server.pid)
+        const [{ memory_mib, cpu_percent }] = await atRest([({ pid }) => pid === server.pid])
         add(`${library}: memory at rest`, 'MiB', memory_mib)
         add(`${library}: processor at rest`, '% of one core', cpu_percent)
-        if (library === 'small') add('launch to game started', 'ms', await launchTime(places))
+        if (library === 'small') add('launch to game started', 'ms', await launchTime(gameOf(places), () => sleep(1000)))
       } finally {
         await stopServer(server)
       }
     }
   }
-  return Object.fromEntries(Object.entries(samples).map(([name, { unit, values }]) => [name, spread(unit, values)]))
+  return spreadAll(samples)
 }
 
 // ── the rest ─────────────────────────────────────────────────────────────────
 
-/** The console as it runs, installed. One family per name, and all of them together. */
+/** The console as it runs, installed: a family per name and all of them together, one after the other in `rows`. */
+async function addConsole(rows, when) {
+  const names = options.names.split(',')
+  const hasName = (wanted) => ({ line }) => wanted.some((name) => line.split(' ')[0].includes(name))
+  const families = [...names.map((name) => [name, [name]]), ['together', names]]
+  const taken = await atRest(families.map(([, wanted]) => hasName(wanted)), options.without && hasName(options.without.split(',')))
+  taken.forEach(({ memory_mib, cpu_percent }, i) => {
+    (rows[`${families[i][0]}: memory ${when}`] ??= { unit: 'MiB', values: [] }).values.push(memory_mib);
+    (rows[`${families[i][0]}: processor ${when}`] ??= { unit: '% of one core', values: [] }).values.push(cpu_percent)
+  })
+}
+
+const spreadAll = (rows) => Object.fromEntries(Object.entries(rows).map(([name, { unit, values }]) => [name, spread(unit, values)]))
+
 async function measureRest() {
   if (!options.names) throw new Error('--names is needed')
-  const names = options.names.split(',')
   const rows = {}
-  for (const [label, wanted] of [...names.map((name) => [name, [name]]), ['together', names]]) {
-    const runs = []
-    for (let run = 0; run < SAMPLE.runs; run++) runs.push(await atRest(({ line, pid }) => pid !== process.pid && wanted.some((name) => line.split(' ')[0].includes(name))))
-    rows[`${label}: memory at rest`] = spread('MiB', runs.map(({ memory_mib }) => memory_mib))
-    rows[`${label}: processor at rest`] = spread('% of one core', runs.map(({ cpu_percent }) => cpu_percent))
+  for (let run = 0; run < SAMPLE.runs; run++) await addConsole(rows, 'at rest')
+  return spreadAll(rows)
+}
+
+async function measureGame() {
+  if (!options.names || !options.without || !options.game || !options.port) throw new Error('--names, --without, --port and --game are needed')
+  const rows = { 'launch to game started': { unit: 'ms', values: [] } }
+  for (let run = 0; run < SAMPLE.runs; run++) {
+    rows['launch to game started'].values.push(await launchTime(JSON.parse(options.game), async () => {
+      await sleep(SAMPLE.settle_s * 1000)
+      await addConsole(rows, 'behind a game')
+    }))
+  }
+  return spreadAll(rows)
+}
+
+const readTurn = (path) => JSON.parse(readFileSync(path, 'utf8'))
+
+/** The turns of one edition. Each file is one, whatever the number of its runs. */
+function joinTurns() {
+  const turns = rest.map(readTurn)
+  if (turns.some(({ warning }) => warning)) throw new Error('a try is no measure')
+  if (new Set(turns.map(({ edition, machine }) => JSON.stringify([edition, machine]))).size !== 1) throw new Error('one edition and one machine')
+  options.note ??= turns.map(({ note }) => note).filter(Boolean).join('; ')
+  const rows = {}
+  for (const [name, { unit }] of Object.entries(turns[0].rows)) {
+    const runs = turns.flatMap((turn) => turn.rows[name].runs)
+    if (runs.length < LEAST_RUNS) throw new Error(`${name}: ${runs.length} runs, at least ${LEAST_RUNS} are needed`)
+    rows[name] = spread(unit, runs)
   }
   return rows
 }
@@ -255,16 +321,17 @@ function bytesOf(path) {
 const measureSize = () => Object.fromEntries(rest.map((path) => [path, { unit: 'MiB', median: round(bytesOf(path) / 2 ** 20) }]))
 
 async function main() {
-  const measures = { server: measureServer, rest: measureRest, time: measureTime, pictures: takePictures, size: measureSize }
+  const measures = { server: measureServer, start: measureStart, rest: measureRest, game: measureGame, join: joinTurns, time: measureTime, pictures: takePictures, size: measureSize }
   if (!measures[subject]) throw new Error(`what to measure: ${Object.keys(measures).join(', ')}`)
-  if (!options.try && !(SAMPLE.runs >= LEAST_RUNS)) throw new Error(`at least ${LEAST_RUNS} runs`)
+  if (!options.try && !options.turn && !(SAMPLE.runs >= LEAST_RUNS)) throw new Error(`at least ${LEAST_RUNS} runs`)
   if (options.out && existsSync(options.out)) throw new Error(`${options.out} exists: a measure is never written over`)
   const rows = await measures[subject]()
-  const result = {
-    ...(options.try && { warning: 'a try, not a measure' }), edition: options.edition, subject, date: new Date().toISOString().slice(0, 10),
+  const taken = subject === 'join' ? readTurn(rest[0]) : {
+    edition: options.edition, subject, date: new Date().toISOString().slice(0, 10),
     machine: { system: `${process.platform} ${release()}`, processor: cpus()[0].model, threads: cpus().length, memory_mib: Math.round(totalmem() / 2 ** 20) },
-    sample: SAMPLE, rows,
+    sample: SAMPLE,
   }
+  const result = { ...(options.try && { warning: 'a try, not a measure' }), ...taken, ...(options.note && { note: options.note }), rows }
   if (options.out) writeFileSync(options.out, `${JSON.stringify(result, null, 2)}\n`)
   if (options.try) console.log('a try, not a measure')
   console.table(Object.fromEntries(Object.entries(rows).map(([name, { runs, ...row }]) => [name, row])))

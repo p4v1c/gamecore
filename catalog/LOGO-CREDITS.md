@@ -19,8 +19,9 @@ rest.
 `catalog/dolphin/logo.png`. `dolphin` keeps the logo it had before the split into one pack for each console,
 and is shown only on a PC that has not run `gamecore split-systems` yet.
 
-The logos of `cemu`, `dolphin`, `duckstation`, `gopher64`, `pcsx2`, `ppsspp`, `rpcs3`, `ryujinx`, `shadps4`,
-`switch` and `xenia` came with the first edition of GameCore, which did not write down their source.
+The logos of `azahar`, `cemu`, `dolphin`, `duckstation`, `gopher64`, `melonds`, `pcsx2`, `ppsspp`, `rpcs3`,
+`ryujinx`, `shadps4`, `switch` and `xenia` came with the first edition of GameCore, which did not write down
+their source.
 
 `mgba` keeps the logo it had before the split into one pack per system; it is shown only on a PC that has not run
 `gamecore split-systems` yet.

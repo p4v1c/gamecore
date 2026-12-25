@@ -219,6 +219,8 @@ The contract of a trait is the comments of its file in `platform/src/interface/`
 | `wifi.rs` | `Wifi` | networks, join, radio, adapters, home network | `nmcli` kept | native Wi-Fi |
 | `usb.rs` | `Usb` | `inventory` | sysfs | SetupAPI |
 | `sound_capture.rs` | `SoundCapture` | `record(own, out)` | PipeWire | process loopback |
+| `window_driver.rs` | `WindowDriver` | the windows of one program, laid out and its menus pressed, for a pack's session | X11, accessibility bus (AT-SPI) | Win32, UI Automation |
+| `stylus.rs` | `Stylus`, `StylusDesk` | a finger and an arrow for each player, and which mouse moved | uinput, evdev, X11 | synthetic pointers, Raw Input, a mouse hook |
 
 Plain functions of `platform/src/files.rs`: `write_atomically, replace_file, read_shared, copy_file, copy_atomically, make_private, link_dir, is_link, link_target, unlink_dir, is_same_disk, disk_space, long_path, path_for_emulator, path_identity, names_another_place, lower_priority`. `platform/src/roots.rs` finds ROOT, DATA and the state folder, for `backend` and `setup`.
 

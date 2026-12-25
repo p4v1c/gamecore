@@ -18,9 +18,11 @@ mod screen;
 mod session;
 mod sleep;
 mod sound_capture;
+mod stylus;
 pub mod terminal;
 mod usb;
 mod wifi;
+mod window_driver;
 
 use std::sync::Arc;
 
@@ -44,8 +46,10 @@ pub fn machine() -> Machine {
         screen: Arc::<screen::LinuxScreen>::default(),
         sleep: Arc::<sleep::LinuxSleep>::default(),
         sound_capture: Arc::<sound_capture::LinuxSoundCapture>::default(),
+        stylus: Arc::<stylus::LinuxStylus>::default(),
         usb: Arc::<usb::LinuxUsb>::default(),
         wifi: Arc::<wifi::LinuxWifi>::default(),
+        window_driver: Arc::<window_driver::LinuxWindowDriver>::default(),
         pad_reader: Arc::<SdlPads>::default(),
         computer_name: std::fs::read_to_string("/proc/sys/kernel/hostname")
             .map(|name| name.trim().to_owned())

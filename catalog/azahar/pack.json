@@ -1,0 +1,132 @@
+{
+  "id": "azahar",
+  "kind": "emulator",
+  "label": "Nintendo 3DS",
+  "emulatorName": "Azahar",
+  "platform": "3DS",
+  "family": "Nintendo",
+  "color": "#ff0096",
+  "order": 0,
+  "hooks": true,
+  "roms": {
+    "dir": "emu/azahar",
+    "extensions": [
+      "*.3ds",
+      "*.cia",
+      "*.zip"
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 1,
+    "order": 1,
+    "strategy": "own",
+    "target": "qt-config.ini",
+    "seedMustNotContain": [
+      {
+        "pattern": "engine[:$]0?sdl",
+        "unlessFollowedBy": [
+          ",maptype:all"
+        ]
+      }
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo 3DS"
+    ],
+    "tgdbId": 4912,
+    "screenscraper": [
+      17
+    ],
+    "libretro": [
+      "Nintendo - Nintendo 3DS"
+    ],
+    "mediaAlias": [
+      "3ds"
+    ]
+  },
+  "profileSaves": {
+    "keys": [
+      {
+        "config": "qt-config.ini",
+        "section": "Data%20Storage",
+        "key": "use_custom_storage",
+        "value": "true"
+      },
+      {
+        "config": "qt-config.ini",
+        "section": "Data%20Storage",
+        "key": "use_custom_storage\\default",
+        "value": "false"
+      },
+      {
+        "config": "qt-config.ini",
+        "section": "Data%20Storage",
+        "key": "sdmc_directory",
+        "value": "@SAVES@/sdmc/"
+      },
+      {
+        "config": "qt-config.ini",
+        "section": "Data%20Storage",
+        "key": "sdmc_directory\\default",
+        "value": "false"
+      }
+    ]
+  },
+  "perGame": {
+    "supported": false,
+    "why": "A 3DS game carries its title number inside its header, and nothing here reads it. Azahar does keep settings for each title; what is missing is the name to file them under."
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "org.azahar_emu.Azahar"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@ -f"
+    },
+    "config": {
+      "dest": "@FLATPAK_CONFIG@/azahar-emu"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "azahar",
+          "Azahar",
+          "citra-qt",
+          "org.azahar_emu.azahar"
+        ]
+      },
+      "asset": "azahar.png"
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "github",
+      "repo": "azahar-emu/azahar",
+      "asset": "azahar-windows-msvc-*.zip",
+      "version": "latest",
+      "dir": "azahar",
+      "entry": "azahar.exe",
+      "portable": "user/",
+      "runtimes": [
+        "vcredist-x64"
+      ]
+    },
+    "launch": {
+      "path": "@EMULATORS@/azahar/azahar.exe",
+      "args": "-f",
+      "ready": {
+        "title": "^Azahar .* \\| ",
+        "timeoutSec": 30,
+        "handOver": "painted"
+      }
+    },
+    "config": {
+      "dest": "@EMULATORS@/azahar/user/config"
+    }
+  }
+}

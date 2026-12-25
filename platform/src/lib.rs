@@ -75,8 +75,10 @@ pub struct Machine {
     pub screen: Arc<dyn Screen>,
     pub sleep: Arc<dyn Sleep>,
     pub sound_capture: Arc<dyn SoundCapture>,
+    pub stylus: Arc<dyn Stylus>,
     pub usb: Arc<dyn Usb>,
     pub wifi: Arc<dyn Wifi>,
+    pub window_driver: Arc<dyn WindowDriver>,
 
     pub computer_name: String,
     pub capabilities: Capabilities,

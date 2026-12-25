@@ -20,8 +20,10 @@ mod programs;
 mod screen;
 mod sleep;
 mod sound_capture;
+mod stylus;
 mod usb;
 mod wifi;
+mod window_driver;
 
 use std::{path::Path, sync::Arc};
 
@@ -51,8 +53,10 @@ pub fn machine(sandbox: &Path, system: Os) -> Machine {
         screen: Arc::new(screen::FakeScreen::new(&controls)),
         sleep: Arc::new(sleep::FakeSleep::new(&controls)),
         sound_capture: Arc::new(sound_capture::FakeSoundCapture::new(&controls)),
+        stylus: Arc::new(stylus::FakeStylus::new(&controls)),
         usb: Arc::new(usb::FakeUsb::new(&controls)),
         wifi: Arc::new(wifi::FakeWifi::new(&controls)),
+        window_driver: Arc::new(window_driver::FakeWindowDriver::new(&controls)),
         computer_name: "gamecore".to_owned(),
         capabilities: Capabilities { system, bezels: is_linux, rest_mode: true, wifi: true, desktop: true },
         fake: Some(controls),

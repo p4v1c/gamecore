@@ -1,0 +1,133 @@
+{
+  "id": "melonds",
+  "kind": "emulator",
+  "label": "Nintendo DS",
+  "emulatorName": "melonDS",
+  "platform": "DS",
+  "family": "Nintendo",
+  "color": "#0096ff",
+  "order": 9,
+  "hooks": true,
+  "launch": {
+    "savesOnClose": true,
+    "session": true
+  },
+  "roms": {
+    "dir": "emu/melonds",
+    "extensions": [
+      "*.nds",
+      "*.zip"
+    ]
+  },
+  "bios": {
+    "files": [
+      {
+        "file": "bios7.bin",
+        "required": false,
+        "note": "Nintendo DS ARM7 BIOS. For the DS menu, where local multiplayer and DS Download Play start. All three files are needed; games play alone without them."
+      },
+      {
+        "file": "bios9.bin",
+        "required": false,
+        "note": "Nintendo DS ARM9 BIOS. For the DS menu, where local multiplayer and DS Download Play start. All three files are needed; games play alone without them."
+      },
+      {
+        "file": "firmware.bin",
+        "required": false,
+        "note": "Firmware of a DS or DS Lite (256 KB; iQue DS 512 KB). The 128 KB one of a DSi or a 3DS has no DS menu. For the DS menu, where local multiplayer and DS Download Play start. All three files are needed; games play alone without them."
+      }
+    ]
+  },
+  "controllers": {
+    "maxPlayers": 1,
+    "order": 9,
+    "strategy": "own",
+    "target": "melonDS.toml",
+    "seedMustNotContain": [
+      "^Device = \"[^\"]"
+    ]
+  },
+  "scraper": {
+    "launchbox": [
+      "Nintendo DS"
+    ],
+    "tgdbId": 8,
+    "screenscraper": [
+      15
+    ],
+    "libretro": [
+      "Nintendo - Nintendo DS",
+      "Nintendo - Nintendo DS (Download Play)"
+    ],
+    "mediaAlias": [
+      "nds"
+    ]
+  },
+  "profileSaves": "per-instance",
+  "perGame": {
+    "supported": false,
+    "why": "melonDS keeps one configuration and offers no per-title file to write. Nothing to point at."
+  },
+  "linux": {
+    "install": {
+      "provider": "flatpak",
+      "appIds": [
+        "net.kuribo64.melonDS"
+      ]
+    },
+    "launch": {
+      "path": "flatpak",
+      "args": "run @APPID@ -f",
+      "preferIfPresent": {
+        "path": "lib/melon",
+        "args": "-f"
+      }
+    },
+    "bios": {
+      "dir": "@FLATPAK_CONFIG@/melonDS",
+      "nativeDir": "@HOME@/.config/melonDS"
+    },
+    "config": {
+      "dest": "@FLATPAK_CONFIG@/melonDS",
+      "nativeDest": "@HOME@/.config/melonDS"
+    },
+    "overlay": {
+      "wmClass": {
+        "linux": [
+          "melonds",
+          "melonDS",
+          "net.kuribo64.melonDS",
+          "AppRun.wrapped"
+        ]
+      },
+      "asset": "melonds.png"
+    },
+    "hostAccess": {
+      "uinput": true
+    }
+  },
+  "windows": {
+    "install": {
+      "provider": "github",
+      "dir": "melonds",
+      "entry": "melonDS.exe",
+      "repo": "melonDS-emu/melonDS",
+      "asset": "melonDS-*-windows-x86_64.zip",
+      "version": "latest",
+      "portable": "portable/"
+    },
+    "launch": {
+      "path": "@EMULATORS@/melonds/melonDS.exe",
+      "ready": {
+        "title": "\\[\\d+/\\d+\\] melonDS",
+        "timeoutSec": 30
+      }
+    },
+    "bios": {
+      "dir": "@EMULATORS@/melonds/portable"
+    },
+    "config": {
+      "dest": "@EMULATORS@/melonds/portable"
+    }
+  }
+}

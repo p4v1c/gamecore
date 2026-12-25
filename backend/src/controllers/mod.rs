@@ -192,6 +192,19 @@ pub fn has_mapping(app: &App, pad: &ConnectedPad) -> foundation::errors::Result<
     Ok(is_known || inputs::inputs_of(app, pad, None, sdl_answers::ASK)?.is_some())
 }
 
+/// What the owner once made by hand for this model in the emulator of `pack`. Blocks.
+pub fn kept_mapping(
+    app: &App,
+    pack: Option<&PackId>,
+    pad: &ConnectedPad,
+) -> foundation::errors::Result<Option<String>> {
+    let found = snapshots::find(app, pack, pad.device.vendor, pad.device.product)?;
+    Ok(found.and_then(|found| match found {
+        snapshots::Snapshot::Kept(block) => Some(block),
+        snapshots::Snapshot::OfAnotherPad(_) => None,
+    }))
+}
+
 /// The file of `SDL_GAMECONTROLLERCONFIG_FILE`: the shipped mappings and the player's own. Blocks.
 pub fn mapping_file(app: &App) -> Option<PathBuf> {
     app.controllers.mappings.served_file()

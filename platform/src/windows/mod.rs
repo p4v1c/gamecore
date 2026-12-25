@@ -18,9 +18,11 @@ mod programs;
 mod screen;
 mod sleep;
 mod sound_capture;
+mod stylus;
 pub mod terminal;
 mod usb;
 mod wifi;
+mod window_driver;
 mod wmi;
 
 use std::sync::Arc;
@@ -44,8 +46,10 @@ pub fn machine() -> Machine {
         screen: Arc::<screen::WindowsScreen>::default(),
         sleep: Arc::<sleep::WindowsSleep>::default(),
         sound_capture: Arc::<sound_capture::WindowsSoundCapture>::default(),
+        stylus: Arc::<stylus::WindowsStylus>::default(),
         usb: Arc::<usb::WindowsUsb>::default(),
         wifi: Arc::<wifi::WindowsWifi>::default(),
+        window_driver: Arc::<window_driver::WindowsWindowDriver>::default(),
         bezel_window: None,
         pad_reader: Arc::<SdlPads>::default(),
         computer_name: std::env::var("COMPUTERNAME").unwrap_or_default(),

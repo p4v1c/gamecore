@@ -11,6 +11,7 @@ use std::{
 };
 
 use axum::http::StatusCode;
+use platform::Os;
 use serde_json::{Value, json};
 
 use super::{
@@ -22,6 +23,7 @@ use super::{
 use crate::{
     foundation::{Error, errors::Result},
     launch::{self, Why},
+    settings::audio::settle,
 };
 use console::{Console, Script, ZELDA};
 
@@ -83,6 +85,29 @@ async fn discord_stays_until_the_interface_is_in_front() {
     drop(held);
     hiding.await.unwrap();
     console.until("the order to hide", |console| console.orders() == ["show", "hide"]).await;
+}
+
+// Windows: Discord is the program of the interface, whose level is always 100.
+#[tokio::test]
+async fn a_muted_discord_stays_muted_while_it_hides() {
+    let console = Console::ready_on(Os::Windows).await;
+    show(&console.app, SHOW).await.unwrap();
+    let voices = json!({"name": "voices", "process": 1, "sound_id": "interface"});
+    console.pc().happen("plays", &voices).unwrap();
+    let quiet = json!({"app": "discord", "volume": 20, "muted": true});
+    assert_eq!(console.ask("POST", "/api/settings/audio/app", quiet.clone()).await.0, StatusCode::OK);
+    let held = console.hold_windows();
+    let app = console.app.clone();
+    let hiding = tokio::spawn(async move { hide(&app).await });
+    tokio::time::sleep(A_WHILE).await;
+    settle(&console.app).unwrap();
+    let level = console.app.machine.audio.streams().unwrap()[0].level;
+    assert_eq!((level.percent, level.muted), (20, true));
+    assert_eq!(console.ask("GET", "/api/settings/audio/apps", json!(null)).await.1[0]["id"], "discord");
+    assert_eq!(console.ask("POST", "/api/settings/audio/app", quiet).await.0, StatusCode::OK);
+    assert!(!hiding.is_finished(), "it was still hiding");
+    drop(held);
+    hiding.await.unwrap();
 }
 
 // spec 09 R67

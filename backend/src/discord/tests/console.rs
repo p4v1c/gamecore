@@ -208,13 +208,21 @@ impl Console {
     }
 
     pub async fn without_a_game() -> Self {
-        let console = Self::new();
+        Self::ready_on(Os::Linux).await
+    }
+
+    pub async fn ready_on(system: Os) -> Self {
+        let console = Self::on(system);
         console.switch(true).await;
         console.events();
         console
     }
 
     pub fn new() -> Self {
+        Self::on(Os::Linux)
+    }
+
+    fn on(system: Os) -> Self {
         let folder = tempfile::tempdir().unwrap();
         let place = |name: &str| folder.path().join(name);
         let roots =
@@ -223,7 +231,7 @@ impl Console {
             std::fs::create_dir_all(path).unwrap();
         }
         std::fs::write(roots.root.join("shell/GameCore"), "").unwrap();
-        let mut machine = platform::fake(&roots.data, Os::Linux);
+        let mut machine = platform::fake(&roots.data, system);
         let programs = Arc::new(Programs { games: Some(machine.processes), ..Programs::default() });
         machine.processes = programs.clone();
         let app = App::new(roots, Config::from(|_| None, "v1.2.3"), machine);

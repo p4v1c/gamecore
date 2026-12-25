@@ -19,6 +19,8 @@ use crate::{
 };
 
 pub use kept::bring_back;
+#[cfg(test)]
+pub use kept::settle;
 pub use programs::State;
 pub use routes::routes;
 

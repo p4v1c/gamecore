@@ -1,5 +1,10 @@
 //! The programs that play, one row each, whatever the number of their streams.
 
+use std::{
+    collections::BTreeMap,
+    sync::{Mutex as BlockingMutex, PoisonError},
+};
+
 use platform::{AudioLevel, INTERFACE_SOUND, LevelChange, SoundStream};
 use serde::Serialize;
 use tokio::sync::Mutex;
@@ -16,14 +21,28 @@ use crate::{
 pub const OTHER: &str = "other:";
 
 pub struct State {
-    /// Two presses in a row land in their order.
+    /// One change at a time.
     pub changes: Mutex<()>,
+    /// What is asked of each program and not done yet. A frozen one takes half a second to obey, and a pad
+    /// held down asks faster: what waits becomes one change.
+    asked: BlockingMutex<BTreeMap<String, LevelChange>>,
     pub kept: Kept,
 }
 
 impl State {
     pub fn new(paths: &Paths) -> Self {
-        Self { changes: Mutex::default(), kept: Kept::new(paths) }
+        Self { changes: Mutex::default(), asked: BlockingMutex::default(), kept: Kept::new(paths) }
+    }
+
+    fn ask(&self, id: &str, change: LevelChange) {
+        let mut asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
+        let all = asked.entry(id.to_owned()).or_default();
+        all.percent = change.percent.or(all.percent);
+        all.muted = change.muted.or(all.muted);
+    }
+
+    fn take(&self, id: &str) -> Option<LevelChange> {
+        self.asked.lock().unwrap_or_else(PoisonError::into_inner).remove(id)
     }
 }
 
@@ -70,19 +89,22 @@ pub async fn set(app: &App, id: String, volume: Option<i64>, muted: Option<bool>
     let percent = volume.map(clamp_percent);
     let muted = muted.or(percent.filter(|percent| *percent > 0).map(|_| false));
     let of_worker = app.clone();
-    let _in_order = app.settings.audio.changes.lock().await;
+    let state = &app.settings.audio;
+    state.ask(&id, LevelChange { percent, muted });
+    let _alone = state.changes.lock().await;
+    // None: done with the change of another press.
+    let Some(change) = state.take(&id) else { return Ok(()) };
     let is_done = app.workers.run("audio", LIMIT, move || {
         let audio = &of_worker.machine.audio;
         let streams = audio.streams()?;
         let mine = one_row(&of_worker, &streams, &id);
         let Some(present) = mine.iter().map(|stream| stream.level).reduce(both) else { return Ok(false) };
         if !audio.keeps_levels() && !id.starts_with(OTHER) {
-            let muted = muted.unwrap_or(present.muted);
-            let level = AudioLevel { percent: percent.unwrap_or(present.percent), muted };
+            let muted = change.muted.unwrap_or(present.muted);
+            let level = AudioLevel { percent: change.percent.unwrap_or(present.percent), muted };
             of_worker.settings.audio.kept.remember(&of_worker, &streams, &id, level);
         }
         // One that is ending must not keep the others from theirs.
-        let change = LevelChange { percent, muted };
         let set: Vec<_> = mine.iter().map(|stream| audio.set_stream(&stream.id, change)).collect();
         for done in set {
             done?;

@@ -25,12 +25,13 @@ const VERSION: &str = "dev_flash/vsh/etc/version.txt";
 #[expect(clippy::unwrap_used, reason = "a constant that a test runs")]
 static RELEASE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"release:0*(\d+\.\d\d)").unwrap());
 
-/// Puts the update in `rpcs3`, its folder, by `run`: RPCS3 with these arguments, to its end.
+/// Puts the update in `rpcs3`, its folder, by `run`: RPCS3 with these arguments, to its end. Its outer error
+/// says that RPCS3 was not started.
 pub fn install(
     update: &Path,
     rpcs3: &Path,
     is_replacing: bool,
-    run: &dyn Fn() -> Result<Answer>,
+    run: &dyn Fn() -> Result<Result<Answer>>,
 ) -> Result<(Outcome, String)> {
     let failed = |why: &str| Ok((Outcome::Failed, why.to_owned()));
     let version = match version_of(update) {
@@ -51,7 +52,13 @@ pub fn install(
         }
         _ => {}
     }
-    let answer = run();
+    let answer = match run() {
+        Ok(answer) => answer,
+        Err(error) => {
+            log::warn!("rpcs3: its update cannot be made ready: {}", error.words());
+            return failed("The PlayStation 3 update could not be copied. GameCore will try again.");
+        }
+    };
     let is_done = answer.as_ref().is_ok_and(Answer::is_success);
     log::info!("rpcs3 --installfw: {:?}", answer.map(|answer| answer.code).map_err(|error| error.words()));
     if !is_done {
@@ -144,8 +151,8 @@ pub mod tests {
         put(&rpcs3.join(VERSION), format!("release:0{version}00:\nbuild:1\n").as_bytes());
     }
 
-    fn ends_with(code: i32) -> Result<Answer> {
-        Ok(Answer { code: Some(code), stdout: String::new(), stderr: String::new() })
+    fn ends_with(code: i32) -> Result<Result<Answer>> {
+        Ok(Ok(Answer { code: Some(code), stdout: String::new(), stderr: String::new() }))
     }
 
     #[test]
@@ -153,8 +160,8 @@ pub mod tests {
         let pc = tempfile::tempdir().unwrap();
         let (file, rpcs3) = (pc.path().join("PS3UPDAT.PUP"), pc.path().join("rpcs3"));
         put(&file, &update("4.90"));
-        let never = || -> Result<Answer> { panic!("RPCS3 was started") };
-        let outcome = |is_replacing, run: &dyn Fn() -> Result<Answer>| {
+        let never = || -> Result<Result<Answer>> { panic!("RPCS3 was started") };
+        let outcome = |is_replacing, run: &dyn Fn() -> Result<Result<Answer>>| {
             install(&file, &rpcs3, is_replacing, run).unwrap()
         };
 
@@ -170,9 +177,11 @@ pub mod tests {
         install_files(&rpcs3, "4.88");
         let (kept, why) = outcome(false, &never);
         assert_eq!((kept, why.contains("4.88") && why.contains("4.90")), (Outcome::Kept, true), "{why}");
-        for cut in
-            [&(|| ends_with(1)) as &dyn Fn() -> Result<Answer>, &|| Err(Error::unavailable("too long"))]
-        {
+        assert_eq!(outcome(true, &|| Err(Error::unavailable("disk full"))).0, Outcome::Failed);
+        assert!(rpcs3.join(VERSION).exists(), "RPCS3 touched nothing");
+        for cut in [&(|| ends_with(1)) as &dyn Fn() -> Result<Result<Answer>>, &|| {
+            Ok(Err(Error::unavailable("too long")))
+        }] {
             install_files(&rpcs3, "4.88");
             assert_eq!(outcome(true, cut).0, Outcome::Failed);
             assert!(!rpcs3.join(VERSION).exists(), "what was cut does not pass for whole");

@@ -26,12 +26,16 @@ pub fn bring_account(home: &Path) -> anyhow::Result<bool> {
     let copy = to.with_extension("sqlite3.new");
     files::remove_or_empty(&copy)?;
     copy_whole(&from, &copy)?;
-    copy_whole(&to, &backup)?;
+    let kept = to.with_extension("sqlite3.bak-new");
+    files::remove_or_empty(&kept)?;
+    copy_whole(&to, &kept)?;
     // They belong to the file that goes.
     for log in ["sqlite3-wal", "sqlite3-shm"] {
         files::remove_or_empty(&to.with_extension(log))?;
     }
     files::replace_file(&copy, &to)?;
+    // Last: it also says that the account was brought, which a power cut before this would make untrue.
+    files::replace_file(&kept, &backup)?;
     Ok(true)
 }
 
@@ -115,6 +119,8 @@ mod tests {
         storage(home.path(), "a", FORMER, account);
         assert!(!bring_account(home.path()).unwrap(), "Stremio never ran on the relay");
         let ours = storage(home.path(), "b", OURS, none);
+        // Cut in the middle, the time before.
+        fs::write(ours.with_extension("sqlite3.bak-new"), "half").unwrap();
         assert!(bring_account(home.path()).unwrap());
         assert!(is_signed_in(&ours) && ours.with_extension("sqlite3.bak").is_file());
         write(&ours, none);

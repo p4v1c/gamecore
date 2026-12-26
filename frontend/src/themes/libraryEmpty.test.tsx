@@ -6,6 +6,7 @@ import LibraryScreen from '../components/LibraryScreen'
 import DefaultLibraryView from '../components/LibraryScreen/DefaultLibraryView'
 import type { LibraryViewProps } from '../components/LibraryScreen/types'
 import { api, type SysInfo, type SystemEntry } from '../api'
+import { forgetBox } from '../lib/box'
 import { buildSdk } from '../lib/themeSdk'
 import { useStore } from '../store'
 
@@ -28,17 +29,20 @@ async function viewOf(theme: string): Promise<View> {
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 // spec 10 R33
-it.each(['default', 'jelly', 'orbit', 'shelf', 'summer'])('%s says how a ROM, a recompiled game and a PC game get in', async theme => {
+it.each(['default', 'jelly', 'orbit', 'shelf', 'summer'].flatMap(theme =>
+  [[theme, 'windows', 'GameCore - Games to allow'], [theme, 'linux', 'making its .sh file executable']] as const))('%s on %s says how a ROM, a recompiled game and a PC game get in', async (theme, platform, allowed) => {
   vi.spyOn(api.systems, 'get').mockImplementation(async id =>
     ({ id, kind: 'emulator', label: id, portsOnly: id === 'switch2', extensions: id === 'lutris' ? ['*.url', '*.lnk'] : ['*.nes'] }))
   vi.spyOn(api.games, 'list').mockResolvedValue([])
   vi.spyOn(api.playtime, 'forSystem').mockResolvedValue([])
-  vi.spyOn(api, 'sysinfo').mockResolvedValue({ web: 'https://tv.local:8443' } as SysInfo)
+  forgetBox()
+  // The library asks for the address each time, and the system once.
+  vi.spyOn(api, 'sysinfo').mockResolvedValue({ web: 'https://tv.local:8443', platform } as SysInfo)
   const view = await viewOf(theme)
   useStore.setState({ screen: 'library', selectedSystemId: 'switch2' })
   const r = render(<LibraryScreen view={view} />)
   await act(async () => { await new Promise(done => setTimeout(done, 20)) })
-  expect(r.container.textContent).toContain('GameCore - Games to allow')
+  expect(r.container.textContent).toContain(allowed)
 
   act(() => useStore.setState({ selectedSystemId: 'lutris' }))
   await act(async () => { await new Promise(done => setTimeout(done, 20)) })
@@ -47,7 +51,7 @@ it.each(['default', 'jelly', 'orbit', 'shelf', 'summer'])('%s says how a ROM, a 
   act(() => useStore.setState({ selectedSystemId: 'nes' }))
   await act(async () => { await new Promise(done => setTimeout(done, 20)) })
   expect(r.container.textContent).toContain('https://tv.local:8443')
-  expect(r.container.textContent).not.toMatch(/Games to allow|Install a game in Steam/)
+  expect(r.container.textContent).not.toMatch(/recompiled|Install a game in Steam/)
 })
 
 // spec 10 R33

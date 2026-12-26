@@ -99,7 +99,7 @@ impl PackHooks for Hooks {
                 let mut launcher = launcher.clone();
                 let update = copy.as_ref().unwrap_or(update).to_string_lossy().into_owned();
                 launcher.args.extend(["--headless".into(), "--installfw".into(), update]);
-                Ok(app.machine.programs.run_unseen(&launcher, INSTALL)?)
+                Ok(app.machine.programs.run_unseen(&launcher, INSTALL).map_err(Into::into))
             })();
             if let Some(copy) = &copy {
                 remove(copy)?;

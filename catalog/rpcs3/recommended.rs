@@ -36,7 +36,17 @@ pub struct Files<'a> {
 
 /// Merges the recommendation in the file RPCS3 is about to read. Gives the sentence for the screen.
 pub fn merge(files: &Files<'_>, serial: &str, deadline: &Deadline) -> Result<Option<String>> {
-    let mut memory = read_json(files.memory).filter(Value::is_object).unwrap_or_else(|| json!({}));
+    let mut memory = match read_json(files.memory).filter(Value::is_object) {
+        Some(memory) => memory,
+        // Its games are in it: nobody writes over it before the player saw it.
+        None if files.memory.exists() => {
+            let aside = files.memory.with_extension("json.damaged");
+            log::warn!("rpcs3: {} cannot be read, now {}", files.memory.display(), aside.display());
+            deadline.commit(|| files::replace_file(files.memory, &aside)).transpose()?;
+            json!({})
+        }
+        None => json!({}),
+    };
     let Some(text) = read_file(files.custom)? else {
         // The player took it away: one he makes later is his from the start.
         if memory.as_object_mut().is_some_and(|games| games.remove(serial).is_some()) {
@@ -219,7 +229,7 @@ mod tests {
 
         fn try_launch(&self, limit: u64) -> Result<Option<String>> {
             let [custom, base, database, memory, former_memory] =
-                ["custom", "base", "database", "memory", "former"].map(|name| self.path(name));
+                ["custom", "base", "database", "memory.json", "former"].map(|name| self.path(name));
             let files = Files {
                 custom: &custom,
                 base: &base,
@@ -277,6 +287,15 @@ mod tests {
         pc.write("former", &json!({"version": 1, "config": {"/x/rpcs3": games}}).to_string());
         assert!(!pc.launch().contains("kept"));
         assert!(pc.custom().contains("Frame limit: 60"));
+    }
+
+    #[test]
+    fn a_memory_that_cannot_be_read_is_put_aside_and_not_written_over() {
+        let pc = Pc::new();
+        pc.write("memory.json", "{half");
+        assert!(pc.launch().contains("applied"));
+        assert_eq!(fs::read_to_string(pc.path("memory.json.damaged")).unwrap(), "{half");
+        assert!(fs::read_to_string(pc.path("memory.json")).unwrap().contains(SERIAL));
     }
 
     /// A key newer than `config.yml`: a choice or not, nothing says which.

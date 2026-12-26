@@ -30,7 +30,7 @@ The same on Manjaro and Windows. Tick them in the installer, or add them later i
 
 | Consoles | Played by |
 |---|---|
-| NES, Famicom Disk System¹, Master System, Game Gear, SG-1000, Mega Drive, Mega-CD, 32X, Saturn¹, Dreamcast, Naomi, Naomi GD-ROM, Atomiswave, PC Engine, PC Engine CD¹, SuperGrafx, arcade (MAME) | RetroArch |
+| NES, Famicom Disk System¹, Master System, Game Gear, SG-1000, Mega Drive, Mega-CD¹, 32X, Saturn¹, Dreamcast, Naomi², Naomi GD-ROM², Atomiswave², PC Engine, PC Engine CD¹, SuperGrafx, arcade (MAME)² | RetroArch |
 | Super Nintendo | Snes9x |
 | Nintendo 64 | Rosalie's Mupen GUI |
 | GameCube, Wii | Dolphin |
@@ -47,7 +47,8 @@ The same on Manjaro and Windows. Tick them in the installer, or add them later i
 | PC | Lutris on Manjaro; the games of Steam, Epic and GOG on Windows |
 | PlayStation 4, Switch 2 | native ports only, no emulator |
 
-¹ Needs a BIOS, a firmware or keys of your own.
+¹ Needs a BIOS, a firmware or keys of your own.<br>
+² Some games need the BIOS of their arcade board too.
 
 Every console also starts [native ports](docs/architecture/ports.md), games rebuilt for the PC, beside its own games. The applications are Steam, Stremio, YouTube, Twitch and a web browser.
 
@@ -65,7 +66,7 @@ A theme is a folder: [write your own](docs/themes/README.md).
 
 ## Install
 
-> **This is the first release.** Installers are on the [Releases](https://github.com/p4v1c/gamecore/releases) page. All the [consoles](#consoles) of the former editions for [Linux](https://github.com/p4v1c/GamecoreRenew) and [Windows](https://github.com/p4v1c/GamecoreWindows) are in it. GameCore was tested in virtual machines, not yet with every emulator, controller and TV.
+> **GameCore 2 is new.** Installers are on the [Releases](https://github.com/p4v1c/gamecore/releases) page. All the [consoles](#consoles) of the former editions for [Linux](https://github.com/p4v1c/GamecoreRenew) and [Windows](https://github.com/p4v1c/GamecoreWindows) are in it. It was tested in virtual machines and on a simulated PC. Most emulators have not been tried yet with a real game, a real controller and a TV: [tell us](https://github.com/p4v1c/gamecore/issues) what does not work.
 
 | System | Installer | |
 |---|---|---|

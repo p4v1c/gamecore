@@ -84,10 +84,12 @@ const FILES: [&str; 3] = [
     "/etc/systemd/system/gamecore-backend.service.d/sound.conf",
 ];
 
-/// Units in the player's folder: they would win over ours. The bridge made a keyboard of the pad, which the
-/// server does now.
+/// Units in the player's folder: they would win over ours, or start scripts that are gone. The server does now
+/// what the bridge and the two timers did.
 const USER_UNITS: &str = "cd \"$HOME/.config/systemd/user\" 2>/dev/null || exit 0
-for unit in gamepad-tv-bridge.service azahar-layout-toggle.service melonds-layout-toggle.service; do
+for unit in gamepad-tv-bridge.service azahar-layout-toggle.service melonds-layout-toggle.service \
+    gamecore-lutris-setup.timer gamecore-lutris-setup.service \
+    gamecore-rpcs3-smart-sync.timer gamecore-rpcs3-smart-sync.service; do
     case $unit in *-layout-toggle.service) grep -qsF .local/share/gamecore/layout-toggle/ $unit || continue;; esac
     [ -e $unit ] || continue
     systemctl --user disable --now $unit 2>/dev/null
@@ -100,8 +102,12 @@ systemctl --user daemon-reload 2>/dev/null || true";
 const COMPANIONS: &str = "cd \"$HOME\" || exit 1
 rm -rf .mozilla/firefox/youtube-tv .mozilla/firefox/twitch-tv .local/share/gamecore/layout-toggle
 if [ \"$1\" = venv ]; then rm -rf .venv; fi
-systemctl --user disable --now embertv.service 2>/dev/null
-rm -f .config/systemd/user/embertv.service .config/systemd/user/*.target.wants/embertv.service";
+cd .config/systemd/user 2>/dev/null || exit 0
+for unit in embertv.service $(find . -maxdepth 1 -name 'gamecore-*.*' -printf '%f '); do
+    systemctl --user disable --now $unit 2>/dev/null
+    rm -rf $unit *.wants/$unit
+done
+systemctl --user daemon-reload 2>/dev/null || true";
 
 /// Noted for a console alone.
 pub const WAS_CONSOLE: &str = "KIOSK_SESSION";
@@ -344,6 +350,47 @@ mod tests {
         // The keys of the player are in it.
         assert!(pc.file("/etc/systemd/system/gamecore-backend.service.d/override.conf").exists());
         assert!(fake.asked().iter().any(|line| line == "/usr/bin/systemctl daemon-reload"));
+    }
+
+    #[test]
+    fn its_units_go_and_those_of_the_player_stay() {
+        let run = |script: &str, home: &std::path::Path| {
+            let folder = home.join(".config/systemd/user");
+            fs::create_dir_all(folder.join("timers.target.wants")).unwrap();
+            for name in [
+                "gamecore-lutris-setup.timer",
+                "gamecore-rpcs3-smart-sync.service",
+                "timers.target.wants/gamecore-lutris-setup.timer",
+                "gamecore-addon-late.service",
+                "syncthing.service",
+            ] {
+                fs::write(folder.join(name), "x").unwrap();
+            }
+            // No `systemctl` in it: this PC has its own units.
+            let tools = home.join("bin");
+            fs::create_dir_all(&tools).unwrap();
+            for tool in ["rm", "grep", "find"] {
+                let _ = std::os::unix::fs::symlink(format!("/usr/bin/{tool}"), tools.join(tool));
+            }
+            let shell = std::process::Command::new("/bin/sh")
+                .args(["-c", script])
+                .env_clear()
+                .envs([("HOME", home), ("PATH", tools.as_path())])
+                .status();
+            assert!(shell.unwrap().success());
+            let mut left: Vec<_> = fs::read_dir(&folder)
+                .unwrap()
+                .flatten()
+                .map(|entry| entry.file_name().into_string().unwrap())
+                .filter(|name| name.ends_with(".service") || name.ends_with(".timer"))
+                .collect();
+            left.sort();
+            assert_eq!(fs::read_dir(folder.join("timers.target.wants")).unwrap().count(), 0);
+            left
+        };
+        let home = tempfile::tempdir().unwrap();
+        assert_eq!(run(USER_UNITS, home.path()), ["gamecore-addon-late.service", "syncthing.service"]);
+        assert_eq!(run(COMPANIONS, home.path()), ["syncthing.service"]);
     }
 
     // spec 11 R104

@@ -106,6 +106,27 @@ struct Title {
     new_dlc: Vec<Value>,
 }
 
+/// The files Ryujinx finds by itself, and the folders they were looked for in.
+struct Extras {
+    files: BTreeSet<PathBuf>,
+    folders: Vec<PathBuf>,
+}
+
+impl Extras {
+    /// The player deleted it: the folder it was in is there and holds others. A disk that is not plugged in
+    /// looks like an empty folder, or like none, and what is outside these folders would not be found again.
+    fn is_gone(&self, path: &str) -> bool {
+        let path = Path::new(path);
+        let holds = |folder: &&PathBuf| path.starts_with(folder);
+        !path.is_file()
+            && self
+                .folders
+                .iter()
+                .find(holds)
+                .is_some_and(|folder| fs::read_dir(folder).is_ok_and(|mut entries| entries.next().is_some()))
+    }
+}
+
 impl Title {
     fn read(folder: &Path) -> Result<Self> {
         let list = |value: Option<Value>| match value {
@@ -124,22 +145,28 @@ impl Title {
 
     /// `None`: it can stay. Which of two updates is the newer one, only Ryujinx can tell: it chooses by
     /// itself, and says so once.
-    fn updates_now(&self) -> Option<Value> {
+    fn updates_now(&self, extras: &Extras) -> Option<Value> {
         let was = self.known_updates();
-        let mut paths: Vec<String> = was.iter().filter(|path| is_there(path)).cloned().collect();
+        let mut paths: Vec<String> = was.iter().filter(|path| !extras.is_gone(path)).cloned().collect();
         paths.extend(self.new_updates.iter().cloned());
         let selected = self.updates.get("selected").and_then(Value::as_str).unwrap_or_default();
         let selected = match paths.as_slice() {
             [] => String::new(),
             [one] => one.clone(),
+            // The only one that is there, beside some on a disk that is not.
+            _ if let [new] = self.new_updates.as_slice()
+                && !was.iter().any(|path| Path::new(path).is_file()) =>
+            {
+                new.clone()
+            }
             _ if self.new_updates.is_empty() && paths.iter().any(|path| path == selected) => selected.into(),
             _ => return None,
         };
         (paths != was).then(|| json!({"selected": selected, "paths": paths}))
     }
 
-    fn dlc_now(&self) -> Option<Vec<Value>> {
-        let is_kept = |entry: &&Value| path_of(entry).is_none_or(is_there);
+    fn dlc_now(&self, extras: &Extras) -> Option<Vec<Value>> {
+        let is_kept = |entry: &&Value| path_of(entry).is_none_or(|path| !extras.is_gone(path));
         let now: Vec<Value> = self.dlc.iter().filter(is_kept).chain(&self.new_dlc).cloned().collect();
         (now != self.dlc).then_some(now)
     }
@@ -147,10 +174,6 @@ impl Title {
 
 fn path_of(entry: &Value) -> Option<&str> {
     entry.get("path")?.as_str()
-}
-
-fn is_there(path: &str) -> bool {
-    Path::new(path).is_file()
 }
 
 /// Brings `updates.json` and `dlc.json` in step with the folder. A remark for each file written.
@@ -177,12 +200,13 @@ pub fn refresh(ryujinx: &Path, deadline: &Deadline) -> Result<Vec<String>> {
             title.known_updates().into_iter().chain(title.dlc.iter().filter_map(path_of).map(str::to_owned))
         })
         .collect();
-    for file in extras(ryujinx)? {
+    let extras = extras(ryujinx)?;
+    for file in &extras.files {
         let path = file.to_string_lossy().into_owned();
         if known.contains(&path) {
             continue;
         }
-        let Some((game, extra)) = classify(&file).filter(|(game, _)| !unreadable.contains(game)) else {
+        let Some((game, extra)) = classify(file).filter(|(game, _)| !unreadable.contains(game)) else {
             continue;
         };
         let title = titles.entry(game).or_default();
@@ -194,14 +218,14 @@ pub fn refresh(ryujinx: &Path, deadline: &Deadline) -> Result<Vec<String>> {
     let mut notes = Vec::new();
     for (game, title) in titles {
         let folder = games.join(format!("{game:016x}"));
-        if let Some(updates) = title.updates_now()
+        if let Some(updates) = title.updates_now(&extras)
             && write_json(&folder.join("updates.json"), &updates, deadline)?
         {
             let chosen = updates.get("selected").and_then(Value::as_str).map(Path::new);
             let name = chosen.and_then(Path::file_name).map_or("gone".into(), |name| name.to_string_lossy());
             notes.push(format!("{game:016X}: update {name}"));
         }
-        if let Some(dlc) = title.dlc_now() {
+        if let Some(dlc) = title.dlc_now(&extras) {
             let count = dlc.len();
             if write_json(&folder.join("dlc.json"), &Value::Array(dlc), deadline)? {
                 notes.push(format!("{game:016X}: {count} DLC"));
@@ -212,16 +236,17 @@ pub fn refresh(ryujinx: &Path, deadline: &Deadline) -> Result<Vec<String>> {
 }
 
 /// Every NSP of the folders Ryujinx looks in, by its settings.
-fn extras(ryujinx: &Path) -> Result<BTreeSet<PathBuf>> {
+fn extras(ryujinx: &Path) -> Result<Extras> {
     let config = read_json(&ryujinx.join("Config.json"))?.unwrap_or_default();
     let folders = config.get("autoload_dirs").and_then(Value::as_array);
     let mut found = BTreeSet::new();
     // With the separators of this system, as the lists already have them.
-    let mut left: Vec<PathBuf> = folders
+    let folders: Vec<PathBuf> = folders
         .into_iter()
         .flatten()
         .filter_map(|folder| Some(Path::new(folder.as_str()?).components().collect()))
         .collect();
+    let mut left = folders.clone();
     while let Some(folder) = left.pop() {
         for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
             let path = entry.path();
@@ -233,7 +258,7 @@ fn extras(ryujinx: &Path) -> Result<BTreeSet<PathBuf>> {
             }
         }
     }
-    Ok(found)
+    Ok(Extras { files: found, folders })
 }
 
 #[cfg(test)]
@@ -335,12 +360,37 @@ pub mod tests {
             pc.read("dlc.json").as_array().unwrap().iter().map(|dlc| dlc["path"].clone()).collect();
         assert_eq!(dlc, [json!(one), json!(two)]);
 
+        let (updates, all) = (pc.read("updates.json"), pc.read("dlc.json"));
+        let (here, unplugged) = (pc.content(), pc.content().with_extension("unplugged"));
+        for is_mount_point_left in [false, true] {
+            platform::files::replace_file(&here, &unplugged).unwrap();
+            if is_mount_point_left {
+                fs::create_dir(&here).unwrap();
+            }
+            assert_eq!(pc.refresh(), Vec::<String>::new());
+            assert_eq!((pc.read("updates.json"), pc.read("dlc.json")), (updates.clone(), all.clone()));
+            if is_mount_point_left {
+                fs::remove_dir(&here).unwrap();
+            }
+            platform::files::replace_file(&unplugged, &here).unwrap();
+        }
+
         for file in [&new, &one, &two] {
             fs::remove_file(file).unwrap();
         }
+        fs::write(here.join("notes.txt"), "").unwrap();
         pc.refresh();
         assert_eq!(pc.read("updates.json"), json!({"selected": "", "paths": []}));
         assert_eq!(pc.read("dlc.json"), json!([]));
+
+        // Added in Ryujinx from another disk, which is not plugged in.
+        let elsewhere = json!({"selected": "/usb/v3.nsp", "paths": ["/usb/v3.nsp"]});
+        write_json(&pc.file("updates.json"), &elsewhere, &soon()).unwrap();
+        pc.refresh();
+        assert_eq!(pc.read("updates.json"), elsewhere);
+        let here = nsp(&pc.content().join("v2.nsp"), &[UPDATE_TICKET]);
+        pc.refresh();
+        assert_eq!(pc.read("updates.json"), json!({"selected": here, "paths": ["/usb/v3.nsp", here]}));
     }
 
     #[test]

@@ -137,6 +137,7 @@ What `hooks.rs` may say, each doing nothing until it is written:
 | `steam`, Windows | a Steam that already runs is brought into the game GameCore follows, in Big Picture; when it cannot be, it is closed and started again |
 | `lutris`, Linux | Lutris stays after its game, or hands over to one that already runs: the game is followed by its `lutris-wrapper`. The pads are copied as Xbox ones through `uinput` for as long as it runs, and the real ones hidden. `GAMECORE_XBOX_PAD=0` in the environment of a game, in Lutris, turns that off |
 | `lutris`, Windows | the shop that starts the game leaves before it: the game is followed by the folder it is in |
+| `melonds` | one melonDS for each player, its two screens and its stylus ([README](../../catalog/melonds/README.md)) |
 | `stremio` | its window opens on a relay at `127.0.0.1:8098`, which adds a keyboard for the pad to the official web interface. **Never change that port**: the account is stored under it |
 
 `browser`, `youtube` and `twitch` have no code: they start the shell ([shell.md](shell.md)). Twitch signs in with a code typed on a phone, on its own television page: no key of ours is involved.

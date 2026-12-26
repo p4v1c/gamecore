@@ -19,7 +19,7 @@ use serde_json::{Value, json};
 use super::{
     firmware::{REGISTERED, installed, remove},
     read_json,
-    save_index::{ACCOUNT, DEVICE, Index, NOBODY, SAVES, User, key, write_extra_data},
+    save_index::{ACCOUNT, DEVICE, INDEX, Index, NOBODY, SAVES, User, key, write_extra_data},
 };
 use crate::{
     App,
@@ -39,6 +39,8 @@ const MAX_USERS: usize = 8;
 const SIZE_FILE: &str = ".yuzu_save_size";
 /// The saves already copied, beside the index: it follows the player.
 const MARKER: &str = "gamecore-eden-import.json";
+/// Held by who copies. Not in the folders of a player, which change places.
+const LOCK: &str = "bis/gamecore-eden-import.lock";
 /// The saves of the first player, put aside while those of another were in their place.
 const PUT_ASIDE: &str = "save.gamecore-primary";
 /// Those of another player, in his folder of this console.
@@ -140,7 +142,7 @@ fn copy_saves(
 ) -> Result<Vec<Note>> {
     let (saves, mut notes) = saves_in(from, &users_in(users)?, ryujinx)?;
     // Lost, it costs a save the player had deleted, which comes back.
-    let marker = ryujinx.join(super::save_index::INDEX).join(MARKER);
+    let marker = ryujinx.join(INDEX).join(MARKER);
     let done = read_json(&marker).ok().flatten();
     let done = done.as_ref().and_then(|done| done.get("imported")).and_then(Value::as_array);
     let mut done: BTreeSet<String> =
@@ -150,11 +152,19 @@ fn copy_saves(
     if left.is_empty() {
         return Ok(Vec::new());
     }
-    // Their files are in use then. Not to know is not to know that nothing runs.
-    if let Some(app) = running()?.iter().find(|app| EMULATORS.contains(&app.as_str())) {
-        return Err(Error::conflict(format!("{} is running", if app == EDEN { "Eden" } else { "Ryujinx" })));
-    }
     let mut index = Index::read(ryujinx)?;
+    if deadline.commit(|| ()).is_none() {
+        notes.push(TOO_LATE.to_owned().into());
+        return Ok(notes);
+    }
+    is_free(running)?;
+    // An install and a launch can both be here, and `gamecore emu` is another program than the server.
+    let lock = ryujinx.join(LOCK);
+    fs::create_dir_all(lock.parent().unwrap_or(ryujinx))?;
+    let lock = files::open_lock(&lock)?;
+    lock.try_lock().map_err(|_| Error::conflict("they are being copied by an install"))?;
+    let leads_to = || [SAVES, INDEX].map(|place| files::link_target(&ryujinx.join(place)).ok());
+    let place = leads_to();
     for save in left {
         let (name, key) = (name(&save), key(save.title, &save.user, save.kind));
         if index.has(&key) {
@@ -163,28 +173,32 @@ fn copy_saves(
             deadline.commit(|| remember(&marker, &done)).transpose()?;
             continue;
         }
-        if deadline.commit(|| ()).is_none() {
-            notes.push(TOO_LATE.to_owned().into());
-            break;
-        }
-        let id = index.next_id()?;
-        let place = index.saves.join(format!("{id:016x}"));
-        let staged = place.with_extension("gamecore-tmp");
+        let staged = index.saves.join(format!("{:016X}-{}.gamecore-tmp", save.title, save.kind));
         let copied = remove(&staged)
             .and_then(|()| copy_folder(&save.folder, &staged.join("0")))
             .map_err(Error::from)
             .and_then(|()| write_extra_data(&staged, &key, save.title, 0));
-        // Ryujinx may start at any moment: its index is written before, or not at all.
+        // The copy took its time: a game may have started, for another player too, and changed the index.
         let added = copied.map(|()| {
             deadline.commit(|| {
-                files::replace_file(&staged, &place)?;
+                is_free(running)?;
+                if leads_to() != place {
+                    return Err(Error::conflict("another player started a game"));
+                }
+                index = Index::read(ryujinx)?;
+                let id = index.next_id()?;
+                if index.has(&key) {
+                    return Err(Error::conflict("Ryujinx has just made its own"));
+                }
+                files::replace_file(&staged, &index.saves.join(format!("{id:016x}")))?;
                 index.add(key, id)?;
                 done.insert(name.clone());
-                remember(&marker, &done)
+                remember(&marker, &done)?;
+                Ok(id)
             })
         });
         match added.map(Option::transpose).and_then(|added| added) {
-            Ok(Some(())) => notes.push(Note {
+            Ok(Some(id)) => notes.push(Note {
                 text: format!("{name}: copied from {} as {id:016x}", save.folder.display()),
                 is_copy: true,
             }),
@@ -200,6 +214,16 @@ fn copy_saves(
         }
     }
     Ok(notes)
+}
+
+/// The saves are in use while one of the two runs. Not to know is not to know that nothing runs.
+fn is_free(running: &dyn Fn() -> Result<Vec<String>>) -> Result<()> {
+    match running()?.iter().find(|app| EMULATORS.contains(&app.as_str())) {
+        Some(app) => {
+            Err(Error::conflict(format!("{} is running", if app == EDEN { "Eden" } else { "Ryujinx" })))
+        }
+        None => Ok(()),
+    }
 }
 
 fn remember(marker: &Path, done: &BTreeSet<String>) -> Result<()> {
@@ -319,10 +343,7 @@ mod tests {
     use std::time::Duration;
 
     use super::{
-        super::save_index::{
-            INDEX,
-            tests::{by_title, forget},
-        },
+        super::save_index::tests::{by_title, forget},
         *,
     };
 
@@ -489,6 +510,62 @@ mod tests {
         write(&pc.ryujinx.join(INDEX).join("0/imkvdb.arc"), b"garbage");
         assert!(pc.copy_from(&from, &soon(), &[]).is_err());
         assert!(!pc.ryujinx.join(SAVES).exists());
+    }
+
+    /// An install copies for minutes and refuses no launch.
+    #[test]
+    fn a_game_that_starts_during_the_copy_loses_nothing() {
+        use std::cell::Cell;
+        let start = |during: &dyn Fn(&Pc) -> Vec<String>| {
+            let (pc, asked) = (Pc::new(&[user_of(1, 0)]), Cell::new(0));
+            // Asked first before the copy, then before each save is put in place.
+            let running = || {
+                asked.set(asked.get() + 1);
+                Ok(if asked.get() == 3 { during(&pc) } else { vec![] })
+            };
+            let (from, users) = (pc.eden.join(EDEN_SAVES), pc.eden.join(EDEN_USERS));
+            let copied =
+                copy_saves(&pc.ryujinx, &from, &users, &soon(), &running).map(|notes| copies(&notes));
+            (pc, copied)
+        };
+        const OTHER: u64 = 0x0100_0000_0001_0000;
+        // Played and closed between two saves.
+        let (pc, copied) = start(&|pc| {
+            let mut index = Index::read(&pc.ryujinx).unwrap();
+            let id = index.next_id().unwrap();
+            write(&index.saves.join(format!("{id:016x}/0/SaveData")), b"new");
+            index.add(key(OTHER, &user_of(1, 0), ACCOUNT), id).unwrap();
+            vec![]
+        });
+        assert_eq!(copied.unwrap(), 4);
+        assert_eq!(pc.titles().len(), 5);
+        assert_eq!(fs::read(pc.save(OTHER, ACCOUNT).join("0/SaveData")).unwrap(), b"new");
+
+        // Still played.
+        let (pc, copied) = start(&|_| vec!["io.github.ryubing.Ryujinx".into()]);
+        assert!(copied.is_err());
+        assert_eq!(pc.titles().len(), 1);
+        assert_eq!(copies(&pc.copy()), 3, "the rest comes later");
+
+        // By another player, whose folders are there now.
+        let (pc, copied) = start(&|pc| {
+            for place in [SAVES, INDEX] {
+                let (place, louis) = (pc.ryujinx.join(place), pc.folder.path().join("louis").join(place));
+                files::replace_file(&place, &place.with_extension("first")).unwrap();
+                fs::create_dir_all(&louis).unwrap();
+                files::link_dir(&place, &louis).unwrap();
+            }
+            vec![]
+        });
+        assert!(copied.is_err());
+        assert!(tree(&pc.folder.path().join("louis")).is_empty());
+
+        // Two at once.
+        let pc = Pc::new(&[user_of(1, 0)]);
+        fs::create_dir_all(pc.ryujinx.join("bis")).unwrap();
+        let other = files::open_lock(&pc.ryujinx.join(LOCK)).unwrap();
+        other.try_lock().unwrap();
+        assert!(pc.copy_from(&pc.eden.join(EDEN_SAVES), &soon(), &[]).is_err());
     }
 
     #[test]

@@ -39,10 +39,10 @@ function run(command, folder) {
   return new Promise((done) => child.on('close', (status) => done({ status, end })))
 }
 
-/** What failed among the tests of Rust, else the last lines. One message of GitHub holds 64 KiB, `%0A` for each line. */
+/** What failed among the tests of Rust or of Node, else the last lines. One message of GitHub holds 64 KiB, `%0A` for each line. */
 function asAnnotation(end) {
   const plain = end.replace(/\x1b\[[0-9;]*m/g, '')
-  const failures = plain.match(/^failures:\r?\n[\s\S]*?^test result: FAILED.*$/gm)
+  const failures = plain.match(/^failures:\r?\n[\s\S]*?^test result: FAILED.*$/gm) ?? plain.match(/^not ok [\s\S]*?^ {2}\.\.\.$/gm)
   const words = failures ? failures.join('\n') : plain.split('\n').slice(-80).join('\n')
   return words.slice(-20_000).replaceAll('%', '%25').replaceAll('\r', '').replaceAll('\n', '%0A')
 }

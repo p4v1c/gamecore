@@ -82,6 +82,31 @@ pub fn recover(app: &App) -> Result<()> {
     store::Store::open(&root).map(|_| ())
 }
 
+/// The Linux edition in Python kept its AppImages in `bin/` of the program folder, which the update replaced:
+/// they are taken from the version before, so that the player installs nothing again. Blocks.
+pub fn bring_former_programs(app: &App) -> Result<()> {
+    let former = app.paths.roots().root.join(".update/previous/bin");
+    if !former.is_dir() {
+        return Ok(());
+    }
+    for listed in packs::every_pack(app)? {
+        let Some(packs::Install::GithubAsset { dest, .. }) = &listed.pack.install else { continue };
+        let place = app.paths.emulators().join(dest);
+        let Some(file) = place.file_name().map(|name| former.join(name)).filter(|file| file.is_file()) else {
+            continue;
+        };
+        if place.exists() {
+            continue;
+        }
+        if let Some(folder) = place.parent() {
+            std::fs::create_dir_all(folder)?;
+        }
+        platform::files::copy_file(&file, &place)?;
+        log::info!("{}: its program was brought from the version before", listed.pack.id);
+    }
+    Ok(())
+}
+
 /// `gamecore emu <list, install, remove, update, reconfigure, verify>`, called `gamecore-emu` by people.
 pub fn emu_command(args: &[String]) -> ExitCode {
     emu::command(args)

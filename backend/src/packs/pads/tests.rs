@@ -349,6 +349,7 @@ fn several_files_are_written_together_and_a_new_one_is_made() {
     assert_eq!(fs::read_to_string(backup::beside(&nes.file, BACKUP)).unwrap(), before);
 }
 
+// spec 06 R60
 #[test]
 fn an_sdl_that_cannot_be_asked_changes_nothing_and_is_an_error() {
     let nes = Nes::on(Os::Linux);

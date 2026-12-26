@@ -191,7 +191,7 @@ impl Pack {
                     && core.bytes().all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-'));
                 faults.check(is_name, "install.core: not the name of a core");
             }
-            Some(Install::Stremio {}) | None => {}
+            None => {}
         }
     }
 

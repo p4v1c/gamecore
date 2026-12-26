@@ -19,8 +19,8 @@ use crate::{
     foundation::errors::Result,
     packs::{
         Pack,
-        code::steam::hooks::client::{family, wait},
         hooks::PackHooks,
+        processes::{family, wait},
     },
 };
 

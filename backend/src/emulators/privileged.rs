@@ -1,8 +1,7 @@
 //! The fields only a pack of the release may have: packages of the system, USB rules, rights of the PC. What
 //! needs root is asked of `gamecore-helper` by the id of the pack: it reads the rest in its own catalogue.
 //!
-//! `sandbox` is given with the Flatpak. What else a pack of a Python edition may name (`postInstall`,
-//! `services`, `sources`, `files`, `secrets`) is code of the pack here: `check-packs` refuses it.
+//! `sandbox` is given with the Flatpak.
 
 use std::sync::Arc;
 

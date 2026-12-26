@@ -23,7 +23,7 @@ When two goals collide, the order is: a save, then the session (the player keeps
 | D9 | An unreadable file is never treated as empty and never overwritten before it was copied aside | the present code can lose settings this way | defaults written over it |
 | D10 | `session.json` written **before** the spawn, games are nobody's children | no moment where a game runs and nobody knows it | written after the spawn |
 | D11 | One function ends a session, for every way of closing | saves in memory and late saves are lost by second paths | a kill per caller |
-| D12 | Packs are data only; behaviours are names compiled in the program | 28 generators are 12 behaviours; nothing in a pack can run, so trust is simple | Python, scripts, WebAssembly, plugins |
+| D12 | Packs are data; one that needs code has it beside, in Rust, compiled in the program ([packs.md](packs.md#with-code)) | 28 generators are 12 behaviours; nothing in a pack can run, so trust is simple | Python, scripts, WebAssembly, plugins |
 | D13 | Proof packs `nes` and `ppsspp` | one hard (pads, seed, RetroArch), one plain; `nes` has 20 byte-exact scenarios | more packs: they come after |
 | D14 | Pads read with **SDL2** on both, one thread, events | the present Windows reader is SDL2 and proven; on Manjaro the `sdl2` package is `sdl2-compat`, which runs on SDL3, so the same calls work | SDL3 for the reader (A): new behaviour on Windows for no gain. evdev and SDL side by side: two readers to keep. evdev stays the way back (section 19) |
 | D15 | SDL loaded at run time, about 25 functions declared by hand | the probe must open the library of each emulator by path anyway; nothing to install to build | `sdl2` and `sdl3` crates |
@@ -35,7 +35,7 @@ When two goals collide, the order is: a save, then the session (the player keeps
 | D21 | One wizard, served by `gamecore-setup` and shown by the shipped shell | one language, works with a pad | Qt and PyInstaller. Way back: questions in the terminal |
 | D22 | Reference = answers of the present servers, recorded once in the VMs and replayed by `cargo test` | "all features kept" becomes a figure | Python in CI; comparison by reading |
 | D23 | One command to develop: `npm run dev`, a fake PC, port 18765, sandbox data | Node is needed by the interface in any case; 50 lines of Node cost less than a package | `cargo dev` (A); port 8766 (B): too near the real one and the addons' range |
-| D24 | `regex` only, no look-ahead | linear time: a pack cannot hang a launch. The one pattern that looks ahead belongs to a pack that is not ported; it will use an `ignore` list | `fancy-regex` |
+| D24 | `regex` only, no look-ahead | linear time: a pack cannot hang a launch. The two packs that looked ahead say it otherwise ([packs.md](packs.md#different-from-the-python-editions)) | `fancy-regex` |
 | D25 | Covers encoded by libwebp through the `webp` crate | `exact`, method 4 and the ICC profile must survive, and the result must be smaller than the PNG (spec 03 R3) | the encoder of `image`: may compress less |
 | D26 | `sevenz-rust2` for `.7z` | pure Rust, reads LZMA2, BCJ and BCJ2; the pinned `7zr.exe` disappears | `7zr.exe`: kept as the way back if RetroArch's archive fails |
 | D27 | Logs by our own small writer behind the `log` crate | sections, format and rotation are ours in any case | `tracing` |
@@ -43,7 +43,7 @@ When two goals collide, the order is: a save, then the session (the player keeps
 | D29 | Caddy kept | phones already trust its certificate | TLS in the server |
 | D30 | Python fetched only when a first addon is installed | addons are a public contract, GameCore itself needs none | Python always; addons dropped |
 | D31 | Where both systems differ only by history, both get one rule, normally the later Windows one (section 9) | one behaviour to test | two behaviours kept |
-| D32 | This edition is not offered as an update to installed PCs until the packs they use are ported | a player would lose consoles | automatic move |
+| D32 | This edition is not offered as an update to installed PCs until the packs they use are ported (all are, since 2026-12-26) and the owner says so | a player would lose consoles | automatic move |
 
 ## 2. Folder tree
 
@@ -69,7 +69,7 @@ gamecore/
   frontend/                 React interface
   electron/                 the shell: interface/ browser/ discord/ tv/ test/
   themes/                   jelly orbit shelf summer _skeleton
-  catalog/                  nes/ ppsspp/
+  catalog/                  one folder for each console, emulator or application
   install/                  Caddyfile, linux/ (units, rules, session), windows/ (tasks, icon)
   contract/                 sandbox maker, recorder, recordings/{linux,windows}, differences.d/, untested.d/
   scripts/                  dev.mjs check.mjs check-tree.mjs install.mjs package.mjs next-version.mjs measure.mjs
@@ -355,26 +355,26 @@ Not promised, and never to be written in a manual: a save still in an emulator's
 
 ## 12. Packs
 
-`catalog/<id>/`: `pack.json`, `logo.png`, `art/`, `seed/` (`seed/linux`, `seed/windows` where they differ), `tests/fixtures/`. Nothing in it is run.
+`catalog/<id>/`: `pack.json`, `logo.png`, `art/`, `seed/` (`seed/linux`, `seed/windows` where they differ), `tests/fixtures/`; `pads.rs` and `hooks.rs` when it needs code, compiled in the server. Nothing in the folder of a player's pack is run.
 
 - The Rust structs **are** the schema: `deny_unknown_fields`. `check-packs` names each fault of a folder of packs.
-- Fields that differ are in `linux: {}` and `windows: {}` (`install, launch, config, bios.dir, perGame.path, sandbox, packages, services`). No block for a system: the pack does not exist there. A flat field of an old local pack is read as the block of the running system; its old `launch.args` is recognised by `launch.formerArgs`.
+- Fields that differ are in `linux: {}` and `windows: {}` (`install, launch, config, bios.dir, perGame.path, sandbox, packages, hostAccess`). No block for a system: the pack does not exist there. A flat field of an old local pack is read as the block of the running system; its old `launch.args` is recognised by `launch.formerArgs`.
 - An unknown field or name skips the pack at load, with a reason. Never at launch.
 
-| Field | Names written now | Later, with their packs |
-|---|---|---|
-| `controllers.strategy` | `retroarch`, `none`, `own`: the `pads.rs` of the pack | - |
-| `install.provider` | `github`, `url`, `retroarch`, `flatpak`, `pacman`; `stremio`, that no pack uses: its `hooks.rs` installs it | - |
-| `launch.kind` | `program`, `retroarch` | - |
-| `hooks` | `true`: the `hooks.rs` of the pack ([packs.md](packs.md#add-an-emulator)) | - |
+| Field | Names |
+|---|---|
+| `controllers.strategy` | `retroarch`, `none`, `own`: the `pads.rs` of the pack |
+| `install.provider` | `github`, `url`, `retroarch` on Windows; `flatpak`, `pacman`, `github-asset`, `github-archive` on Linux |
+| `launch.kind` | `program`, `retroarch` |
+| `hooks` | `true`: the `hooks.rs` of the pack ([packs.md](packs.md#add-an-emulator)) |
 
 Pad behaviours are functions from text to text: `generate, release, capture, restore`. The engine reads, checks the deadline and writes, so a behaviour cannot write elsewhere or late. The trait is `PadCode`; the code of an emulator is in the folder of its pack.
 
-**Rights.** One list of privileged fields (`postInstall, services, packages, hostAccess, files, secrets, udevRule`), refused in every pack that did not come with the release. `install.dest`, `config.dest`, `bios.dir` and `perGame.path` are checked after resolving links, at the moment of writing. A size limit on every download and archive.
+**Rights.** One list of privileged fields (`packages, hostAccess, sandbox, udevRule`, and those of the Python editions that nothing does any more), taken out of every pack that did not come with the release. `install.dest`, `config.dest`, `bios.dir` and `perGame.path` are checked after resolving links, at the moment of writing. A size limit on every download and archive.
 
 **Signed remote catalogue**: signature check and folder rules are ported (spec 07 §1.14), switched off as today; its routes answer "off".
 
-Accepted: `nes` gives the same bytes in the 20 scenarios; `ppsspp` installs, plays and closes on both VMs.
+Accepted: `nes` gives the same bytes in the 20 scenarios; `ppsspp` installs, plays and closes on both VMs. The other packs give the bytes of their recorded scenarios; none was started on a real PC yet.
 
 ## 13. Shell and interface
 

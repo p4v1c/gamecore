@@ -92,4 +92,6 @@ At that limit the server ends `gamecore-setup update` alone and not what it star
 
 ## After the update
 
+Over the Python edition for Linux, the server first copies its AppImages (DuckStation) from `.update/previous/bin` to `emulators/`: that `bin/` was in the program folder, and went with it. Xenia stays in `lib/xenia` with its saves, and its tile still starts it there.
+
 Themes and tiles are brought by the server at the first start of a version (`backend/src/update/`, `config/update.json`): made by an administrator, the files would not belong to the player. A theme is replaced only by a strictly newer one, and the one before stays in `themes/.prev/`.

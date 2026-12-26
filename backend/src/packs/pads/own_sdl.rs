@@ -73,7 +73,6 @@ pub struct Pad<'a> {
     has_mapping: OnceCell<bool>,
 }
 
-#[cfg_attr(not(test), allow(dead_code, reason = "until the first pack that asks for it"))]
 impl<'a> Pad<'a> {
     pub(super) fn new(app: &'a App, pack: &Pack, player: u8, pad: &'a ConnectedPad) -> Self {
         let (path, args) = launcher_here(app, pack);

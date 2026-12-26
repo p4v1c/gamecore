@@ -19,6 +19,19 @@ A pack is one folder that describes an emulator, a console or an application. Mo
 
 An unknown field, or a name no code answers to, refuses the pack **when it is loaded**, never at a launch.
 
+## What is there
+
+44 packs, the same as both Python editions. 41 are offered on each system; `dolphin`, `mgba` and `ryujinx` are the former tiles of several consoles, and stay for who has them until `gamecore split-systems` moves their games.
+
+| Kind | Packs |
+|---|---|
+| RetroArch, without code | `nes`, `fds`, `mastersystem`, `gamegear`, `sg1000`, `megadrive`, `megacd`, `sega32x`, `saturn`, `dreamcast`, `naomi`, `naomigd`, `atomiswave`, `pcengine`, `pcenginecd`, `supergrafx`, `mame` |
+| a program of its own that finds the pads | `ppsspp`, `xenia` |
+| a program of its own, pads by `pads.rs` | `azahar`, `cemu`, `duckstation`, `gamecube`, `gba`, `gopher64`, `melonds`, `pcsx2`, `rpcs3`, `snes9x`, `switch` |
+| on the emulator of another | `wii` and `dolphin` (`gamecube`), `gb`, `gbc` and `mgba` (`gba`), `ryujinx` (`switch`) |
+| native ports only, without an emulator | `shadps4`, `switch2` |
+| applications | `steam`, `stremio`, `browser`, `youtube`, `twitch`, and `lutris` for the games of the PC |
+
 ## Which one wins
 
 | Tier | Folder | May carry privileged fields |
@@ -136,7 +149,7 @@ A pack of the owner's folder or of the signed channel is data, whatever files ar
 
 ### Why no description of the pads in `pack.json`
 
-Of the eleven emulators with pads to write and are not RetroArch, only PCSX2 and DuckStation are written alike: a section for each player, copied from the first with another number. Even those want the numbers of the emulator's own SDL before a start on Windows, and a multitap that depends on who is there. The others keep a GUID, a name, raw numbers, JSON, XML or YAML. A description for one family would be a second language to learn beside Rust, so there is none: the two share code in `backend/src/packs/pads/`.
+Of the eleven emulators that have pads to write and are not RetroArch, only PCSX2 and DuckStation are written alike: a section for each player, copied from the first with another number. Even those want the numbers of the emulator's own SDL before a start on Windows, and a multitap that depends on who is there. The others keep a GUID, a name, raw numbers, JSON, XML or YAML. A description for one family would be a second language to learn beside Rust, so there is none: the two share code in `backend/src/packs/pads/`.
 
 ## Pads
 
@@ -194,4 +207,3 @@ reads the packs as the server does, for both systems, then looks for what only a
 - Cemu on Linux: the GUID is the one of the SDL2 of its Flatpak runtime (2.6). A later Cemu has SDL3, and would need its own answer. A DualShock 4 there was once seen with the GUID of the kernel's driver, where SDL's own driver gives another: with such a one the pad must be mapped once in Cemu, and that is kept.
 - Snes9x on Windows: DirectInput is asked for the numbers by code that is compiled, not run. `every_joystick_has_a_number_and_a_path` asks the real one, on a Windows PC.
 - RMG on Linux: the serial SDL3 gives is written as it is. Compared with RMG's sources, not with a pad.
-- The logos of `cemu`, `gopher64` and `ppsspp` come from the Python editions; where they were taken from is not recorded.

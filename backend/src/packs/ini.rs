@@ -22,7 +22,7 @@ fn span(text: &str, header: &str) -> Option<Range<usize>> {
 }
 
 /// The end of lines this file has.
-fn end_of_line(text: &str) -> &'static str {
+pub fn end_of_line(text: &str) -> &'static str {
     if text.contains("\r\n") { "\r\n" } else { "\n" }
 }
 
@@ -58,12 +58,6 @@ pub fn set_body(text: &str, header: &str, body: &str) -> String {
         None if text.trim().is_empty() => format!("[{header}]{end}{body}"),
         None => format!("{}{end}{end}[{header}]{end}{body}", text.trim_end()),
     }
-}
-
-/// Without this section and its header.
-pub fn without(text: &str, header: &str) -> String {
-    let Some(span) = span(text, header) else { return text.to_owned() };
-    [text.get(..span.start).unwrap_or_default(), text.get(span.end..).unwrap_or_default()].concat()
 }
 
 /// Every section of a text, in order: its header, and the whole of it. What comes before the first is left
@@ -154,8 +148,6 @@ mod tests {
         assert_eq!(set_body("[New]", "New", "b = 2\n"), "[New]\nb = 2\n");
         assert_eq!(set_body("[a]\r\nx = 1\r\n", "b", "y = 2\r\n"), "[a]\r\nx = 1\r\n\r\n[b]\r\ny = 2\r\n");
         assert_eq!(set_body("[a]\nx = 1\n[b]\n", "a", "x = 2"), "[a]\nx = 2\n[b]\n", "a body that was cut");
-        assert_eq!(without(TEXT, "Pad1"), TEXT.replace("[Pad1]\nType = X\nUp=SDL-0/+Y\n\n", ""));
-        assert_eq!(without(TEXT, "None"), TEXT);
     }
 
     #[test]

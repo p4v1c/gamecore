@@ -1,7 +1,6 @@
 {
   "rules": {
     "04 R15": "the connection belongs to the foundation: backend/src/foundation/database.rs tests it as 01 R31 to R33",
-    "04 R18": "the tables belong to the foundation: backend/src/foundation/database.rs tests it as 01 R31 to R33",
-    "04 R46": "the DuckStation pack is not in this version. What it will need is there and tested: `lateSave` as 04 R45, the wait of a power off as 05 R29"
+    "04 R18": "the tables belong to the foundation: backend/src/foundation/database.rs tests it as 01 R31 to R33"
   }
 }

@@ -252,8 +252,6 @@ fn a_failure_is_a_sentence() {
     let refused = pc.install(&emu(json!({"runtimes": ["dotnet"]}))).unwrap_err().words();
     assert_eq!(refused, "unknown runtime dotnet");
     assert!(pc.downloads().is_empty(), "nothing is downloaded before what it needs is there");
-    let stremio = pack(Os::Windows, "stremio", json!({"provider": "stremio"}));
-    assert_eq!(pc.install(&stremio).unwrap_err().words(), "this version of GameCore cannot install it");
     let bare = pack(Os::Windows, "steam", Value::Null);
     assert!(!pc.install(&bare).unwrap().is_new && !pc.remove(&bare, &[]).unwrap().is_new);
     assert_eq!(state(&pc, &bare), ProgramState::NothingToInstall);

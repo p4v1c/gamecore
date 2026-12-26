@@ -40,7 +40,6 @@ pub(super) enum Write {
     TooLate,
 }
 
-#[cfg_attr(not(test), allow(dead_code, reason = "until the first pack that asks for it"))]
 impl<'a> Settings<'a> {
     /// `None`: the emulator has no settings folder yet, so it was never installed.
     pub(super) fn of(app: &'a App, pack: &'a Pack) -> Option<Self> {

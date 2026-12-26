@@ -12,6 +12,7 @@ use crate::{
     App,
     emulators::web::{self, Expected},
     foundation::{Error, errors::Result},
+    packs::processes::family,
 };
 
 /// The link of store.steampowered.com/about.
@@ -85,7 +86,7 @@ fn first_start(app: &App, program: &Path) -> bool {
     if is_up() && (Steam { tools, start: &start }).close() {
         return true;
     }
-    for pid in client::family(&tools.every_process(), client::IMAGE) {
+    for pid in family(&tools.every_process(), client::IMAGE) {
         tools.end(pid);
     }
     false

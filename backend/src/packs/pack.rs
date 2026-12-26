@@ -1,8 +1,8 @@
 //! `catalog/<id>/pack.json`, every field. Spec 07 §1.3, §1.15.
 //!
-//! A pack is data, beside code that is compiled in. What differs between the systems is in its `linux` and `windows` blocks, laid over the
-//! rest before it is read: a `Pack` is always the one of the running system. An unknown key or an unknown
-//! behaviour refuses the pack when it is loaded, never at a launch.
+//! A pack is data, beside code that is compiled in. What differs between the systems is in its `linux` and
+//! `windows` blocks, laid over the rest before it is read: a `Pack` is always the one of the running system.
+//! An unknown key or an unknown behaviour refuses the pack when it is loaded, never at a launch.
 
 mod games;
 mod install;
@@ -73,17 +73,7 @@ pub struct Pack {
     // Only in a pack that came with the release: `packs` refuses them anywhere else.
     pub sandbox: Option<Sandbox>,
     pub packages: Option<SystemPackages>,
-    #[serde(default)]
-    pub sources: Vec<Source>,
-    #[serde(default)]
-    pub services: Vec<Service>,
     pub host_access: Option<HostAccess>,
-    #[serde(default)]
-    pub secrets: Vec<SecretField>,
-    #[serde(default)]
-    pub files: Vec<PackFile>,
-    #[serde(default)]
-    pub post_install: Vec<InstallStep>,
 }
 
 impl Pack {

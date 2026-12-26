@@ -7,10 +7,10 @@ use std::{
 };
 
 use axum::http::StatusCode;
-use platform::{EnvChange, LauncherError, Os, files};
+use platform::{EnvChange, LauncherError, Os, files, split_words};
 use serde_json::Value;
 
-use super::{LaunchKind, Pack, Tile, TileFullscreen, launcher_here, merge::app_ids, pack, places};
+use super::{LaunchKind, Pack, Tile, TileFullscreen, merge::app_ids, pack, places};
 use crate::{
     App,
     emulators::{self, ProgramState},
@@ -107,13 +107,21 @@ fn check_installed(app: &App, tile: &Tile, pack: &Pack) -> Result<()> {
     if is_missing { Err(not_installed(pack)) } else { Ok(()) }
 }
 
-/// Whether the tile starts what the pack installs. Nothing is said of a program the owner put there.
+/// Whether the tile starts what the pack installs. Nothing is said of a program the owner put there, such as
+/// a native one the pack prefers, nor of one that Wine starts from another folder: the Xenia of the Linux
+/// edition in Python.
 fn is_of_pack(app: &App, tile: &Tile, pack: &Pack) -> bool {
-    let place = |path: &str| app.machine.programs.expand(path, &places(app, app_ids(pack)));
+    let place = |text: &str| app.machine.programs.expand(text, &places(app, app_ids(pack)));
+    let (path, args) = pack.launcher(app.machine.capabilities.system);
+    let installed = split_words(&args, false).and_then(|words| words.into_iter().next());
+    let is_elsewhere = installed
+        .filter(|word| word.starts_with("@EMULATORS@"))
+        .is_some_and(|word| !place(&tile.args).contains(&place(&word)));
     // The code of a pack may be what installs it.
     (pack.install.is_some() || pack.hooks)
+        && !is_elsewhere
         && files::path_identity(Path::new(&place(&tile.path)))
-            == files::path_identity(Path::new(&place(&launcher_here(app, pack).0)))
+            == files::path_identity(Path::new(&place(&path)))
 }
 
 fn not_installed(pack: &Pack) -> Error {
@@ -171,7 +179,10 @@ mod tests {
     use serde_json::json;
 
     use super::{
-        super::testing::{console, id, shipped, write_local},
+        super::{
+            launcher_here,
+            testing::{console, id, shipped, write_local},
+        },
         *,
     };
     use crate::{emulators::testing::pretend_installed, server::testing::TestServer};

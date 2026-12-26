@@ -15,7 +15,10 @@ use std::{
 use platform::{Machine, Running, SessionTools};
 
 use super::{shortcuts::Shortcut, stores};
-use crate::packs::code::steam::hooks::client::{self, BIG_PICTURE, Steam};
+use crate::packs::{
+    code::steam::hooks::client::{self, BIG_PICTURE, Steam},
+    processes::family,
+};
 
 const LOOK_EVERY: Duration = Duration::from_secs(1);
 /// A store may bring an update first.
@@ -90,7 +93,7 @@ impl Session<'_> {
             return self.play_steam(&shortcut.url, folder);
         }
         let client = if shortcut.url.starts_with("com.epic") { "epicgameslauncher.exe" } else { "upc.exe" };
-        let running = client::family(&tools.every_process(), client);
+        let running = family(&tools.every_process(), client);
         if !running.is_empty() {
             tools.adopt(&running);
         }
@@ -231,7 +234,7 @@ fn follow(tools: &dyn SessionTools, me: u32, folder: &str, mut help: impl FnMut(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::packs::code::steam::hooks::client::tests::{Scene, process};
+    use crate::packs::{code::steam::hooks::client::tests::Scene, processes::tests::process};
 
     const ME: u32 = 1;
     const GAME: &str = r"C:\Games\Portal 2\portal2.exe";

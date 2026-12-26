@@ -7,7 +7,6 @@
     "06 R44": "no index is counted from the kernel's keys any more: SDL gives its own",
     "06 R53": "the guard of the server is before every route: contract/recordings/*/1711-socket-foreign-origin and backend/src/server/tests.rs",
     "06 R58": "which Flatpak branch starts is asked by platform::Programs, not by the controllers",
-    "06 R60": "no strategy of this version asks the SDL of an emulator for its buttons, and one that would is refused as the pack is loaded: `controllers.strategy: not in this version`",
     "06 R66": "platform/src/sdl/probe.rs asks each time in a new process; a test needs a real SDL"
   }
 }

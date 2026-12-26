@@ -55,7 +55,6 @@ pub enum Install {
     Retroarch {
         core: String,
     },
-    Stremio {},
 }
 
 impl Install {
@@ -100,61 +99,9 @@ pub struct SystemPackages {
     pub pacman: Vec<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Source {
-    pub git: String,
-    pub dest: String,
-    pub owner: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct Service {
-    pub unit: String,
-    pub scope: Option<String>,
-    #[serde(default)]
-    pub enable: bool,
-}
-
 #[derive(Debug, Clone, Default, PartialEq, Eq, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct HostAccess {
     pub gamemode: bool,
-    pub ptrace: bool,
     pub uinput: bool,
-}
-
-/// Asked at install.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct SecretField {
-    pub key: String,
-    pub label: String,
-    #[serde(default)]
-    pub hidden: bool,
-    pub help: Option<String>,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct PackFile {
-    pub src: Option<String>,
-    pub template: Option<String>,
-    pub dest: String,
-    pub owner: Option<String>,
-    pub mode: Option<String>,
-    /// `secrets.KEY` or `!secrets.KEY`.
-    pub when: Option<String>,
-    #[serde(default)]
-    pub if_absent: bool,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "camelCase", deny_unknown_fields)]
-pub struct InstallStep {
-    pub run: String,
-    pub label: Option<String>,
-    pub timeout_sec: Option<u32>,
-    pub when: Option<String>,
 }

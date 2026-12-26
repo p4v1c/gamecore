@@ -6,14 +6,14 @@ mod catalogue;
 mod check;
 mod code;
 mod hooks;
-#[cfg_attr(not(test), allow(dead_code, reason = "until the first pack with an INI file"))]
-mod ini;
+pub mod ini;
 mod loader;
 mod merge;
 mod ota;
 mod pack;
 pub mod pads;
 mod plan;
+pub mod processes;
 mod routes;
 mod seed;
 mod tile;

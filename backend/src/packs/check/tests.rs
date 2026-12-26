@@ -123,12 +123,8 @@ fn each_fault_of_a_pack_is_told() {
             &[],
             "a file outside bios.dir [linux]",
         ),
-        (
-            json!({"linux": {"postInstall": [{"run": "steps/x.sh"}]}}),
-            &[],
-            "postInstall: nothing does it any more",
-        ),
-        (json!({"linux": {"hostAccess": {"ptrace": true}}}), &[], "hostAccess.ptrace: nothing does it"),
+        (json!({"linux": {"postInstall": [{"run": "steps/x.sh"}]}}), &[], "unknown field `postInstall`"),
+        (json!({"linux": {"hostAccess": {"ptrace": true}}}), &[], "unknown field `ptrace`"),
         (json!({"supersededBy": ["nobody"]}), &[], "supersededBy: not the name of a current pack"),
         (json!({"sharesEmulator": "nobody"}), &[], "sharesEmulator: not the name of a pack"),
         (

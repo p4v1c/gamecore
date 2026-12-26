@@ -5,7 +5,10 @@ use std::{fs, io, ops::Range, path::Path};
 
 use platform::files;
 
-use crate::{foundation::errors::Result, packs::SettingsFormat};
+use crate::{
+    foundation::errors::Result,
+    packs::{SettingsFormat, ini},
+};
 
 /// Where an option is written.
 #[derive(Debug, Clone, Copy)]
@@ -49,7 +52,7 @@ impl Entry<'_> {
     /// keeps its indentation and its spaces.
     pub fn write(&self, text: &str, value: Option<&str>) -> String {
         let lines: Vec<_> = text.split_inclusive('\n').collect();
-        let end = if text.contains("\r\n") { "\r\n" } else { "\n" };
+        let end = ini::end_of_line(text);
         let (at, removed, added) = match (self.find(&lines), value) {
             (None, None) => return text.to_owned(),
             (Some((_, line)), Some(value)) if line.value == value => return text.to_owned(),

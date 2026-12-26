@@ -4,6 +4,16 @@ A port is a script in the ROM folder of a console (`emu/snes9x/Zelda.cmd`, `emu/
 
 Code: `backend/src/ports/`, and `platform/src/{interface,linux,windows,fake}/ports.rs` for what differs between systems.
 
+## Which consoles
+
+| Tile | Runs | Needs |
+|---|---|---|
+| `shadps4`, `switch2` | ports only, on both systems (`"portsOnly": true`) | nothing |
+| `switch`, `rpcs3` | the games of Ryujinx and RPCS3, and ports | a port: nothing. A game: the firmware, and for the Switch the keys |
+| every other console, and the PC (`lutris`) | its own games, and ports | a port: nothing, not even the emulator |
+
+No pack can prevent a port: `no_pack_prevents_a_port` puts one in the folder of every console, on both systems, with nothing installed. The former tiles of shadPS4 and Eglantine become those of the ports at the first start of this edition. Their games and their saves stay on the disk, and the log says so.
+
 ## Who allows
 
 | | Linux | Windows |

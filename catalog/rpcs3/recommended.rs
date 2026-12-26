@@ -14,7 +14,10 @@ use platform::files;
 use serde_json::{Value, json};
 
 use super::settings_text::{Key, Values, values, with};
-use crate::foundation::{errors::Result, worker::Deadline};
+use crate::{
+    foundation::{errors::Result, worker::Deadline},
+    profiles::settings_text::read_file,
+};
 
 /// What GameCore wrote, by game: `{"Video/Write Color Buffers": "true"}`.
 type Written = BTreeMap<String, String>;
@@ -34,7 +37,7 @@ pub struct Files<'a> {
 /// Merges the recommendation in the file RPCS3 is about to read. Gives the sentence for the screen.
 pub fn merge(files: &Files<'_>, serial: &str, deadline: &Deadline) -> Result<Option<String>> {
     let mut memory = read_json(files.memory).filter(Value::is_object).unwrap_or_else(|| json!({}));
-    let Some(text) = read_text(files.custom)? else {
+    let Some(text) = read_file(files.custom)? else {
         // The player took it away: one he makes later is his from the start.
         if memory.as_object_mut().is_some_and(|games| games.remove(serial).is_some()) {
             remember(files.memory, &memory, deadline)?;
@@ -47,7 +50,7 @@ pub fn merge(files: &Files<'_>, serial: &str, deadline: &Deadline) -> Result<Opt
     }
     let odd = |path: &Path| anyhow::anyhow!("{} is not as RPCS3 writes it", path.display());
     let current = values(&text).ok_or_else(|| odd(files.custom))?;
-    let base = match read_text(files.base)? {
+    let base = match read_file(files.base)? {
         Some(text) => values(&text).ok_or_else(|| odd(files.base))?,
         None => Values::new(),
     };
@@ -81,17 +84,6 @@ pub fn merge(files: &Files<'_>, serial: &str, deadline: &Deadline) -> Result<Opt
         }
     }
     Ok(notice(writes.len(), &kept))
-}
-
-/// `None`: there is none.
-fn read_text(path: &Path) -> Result<Option<String>> {
-    match files::read_shared(path) {
-        Ok(bytes) => {
-            Ok(Some(String::from_utf8(bytes).map_err(|_| anyhow::anyhow!("{}: not text", path.display()))?))
-        }
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(None),
-        Err(error) => Err(anyhow::anyhow!("{}: {error}", path.display()).into()),
-    }
 }
 
 fn read_json(path: &Path) -> Option<Value> {

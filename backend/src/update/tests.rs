@@ -259,6 +259,29 @@ fn a_new_version_brings_its_tiles_once_and_a_removed_one_stays_off() {
     assert_eq!(tiles(), 0);
 }
 
+/// DuckStation of the Linux edition in Python: `bin/` left with the version before.
+#[test]
+fn an_appimage_of_the_python_edition_is_brought_with_its_tile() {
+    let server = crate::packs::testing::shipped(Os::Linux);
+    let app = &server.app;
+    let former = app.paths.roots().root.join(".update/previous/bin");
+    fs::create_dir_all(&former).unwrap();
+    fs::write(former.join("duckstation.AppImage"), b"\x7fELF of the player").unwrap();
+    let row = json!([{"id": "duckstation", "type": "emulator", "label": "PlayStation", "platform": "PS1",
+        "color": "#000000", "path": "bin/duckstation.AppImage", "args": "-nogui -fullscreen"}]);
+    fs::write(app.paths.config_file("systems.json"), row.to_string()).unwrap();
+    // No program of that name in `bin/` any more, nor one of the owner in `lib/`.
+    server.pc().refuse("programs", true);
+    deliver(app).unwrap();
+    server.pc().refuse("programs", false);
+    let tiles = crate::packs::tiles(app).unwrap();
+    let tile = tiles.iter().find(|tile| tile.id.as_str() == "duckstation").unwrap();
+    let place = app.paths.emulators().join("duckstation/duckstation.AppImage");
+    assert_eq!(Path::new(&tile.path), place);
+    assert_eq!(fs::read(&place).unwrap(), b"\x7fELF of the player");
+    assert!(crate::packs::launch_plan(app, tile, None).is_ok());
+}
+
 // spec 11 R24
 #[test]
 fn a_fresh_install_gets_the_bezels_of_its_packs_and_one_deleted_does_not_come_back() {

@@ -36,7 +36,7 @@ impl PackHooks for Hooks {
 
 /// What the player chose himself stays: Azahar then writes `false` in the `\default` of the key.
 fn with_the_switch(text: &str) -> String {
-    let end = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let end = ini::end_of_line(text);
     let mut text = text.to_owned();
     for (section, key, value) in WANTED {
         let flag = format!(r"{key}\default");

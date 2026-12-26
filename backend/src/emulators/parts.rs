@@ -91,7 +91,7 @@ pub fn parts_of(install: &Install) -> Result<Option<Vec<Part>>> {
             };
             return Ok(Some(vec![whole, core]));
         }
-        Install::Flatpak { .. } | Install::Pacman { .. } | Install::Stremio {} => return Ok(None),
+        Install::Flatpak { .. } | Install::Pacman { .. } => return Ok(None),
     };
     Ok(Some(vec![part]))
 }

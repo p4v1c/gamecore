@@ -118,6 +118,9 @@
     },
     "launch": {
       "path": "@EMULATORS@/melonds/melonDS.exe",
+      "formerArgs": [
+        "\"@GAMECORE_PATH@/catalog/melonds/files/melonds_session.py\" \"@EMULATORS@/melonds/melonDS.exe\""
+      ],
       "ready": {
         "title": "\\[\\d+/\\d+\\] melonDS",
         "timeoutSec": 30

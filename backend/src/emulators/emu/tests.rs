@@ -292,6 +292,29 @@ fn the_page_is_told_what_of_an_owners_pack_is_left_out() {
     assert!(pc.row("ps2").restricted.is_empty());
 }
 
+/// What the wizard and the settings page show: every console and application on both systems, each with a way
+/// to get its program there.
+#[test]
+fn the_packs_of_the_release_are_offered_and_can_be_installed() {
+    for system in [Os::Linux, Os::Windows] {
+        let app = &packs::testing::shipped(system).app;
+        let rows = commands::list(app).unwrap();
+        assert_eq!(rows.iter().filter(|row| row.is_offered).count(), 41, "44, less the 3 former shared ones");
+        for row in rows {
+            let pack = packs::pack(app, &row.id).unwrap();
+            let is_brought = match &pack.install {
+                Some(install) => install.is_for(system),
+                // Native ports, pages of the shell, and programs with an installer of their own.
+                None => {
+                    let is_page = ["browser", "youtube", "twitch"].contains(&row.id.as_str());
+                    pack.ports_only || is_page || pack.hooks
+                }
+            };
+            assert!(is_brought && row.logo.is_some(), "{system:?} {}", row.id);
+        }
+    }
+}
+
 // spec 07 R45
 #[test]
 fn reconfigure_puts_gamecores_settings_back() {

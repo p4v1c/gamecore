@@ -1,13 +1,13 @@
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+use std::{fs, path::PathBuf};
 
 use platform::Os;
 use serde_json::json;
 
 use super::{
-    super::testing::{console, id, shipped, write_local},
+    super::{
+        launch_plan, owner,
+        testing::{console, id, shipped, write_local},
+    },
     *,
 };
 use crate::{emulators::testing::pretend_installed, server::testing::TestServer};
@@ -160,70 +160,98 @@ fn the_logo_a_tile_names_is_the_one_of_its_pack() {
     }
 }
 
-/// The rows both Python editions ship, with the launcher of each.
-fn old_grid(system: Os) -> Value {
-    let (python, script, folder, core, psp) = match system {
-        Os::Linux => (
-            "/usr/bin/python3",
-            "'@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py' --config '@HOME@/.config/gamecore-retroarch/nes.cfg'",
-            "--core /usr/lib/libretro/mesen_libretro.so --",
-            "/usr/lib/libretro/mesen_libretro.so",
-            ("flatpak", "run @APPID@ -f"),
-        ),
-        Os::Windows => (
-            "@GAMECORE_PATH@/python/tools/python.exe",
-            r#""@GAMECORE_PATH@/scripts/gamecore-retroarch-launch.py" --config "@EMULATORS@/retroarch/gamecore/nes.cfg""#,
-            r#"--core "@EMULATORS@/retroarch/cores/mesen_libretro.dll" --"#,
-            "@EMULATORS@/retroarch/cores/mesen_libretro.dll",
-            ("@EMULATORS@/ppsspp/PPSSPPWindows64.exe", "--fullscreen --pause-menu-exit"),
-        ),
+/// Every tile a Python edition makes: its own builder wrote these files, from all its packs.
+fn present_grid(system: Os) -> [Value; 2] {
+    let text = match system {
+        Os::Linux => include_str!("present/linux.json"),
+        Os::Windows => include_str!("present/windows.json"),
     };
-    assert!(folder.contains(core));
-    json!([
-        {"id": "ppsspp", "type": "emulator", "label": "PlayStation Portable", "platform": "PSP",
-            "color": "#1e64ff", "iconPath": "assets/logos/ppsspp.png", "path": psp.0, "args": psp.1,
-            "romsPath": "emu/ppsspp/", "extensions": ["*.iso", "*.cso", "*.pbp", "*.zip"],
-            "libretroSystems": ["Sony - PlayStation Portable"]},
-        {"id": "nes", "type": "emulator", "label": "Nintendo Entertainment System", "platform": "NES",
-            "color": "#d32f2f", "iconPath": "assets/logos/nes.png", "path": python,
-            "args": format!("{script} {folder}"), "romsPath": "emu/nes/",
-            "extensions": ["*.nes", "*.unf", "*.unif"],
-            "libretroSystems": ["Nintendo - Nintendo Entertainment System"]},
-    ])
+    let mut grid: Value = serde_json::from_str(text).unwrap();
+    ["systems", "apps"].map(|name| grid[name].take())
 }
 
+const FILES: [&str; 2] = ["systems.json", "apps.json"];
+
+/// What an update from a Python edition brings: the same tiles, each with what the player sees, and no
+/// launcher left that needs a file of that edition.
 #[test]
-fn the_grid_of_the_present_editions_changes_only_by_how_retroarch_starts() {
+fn a_python_edition_keeps_every_tile_and_every_one_starts() {
     for system in [Os::Linux, Os::Windows] {
         let server = shipped(system);
-        let mut expected = old_grid(system);
-        fs::write(config(&server, "systems.json"), expected.to_string()).unwrap();
-        // Native ports need no emulator: each update adds the tile, but to who took it off.
-        fs::write(config(&server, "catalog-removed.json"), r#"["shadps4", "switch2"]"#).unwrap();
-        // Else the invented PC has every program of `/usr/bin`, and with them the consoles that prefer one.
-        server.pc().refuse("programs", true);
+        let former = present_grid(system);
+        for (name, rows) in FILES.iter().zip(&former) {
+            fs::write(config(&server, name), rows.to_string()).unwrap();
+        }
+        // On the invented PC `python3`, `bash` and `firefox` are there, as on a real one.
         let notes = merge_grid(&server.app).unwrap();
-        server.pc().refuse("programs", false);
-        let (updated, others): (Vec<_>, Vec<_>) = notes.iter().partition(|note| note.starts_with("nes: "));
-        assert!(updated.len() == 1 && updated[0].starts_with("nes: launcher updated"), "{notes:?}");
-        // Those that need no program are new to this grid.
-        let is_known = |note: &String| {
-            note.ends_with("not added — its emulator is not installed")
-                || ["youtube: added", "twitch: added", "browser: added"].contains(&note.as_str())
-        };
-        assert!(others.iter().all(|note| is_known(note)), "{notes:?}");
-        let mut written = read(&server, "systems.json");
-        written.as_array_mut().unwrap().truncate(2);
-        let nes = &written[1];
-        assert!(Path::new(nes["path"].as_str().unwrap()).file_stem().is_some_and(|name| name == "retroarch"));
-        assert!(nes["args"].as_str().unwrap().contains("mesen_libretro."));
-        (expected[1]["path"], expected[1]["args"]) = (nes["path"].clone(), nes["args"].clone());
-        assert_eq!(written, expected);
+        assert!(notes.iter().all(|note| !note.ends_with(": added")), "{notes:?}");
+        for (name, rows) in FILES.iter().zip(&former) {
+            let written = read(&server, name);
+            assert_eq!(rows.as_array().unwrap().len(), written.as_array().unwrap().len());
+            for (before, after) in rows.as_array().unwrap().iter().zip(written.as_array().unwrap()) {
+                let is_ports = after["portsOnly"] == true;
+                for (key, value) in before.as_object().unwrap() {
+                    let may_change = ["path", "args"].contains(&key.as_str())
+                        || is_ports && ["extensions", "scanDirs", "fullscreen"].contains(&key.as_str());
+                    assert!(may_change || after[key] == *value, "{system:?} {key}: {before}\n{after}");
+                }
+                let line = format!("{} {}", after["path"], after["args"]);
+                for gone in [".py", ".sh", "python", "firefox", "/electron", "/opt/", "lib/duck"] {
+                    let is_native = gone == "lib/duck" && after["id"] == "duckstation";
+                    assert!(is_native || !line.contains(gone), "{system:?} {}: {line}", after["id"]);
+                }
+            }
+        }
+        assert!(merge_grid(&server.app).unwrap().is_empty(), "the second time changes nothing");
 
-        // A fresh install writes the very same rows.
-        fs::remove_file(config(&server, "systems.json")).unwrap();
-        add_tiles(&server.app, &[id("nes"), id("ppsspp")]).unwrap();
-        assert_eq!(fs::read_to_string(config(&server, "systems.json")).unwrap(), format!("{expected:#}\n"));
+        for tile in tiles(&server.app).unwrap().iter().filter(|tile| !tile.ports_only) {
+            // Two kinds are there without a word of ours: the owner's native programs, and the Xenia of the
+            // Linux edition, which stays in `lib/xenia` with its saves.
+            let pack = owner(&server.app, &id(tile.id.as_str())).unwrap();
+            let native = pack.launch.as_ref().and_then(|launch| launch.prefer_if_present.as_ref());
+            let is_own = native.is_some_and(|native| native.path == tile.path);
+            if !is_own && !tile.args.contains("/lib/xenia/") {
+                pretend_installed(&server.app, &pack.id);
+            }
+            // By its own installer, in the place it has always had.
+            if (system, tile.id.as_str()) == (Os::Windows, "stremio") {
+                let program = server.app.paths.emulators().join("stremio/stremio-shell-ng.exe");
+                fs::create_dir_all(program.parent().unwrap()).unwrap();
+                fs::write(&program, "").unwrap();
+            }
+            let plan = launch_plan(&server.app, tile, None);
+            assert!(plan.is_ok(), "{system:?} {}: {}", tile.id, plan.unwrap_err().words());
+        }
+
+        // A fresh install writes the very same rows, but for that Xenia.
+        let ids: Vec<PackId> = FILES
+            .iter()
+            .flat_map(|name| read(&server, name).as_array().unwrap().clone())
+            .filter_map(|row| PackId::parse(row["id"].as_str().unwrap()))
+            .collect();
+        let kept = FILES.map(|name| read(&server, name));
+        for name in FILES {
+            fs::remove_file(config(&server, name)).unwrap();
+        }
+        add_tiles(&server.app, &ids).unwrap();
+        for (name, kept) in FILES.iter().zip(kept) {
+            // Nobody reads `usb` in a tile: a launch takes the words of the pack.
+            let without_usb = |mut rows: Value| {
+                rows.as_array_mut().unwrap().iter_mut().for_each(|row| row["usb"] = Value::Null);
+                rows
+            };
+            let (fresh, kept) = (without_usb(read(&server, name)), without_usb(kept));
+            for old in kept.as_array().unwrap() {
+                let row = fresh.as_array().unwrap().iter().find(|row| row["id"] == old["id"]);
+                let is_former = match old["id"].as_str().unwrap() {
+                    "xenia" => system == Os::Linux,
+                    // One tile for several consoles, until `gamecore split-systems` moves their games.
+                    "dolphin" | "mgba" | "ryujinx" => row.is_none(),
+                    _ => false,
+                };
+                assert!(is_former || row == Some(old), "{system:?} {row:?}\n{old}");
+            }
+        }
     }
 }
 

@@ -80,6 +80,10 @@ pub fn deliver(app: &App) -> Result<()> {
         log::info!("themes brought by {}: {}", app.config.version, changed.join(", "));
         app.events.send(&crate::foundation::Event::ThemeChanged { active: crate::themes::active(app) });
     }
+    if let Err(error) = crate::emulators::bring_former_programs(app) {
+        // Its tile then says that it is not installed, and the settings page installs it.
+        log::warn!("a program of the version before was not brought: {}", error.words());
+    }
     for remark in crate::packs::merge_grid(app)? {
         log::info!("{remark}");
     }

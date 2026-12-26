@@ -1,9 +1,11 @@
 //! Steam for Windows: where it is, and bringing one that already runs into the game GameCore follows. Closing
 //! it and starting it again takes nine seconds, this less than one.
 
-use std::{env, io, path::PathBuf, thread, time::Duration};
+use std::{env, io, path::PathBuf, time::Duration};
 
-use platform::{Hive, Installers, Running, SessionTools};
+use platform::{Hive, Installers, SessionTools};
+
+use crate::packs::processes::{LOOK_EVERY, family, wait};
 
 pub const KEY: &str = r"Software\Valve\Steam";
 pub const IMAGE: &str = "steam.exe";
@@ -12,44 +14,12 @@ pub const BIG_PICTURE: &str = "steam://open/bigpicture";
 const TO_CLOSE: Duration = Duration::from_secs(90);
 /// It updates itself: it leaves, and another one comes a few seconds later.
 const TO_COME_BACK: Duration = Duration::from_secs(20);
-const LOOK_EVERY: Duration = Duration::from_secs(2);
 
 pub fn find(installers: &dyn Installers) -> Option<PathBuf> {
     let told = installers.value(Hive::User, KEY, "SteamExe").map(PathBuf::from);
     let programs = env::var_os("ProgramFiles(x86)").unwrap_or_else(|| r"C:\Program Files (x86)".into());
     let usual = PathBuf::from(programs).join("Steam").join(IMAGE);
     told.into_iter().chain([usual]).find(|program| program.is_file())
-}
-
-/// Counted in looks, never read off a clock: a game that is put aside stops this program too, and the hours it
-/// slept are not time spent waiting.
-pub fn wait(limit: Duration, mut is_done: impl FnMut() -> bool) -> bool {
-    let mut waited = Duration::ZERO;
-    while !is_done() {
-        if waited >= limit {
-            return false;
-        }
-        thread::sleep(if cfg!(test) { Duration::ZERO } else { LOOK_EVERY });
-        waited += LOOK_EVERY;
-    }
-    true
-}
-
-/// The processes of a program and all that they started, parents first. A child is one only if it is younger:
-/// Windows gives the number of a dead parent to a stranger.
-pub fn family(running: &[Running], name: &str) -> Vec<u32> {
-    let mut found: Vec<&Running> = running.iter().filter(|process| process.name == name).collect();
-    let mut at = 0;
-    while let Some(parent) = found.get(at).copied() {
-        let is_child = |process: &&Running| process.parent == parent.pid && process.born >= parent.born;
-        for child in running.iter().filter(is_child) {
-            if !found.iter().any(|known| known.pid == child.pid) {
-                found.push(child);
-            }
-        }
-        at += 1;
-    }
-    found.into_iter().map(|process| process.pid).collect()
 }
 
 pub struct Steam<'a> {
@@ -106,9 +76,10 @@ impl Steam<'_> {
 pub mod tests {
     use std::{cell::RefCell, path::Path, sync::Mutex};
 
-    use platform::{PadMirror, Result};
+    use platform::{PadMirror, Result, Running};
 
     use super::*;
+    use crate::packs::processes::tests::process;
 
     /// A PC where each look at the processes answers the next of a list; the last one stays.
     #[derive(Default)]
@@ -155,24 +126,6 @@ pub mod tests {
         fn mirror_pads(&self) -> Result<Option<PadMirror>> {
             Ok(None)
         }
-    }
-
-    pub fn process(pid: u32, parent: u32, born: u64, path: &str) -> Running {
-        let name = path.rsplit('\\').next().unwrap_or_default().to_lowercase();
-        Running { pid, parent, born, name, path: path.into(), args: Vec::new() }
-    }
-
-    #[test]
-    fn a_family_leaves_out_a_stranger_with_an_old_number() {
-        let running = [
-            process(1, 0, 1, "explorer.exe"),
-            process(5, 1, 10, "steam.exe"),
-            process(6, 5, 11, "steamwebhelper.exe"),
-            process(7, 6, 12, "game.exe"),
-            process(8, 5, 3, "old.exe"),
-        ];
-        assert_eq!(family(&running, IMAGE), [5, 6, 7]);
-        assert!(family(&running, "none.exe").is_empty());
     }
 
     fn play(scene: &Scene) -> (bool, Vec<String>) {

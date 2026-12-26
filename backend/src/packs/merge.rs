@@ -91,7 +91,7 @@ impl Merge<'_> {
                 .map(|(key, value)| (key.to_owned(), value)),
             );
             changes.push(format!(
-                "runs native ports only, and no longer starts {:?}. That emulator, its games and its saves stay on the disk",
+                "runs native ports only, and no longer starts {:?}. The games and the saves of that emulator stay on the disk",
                 former.trim()
             ));
         }

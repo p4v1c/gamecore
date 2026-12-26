@@ -17,7 +17,9 @@ use crate::foundation::{PackId, paths::Paths};
 
 const PACK_FILE: &str = "pack.json";
 /// Fields that run code, or write where only the installer may. Only for a pack that came with the release:
-/// this is the one list, for the owner's folder and for the signed channel.
+/// this is the one list, for the owner's folder and for the signed channel. Five of them (`files`,
+/// `postInstall`, `secrets`, `services`, `sources`) exist only in the packs of the Python editions, which stay
+/// readable without them. In a pack of the release they are unknown keys.
 const PRIVILEGED: [&str; 8] =
     ["files", "hostAccess", "packages", "postInstall", "sandbox", "secrets", "services", "sources"];
 
@@ -283,28 +285,29 @@ mod tests {
             "sources": [{"git": "x", "dest": "/opt/x"}],
         });
         let all: Vec<&str> = PRIVILEGED.into_iter().chain(["usb.udevRule"]).collect();
-        for (tier, origin) in [
-            (pc.paths.shipped_packs(), PackOrigin::Shipped),
-            (pc.paths.remote_packs(), PackOrigin::Remote),
-            (pc.paths.local_packs(), PackOrigin::Local),
+        pc.write(pc.paths.shipped_packs(), "nes", &greedy);
+        assert!(pc.get("nes").is_none(), "nothing does `files` or `services` any more");
+        let mut present = greedy.clone();
+        present.as_object_mut().unwrap().retain(|key, _| !["postInstall", "windows"].contains(&key.as_str()));
+        let of_linux = present["linux"].as_object_mut().unwrap();
+        of_linux.retain(|key, _| ["hostAccess", "packages", "sandbox"].contains(&key.as_str()));
+        for (tier, origin, json) in [
+            (pc.paths.shipped_packs(), PackOrigin::Shipped, &present),
+            (pc.paths.remote_packs(), PackOrigin::Remote, &greedy),
+            (pc.paths.local_packs(), PackOrigin::Local, &greedy),
         ] {
-            pc.write(tier, "nes", &greedy);
+            pc.write(tier, "nes", json);
             let found = pc.get("nes").unwrap();
             assert_eq!(found.origin, origin);
             let pack = &found.pack;
             let kept = [
-                !pack.files.is_empty(),
                 pack.host_access.is_some(),
                 pack.packages.is_some(),
-                !pack.post_install.is_empty(),
                 pack.sandbox.is_some(),
-                !pack.secrets.is_empty(),
-                !pack.services.is_empty(),
-                !pack.sources.is_empty(),
                 pack.usb.iter().any(|device| device.udev_rule.is_some()),
             ];
             let is_shipped = origin == PackOrigin::Shipped;
-            assert_eq!(kept, [is_shipped; 9]);
+            assert_eq!(kept, [is_shipped; 4]);
             assert_eq!(found.restricted, if is_shipped { Vec::new() } else { all.clone() });
         }
         let folder = pc.write(pc.paths.local_packs(), "coded", &pack("coded"));

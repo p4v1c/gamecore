@@ -9,7 +9,7 @@ GameCore starts with the PC and takes the whole screen. Your games, emulators an
 [![CI](https://github.com/p4v1c/gamecore/actions/workflows/ci.yml/badge.svg)](https://github.com/p4v1c/gamecore/actions/workflows/ci.yml)
 [![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-blue)](LICENSE)
 
-[Features](#features) · [Themes](#themes) · [Install](#install) · [Controls](#controls) · [Addons](#addons) · [Development](#development)
+[Features](#features) · [Consoles](#consoles) · [Themes](#themes) · [Install](#install) · [Controls](#controls) · [Addons](#addons) · [Development](#development)
 
 ## Features
 
@@ -23,6 +23,33 @@ GameCore starts with the PC and takes the whole screen. Your games, emulators an
 - **Rest mode.** Put the PC to sleep and wake it from the controller.
 - **Your phone as a companion.** Send games, BIOS files and saves over the home network, behind one password.
 - **Safe updates.** Signed, installed from the TV, and undone by themselves when the new version does not start.
+
+## Consoles
+
+The same on Manjaro and Windows. Tick them in the installer, or add them later in Settings > Emulators & apps.
+
+| Consoles | Played by |
+|---|---|
+| NES, Famicom Disk System¹, Master System, Game Gear, SG-1000, Mega Drive, Mega-CD, 32X, Saturn¹, Dreamcast, Naomi, Naomi GD-ROM, Atomiswave, PC Engine, PC Engine CD¹, SuperGrafx, arcade (MAME) | RetroArch |
+| Super Nintendo | Snes9x |
+| Nintendo 64 | Rosalie's Mupen GUI |
+| GameCube, Wii | Dolphin |
+| Wii U | Cemu |
+| Switch¹ | Ryujinx |
+| Game Boy, Game Boy Color, Game Boy Advance | mGBA |
+| Nintendo DS | melonDS |
+| Nintendo 3DS | Azahar |
+| PlayStation¹ | DuckStation |
+| PlayStation 2¹ | PCSX2 |
+| PlayStation 3¹ | RPCS3 |
+| PlayStation Portable | PPSSPP |
+| Xbox 360 | Xenia Canary |
+| PC | Lutris on Manjaro; the games of Steam, Epic and GOG on Windows |
+| PlayStation 4, Switch 2 | native ports only, no emulator |
+
+¹ Needs a BIOS, a firmware or keys of your own.
+
+Every console also starts [native ports](docs/architecture/ports.md), games rebuilt for the PC, beside its own games. The applications are Steam, Stremio, YouTube, Twitch and a web browser.
 
 ## Themes
 
@@ -38,7 +65,7 @@ A theme is a folder: [write your own](docs/themes/README.md).
 
 ## Install
 
-> **This is the first release.** Installers are on the [Releases](https://github.com/p4v1c/gamecore/releases) page. It starts with two consoles, NES and PSP; the others follow. GameCore was tested in virtual machines, not yet with every controller and TV. For all the other consoles today, take the edition for [Linux](https://github.com/p4v1c/GamecoreRenew) or for [Windows](https://github.com/p4v1c/GamecoreWindows).
+> **This is the first release.** Installers are on the [Releases](https://github.com/p4v1c/gamecore/releases) page. All the [consoles](#consoles) of the former editions for [Linux](https://github.com/p4v1c/GamecoreRenew) and [Windows](https://github.com/p4v1c/GamecoreWindows) are in it. GameCore was tested in virtual machines, not yet with every emulator, controller and TV.
 
 | System | Installer | |
 |---|---|---|

@@ -122,7 +122,7 @@ fn with_lines(text: &str, lines: &[String]) -> String {
     // Qt counts from 0 in `profile`, and from 1 in the names.
     let used = ini::value(text, SECTION, "profile").and_then(|number| number.parse::<u32>().ok());
     let prefix = format!(r"profiles\{}\", used.unwrap_or(0).saturating_add(1));
-    let end = if text.contains("\r\n") { "\r\n" } else { "\n" };
+    let end = ini::end_of_line(text);
     let name = |line: &str| line.split_once('=').map(|(name, _)| name.trim().to_owned());
 
     let mut profile: Vec<String> = lines.iter().map(|line| format!("{prefix}{line}{end}")).collect();

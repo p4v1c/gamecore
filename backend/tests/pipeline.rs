@@ -87,7 +87,8 @@ fn a_server_that_was_cut_starts_again_on_the_same_folder() {
     assert_eq!(server.get("/api/ready")["ready"], true);
 }
 
-/// Three times the budgets of `docs/architecture`, for a build without optimisation. One quick time is the
+/// Three to five times the budgets of `docs/architecture`, for a build without optimisation: a machine of GitHub
+/// needs more than 15 ms for `/systems`, where the released build has 5. One quick time is the
 /// proof: the others say how busy this PC is.
 #[test]
 fn two_thousand_games_are_there_at_once() {
@@ -104,7 +105,7 @@ fn two_thousand_games_are_there_at_once() {
     };
     assert!(is_quick(900, &|| drop(console.server())), "start to ready");
     let server = console.server();
-    assert!(is_quick(15, &|| assert_eq!(server.get("/api/systems")[0]["gameCount"], 2001)), "/systems");
+    assert!(is_quick(25, &|| assert_eq!(server.get("/api/systems")[0]["gameCount"], 2001)), "/systems");
     assert!(is_quick(60, &|| drop(server.get("/api/games?systems=all"))), "every game");
 }
 

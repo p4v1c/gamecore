@@ -319,8 +319,8 @@ mod tests {
         let listed = |third: &str| {
             let text = format!(
                 r#""libraryfolders" {{ "0" {{ "path" "{}" }} "1" {{ "path" "{}" }} {third} }}"#,
-                steam.display(),
-                other.display()
+                steam.display().to_string().replace('\\', r"\\"),
+                other.display().to_string().replace('\\', r"\\")
             );
             put(&steam.join("steamapps/libraryfolders.vdf"), &text);
         };

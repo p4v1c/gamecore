@@ -115,7 +115,8 @@ mod tests {
         }
         write_defaults(&config, version, &["GE-Proton9-1".to_owned()].into(), &data).unwrap();
         let read = |name: &str| fs::read_to_string(config.join(name)).unwrap();
-        let system = read("system.yml").replace(&data.display().to_string(), "DATA");
+        let data_text = data.display().to_string().replace('\\', "/");
+        let system = read("system.yml").replace(r"\\", "/").replace(&data_text, "DATA");
         (read("runners/wine.yml"), system, data.join("emu/lutris-games").is_dir())
     }
 

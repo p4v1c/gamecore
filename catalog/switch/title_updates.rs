@@ -325,7 +325,7 @@ pub mod tests {
     fn an_update_and_a_dlc_are_written_as_ryujinx_does() {
         let pc = Pc::new();
         let update = nsp(&pc.content().join("MK8 v3.0.4.nsp"), &["a.nca", "b.cnmt.nca", UPDATE_TICKET]);
-        let dlc = nsp(&pc.content().join("pack/BCP.nsp"), &["a3e0.nca", "1fa7.cnmt.nca", DLC_TICKET]);
+        let dlc = nsp(&pc.content().join("pack").join("BCP.nsp"), &["a3e0.nca", "1fa7.cnmt.nca", DLC_TICKET]);
         assert_eq!(refresh(pc.0.path(), &Deadline::after(Duration::ZERO)).unwrap(), Vec::<String>::new());
         assert!(!pc.file("updates.json").exists(), "nothing is written once the game has started");
 

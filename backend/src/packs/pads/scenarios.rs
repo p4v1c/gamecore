@@ -221,8 +221,9 @@ pub fn replay(name: &str) {
             assert!(!recorded.is_empty(), "{name}/{folder}/{scenario} expects nothing");
             for file in recorded {
                 let wanted = fs::read_to_string(expected.join(&file)).unwrap();
-                let data = &pc.server.app.paths.roots().data;
-                let wanted = wanted.replace("@GAMECORE_DATA@", &data.to_string_lossy());
+                let data = pc.server.app.paths.roots().data.to_string_lossy().into_owned();
+                let data = if file.ends_with(".json") { data.replace('\\', r"\\") } else { data };
+                let wanted = wanted.replace("@GAMECORE_DATA@", &data);
                 assert!(
                     pc.text(&file) == wanted,
                     "{name}/{folder}/{scenario}/{file}: {said:?}\n{}",
